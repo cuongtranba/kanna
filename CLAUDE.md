@@ -10,7 +10,8 @@ the end of this file auto-trigger on their own.
 ```bash
 bun install
 bun run dev            # Vite+ client (`vp dev`) :5174 + server :5175; needs Node 22.18+ on PATH
-bun run start          # single-process server, production shape
+bun run build          # client, then the ahead-of-time executable dist/server/kanna
+bun run start          # runs that executable as a single process (dev and tests run source)
 bun run check          # vp check (lint + types) → lint:comments → lint:flex-overflow → build:client → check:bundle
 bun run test [file]    # bun --bun vp test run (Vitest under Bun); never bare `bun test`
 bun run lint           # vp lint --deny-warnings (Oxlint, rules in lint.config.ts)
@@ -18,8 +19,8 @@ bun run typecheck      # vp check --no-lint (tsgolint); never bare tsc
 bun run check:arch     # architecture and test-style ratchets
 ```
 
-CI also runs `lint:usestate` (ast-grep), `lint:limits`, `check:commits`, an `npm pack`
-dry run, the beacon builds, gitleaks and semgrep. Local only: `bunx ast-grep test` (rule fixtures),
+CI also runs `lint:usestate` (ast-grep), `lint:limits`, `check:commits`, the server and
+beacon builds (`verify:server`, `verify:beacon`), gitleaks and semgrep. Local only: `bunx ast-grep test` (rule fixtures),
 `bun run test:e2e` (Playwright, real Chrome), `bun run setup:hooks` (once per clone).
 
 # Repo layout
@@ -75,6 +76,8 @@ string. The rules every change follows:
 - **Types:** no `any`, no `as` or `<T>` casts, no `unknown` in any position in production.
   JSON is `JsonValue`/`JsonObject` from `src/shared/json.ts`, narrowed with `isJsonObject`;
   caught errors go through `toError()`. A predicate is written `v is JsonValue & Foo`.
+  A contract with a zod schema derives its type (`z.output<typeof schema>`, via `import type`);
+  never hand-write an interface beside its schema.
 - **No comments** in first-party TypeScript (`src/`, `scripts/`, `e2e/`); only tool
   directives survive, and an `oxlint-disable` or `eslint-disable` gives its reason after `--`
   (`bun run lint:comments`). Facts go in names, `.c3/`, an ADR or the wiki.

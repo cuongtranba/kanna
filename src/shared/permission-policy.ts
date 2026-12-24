@@ -1,4 +1,6 @@
-import type { JsonObject, JsonValue } from "#shared/json.ts"
+import type { z } from "zod"
+import type { toolRequestDecisionSchema } from "#shared/permission-policy.schema.ts"
+import type { JsonObject } from "#shared/json.ts"
 
 export type ToolRequestStatus =
   | "pending"
@@ -55,11 +57,7 @@ export function mergePolicyOverride(
   }
 }
 
-export interface ToolRequestDecision {
-  kind: "allow" | "deny" | "answer"
-  payload?: JsonValue
-  reason?: string
-}
+export type ToolRequestDecision = z.output<typeof toolRequestDecisionSchema>
 
 export interface ToolRequest {
   id: string

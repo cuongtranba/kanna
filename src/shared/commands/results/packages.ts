@@ -1,17 +1,5 @@
 import { z } from "zod"
-import {
-  PACKAGE_KINDS,
-  type PackageApplyResult,
-  type PackageInventorySnapshot,
-  type PackageUpdateSnapshot,
-} from "#shared/packages/types.ts"
-import type {
-  InstalledSkillsSnapshot,
-  SkillInstallResult,
-  SkillSearchSnapshot,
-  SkillUninstallResult,
-} from "#shared/types.ts"
-import { assertParity } from "#shared/type-parity.ts"
+import { PACKAGE_KINDS } from "#shared/packages/types.ts"
 
 export const skillSearchSnapshotSchema = z.object({
   query: z.string(),
@@ -121,11 +109,3 @@ export const packageApplyResultsSchema = z.array(z.object({
   stderr: z.string(),
   error: z.string().nullable(),
 }))
-
-assertParity<z.output<typeof skillSearchSnapshotSchema>, SkillSearchSnapshot>()
-assertParity<z.output<typeof skillInstallResultSchema>, SkillInstallResult>()
-assertParity<z.output<typeof skillUninstallResultSchema>, SkillUninstallResult>()
-assertParity<z.output<typeof installedSkillsSnapshotSchema>, InstalledSkillsSnapshot>()
-assertParity<z.output<typeof packageInventorySnapshotSchema>, PackageInventorySnapshot>()
-assertParity<z.output<typeof packageUpdateSnapshotSchema>, PackageUpdateSnapshot>()
-assertParity<z.output<typeof packageApplyResultsSchema>, PackageApplyResult[]>()

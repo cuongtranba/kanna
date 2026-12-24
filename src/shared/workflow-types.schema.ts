@@ -1,6 +1,5 @@
 import { z } from "zod"
-import { WORKFLOW_STATUSES, type WorkflowRun } from "#shared/workflow-types.ts"
-import { assertParity } from "#shared/type-parity.ts"
+import { WORKFLOW_STATUSES } from "#shared/workflow-types.ts"
 
 export const workflowRunSchema = z.object({
   runId: z.string(),
@@ -39,4 +38,3 @@ export const workflowRunSchema = z.object({
   args: z.string().optional(),
 })
 
-assertParity<z.output<typeof workflowRunSchema>, WorkflowRun>()

@@ -8,10 +8,8 @@ import {
   FIELD_KINDS,
   REMOTE_KINDS,
   SYNC_DIRECTIONS,
-  type FieldDef,
 } from "#shared/boards/types.ts"
 import { CLEANUP_DECISIONS } from "#shared/boards/worktree-cleanup.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
 export const boardOwnerKindSchema = z.enum(BOARD_OWNER_KINDS)
 export const columnSemanticSchema = z.enum(COLUMN_SEMANTICS)
@@ -48,4 +46,3 @@ export const fieldDefInputSchema = z.object({
 export type FieldDefInput = z.output<typeof fieldDefInputSchema>
 export type FieldOptionInput = NonNullable<FieldDefInput["options"]>[number]
 
-assertParity<z.output<typeof fieldDefSchema>, FieldDef>()

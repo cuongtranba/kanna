@@ -1,6 +1,4 @@
 import { z } from "zod"
-import type { ServerSnapshot } from "#shared/protocol.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
 export const chatIdResultSchema = z.object({ chatId: z.string() })
 
@@ -21,5 +19,3 @@ export const backgroundTaskOutputReplySchema = z.object({
     truncated: z.boolean(),
   }),
 })
-
-assertParity<z.output<typeof backgroundTaskOutputReplySchema>, Extract<ServerSnapshot, { type: "background-task-output" }>>()

@@ -14,7 +14,7 @@ at startup:
 | `KANNA_RELOADER` | Checks | Installs and reloads | For |
 | --- | --- | --- | --- |
 | unset or `supervisor` | the npm registry for `@cuongtran001/kanna` | installs `@latest` globally, then the supervisor restarts Kanna | an npm or Bun global install (the default) |
-| `pm2` | `git fetch`, comparing `HEAD` with `origin/main` | `git pull --ff-only`, `bun install` if `bun.lock` or `package.json` changed, `bun run build`, then the server exits and pm2 restarts it | running from a git checkout |
+| `pm2` | `git fetch`, comparing `HEAD` with `origin/main` | `git pull --ff-only`, `bun install` if `bun.lock` or `package.json` changed, `bun run build` (client and executable), then the server exits and pm2 restarts it | running from a git checkout |
 
 Any other value is refused at startup.
 
@@ -34,9 +34,9 @@ installed the child exits with a dedicated restart code and the supervisor start
 it again on the new code. Because the restart happens inside Kanna, the button
 works under any process host: pm2, systemd, Docker, `screen`, or a plain shell.
 
-The package manager is detected from where the `kanna` binary lives:
+The package manager is detected from where the Kanna executable is installed:
 
-| Binary path | Install command |
+| Executable path | Install command |
 | --- | --- |
 | any path containing `/.bun/` | `bun install -g` |
 | any path containing `/pnpm/` | `pnpm add -g` |
@@ -44,6 +44,17 @@ The package manager is detected from where the `kanna` binary lives:
 
 For any other path, or when the detected manager is not on `PATH`, Kanna uses the
 first of bun, npm, pnpm and yarn that is.
+
+### Versions that run from source
+
+Older releases were TypeScript run by Bun, under a `bin/kanna` that starts with
+`#!/usr/bin/env bun`. Now every release is a native executable compiled ahead of time,
+and there is no source build beside it. An older install moves over through a normal
+update, and **Rollback** to one of those releases
+still works as long as Bun is on your `PATH`.
+
+A wrapper that started `bun …/src/server/cli.ts` itself must start the package's
+`bin/kanna` instead, which works for both kinds of release.
 
 ### Override the install command
 
@@ -63,6 +74,9 @@ For a checkout you run under pm2, set `KANNA_RELOADER=pm2` and point
 `KANNA_REPO_DIR`, so a misconfiguration fails loudly rather than silently doing
 nothing. Set `KANNA_DISABLE_SELF_UPDATE=1` too, or the
 [update on start](#update-on-start) installs the npm package beside your checkout.
+
+The build needs the Bun version in `packageManager` or newer; an older Bun cannot
+compile ahead of time, and the build says so and fails.
 
 If any step fails, the UI shows the error with the tail of its output and the
 old build keeps serving.

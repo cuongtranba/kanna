@@ -1,17 +1,13 @@
+import type { z } from "zod"
+import type {
+  beaconConfigSchema,
+  beaconMintResultSchema,
+  beaconPatchSchema,
+  beaconUpdateResultSchema,
+} from "#shared/beacon-config.schema.ts"
 import type { BeaconOs } from "#shared/beacon-protocol.ts"
-import type { BeaconScope } from "#shared/beacon-scope.ts"
 
-export interface BeaconConfig {
-  id: string
-  label: string
-  alias?: string
-  publicKey: string
-  os: BeaconOs
-  scope: BeaconScope
-  enabled: boolean
-  createdAt: string
-  updatedAt: string
-}
+export type BeaconConfig = z.output<typeof beaconConfigSchema>
 
 export interface BeaconInput {
   label: string
@@ -19,15 +15,8 @@ export interface BeaconInput {
   os: BeaconOs
 }
 
-export interface BeaconPatch {
-  label?: string
-  alias?: string | null
-  scope?: BeaconScope
-  enabled?: boolean
-}
+export type BeaconPatch = z.output<typeof beaconPatchSchema>
 
-export type BeaconMintResult =
-  | { ok: true; code: string; expiresAt: number }
-  | { ok: false; error: string }
+export type BeaconMintResult = z.output<typeof beaconMintResultSchema>
 
-export type BeaconUpdateResult = { ok: true } | { ok: false; error: string }
+export type BeaconUpdateResult = z.output<typeof beaconUpdateResultSchema>

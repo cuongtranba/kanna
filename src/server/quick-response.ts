@@ -152,6 +152,7 @@ export function claudeStructuredOptions(args: { cwd: string; schema: JsonSchema;
     strictMcpConfig: true,
     mcpServers: {},
     persistSession: false,
+    settingsDelivery: "initialize",
     settings: { disableAllHooks: true, disableClaudeAiConnectors: true },
   }
 }

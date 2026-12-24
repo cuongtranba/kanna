@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:ce5b8ec7a92b838baa55de0568853640221e6169bd85d13253fc08c68553a6a7 -->
+<!-- hash: sha256:053b5182972e42f464d22e78d8f61cd1dcaa3916deb940de8c5e9dda3aa15a95 -->
 
 ## c3-0 — Kanna (system)
 
@@ -29,7 +29,7 @@ files: src/client/components/panes/**/*.ts, src/client/components/panes/**/*.tsx
 ## c3-110 — app-shell (component)
 container: c3-1 | context: c3-0
 refs: ref-cqrs-read-models, ref-ws-subscription
-files: src/client/adapters/*.ts, src/client/app/App.test.tsx, src/client/app/App.tsx, src/client/app/AppBootstrap.tsx, src/client/app/AppGlobalProvider.tsx, src/client/app/PageHeader.tsx, src/client/app/WorkspacePageFrame.tsx, src/client/app/appRuntime.test.ts, src/client/app/appRuntime.ts, src/client/app/chatFocusPolicy.test.ts, src/client/app/chatFocusPolicy.ts, src/client/app/chatLifecycle.test.ts, src/client/app/chatLifecycle.ts, src/client/app/chatNotifications.ts, src/client/app/derived.ts, src/client/app/drawerVisual.ts, src/client/app/forgetDeletedLocally.ts, src/client/app/share-view/**/*.ts, src/client/app/share-view/**/*.tsx, src/client/app/sidebarSwipeGesture.ts, src/client/app/useAppGlobalState.test.ts, src/client/app/useAppGlobalState.ts, src/client/app/useKannaState.scrollback.test.tsx, src/client/app/useKannaState.test.ts, src/client/app/useKannaState.ts, src/client/app/usePushFocus.test.ts, src/client/app/usePushFocus.ts, src/client/app/useSidebarActions.ts, src/client/app/useWaitingChatTabs.ts, src/client/app/workspaceCommands.ts, src/client/components/LocalDev.tsx, src/client/components/quick-switcher/**/*.tsx, src/client/components/workspace/**/*.tsx, src/client/hooks/**/*.ts, src/client/hooks/**/*.tsx, src/client/hooks/useBeaconSuggestions.ts, src/client/hooks/useProjectSuggestions.test.ts, src/client/hooks/useProjectSuggestions.ts, src/client/lib/**/*.ts, src/client/lib/beaconMentionChips.ts, src/client/lib/testing/TestThemeProvider.tsx, src/client/lib/testing/renderThemed.tsx, src/client/ports/**/*.ts, src/main.tsx, src/vite-env.d.ts
+files: src/client/adapters/*.ts, src/client/app/App.test.tsx, src/client/app/App.tsx, src/client/app/AppBootstrap.tsx, src/client/app/AppGlobalProvider.tsx, src/client/app/PageHeader.tsx, src/client/app/WorkspacePageFrame.tsx, src/client/app/appRuntime.test.ts, src/client/app/appRuntime.ts, src/client/app/chatFocusPolicy.test.ts, src/client/app/chatFocusPolicy.ts, src/client/app/chatLifecycle.test.ts, src/client/app/chatLifecycle.ts, src/client/app/chatNotifications.ts, src/client/app/derived.ts, src/client/app/drawerVisual.ts, src/client/app/forgetDeletedLocally.ts, src/client/app/share-view/**/*.ts, src/client/app/share-view/**/*.tsx, src/client/app/sidebarSwipeGesture.ts, src/client/app/useAppGlobalState.test.ts, src/client/app/useAppGlobalState.ts, src/client/app/useKannaState.scrollback.test.tsx, src/client/app/useKannaState.test.ts, src/client/app/useKannaState.ts, src/client/app/usePushFocus.test.ts, src/client/app/usePushFocus.ts, src/client/app/useSidebarActions.ts, src/client/app/useWaitingChatTabs.ts, src/client/app/useWorkspaceTopics.test.tsx, src/client/app/useWorkspaceTopics.ts, src/client/app/workspaceCommands.ts, src/client/components/LocalDev.tsx, src/client/components/quick-switcher/**/*.tsx, src/client/components/workspace/**/*.tsx, src/client/hooks/**/*.ts, src/client/hooks/**/*.tsx, src/client/hooks/useBeaconSuggestions.ts, src/client/hooks/useProjectSuggestions.test.ts, src/client/hooks/useProjectSuggestions.ts, src/client/lib/**/*.ts, src/client/lib/beaconMentionChips.ts, src/client/lib/testing/TestThemeProvider.tsx, src/client/lib/testing/renderThemed.tsx, src/client/ports/**/*.ts, src/main.tsx, src/vite-env.d.ts
 
 ## c3-111 — sidebar (component)
 container: c3-1 | context: c3-0
@@ -112,7 +112,7 @@ context: c3-0
 ## c3-201 — cli-entry (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data
-files: src/server/cli-bootstrap.adapter.ts, src/server/cli-runtime.test.ts, src/server/cli-runtime.ts, src/server/cli-supervisor.adapter.ts, src/server/cli.ts, src/types/bun-process-signals.d.ts
+files: .github/workflows/server-build.yml, scripts/aot-build.ts, scripts/build-server.ts, scripts/npm-packages.ts, scripts/npm-registry-fixture.ts, scripts/publish-npm.ts, scripts/verify-server-executable.ts, src/server/cli-bootstrap.adapter.ts, src/server/cli-runtime.test.ts, src/server/cli-runtime.ts, src/server/cli-supervisor.adapter.ts, src/server/cli.ts, src/server/executable.adapter.test.ts, src/server/executable.adapter.ts, src/server/main.adapter.ts, src/types/bun-process-signals.d.ts
 
 ## c3-202 — http-ws-server (component)
 container: c3-2 | context: c3-0
@@ -523,6 +523,8 @@ src/client/app/usePushFocus.test.ts → c3-110
 src/client/app/usePushFocus.ts → c3-110
 src/client/app/useSidebarActions.ts → c3-110
 src/client/app/useWaitingChatTabs.ts → c3-110
+src/client/app/useWorkspaceTopics.test.tsx → c3-110
+src/client/app/useWorkspaceTopics.ts → c3-110
 src/client/app/workspaceCommands.ts → c3-110
 src/client/components/LocalDev.tsx → c3-110
 src/client/components/quick-switcher/**/*.tsx → c3-110
@@ -763,11 +765,21 @@ src/client/lib/inboxSnooze.ts → c3-126
 src/client/lib/inboxToast.ts → c3-126
 src/client/stores/inboxStore.test.ts → c3-126
 src/client/stores/inboxStore.ts → c3-126
+.github/workflows/server-build.yml → c3-201
+scripts/aot-build.ts → c3-201
+scripts/build-server.ts → c3-201
+scripts/npm-packages.ts → c3-201
+scripts/npm-registry-fixture.ts → c3-201
+scripts/publish-npm.ts → c3-201
+scripts/verify-server-executable.ts → c3-201
 src/server/cli-bootstrap.adapter.ts → c3-201
 src/server/cli-runtime.test.ts → c3-201
 src/server/cli-runtime.ts → c3-201
 src/server/cli-supervisor.adapter.ts → c3-201
 src/server/cli.ts → c3-201
+src/server/executable.adapter.test.ts → c3-201
+src/server/executable.adapter.ts → c3-201
+src/server/main.adapter.ts → c3-201
 src/types/bun-process-signals.d.ts → c3-201
 src/server/analytics.ts → c3-202
 src/server/app-settings-boolean.ts → c3-202

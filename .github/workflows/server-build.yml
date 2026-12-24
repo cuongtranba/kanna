@@ -1,0 +1,54 @@
+name: Server Build
+
+# Builds, packs and verifies the Kanna server for every platform it ships on.
+# test.yml calls it on a pull request and release-please.yml calls it for a
+# release, so npm gets exactly what a pull request proved.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Commit or tag to build (default: the caller's commit)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Ahead-of-time compilation only targets the machine it runs on, so each
+    # shipped platform needs its own runner.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - run: bun install --frozen-lockfile
+
+      - name: Compile ahead of time
+        run: bun run build
+
+      # Tarballs, not loose files: an artifact drops the executable bit.
+      - name: Pack the npm packages
+        run: bun run scripts/npm-packages.ts
+
+      - name: Install the packages and drive the executable
+        run: bun run verify:server
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server-${{ matrix.os }}
+          path: dist-npm/
+          if-no-files-found: error

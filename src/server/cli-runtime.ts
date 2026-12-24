@@ -52,7 +52,6 @@ type CliEnv = Readonly<Record<string, string | undefined>>
 
 export interface CliRuntimeDeps {
   version: string
-  bunVersion: string
   startServer: (options: CliOptions & {
     update: CliUpdateOptions
     onMigrationProgress?: (message: string) => void
@@ -81,8 +80,6 @@ type ParsedArgs =
   | { kind: "help" }
   | { kind: "version" }
   | { kind: "plugin"; args: string[] }
-
-const MINIMUM_BUN_VERSION = "1.3.5"
 
 function throwShareConflict(share: Exclude<ShareMode, false>, hostFlag: "--host" | "--remote"): never {
   throw new Error(`${getShareCliFlag(share)} cannot be used with ${hostFlag}`)
@@ -300,11 +297,6 @@ export async function runCli(argv: string[], deps: CliRuntimeDeps): Promise<CliR
     return { kind: "exited", code: await runPluginCli(parsedArgs.args, { log: deps.log, warn: deps.warn }) }
   }
 
-  if (compareVersions(deps.bunVersion, MINIMUM_BUN_VERSION) < 0) {
-    deps.warn(`${LOG_PREFIX} Bun ${MINIMUM_BUN_VERSION}+ is required for the embedded terminal. Current Bun: ${deps.bunVersion}`)
-    return { kind: "exited", code: 1 }
-  }
-
   const shouldRestart = await maybeSelfUpdate(deps, env)
   if (shouldRestart !== null) {
     return { kind: "restarting", reason: shouldRestart }
@@ -501,7 +493,7 @@ export function installPackageVersion(packageName: string, version: string) {
     version,
     env: process.env,
     hasCommand,
-    binaryPath: process.argv[1],
+    binaryPath: process.execPath,
   })
   if (resolved.kind === "missing") {
     return resolved.result

@@ -1,16 +1,6 @@
 import { z } from "zod"
-import type {
-  ChatAttachment,
-  GithubRelease,
-  LlmProviderSnapshot,
-  LlmProviderValidationResult,
-  PushSubscribeRequestPayload,
-  UpdateInstallResult,
-  UpdateSnapshot,
-} from "#shared/types.ts"
 import { attachmentKindSchema, llmProviderKindSchema } from "#shared/core-types.schema.ts"
 import { jsonValueSchema } from "#shared/genui/json-schema.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
 export const chatAttachmentSchema = z.object({
   id: z.string(),
@@ -79,10 +69,3 @@ export const githubReleaseSchema = z.object({
   draft: z.boolean(),
 })
 
-assertParity<z.output<typeof chatAttachmentSchema>, ChatAttachment>()
-assertParity<z.output<typeof pushSubscribeRequestPayloadSchema>, PushSubscribeRequestPayload>()
-assertParity<z.output<typeof llmProviderSnapshotSchema>, LlmProviderSnapshot>()
-assertParity<z.output<typeof llmProviderValidationResultSchema>, LlmProviderValidationResult>()
-assertParity<z.output<typeof updateSnapshotSchema>, UpdateSnapshot>()
-assertParity<z.output<typeof updateInstallResultSchema>, UpdateInstallResult>()
-assertParity<z.output<typeof githubReleaseSchema>, GithubRelease>()

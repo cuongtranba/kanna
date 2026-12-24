@@ -6,8 +6,7 @@ import type { SessionEntry } from "#client/lib/sessionIndex.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import type { CommandPort } from "#client/ports/commandPort.ts"
 import { gitSnapshotKey, useKannaStateStore } from "#client/stores/kannaStateStore.ts"
-import { sameDiffs } from "#shared/equality.ts"
-import { shouldPreserveExistingProjectDiffs } from "#client/app/appRuntime.ts"
+import { storeDiffSnapshot } from "#client/app/useWorkspaceTopics.ts"
 import { LOG_PREFIX } from "#shared/branding.ts"
 import { onRejected } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
@@ -107,14 +106,6 @@ export const useDiffExcerptStore = create<DiffExcerptState>()((set, get) => ({
     set((state) => ({ claims, slots: withoutUnclaimedReads(state.slots, claimedKeys(claims)) }))
   },
 }))
-
-function storeDiffSnapshot(key: string, snapshot: ChatDiffSnapshot | null) {
-  useKannaStateStore.getState().setDiffSnapshotsByKey((current) => {
-    if (shouldPreserveExistingProjectDiffs(current[key] ?? null, snapshot)) return current
-    if (sameDiffs(current[key] ?? null, snapshot)) return current
-    return { ...current, [key]: snapshot }
-  })
-}
 
 export function useProjectFileChanges(
   socket: ProjectChangesSocket,

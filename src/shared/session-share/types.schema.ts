@@ -1,5 +1,4 @@
 import { z } from "zod"
-import type { MintRequest, RevokeRequest } from "#shared/session-share/types.ts"
 import type { ShareCommandResult } from "#shared/session-share/protocol.ts"
 import { assertParity } from "#shared/type-parity.ts"
 
@@ -48,5 +47,3 @@ assertParity<
   z.output<typeof shareMintResultSchema> | z.output<typeof shareRevokeResultSchema> | z.output<typeof shareListResultSchema>,
   ShareCommandResult
 >()
-assertParity<z.output<typeof mintRequestSchema>, MintRequest>()
-assertParity<z.output<typeof revokeRequestSchema>, RevokeRequest>()

@@ -19,15 +19,15 @@ import { useWorkflowsStore } from "#client/stores/workflowsStore.ts"
 import { useLiveBlockStore } from "#client/stores/liveBlockStore.ts"
 import { opsSettleLiveBlock } from "#shared/live-block.ts"
 import { gitSnapshotKey, useKannaStateStore } from "#client/stores/kannaStateStore.ts"
-import { useChatStateStore, selectChatSlice } from "#client/stores/chatStateStore.ts"
+import { useChatStateStore, selectChatSlice, useChatSlice } from "#client/stores/chatStateStore.ts"
 import type { ChatLiveEvent, WorkflowsSnapshot } from "#shared/protocol.ts"
 import { encodeAskUserQuestionResult } from "#client/lib/askUserQuestionJson.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
-import { getProjectIdForChat, type AppGlobalState } from "#client/app/useAppGlobalState.ts"
-import { allProjectGroups } from "#shared/sidebar-data.ts"
+import type { AppGlobalState } from "#client/app/useAppGlobalState.ts"
+import { allProjectGroups, getProjectIdForChat } from "#shared/sidebar-data.ts"
 import { closeUnlistedChat } from "#client/app/chatLifecycle.ts"
 import { fromSendOptions } from "#client/lib/composerSendOptions.ts"
 import { sendToStartingProfiler } from "#client/app/sendToStartingProfiler.ts"
@@ -35,10 +35,7 @@ import { useLiveProviderCatalog, useProviderCatalog } from "#client/app/useProvi
 import { sameChatSnapshotCore } from "#shared/equality.ts"
 import { useAppGlobalContext } from "#client/app/AppGlobalProvider.tsx"
 
-export {
-  getProjectIdForChat,
-  resolveComposeIntent,
-} from "#client/app/useAppGlobalState.ts"
+export { resolveComposeIntent } from "#client/app/useAppGlobalState.ts"
 export type { StartChatIntent } from "#client/app/useAppGlobalState.ts"
 
 export function getPreviousPrompt(messages: ReturnType<typeof processTranscriptMessages>) {
@@ -230,26 +227,29 @@ export interface KannaState extends AppGlobalState {
   handleToolRequestAnswer: (toolRequestId: string, decision: ToolRequestDecision) => Promise<void>
 }
 
-export interface KannaStatePorts {
+export interface KannaStateOptions {
   dom?: DomPort
   timer?: TimerPort
+  isShown?: boolean
 }
 
-export function useKannaState(activeChatId: string | null, ports: KannaStatePorts = {}): KannaState {
-  const dom = ports.dom ?? domAdapter
-  const timer = ports.timer ?? timerAdapter
+export function useKannaState(activeChatId: string | null, options: KannaStateOptions = {}): KannaState {
+  const dom = options.dom ?? domAdapter
+  const timer = options.timer ?? timerAdapter
   const appGlobal = useAppGlobalContext()
   const socket = appGlobal.socket
   const optimisticScopeId = activeChatId ?? NEW_CHAT_OPTIMISTIC_SCOPE
 
 
-  const chatSnapshot = useChatStateStore((state) => selectChatSlice(state, activeChatId ?? "").chatSnapshot)
+  const {
+    chatSnapshot,
+    olderHistoryEntries,
+    isHistoryLoading,
+    historyCursor,
+    hasOlderHistory,
+    chatReady,
+  } = useChatSlice(activeChatId ?? "", options.isShown ?? true)
   const chatResyncNonce = useChatStateStore((state) => selectChatSlice(state, activeChatId ?? "").chatResyncNonce)
-  const olderHistoryEntries = useChatStateStore((state) => selectChatSlice(state, activeChatId ?? "").olderHistoryEntries)
-  const isHistoryLoading = useChatStateStore((state) => selectChatSlice(state, activeChatId ?? "").isHistoryLoading)
-  const historyCursor = useChatStateStore((state) => selectChatSlice(state, activeChatId ?? "").historyCursor)
-  const hasOlderHistory = useChatStateStore((state) => selectChatSlice(state, activeChatId ?? "").hasOlderHistory)
-  const chatReady = useChatStateStore((state) => selectChatSlice(state, activeChatId ?? "").chatReady)
   const diffSnapshotsByKey = useKannaStateStore((state) => state.diffSnapshotsByKey)
   const selectedProjectId = useKannaStateStore((state) => state.selectedProjectId)
   const pendingChatId = useKannaStateStore((state) => state.pendingChatId)

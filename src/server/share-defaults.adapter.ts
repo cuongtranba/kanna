@@ -1,9 +1,13 @@
 import { existsSync } from "node:fs"
-import { bin as cloudflaredBin, ConfigHandler, install as installCloudflared, Tunnel } from "cloudflared"
+import { join } from "node:path"
+import { ConfigHandler, install as installCloudflared, Tunnel, use as setCloudflaredBin } from "cloudflared"
+import { getDataRootDir } from "#shared/branding.ts"
+import { currentHomeDir } from "#server/home-dir.adapter.ts"
 
 const TUNNEL_TOKEN_ENV_VAR = "TUNNEL_TOKEN"
 
-export const defaultCloudflaredBin = cloudflaredBin
+export const defaultCloudflaredBin = process.env.CLOUDFLARED_BIN || join(getDataRootDir(currentHomeDir()), "bin", "cloudflared")
+setCloudflaredBin(defaultCloudflaredBin)
 export const defaultExistsSync: (path: string) => boolean = existsSync
 export const defaultInstallCloudflared = installCloudflared
 

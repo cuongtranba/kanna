@@ -1,3 +1,5 @@
+import type { z } from "zod"
+import type { inboundHandlerSchema } from "#shared/inbound/handler.schema.ts"
 import { isAgentProvider, type AgentProvider } from "#shared/core-types.ts"
 import { oneOf } from "#shared/vocab.ts"
 
@@ -16,18 +18,7 @@ export const INBOUND_LIMITS = {
   pathMaxChars: 200,
 } as const
 
-export interface InboundHandler {
-  mode: InboundHandlerMode
-  handling?: InboundHandling
-  chatId?: string
-  projectId?: string
-  template: string
-  replyHint: string
-  pushEnabled: boolean
-  pushPreview?: boolean
-  provider?: AgentProvider
-  model?: string
-}
+export type InboundHandler = z.output<typeof inboundHandlerSchema>
 
 export interface InboundTargetFields {
   mode: InboundHandlerMode

@@ -1,7 +1,7 @@
 ---
 id: c3-201
 c3-version: 4
-c3-seal: d6dfe419f7ec7200634795167aff7e16ca5bd193e114dc50c6935016375fdc09
+c3-seal: 79b33b566492c00e3ec5a3d7e1056733df7b9a870c78a2a30015418cd7d1c2ef
 title: cli-entry
 type: component
 category: foundation
@@ -35,11 +35,11 @@ Parses argv, supervises the Bun server child, installs a newer npm version befor
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
-| Precondition | Bun runtime available on PATH | c3-201 |
+| Precondition | None at run time: Kanna is a native executable with the web client embedded. Bun, npm or another package manager is needed to install and update it, and Bun on PATH to install a plugin's own packages | c3-238 |
 | Input — paths | Data dir resolved by getDataDir in branding | c3-305 |
 | Input — port defaults | Shared port constants | c3-304 |
 | Input — process helpers | Spawn/signal helpers | c3-209 |
-| Initialization | bin/kanna runs the supervisor, which spawns kanna again in child mode | c3-201 |
+| Initialization | bin/kanna, a shell launcher, execs the platform's executable; main.adapter.ts runs it as the supervisor, which spawns kanna again in child mode | c3-201 |
 
 ## Business Flow
 
@@ -56,6 +56,7 @@ Parses argv, supervises the Bun server child, installs a newer npm version befor
 | Reference | Type | Governs | Precedence | Notes |
 | --- | --- | --- | --- | --- |
 | ref-local-first-data | ref | Defaults to localhost; --remote/--share are explicit opt-ins | must follow | No wider bind without flag |
+| adr-20261224-server-aot | adr | The server ships only as an ahead-of-time executable | must follow | No source or JIT build is published, as a fallback or otherwise |
 
 ## Contract
 
@@ -63,6 +64,7 @@ Parses argv, supervises the Bun server child, installs a newer npm version befor
 | --- | --- | --- | --- | --- |
 | kanna CLI | IN | Accepts documented flags (--port, --share, --password, ...) and the plugin command. --password-file and --cloudflared-token-file read the secret from a file, so it stays out of the process list; a missing or empty file refuses to start | c3-2 | src/server/cli-runtime.ts |
 | Spawned server child | OUT | Inherits stdio; restarts on exit code 75 or 76 | c3-202 | src/server/cli-supervisor.adapter.ts |
+| Server executable | OUT | One program with four roles: supervisor, server child, plugin compiler and plugin host. Compiled on each platform's own runner, installed from its npm tarballs and driven before a release may publish any of them; the launcher is published last | c3-238 | src/server/executable.adapter.ts, scripts/build-server.ts, scripts/verify-server-executable.ts |
 | Tunnel hookup | OUT | Passes the local URL to startShareTunnel and prints the public URL with a QR code | c3-218 | src/server/cli-runtime.ts |
 
 ## Change Safety

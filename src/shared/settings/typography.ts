@@ -1,9 +1,9 @@
-import { DEFAULT_FONT_SCALE_STEP, FONT_SCALE_STEPS, type FontScaleStep } from "#shared/design/typography.ts"
+import type { z } from "zod"
+import type { typographySettingsSchema } from "#shared/settings/settings.schema.ts"
+import { DEFAULT_FONT_SCALE_STEP, FONT_SCALE_STEPS } from "#shared/design/typography.ts"
 import { readSettingsSection } from "#shared/settings/read-fields.ts"
 
-export interface TypographySettings {
-  scale: FontScaleStep
-}
+export type TypographySettings = z.output<typeof typographySettingsSchema>
 
 export const TYPOGRAPHY_DEFAULTS: TypographySettings = {
   scale: DEFAULT_FONT_SCALE_STEP,
