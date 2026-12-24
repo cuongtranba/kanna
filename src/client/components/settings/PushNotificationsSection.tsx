@@ -222,7 +222,7 @@ export function PushNotificationsSection(props: PushNotificationsSectionProps) {
           className={cn("font-mono", trimmedSubject !== "" && !subjectValid && "border-destructive")}
         />
         {trimmedSubject !== "" && !subjectValid ? (
-          <p className="text-xs text-destructive">
+          <p className="text-xs text-destructive-text">
             Must be a <code className={codeChip}>mailto:</code> address or{" "}
             <code className={codeChip}>https:</code> URL with a routable domain (not localhost).
           </p>

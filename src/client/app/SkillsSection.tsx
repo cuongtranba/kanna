@@ -8,6 +8,7 @@ import type { PackageUpdateEntry } from "#shared/packages/types.ts"
 import type { ClientCommand } from "#shared/protocol.ts"
 import { errorMessage } from "#shared/errors.ts"
 import { Button } from "#client/components/ui/button.tsx"
+import { SettingsEmptyState } from "#client/components/settings/SettingsList.tsx"
 import { InstalledSkillCard } from "#client/components/settings/SkillCard.tsx"
 import { surfaceErrorIn } from "#client/lib/commandFeedback.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
@@ -66,7 +67,7 @@ function InstalledSkillEntry({
 
 function SkillErrorBlock({ message }: { message: string }) {
   return (
-    <pre className="max-w-full overflow-x-auto whitespace-pre-wrap rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-xs text-destructive">
+    <pre className="max-w-full overflow-x-auto whitespace-pre-wrap rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-xs text-destructive-text">
       {message}
     </pre>
   )
@@ -314,9 +315,7 @@ export function SkillsSection({
     )
   } else if (!installedLoading) {
     installedContent = (
-      <div className="rounded-lg border border-border bg-card/30 p-3 text-sm text-muted-foreground">
-        No global skills installed.
-      </div>
+      <SettingsEmptyState message="No global skills installed." />
     )
   } else {
     installedContent = null
@@ -338,13 +337,13 @@ export function SkillsSection({
             {installedLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" /> : null}
           </div>
         </div>
-        {installedError ? <div className="text-xs text-destructive">{installedError}</div> : null}
+        {installedError ? <div className="text-xs text-destructive-text">{installedError}</div> : null}
         {installedContent}
       </section>
 
       <section className="flex flex-col gap-3">
         <div className="text-sm font-medium text-foreground">Discover</div>
-        <div className="flex h-10 items-center gap-2 rounded-lg border border-border bg-card/30 px-3">
+        <div className="flex h-10 items-center gap-2 rounded-lg border border-border bg-card/30 px-3 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-brand">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
           <input
             type="text"
@@ -366,7 +365,7 @@ export function SkillsSection({
           ) : null}
           {searchLoading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" /> : null}
         </div>
-        {searchError ? <div className="text-xs text-destructive">{searchError}</div> : null}
+        {searchError ? <div className="text-xs text-destructive-text">{searchError}</div> : null}
         <div className="grid gap-3 md:grid-cols-2">
           {results.map((skill) => (
             <SkillResultCard
@@ -380,9 +379,7 @@ export function SkillsSection({
           ))}
         </div>
         {!searchLoading && !searchError && query.trim().length >= 2 && results.length === 0 ? (
-          <div className="rounded-lg border border-border bg-card/30 p-3 text-sm text-muted-foreground">
-            No skills found.
-          </div>
+          <SettingsEmptyState message="No skills found." />
         ) : null}
       </section>
     </div>

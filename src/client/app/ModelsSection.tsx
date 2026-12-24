@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react"
-import { Plus, Cpu } from "lucide-react"
+import { Plus } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
 import { Input } from "#client/components/ui/input.tsx"
 import {
@@ -96,23 +96,20 @@ export function ModelsSection({ models, handlers, dom = domAdapter }: ModelsSect
   }
 
   return (
-    <div className="flex flex-col gap-6 px-6 py-6">
+    <div className="flex flex-col gap-6">
       {CUSTOM_MODEL_PROVIDERS.map((provider) => {
         const rows = models.filter((m) => m.provider === provider)
         return (
           <div key={provider} className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-medium">{getProviderCatalog(provider).label} models</h2>
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="min-w-0 truncate text-base font-medium">{getProviderCatalog(provider).label} models</h2>
               <Button size="sm" onClick={() => navigate({ kind: "create", provider })}>
                 <Plus className="mr-1 h-4 w-4" />
                 Add model
               </Button>
             </div>
             {rows.length === 0 ? (
-              <SettingsEmptyState
-                icon={Cpu}
-                message={`No ${getProviderCatalog(provider).label} models configured.`}
-              />
+              <SettingsEmptyState message={`No ${getProviderCatalog(provider).label} models configured.`} />
             ) : (
               <SettingsList>
                 {rows.map((model) => (
@@ -153,11 +150,11 @@ function ModelRow({
 
   return (
     <li className="flex items-center gap-3 px-4 py-3" aria-busy={deletePending || undefined}>
-      <div className="flex flex-col">
-        <span className="font-medium">{model.label}</span>
-        <span className="font-mono text-xs text-muted-foreground">{model.id}</span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-medium">{model.label}</span>
+        <span className="truncate font-mono text-xs text-muted-foreground">{model.id}</span>
       </div>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         {(model.supportedEfforts?.length ?? 0) > 0 && (
           <span className="rounded bg-muted px-1.5 py-0.5 text-xs">effort</span>
         )}
@@ -235,7 +232,7 @@ function ModelEditor({
   const submitLabel = editorSubmitLabel({ submitting, isEdit, addLabel: "Add model" })
 
   return (
-    <div className="flex flex-col gap-4 px-6 py-6">
+    <div className="flex flex-col gap-4">
       <h2 className="text-base font-medium">{isEdit ? "Edit model" : "Add model"}</h2>
 
       <label className="flex flex-col gap-1">
