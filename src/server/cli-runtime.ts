@@ -1,5 +1,6 @@
 import { homedir } from "node:os"
 import process from "node:process"
+import { readSecretFile } from "#server/cli-bootstrap.adapter.ts"
 import { hasCommand, spawnDetached, spawnSyncCapture } from "#server/process-utils.adapter.ts"
 import { log } from "#shared/log.ts"
 import { APP_NAME, CLI_COMMAND, getDataDir, getDataDirDisplay, LOG_PREFIX, PACKAGE_NAME } from "#shared/branding.ts"
@@ -120,11 +121,22 @@ Options:
   --share              Create a public Cloudflare quick tunnel with terminal QR
   --cloudflared <token>
                        Run a named Cloudflare tunnel from a token
+  --cloudflared-token-file <path>
+                       Same, with the token read from a file
   --password <secret>  Require a password before loading the app
+  --password-file <path>
+                       Same, with the password read from a file
   --strict-port        Fail instead of trying another port
   --no-open            Don't open browser automatically
   --version            Print version and exit
   --help               Show this help message`)
+}
+
+const SECRET_FILE_FLAGS: ReadonlySet<string> = new Set(["--password-file", "--cloudflared-token-file"])
+
+function secretFlagValue(flag: string, next: string | undefined): string {
+  if (!next || next.startsWith("-")) throw new Error(`Missing value for ${flag}`)
+  return SECRET_FILE_FLAGS.has(flag) ? readSecretFile(next) : next
 }
 
 export function parseArgs(argv: string[]): ParsedArgs {
@@ -183,11 +195,9 @@ export function parseArgs(argv: string[]): ParsedArgs {
       share = "quick"
       continue
     }
-    if (arg === "--cloudflared") {
+    if (arg === "--cloudflared" || arg === "--cloudflared-token-file") {
       assertNoHostOverride("--cloudflared", sawHost, sawRemote)
-      const next = argv[index + 1]
-      if (!next || next.startsWith("-")) throw new Error("Missing value for --cloudflared")
-      share = { kind: "token", token: next }
+      share = { kind: "token", token: secretFlagValue(arg, argv[index + 1]) }
       index += 1
       continue
     }
@@ -195,10 +205,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
       openBrowser = false
       continue
     }
-    if (arg === "--password") {
-      const next = argv[index + 1]
-      if (!next || next.startsWith("-")) throw new Error("Missing value for --password")
-      password = next
+    if (arg === "--password" || arg === "--password-file") {
+      password = secretFlagValue(arg, argv[index + 1])
       index += 1
       continue
     }

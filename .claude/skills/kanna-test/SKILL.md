@@ -172,6 +172,14 @@ for this, because the setup file's sweep must run after every hook a test regist
 **Subprocess-spawning tests** need `stdin: "ignore"` and `GIT_TERMINAL_PROMPT=0`,
 so a hung credential prompt cannot eat the 30s timeout from `vite.config.ts`.
 
+**A script that runs the suite under a timeout must kill the process group.** The
+`timeout` option of `Bun.spawnSync` and `child_process` signals only the direct child,
+so a Vitest worker stuck in a synchronous loop survives it, even with
+`killSignal: "SIGKILL"`. Three such workers from a mutation run grew to 120 GB and
+panicked the host. Spawn with `detached: true` and, on timeout, call
+`process.kill(-child.pid, "SIGKILL")`. Expect this whenever a mutation can turn an
+effect or a loop condition into an endless one.
+
 **`vi.mock` and `vi.doMock` are banned.** A module mock substitutes the module for
 every importer in the file and keeps passing when the real dependency breaks. Inject the
 dependency instead (the shape above). `src/ops/testing/module-mock-guard.test.ts` fails any mock
