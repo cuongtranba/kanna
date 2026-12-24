@@ -1,28 +1,34 @@
-import { useEffect, useId, useMemo, useRef, type FocusEvent, type KeyboardEvent, type ReactNode } from "react"
-import { PICKER_CHEVRON_CLASS, SearchableModelPopover } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { useCallback, useEffect, useId, useMemo, useRef, type FocusEvent } from "react"
+import type { SerializedEditorState } from "lexical"
+import { PICKER_CHEVRON_CLASS } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { Composer, type ComposerFiles } from "#client/components/chat-ui/Composer.tsx"
+import type { ComposerEditorHandle } from "#client/components/chat-ui/ComposerEditorPlugins.tsx"
+import { willExceedAttachmentLimit } from "#client/components/chat-ui/useComposerUploads.ts"
 import { Spinner } from "#client/components/ui/spinner.tsx"
-import { HoverHint } from "#client/components/ui/truncated-text.tsx"
-import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import type { ProjectOption } from "#client/lib/sessionIndex.ts"
 import { isCommandOutcomeUnknown, isProjectFolderUnavailable, toError } from "#shared/errors.ts"
 import { projectGroupIn } from "#shared/sidebar-data.ts"
-import { isAgentProvider, type AgentProvider, type ProviderCatalogEntry, type SidebarChatRow, type SidebarData } from "#shared/types.ts"
+import type { SidebarChatRow, SidebarData } from "#shared/types.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
-import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, UNASSIGNED_OWNER, useSessionScopeStore, type SentStart, type StartDraft, type StartOutcome, type UnconfirmedChoice } from "#client/stores/sessionScopeStore.ts"
+import { DEFAULT_SCOPE_VIEW, EMPTY_START_DRAFT, holdsMessage, UNASSIGNED_OWNER, useSessionScopeStore, type SentStart, type StartDraft, type StartOutcome, type UnconfirmedChoice } from "#client/stores/sessionScopeStore.ts"
 import type { ProjectRoute } from "#shared/commands/results/project.ts"
 import { UNSAVED_DRAFT_NOTICE } from "#client/stores/chatInputStore.ts"
+import { newSessionComposerId } from "#client/stores/chatPreferencesStore.ts"
+import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
+import { heldAttachment } from "#client/stores/heldFiles.ts"
 import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { copyWithFeedback, useCopied } from "#client/stores/copyFeedbackStore.ts"
 import { clipboardAdapter } from "#client/adapters/clipboard.adapter.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
-import { enterSends, isCommittedEnter } from "#client/lib/enterKey.ts"
+import { MAX_FILES_PER_DROP } from "#client/lib/composerLimits.ts"
+import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { cn, generateUUID } from "#client/lib/utils.ts"
-import { useNewSessionComposer } from "#client/app/newSessionComposer.ts"
-import { catalogWithProvider, useLiveProviderCatalog, useProviderCatalog } from "#client/app/useProviderCatalog.ts"
+import { useNewSessionPreferences } from "#client/app/newSessionComposer.ts"
+import { useProjectCommands } from "#client/app/useWorkspaceTopics.ts"
 import type { SessionStarter } from "#client/app/useSessionStarter.ts"
 
 export interface SessionStartComposerProps {
@@ -49,10 +55,11 @@ interface StartHint {
   tail: string | null
 }
 
-function startHint(label: string | null, hasDraft: boolean, offline: boolean): StartHint {
+function startHint(label: string | null, hasText: boolean, hasMessage: boolean, offline: boolean): StartHint {
   if (offline) return { lead: "Kanna is reconnecting. Your text stays here.", subject: null, tail: null }
-  if (label === null) return { lead: hasDraft ? "Kanna finds the project and starts there." : "Type a message and Kanna finds its project, or choose one.", subject: null, tail: null }
-  return hasDraft
+  if (label === null && hasMessage && !hasText) return { lead: "Add a message so Kanna can find the project, or choose one.", subject: null, tail: null }
+  if (label === null) return { lead: hasText ? "Kanna finds the project and starts there." : "Type a message and Kanna finds its project, or choose one.", subject: null, tail: null }
+  return hasMessage
     ? { lead: "Starts in", subject: label, tail: "and sends this message." }
     : { lead: "Empty session in", subject: `${label}.`, tail: "Nothing runs until you send." }
 }
@@ -64,119 +71,45 @@ function unavailableNotice(chosen: ProjectOption | null, unlisted: boolean, canC
   return `${chosen.displayPath} is missing or is not a folder. Your text is kept. Restore the folder and try again${alternative}.`
 }
 
+const PROJECT_CHIP = "relative flex min-w-0 shrink items-center gap-1.5 rounded-[9px] bg-secondary px-[9px] py-[7px] text-sm leading-[1.45] text-footer-text has-focus-visible:outline-2 has-focus-visible:outline-brand max-roomy:min-w-11 max-roomy:px-[5px] max-roomy:py-1.5 max-roomy:text-13"
 
-const FOOTER_LABEL = "flex min-w-0 items-center gap-1.5 px-[9px] py-[7px] text-sm leading-[1.45] text-footer-text has-focus-visible:outline-2 has-focus-visible:outline-brand max-roomy:min-w-11 max-roomy:px-[5px] max-roomy:py-1.5 max-roomy:text-13"
-
-const FOOTER_CHIP = `${FOOTER_LABEL} rounded-[9px] bg-secondary max-roomy:shrink-0`
-
-const FOOTER_SELECT = cn(
-  "max-w-[135px] cursor-pointer appearance-none border-0 bg-transparent text-sm leading-[1.45] text-footer-text outline-none disabled:cursor-not-allowed max-md:-my-[11.85px] max-md:h-11 max-md:text-16 max-md:leading-[20.3px]",
+const PROJECT_SELECT = cn(
+  "min-w-0 max-w-[135px] cursor-pointer appearance-none border-0 bg-transparent text-sm leading-[1.45] text-footer-text outline-none disabled:cursor-not-allowed max-md:-my-[11.85px] max-md:h-11 max-md:text-16 max-md:leading-[20.3px]",
   PICKER_CHEVRON_CLASS,
   "max-roomy:absolute max-roomy:inset-x-0 max-roomy:top-1/2 max-roomy:my-0 max-roomy:w-full max-roomy:max-w-none max-roomy:-translate-y-1/2 max-roomy:opacity-0",
 )
 
-interface FooterOption {
-  value: string
-  label: string
+const AUTO_VALUE = ""
+const ADD_PROJECT_VALUE = "+add-project"
+
+interface ProjectPickerProps {
+  projects: readonly ProjectOption[]
+  projectId: string | null
+  unlisted: boolean
+  onChoose: (projectId: string | null) => void
+  onAddProject?: () => void
 }
 
-interface FooterPickerProps {
-  name: string
-  value: string
-  options: readonly FooterOption[]
-  onChange: (value: string) => void
-  className: string
-  icon: ReactNode
-  description?: string
-}
-
-function FooterPicker({ name, value, options, onChange, className, icon, description }: FooterPickerProps) {
-  const descriptionId = useId()
-  return (
-    <label className={cn(className, "relative")}>
-      {icon}
-      <span aria-hidden="true" className={cn("min-w-0 max-w-[min(97px,26vw)] truncate roomy:hidden", PICKER_CHEVRON_CLASS, "pr-3.5")}>{options.find((option) => option.value === value)?.label}</span>
-      <select
-        aria-label={name}
-        aria-describedby={description === undefined ? undefined : descriptionId}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={FOOTER_SELECT}
-      >
-        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select>
-      {description === undefined ? null : <span id={descriptionId} className="sr-only">{description}</span>}
-    </label>
-  )
-}
-
-function projectOptions(projects: readonly ProjectOption[], hiddenProjectId: string | null): FooterOption[] {
-  return [
-    { value: "", label: "Auto" },
-    ...(hiddenProjectId === null ? [] : [{ value: hiddenProjectId, label: "Hidden project" }]),
+function ProjectPicker({ projects, projectId, unlisted, onChoose, onAddProject }: ProjectPickerProps) {
+  const value = projectId ?? AUTO_VALUE
+  const options = [
+    { value: AUTO_VALUE, label: "Auto" },
+    ...(unlisted ? [{ value, label: "Hidden project" }] : []),
     ...projects.map((project) => ({ value: project.projectId, label: project.folderMissing ? `${project.label} (folder missing)` : project.label })),
   ]
-}
-
-interface ModelChoice {
-  id: string
-  label: string
-  description: string
-  provider: AgentProvider
-  model: string
-}
-
-function modelChoiceId(provider: AgentProvider, model: string): string {
-  return `${provider}:${model}`
-}
-
-function modelChoicesOf(entry: ProviderCatalogEntry): ModelChoice[] {
-  return entry.models.map(({ id: model, label, requirementHint }) => ({
-    id: modelChoiceId(entry.id, model),
-    label,
-    description: requirementHint === undefined ? entry.label : `${entry.label} · ${requirementHint}`,
-    provider: entry.id,
-    model,
-  }))
-}
-
-function AgentAndModelPickers({ owner }: { owner: string }) {
-  const catalog = useLiveProviderCatalog(useProviderCatalog())
-  const { composer, chooseAgent, chooseModel } = useNewSessionComposer(owner)
-  const unassigned = owner === UNASSIGNED_OWNER
-  const provider = composer?.provider ?? null
-  const agents = useMemo(() => (provider === null ? catalog : catalogWithProvider(catalog, provider)), [catalog, provider])
-  const models = useMemo(
-    () => agents.filter((entry) => provider === null || entry.id === provider).flatMap(modelChoicesOf),
-    [agents, provider],
-  )
-  const selectedModel = composer === null ? "" : modelChoiceId(composer.provider, composer.model)
-  const modelLabel = composer === null ? "Auto model" : models.find((choice) => choice.id === selectedModel)?.label ?? composer.model
-  const pickModel = (id: string) => {
-    const choice = models.find((candidate) => candidate.id === id)
-    if (choice) chooseModel(choice.provider, choice.model)
+  const choose = (next: string) => {
+    if (next === ADD_PROJECT_VALUE) onAddProject?.()
+    else onChoose(next === AUTO_VALUE ? null : next)
   }
-
   return (
-    <div className="ml-auto flex min-w-0 items-center gap-[5px] max-roomy:gap-x-0.5">
-      <SearchableModelPopover
-        models={models}
-        selectedModel={selectedModel}
-        triggerLabel={modelLabel}
-        triggerClassName={cn(TOUCH_HIT_AREA, "max-md:text-16 max-roomy:min-w-11 max-roomy:px-[5px] max-roomy:py-1.5 max-roomy:text-13 max-roomy:[&>svg]:hidden")}
-        onSelect={pickModel}
-        emptyMessage="No models for this agent. Check its setup in Settings → Providers."
-      />
-      <FooterPicker
-        name="Agent"
-        value={provider ?? ""}
-        options={[...(unassigned ? [{ value: "", label: "Auto agent" }] : []), ...agents.map((entry) => ({ value: entry.id, label: entry.label }))]}
-        onChange={(value) => chooseAgent(isAgentProvider(value) ? value : null)}
-        className={FOOTER_LABEL}
-        icon={provider === null ? null : <ProviderIcon provider={provider} className="max-roomy:hidden" />}
-        description={unassigned ? "Auto uses the agent and model of the project Kanna finds." : undefined}
-      />
-    </div>
+    <label className={PROJECT_CHIP}>
+      <WorkspaceIcon name="folder" className="shrink-0 max-roomy:hidden" />
+      <span aria-hidden="true" className={cn("min-w-0 max-w-[min(97px,26vw)] truncate roomy:hidden", PICKER_CHEVRON_CLASS, "pr-3.5")}>{options.find((option) => option.value === value)?.label}</span>
+      <select aria-label="Project for the new session" value={value} onChange={(event) => choose(event.target.value)} className={PROJECT_SELECT}>
+        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        {onAddProject ? <option value={ADD_PROJECT_VALUE}>Add project…</option> : null}
+      </select>
+    </label>
   )
 }
 
@@ -344,7 +277,48 @@ function useIntentGeneration(owner: string) {
   return generation
 }
 
-export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, stayAfterSend = false, onRoute, onStart, onOpen, onAddProject, offline = false, dom = domAdapter }: SessionStartComposerProps) {
+function useDraftEditor(owner: string, draft: StartDraft) {
+  const editorRef = useRef<ComposerEditorHandle | null>(null)
+  const shownRef = useRef<{ owner: string; text: string } | null>(null)
+
+  useEffect(() => {
+    const shown = shownRef.current
+    if (shown?.owner === owner && shown.text === draft.text) return
+    shownRef.current = { owner, text: draft.text }
+    editorRef.current?.hydrateFromDraft(draft.editor?.text === draft.text ? draft.editor.state : null, draft.text)
+    if (shown?.owner !== owner) editorRef.current?.forgetHistory()
+  }, [owner, draft.text, draft.editor])
+
+  const keepDraft = useCallback((state: SerializedEditorState) => {
+    const text = editorRef.current?.readCurrentPayload().text
+    if (text === undefined || shownRef.current?.owner !== owner) return
+    shownRef.current = { owner, text }
+    const { drafts, editDraft } = useSessionScopeStore.getState()
+    if ((drafts[owner]?.text ?? "") !== text) editDraft(owner, text, state)
+  }, [owner])
+
+  return { editorRef, keepDraft }
+}
+
+function useDraftFiles(owner: string, held: StartDraft["files"]): ComposerFiles {
+  const setUploadError = ChatTabScopedStore.useScopedStore((state) => state.setUploadError)
+  return useMemo(() => ({
+    items: held.map(heldAttachment),
+    add: (files) => {
+      const tooMany = willExceedAttachmentLimit({ currentAttachmentCount: held.length, queuedAttachmentCount: 0, incomingAttachmentCount: files.length })
+      setUploadError(tooMany ? `You can attach up to ${MAX_FILES_PER_DROP} files at a time.` : null)
+      if (!tooMany) useSessionScopeStore.getState().addFiles(owner, files)
+    },
+    remove: (attachment) => {
+      setUploadError(null)
+      useSessionScopeStore.getState().removeFile(owner, attachment.id)
+    },
+  }), [owner, held, setUploadError])
+}
+
+export const SessionStartComposer = withScopedStore(ChatTabScopedStore, SessionStartComposerContent)
+
+function SessionStartComposerContent({ scope, projects, fixedProjectId, autoFocus = false, stayAfterSend = false, onRoute, onStart, onOpen, onAddProject, offline = false, dom = domAdapter }: SessionStartComposerProps) {
   const view = useSessionScopeStore((state) => state.views[scope] ?? DEFAULT_SCOPE_VIEW)
   const projectId = fixedProjectId ?? view.projectId
   const chosen = projects.find((project) => project.projectId === projectId) ?? null
@@ -352,7 +326,6 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   const unlisted = projectId !== null && chosen === null
   const notice = unavailableNotice(chosen, unlisted, fixedProjectId === undefined)
   const draft = useSessionScopeStore((state) => state.drafts[owner] ?? EMPTY_START_DRAFT)
-  const editDraft = useSessionScopeStore((state) => state.editDraft)
   const chooseProject = useSessionScopeStore((state) => state.chooseProject)
   const pending = usePendingAction(startSessionKey(owner))
   const draftsUnsaved = useSessionScopeStore((state) => state.draftsUnsaved)
@@ -360,22 +333,31 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   const startedSince = useSessionsStartedSince(draft.unconfirmed)
   const unconfirmedId = useId()
   const generationRef = useIntentGeneration(owner)
-  const hasDraft = draft.text.trim().length > 0
+  const hasText = draft.text.trim().length > 0
+  const hasMessage = holdsMessage(draft)
   const automatic = projectId === null && onRoute !== undefined
   const offered = draft.offeredProjectIds.flatMap((id) => projects.find((project) => project.projectId === id) ?? [])
   const labelOf = (id: string) => projects.find((project) => project.projectId === id)?.label ?? "a hidden project"
   const finding = automatic && pending && draft.pending === null
-  const hint = notice === null && offered.length === 0 ? startHint(chosen?.label ?? null, hasDraft, offline) : null
+  const hint = notice === null && offered.length === 0 ? startHint(chosen?.label ?? null, hasText, hasMessage, offline) : null
   const hintId = useId()
-  const fieldRef = useRef<HTMLTextAreaElement>(null)
+  const { editorRef, keepDraft } = useDraftEditor(owner, draft)
+  const files = useDraftFiles(owner, draft.files)
+  const fileError = ChatTabScopedStore.useScopedStore((state) => state.uploadError)
+  const preferences = useNewSessionPreferences(owner)
+  useProjectCommands(projectId)
   const focusRequested = useSessionScopeStore((state) => fixedProjectId !== undefined && state.composerFocusOwner === fixedProjectId)
   const settleComposerFocus = useSessionScopeStore((state) => state.settleComposerFocus)
 
   useEffect(() => {
     if (!focusRequested || fixedProjectId === undefined) return
-    fieldRef.current?.focus()
+    editorRef.current?.focusEditor()
     settleComposerFocus(fixedProjectId)
-  }, [focusRequested, fixedProjectId, settleComposerFocus])
+  }, [editorRef, focusRequested, fixedProjectId, settleComposerFocus])
+
+  useEffect(() => {
+    if (autoFocus) editorRef.current?.focusEditor()
+  }, [autoFocus, editorRef])
 
   const start = async ({ projectId: target, otherProjectIds }: StartTarget, submitted: StartDraft, submittedGeneration: number) => {
     const store = useSessionScopeStore.getState()
@@ -383,11 +365,12 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
     if (!store.markSent(owner, { sendId, projectId: target, revision: submitted.revision, newestChatAt: newestChatAt(target) })) return
     try {
       const text = submitted.text.trim()
-      const chatId = await onStart(target, text, owner)
-      if (otherProjectIds.length > 0) store.noteAutoStart(chatId, { text, otherProjectIds })
+      const attached = submitted.files.map((held) => held.file)
+      const chatId = await onStart(target, text, owner, attached)
+      if (otherProjectIds.length > 0) store.noteAutoStart(chatId, { text, files: attached, otherProjectIds })
       const current = useSessionScopeStore.getState().drafts[owner] ?? EMPTY_START_DRAFT
       const stillWanted = generationRef.current === submittedGeneration && current.revision === submitted.revision
-      const staysHere = stayAfterSend && text.length > 0
+      const staysHere = stayAfterSend && holdsMessage(submitted)
       if (staysHere || !stillWanted) {
         store.settleStart(owner, sendId, { kind: "started", chatId })
         return
@@ -431,7 +414,7 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
 
   const submit = () => {
     if (chosen) startIn(chosen.projectId)
-    else if (automatic && hasDraft) launch(findProject)
+    else if (automatic && hasText) launch(findProject)
   }
 
   const openStarted = () => {
@@ -446,57 +429,36 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
     if (next instanceof Node) generationRef.current += 1
   }
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    const shortcut = (event.metaKey || event.ctrlKey) && isCommittedEnter(event.nativeEvent)
-    if (!shortcut && !(hasDraft && enterSends(event.nativeEvent, dom))) return
-    event.preventDefault()
-    submit()
-  }
-
-  const startLabel = hasDraft ? "Start and send" : "Create empty session"
+  const startLabel = hasMessage ? "Start and send" : "Create empty session"
   const hintDescription = hint ? hintId : undefined
   const startDescription = draft.unconfirmed ? unconfirmedId : hintDescription
 
   return (
     <section aria-label="Start a session" onBlur={handleBlur} className="relative">
-      <div className="relative rounded-[20px] border border-compose-border bg-card p-3.5 text-sm leading-[1.45] shadow-compose transition-colors focus-within:border-compose-focus motion-reduce:transition-none max-roomy:p-2.5">
-        <textarea
-          ref={fieldRef}
-          aria-label="What should the session do?"
-          placeholder="What would you like to work on?"
-          autoFocus={autoFocus}
-          value={draft.text}
-          onChange={(event) => editDraft(owner, event.target.value)}
-          onKeyDown={handleKeyDown}
-          className="inline-block h-[69px] w-full resize-none border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] text-foreground outline-none placeholder:text-placeholder"
-        />
-        <div className="flex items-center gap-[5px] max-roomy:gap-x-0.5">
-          {onAddProject ? (
-            <HoverHint label="Add project">
-              <button type="button" aria-label="Add project" onClick={onAddProject} className={cn(TOUCH_HIT_AREA, "flex h-8 w-9 shrink-0 items-center justify-center gap-1.5 px-[9px] py-[7px] text-sm leading-[1.45] rounded-[9px] bg-secondary text-footer-text focus-visible:outline-2 focus-visible:outline-brand max-md:after:left-auto max-md:after:right-0 max-md:after:translate-x-0")}>
-                <WorkspaceIcon name="plus" />
-              </button>
-            </HoverHint>
-          ) : null}
-          {fixedProjectId === undefined ? (
-            <FooterPicker
-              name="Project for the new session"
-              value={projectId ?? ""}
-              options={projectOptions(projects, unlisted ? projectId : null)}
-              onChange={(value) => chooseProject(scope, value === "" ? null : value)}
-              className={FOOTER_CHIP}
-              icon={<WorkspaceIcon name="folder" className="max-roomy:hidden" />}
-            />
-          ) : (
-            <span className={FOOTER_CHIP}>
-              <WorkspaceIcon name="folder" className="max-roomy:hidden" />
-              <span className="truncate max-roomy:max-w-[min(130px,35vw)]">{chosen?.label ?? "Hidden project"}</span>
-            </span>
-          )}
-          <AgentAndModelPickers owner={owner} />
+      <Composer
+        composerId={newSessionComposerId(owner)}
+        projectId={projectId}
+        editorRef={editorRef}
+        label="What should the session do?"
+        placeholder="What would you like to work on?"
+        preferences={preferences}
+        files={files}
+        startsSession
+        onSubmit={submit}
+        onSubmitShortcut={submit}
+        onDraftChange={keepDraft}
+        footerStart={fixedProjectId === undefined ? (
+          <ProjectPicker projects={projects} projectId={projectId} unlisted={unlisted} onChoose={(next) => chooseProject(scope, next)} onAddProject={onAddProject} />
+        ) : (
+          <span className={PROJECT_CHIP}>
+            <WorkspaceIcon name="folder" className="shrink-0 max-roomy:hidden" />
+            <span className="truncate max-roomy:max-w-[min(130px,35vw)]">{chosen?.label ?? "Hidden project"}</span>
+          </span>
+        )}
+        submitButton={
           <button
             type="button"
-            disabled={!(chosen || (automatic && hasDraft)) || offline || pending || draft.unconfirmed !== null}
+            disabled={!(chosen || (automatic && hasText)) || offline || pending || draft.unconfirmed !== null}
             aria-busy={pending || undefined}
             aria-describedby={startDescription}
             onClick={submit}
@@ -505,8 +467,10 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
             {pending ? <Spinner className="size-[18px]" /> : <WorkspaceIcon name="send" />}
             <span className="sr-only">{startLabel}</span>
           </button>
-        </div>
-      </div>
+        }
+        className="bg-card"
+        dom={dom}
+      />
       {draft.unconfirmed && !unlisted ? (
         <UnconfirmedStart
           id={unconfirmedId}
@@ -521,9 +485,10 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
           onResolve={(sendId, choice) => resolveUnconfirmed(owner, sendId, choice)}
         />
       ) : null}
-      {draftsUnsaved && (hasDraft || draft.unconfirmed !== null) ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">{UNSAVED_DRAFT_NOTICE}</p> : null}
+      {draftsUnsaved && (hasText || draft.unconfirmed !== null) ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">{UNSAVED_DRAFT_NOTICE}</p> : null}
       {notice ? <p role="status" className="mt-2 break-words px-1.5 text-xs text-warning-text">{notice}</p> : null}
-      {draft.error ? <p role="alert" className="mt-2 break-words px-1.5 text-xs text-destructive-text">{draft.error}{hasDraft ? " Your text is still here." : ""}</p> : null}
+      {draft.error ? <p role="alert" className="mt-2 break-words px-1.5 text-xs text-destructive-text">{draft.error}{hasText ? " Your text is still here." : ""}</p> : null}
+      {fileError ? <p role="alert" className="mt-2 break-words px-1.5 text-xs text-destructive-text">{fileError}</p> : null}
       {draft.started && !unlisted ? (
         <p role="status" className="mt-2 flex flex-wrap items-center gap-x-2 px-1.5 text-xs text-muted-foreground">
           <span className="min-w-0 break-words">A session started in {labelOf(draft.started.projectId)}.</span>

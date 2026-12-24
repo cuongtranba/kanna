@@ -75,7 +75,7 @@ test("with the keyboard, header New session returns to this project's Overview w
   await page.keyboard.press("Enter")
   await expect(sections(page).getByRole("button", { name: "Overview" })).toHaveAttribute("aria-current", "page")
   await expect(composer(page)).toBeFocused()
-  await expect(composer(page)).toHaveValue("Alpha keyboard draft")
+  await expect(composer(page)).toHaveText("Alpha keyboard draft")
   await expect(page.getByRole("button", { name: /^View all \d+$/ })).toHaveText(total ?? "")
 
   await showSection(page, "Sessions", "click")
@@ -106,7 +106,7 @@ test("with the keyboard, header New session returns to this project's Overview w
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/\/projects$/)
   await openProject(page, "~/work/alpha/kanna-app", "click")
-  await expect(composer(page)).toHaveValue("Alpha keyboard draft")
+  await expect(composer(page)).toHaveText("Alpha keyboard draft")
 })
 
 test("a dialog opened from the keyboard starts on its Close with a visible ring, Tab keeps focus inside the dialog, and Escape hands focus back to the button that opened it", async ({ page }) => {
@@ -190,17 +190,17 @@ test("by touch on a phone, header New session keeps each same-named project's ow
     await page.locator("[data-project-new-session]").tap()
     await expect(sections(page).getByRole("button", { name: "Overview" })).toHaveAttribute("aria-current", "page")
     await expect(composer(page)).toBeFocused()
-    await expect(composer(page)).toHaveValue("Beta touch draft")
+    await expect(composer(page)).toHaveText("Beta touch draft")
 
     await breadcrumb(page).getByRole("button", { name: "Projects" }).tap()
     await openProject(page, "~/work/alpha/kanna-app", "tap")
     await showSection(page, "Changes", "tap")
     await page.locator("[data-project-new-session]").tap()
     await expect(composer(page)).toBeFocused()
-    await expect(composer(page)).toHaveValue("")
+    await expect(composer(page)).toHaveText("")
     await breadcrumb(page).getByRole("button", { name: "Projects" }).tap()
     await openProject(page, "~/work/beta/kanna-app", "tap")
-    await expect(composer(page)).toHaveValue("Beta touch draft")
+    await expect(composer(page)).toHaveText("Beta touch draft")
   } finally {
     await context.close()
   }

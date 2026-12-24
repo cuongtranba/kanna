@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { makeFakeStoragePort } from "#client/adapters/testing/makeFakePorts.ts"
 import type { StoragePort } from "#client/ports/storagePort.ts"
-import { createSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
+import { EMPTY_START_DRAFT, createSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 
 const OWNER = "project-alpha"
 const NEWEST_CHAT_AT = 1_700_000_000_000
@@ -214,7 +214,7 @@ describe("drafts stored by earlier Kanna builds (session-scopes version 1)", () 
     const storage = storedBy({ [OWNER]: R14E_DRAFT })
     createSessionScopeStore(storage)
     const tab = createSessionScopeStore(storage)
-    expect(tab.getState().drafts[OWNER]).toEqual({ text: "typed in R14e", revision: 4, error: null, started: null, pending: null, unconfirmed: null, offeredProjectIds: [] })
+    expect(tab.getState().drafts[OWNER]).toEqual({ ...EMPTY_START_DRAFT, text: "typed in R14e", revision: 4 })
     expect(tab.getState().views.home?.projectId).toBe(OWNER)
     expect(tab.getState().markSent(OWNER, { sendId: "send-new", projectId: OWNER, revision: 4, newestChatAt: NEWEST_CHAT_AT })).toBe(true)
   })

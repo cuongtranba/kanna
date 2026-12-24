@@ -74,8 +74,6 @@ export interface ComposerUploads {
   isUploading: boolean
   uploadError: string | null
   setUploadError: (message: string | null) => void
-  selectedAttachment: ComposerAttachment | null
-  selectAttachment: (id: string | null) => void
   enqueue: (files: File[]) => void
   remove: (attachment: ComposerAttachment) => void
   beginSubmit: () => ComposerSubmission
@@ -93,7 +91,6 @@ export function useComposerUploads({
   const storeApi = ChatTabScopedStore.useScopedStoreApi()
   const attachments = ChatTabScopedStore.useScopedStore((state) => state.attachments)
   const setAttachments = ChatTabScopedStore.useScopedStore((state) => state.setAttachments)
-  const selectedAttachmentId = ChatTabScopedStore.useScopedStore((state) => state.selectedAttachmentId)
   const selectAttachment = ChatTabScopedStore.useScopedStore((state) => state.setSelectedAttachmentId)
   const uploadError = ChatTabScopedStore.useScopedStore((state) => state.uploadError)
   const setUploadError = ChatTabScopedStore.useScopedStore((state) => state.setUploadError)
@@ -352,8 +349,6 @@ export function useComposerUploads({
     isUploading: attachments.some((attachment) => attachment.status === "uploading"),
     uploadError,
     setUploadError,
-    selectedAttachment: attachments.find((attachment) => attachment.id === selectedAttachmentId) ?? null,
-    selectAttachment,
     enqueue,
     remove,
     beginSubmit,

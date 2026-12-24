@@ -63,6 +63,7 @@ export function hasClipboardTextPayload(clipboardData: DataTransfer | null | und
 export interface PasteImagePluginProps {
   projectId: string | null
   uploadOwnerId: string
+  onFiles?: (files: File[]) => void
   onUploadError?: (msg: string) => void
   uploadFileFn?: UploadFileFn
 }
@@ -71,6 +72,7 @@ export interface PasteImagePluginProps {
 export function PasteImagePlugin({
   projectId,
   uploadOwnerId,
+  onFiles,
   onUploadError,
   uploadFileFn = uploadFile,
 }: PasteImagePluginProps): null {
@@ -88,7 +90,9 @@ export function PasteImagePlugin({
 
         const hasText = hasClipboardTextPayload(clipboardData)
 
-        if (projectId) {
+        if (onFiles) {
+          onFiles(files)
+        } else if (projectId) {
           runInlineUpload(uploadOwnerId, () => uploadFilesIntoEditor(files, editor, projectId, uploadFileFn, onUploadError))
         }
 
@@ -96,7 +100,7 @@ export function PasteImagePlugin({
       },
       COMMAND_PRIORITY_HIGH,
     )
-  }, [editor, projectId, uploadOwnerId, onUploadError, uploadFileFn])
+  }, [editor, projectId, uploadOwnerId, onFiles, onUploadError, uploadFileFn])
 
   return null
 }

@@ -4,6 +4,7 @@ import type { ProjectRoute } from "#shared/commands/results/project.ts"
 import { projectGroupIn } from "#shared/sidebar-data.ts"
 import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { toSendOptions } from "#client/lib/composerSendOptions.ts"
+import { uploadFile } from "#client/lib/uploadFile.adapter.ts"
 import { HOME_PATH } from "#client/lib/paneTree/index.ts"
 import { useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
@@ -12,38 +13,40 @@ import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { makeChatNavigator } from "#client/app/chatNavigator.ts"
 import { adoptNewChat } from "#client/app/chatLifecycle.ts"
 import { newSessionComposerFor } from "#client/app/newSessionComposer.ts"
+import { sendWithFiles } from "#client/app/sendWithFiles.ts"
 import { useKannaSocketInstance } from "#client/app/KannaSocketProvider.tsx"
 
 export interface SessionStarter {
   route: (message: string) => Promise<ProjectRoute>
-  start: (projectId: string, content: string, owner: string) => Promise<string>
+  start: (projectId: string, content: string, owner: string, files: readonly File[]) => Promise<string>
   open: (projectId: string, chatId: string) => void
   takeBack: (chatId: string) => Promise<void>
 }
 
-export function useSessionStarter(): SessionStarter {
+export function useSessionStarter(upload: typeof uploadFile = uploadFile): SessionStarter {
   const socket = useKannaSocketInstance()
   const navigate = useNavigate()
   return useMemo(() => ({
     route: (message: string) => socket.command({ type: "project.route", message }),
-    start: async (projectId: string, content: string, owner: string) => {
-      const composer = newSessionComposerFor(owner, projectId)
-      if (content.length === 0) {
+    start: async (projectId: string, content: string, owner: string, files: readonly File[]) => {
+      const composer = newSessionComposerFor(owner)
+      if (content.length === 0 && files.length === 0) {
         const created = await socket.command({ type: "chat.create", projectId })
         useChatPreferencesStore.getState().setComposerState(created.chatId, composer)
         return created.chatId
       }
       const options = toSendOptions(composer, true)
-      const sent = await socket.command({
+      const sent = await sendWithFiles({ projectId, files }, (attachments) => socket.command({
         type: "chat.send",
         projectId,
         content,
+        attachments,
         provider: options.provider,
         model: options.model,
         modelOptions: options.modelOptions,
         planMode: options.planMode,
         autoResumeOnRateLimit: usePreferencesStore.getState().autoResumeOnRateLimit,
-      })
+      }), { commands: socket, upload })
       useChatPreferencesStore.getState().setComposerState(sent.chatId, composer)
       return sent.chatId
     },
@@ -63,5 +66,5 @@ export function useSessionStarter(): SessionStarter {
       useSessionScopeStore.getState().takeBackAutoStart(chatId)
       navigate(HOME_PATH)
     },
-  }), [navigate, socket])
+  }), [navigate, socket, upload])
 }
