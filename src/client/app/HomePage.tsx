@@ -138,7 +138,7 @@ export function HomePage() {
       }}
       onCreateProject={() => {
         navigate(PROJECTS_PATH)
-        state.openAddProjectModal()
+        useKannaStateStore.getState().setAddProjectModalOpen(true)
       }}
       onImportSessions={() => useKannaSidebarStore.getState().setImportDialogOpen(true)}
     />

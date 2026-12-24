@@ -23,6 +23,8 @@ import type { McpServerConfig, McpServerInput, McpServerPatch, McpServerTranspor
 import type { McpOAuthCompleteResult, McpOAuthStartResult } from "#shared/mcp-types.schema.ts"
 import { maskedSecretLines, mcpOAuthFromDraft, mcpOAuthRedirectUriFromDraft, mcpServerInputFromDraft, type SecretLinesField } from "#client/lib/mcpServerDraft.ts"
 import { mcpServerNameIssue } from "#shared/settings/validation.ts"
+import { failureResult } from "#shared/errors.ts"
+import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import type { SectionEditing } from "#client/lib/sectionEditing.ts"
 import {
@@ -582,12 +584,13 @@ function McpServerEditor({
 
 
 export function McpServersSettingsBranch(props: {
-  state: Pick<KannaState, "handleWriteAppSettings" | "handleTestMcpServer" | "handleStartMcpOAuth" | "handleCompleteMcpOAuth">
+  state: Pick<KannaState, "handleWriteAppSettings" | "socket">
 }) {
   const servers = useAppSettingsStore(selectCustomMcpServers)
   const editing = useMcpServersSectionStore((s) => s.editing)
   const setEditing = useMcpServersSectionStore((s) => s.setEditing)
 
+  const { socket } = props.state
   const crud = useAppSettingsCrudHandlers("customMcpServers", props.state)
   const onSetEnabled = useAppSettingsSetEnabled("customMcpServers", props.state)
   const onSetSkills = useAppSettingsSetMcpSkills(props.state)
@@ -602,12 +605,12 @@ export function McpServersSettingsBranch(props: {
       onSetEnabled,
       onSetSkills,
       onTest: async (id) => {
-        await props.state.handleTestMcpServer(id)
+        await withCommandFeedback(() => socket.command({ type: "settings.testMcpServer", id }))
       },
-      onStartMcpOAuth: async (id) => props.state.handleStartMcpOAuth(id),
-      onCompleteMcpOAuth: async (id, callbackUrl) => props.state.handleCompleteMcpOAuth(id, callbackUrl),
+      onStartMcpOAuth: (id) => withCommandFeedback(() => socket.command({ type: "settings.startMcpOAuth", id })).catch(failureResult),
+      onCompleteMcpOAuth: (id, callbackUrl) => withCommandFeedback(() => socket.command({ type: "settings.completeMcpOAuth", id, callbackUrl })).catch(failureResult),
     }),
-    [crud, onSetEnabled, onSetSkills, props.state, setEditing],
+    [crud, onSetEnabled, onSetSkills, setEditing, socket],
   )
 
   return (
