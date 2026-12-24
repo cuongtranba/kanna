@@ -2,7 +2,6 @@ import { z } from "zod"
 import { isJsonObject, safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { boardCommands } from "#shared/commands/board.ts"
 import { chatCommands } from "#shared/commands/chat.ts"
-import { chatgptCommands } from "#shared/commands/chatgpt.ts"
 import { defineCommands, noResult, type CommandRisk, type ParseOutcome, type RemotePolicy } from "#shared/commands/define.ts"
 import { gitCommands } from "#shared/commands/git.ts"
 import { inboxCommands } from "#shared/commands/inbox.ts"
@@ -19,7 +18,6 @@ export const COMMAND_REGISTRY = defineCommands(
   ...projectCommands,
   ...systemCommands,
   ...settingsCommands,
-  ...chatgptCommands,
   ...chatCommands,
   ...gitCommands,
   ...boardCommands,

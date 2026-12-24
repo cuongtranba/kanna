@@ -28,10 +28,14 @@ connector token, and add a public hostname that points at `http://localhost:3210
 (or the port you run Kanna on). Then:
 
 ```bash
-kanna --cloudflared <token> --password <secret>
+kanna --cloudflared-token-file <path> --password-file <path>
 ```
 
-Kanna runs `cloudflared tunnel run --token <token>` for you and binds to
+Each file holds just the secret. `--cloudflared <token>` and `--password <secret>`
+also work, but then anything on the machine that can list processes can read them.
+
+Kanna runs `cloudflared tunnel run` for you, hands it the token through its
+environment, and binds to
 `127.0.0.1`, so the tunnel is the only way in. If it can read the public hostname
 from cloudflared's output it prints the QR block; otherwise it keeps the tunnel
 running and tells you to use the hostname you configured in Cloudflare.
@@ -57,7 +61,8 @@ in-app **Update** button pull, rebuild and reload it.
    `http://localhost:3210`.
 
 3. **Write `scripts/pm2.env`** (gitignored) with the secrets the deploy script
-   passes on as flags:
+   copies into `scripts/pm2.secrets/` (also gitignored, readable only by you) and
+   passes on as `--cloudflared-token-file` and `--password-file`:
 
    ```bash
    KANNA_CLOUDFLARED_TOKEN=<connector token>
@@ -91,10 +96,10 @@ is not trusting the proxy. Its CSRF check then compares the browser's
 `https://` origin with the server's own `http://127.0.0.1` address and refuses
 the mismatch.
 
-- **Pass the tunnel to Kanna.** `--cloudflared <token>` and `--share` both turn
+- **Pass the tunnel to Kanna.** `--cloudflared`, `--cloudflared-token-file` and `--share` all turn
   on proxy trust. With the pm2 recipe, an empty `scripts/pm2.env` is the usual
-  cause: check `pm2 logs kanna --lines 20` shows `--cloudflared` on the start
-  line. A `cloudflared` daemon you run yourself does not turn it on, and there is
+  cause: check `pm2 describe kanna` shows `--cloudflared-token-file` in the script
+  args. A `cloudflared` daemon you run yourself does not turn it on, and there is
   no separate flag for it, so let Kanna start the tunnel.
 - **Point the hostname at `http://`, not `https://`.** Kanna serves plain HTTP
   locally; Cloudflare terminates TLS.

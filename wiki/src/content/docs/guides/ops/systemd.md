@@ -22,7 +22,8 @@ User=kanna
 Environment=HOME=/var/lib/kanna
 
 # Port and password are CLI flags — there is no KANNA_PORT / KANNA_PASSWORD.
-ExecStart=/usr/local/bin/kanna --port 3210 --password changeme --no-open
+# The file holds only the password; make it readable by the kanna user alone.
+ExecStart=/usr/local/bin/kanna --port 3210 --password-file /etc/kanna/password --no-open
 Restart=on-failure
 RestartSec=3
 

@@ -519,11 +519,7 @@ export class BroadcastManager {
     this.pushTopic("service-bus")
   }
 
-  pushChatGpt(): void {
-    this.pushTopic("chatgpt")
-  }
-
-  private pushTopic(topicType: "followed-sessions" | "cron-jobs" | "webhooks" | "inbox" | "mcp-sources" | "service-bus" | "chatgpt"): void {
+  private pushTopic(topicType: "followed-sessions" | "cron-jobs" | "webhooks" | "inbox" | "mcp-sources" | "service-bus"): void {
     this.pushMatching((topic) => topic.type === topicType)
   }
 

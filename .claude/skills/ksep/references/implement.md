@@ -60,9 +60,9 @@ apart.
    "dropped to N", a module now under the threshold, or `lint:limits` reports a
    slack ceiling, lower that pin in the same pull request: set the `max:` value in
    `src/ops/architecture/budget.ts` to the reported N, delete the
-   `MODULE_ALLOWANCES` entry, or lower the ceiling in both `lint.config.ts` and
-   `LINT_LIMIT_PINS`. Change nothing else in those two files: `ksep-guard` allows
-   a diff to them only when every changed line lowers a pin number or deletes a
+   `MODULE_ALLOWANCES` entry, or lower the ceiling's `max:` in `LINT_LIMIT_PINS`.
+   Change nothing else in that file: `ksep-guard` allows a diff to it only when
+   every changed line lowers a pin number or deletes a
    `MODULE_ALLOWANCES` entry. Never put back a mock, a cast or code to keep a
    count steady.
 4. Run on the base commit and on your branch: `bun run check`, `bun run

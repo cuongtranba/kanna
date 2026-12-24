@@ -13,8 +13,6 @@ import type { MidTurnDelivery } from "#server/peer-messaging/mid-turn-delivery.t
 import { PeerMessenger, type PeerChatInfo } from "#server/peer-messaging/peer-messenger.ts"
 import { createCodexKannaTools } from "#server/peer-messaging/peer-tools.ts"
 import type { McpSkillTools } from "#server/kanna-mcp-skills.ts"
-import { openChatGptAdvisor, type ChatGptAdvisor } from "#server/chatgpt/chatgpt-advisor.ts"
-import { createChatGptCodexTools } from "#server/chatgpt/chatgpt-tools.ts"
 
 export interface PeerStoreView {
   readonly state: { readonly chatsById: ReadonlyMap<string, ChatRecord> }
@@ -36,7 +34,6 @@ export interface PeerMessagingServices {
   codexManager: CodexAppServerManager
   antigravityManager: AntigravityAcpManager
   agentToolsBridge: AgentToolsBridge
-  chatgpt?: ChatGptAdvisor
 }
 
 export function createPeerMessaging(
@@ -45,18 +42,15 @@ export function createPeerMessaging(
   globalInbound: () => PeerInboundMode,
   resolveCustomMcpServers: ResolveCustomMcpServers,
   mcpSkills?: McpSkillTools,
-  chatgptDataDir?: string,
 ): PeerMessagingServices {
   const peerMessenger = createPeerMessenger(store, agent, globalInbound)
-  const chatgpt = chatgptDataDir === undefined ? undefined : openChatGptAdvisor(chatgptDataDir)
-  const kannaTools = createCodexKannaTools(peerMessenger, mcpSkills, chatgpt && createChatGptCodexTools(chatgpt))
+  const kannaTools = createCodexKannaTools(peerMessenger, mcpSkills)
   const agentToolsBridge = new AgentToolsBridge(kannaTools)
   return {
     peerMessenger,
     codexManager: new CodexAppServerManager({ kannaTools, resolveCustomMcpServers }),
     antigravityManager: new AntigravityAcpManager({ toolBridge: agentToolsBridge, resolveCustomMcpServers }),
     agentToolsBridge,
-    chatgpt,
   }
 }
 

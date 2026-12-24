@@ -1,4 +1,5 @@
 import { type OxlintConfig } from "oxlint"
+import { LINT_LIMIT_PINS } from "#ops/architecture/budget.ts"
 
 // Oxlint port of the former eslint.config.js (adr-20261027-adopt-vite-plus-vitest-under-bun).
 // Pure data: vite.config.ts hands it to `vp lint` / `vp check`, src/ops/architecture reads the
@@ -250,16 +251,6 @@ const PRODUCTION_TEST_EXCLUDES = [
   "src/client/lib/testing/**",
 ]
 
-// Complexity ceilings sit at today's PRODUCTION maxima; LINT_LIMIT_PINS in
-// src/ops/architecture/budget.ts pins them and they may only ever be lowered.
-// `bun run lint:limits` proves each is still tight rather than slack.
-export const COMPLEXITY_CEILINGS = {
-  "eslint-js/complexity": 92,
-  "eslint-js/max-params": 9,
-  "eslint-js/max-depth": 7,
-  "eslint-js/max-nested-callbacks": 4,
-} as const
-
 const CLIENT_TEST_EXCLUDES = [
   "src/client/**/*.test.ts",
   "src/client/**/*.test.tsx",
@@ -474,12 +465,7 @@ rules: {
     {
       files: ["src/**/*.{ts,tsx}"],
       excludeFiles: PRODUCTION_TEST_EXCLUDES,
-      rules: {
-        "eslint-js/complexity": [strict, { max: COMPLEXITY_CEILINGS["eslint-js/complexity"] }],
-        "eslint-js/max-params": [strict, { max: COMPLEXITY_CEILINGS["eslint-js/max-params"] }],
-        "eslint-js/max-depth": [strict, { max: COMPLEXITY_CEILINGS["eslint-js/max-depth"] }],
-        "eslint-js/max-nested-callbacks": [strict, { max: COMPLEXITY_CEILINGS["eslint-js/max-nested-callbacks"] }],
-      },
+      rules: Object.fromEntries(LINT_LIMIT_PINS.map((pin) => [pin.rule, [strict, { max: pin.max }]])),
     },
     // Known gap carried over from ESLint: the server seal has no AST selectors, only imports and Bun.
     {

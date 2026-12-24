@@ -23,7 +23,8 @@ park in memory until you answer, so a server restart does not keep them.
 ## Password gate
 
 `kanna --password <secret>` puts a password gate in front of the WebSocket and
-every `/api` route. A browser signs in once and receives a `kanna_session`
+every `/api` route. Use `--password-file <path>` instead to keep the password out of
+the process list. A browser signs in once and receives a `kanna_session`
 cookie (`HttpOnly`, `SameSite=Strict`, `Secure` over https); the password itself
 is never stored in the browser. Sessions last `auth.sessionMaxAgeDays` (default
 30) and survive server restarts.
