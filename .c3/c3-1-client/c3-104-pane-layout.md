@@ -1,6 +1,6 @@
 ---
 id: c3-104
-c3-seal: 3f199188301916e47369e3418c66c20fff0c930c411d37f723ccee5bd4a87a67
+c3-seal: 3824070577f764f38d44f9bbdc1770e94761a873c0833c00e5e9a72dc61ef5d1
 title: pane-layout
 type: component
 category: foundation
@@ -72,7 +72,7 @@ Owns the pane tree as a pure data structure and the components that render it: a
 | SplitContainer | OUT | Renders the tree as nested resizable groups keyed by stable node id, so a split never remounts a sibling | c3-112 | src/client/components/panes/SplitContainer.tsx |
 | Content registry | IN | Host supplies one renderer per tab kind; panes hold no view-model of their own | c3-112 | src/client/components/panes/paneContentRegistry.ts |
 | Workspace layout store | OUT | Persists ONE tree for the whole app, seeded from the old per-project layout while no tab is open; chats from different projects accumulate as tabs in it, and a terminal tab resolves its owning project from its own id | c3-102 | src/client/stores/paneLayoutStore.ts |
-| Tab retention | OUT | Backgrounded tabs stay mounted — active always, terminals uncapped, the rest by recency to a cap — hidden with visibility:hidden plus inert, never display:none | c3-118 | src/client/components/panes/paneRetention.ts |
+| Tab retention | OUT | Backgrounded tabs stay mounted — active always, terminals uncapped, the rest by recency to a cap — hidden with visibility:hidden plus inert, never display:none. Page and board tabs are unloaded while hidden and take no slot. Tabs not visited since the page loaded are mounted ahead only up to a smaller preload cap, so opening a large workspace does not fetch every session | c3-118 | src/client/components/panes/paneRetention.ts |
 | Phone view | OUT | Below BREAKPOINT_MD foldPaneTree folds the tree to one pane carrying every tab in tree order, so no tab is stranded; unmeasured width (0) renders the tree, not the phone view | c3-110 | src/client/components/panes/SplitContainer.tsx |
 | Keyboard commands | OUT | Thirteen rebindable actions map to pane intents through one pure resolver; each command's subject is derived in the store, and only modifier-less bindings are suppressed while typing. Resize adds Shift to the focus arrows (modifier matching is exact, so they cannot collide) and moves the DIVIDER the way the arrow points — the sign depends only on the direction pressed, never on where the focused pane sits, so a last child (whose outer edge is the group's own) uses the boundary on its left with that same sign | c3-222 | src/client/components/panes/paneKeyboard.ts |
 | Drop geometry | OUT | Pointer over a pane resolves to merge (middle 40% of both axes) or a split toward the proportionally nearest edge; no region of a pane is inert during a drag | c3-112 | src/client/components/panes/paneDropGeometry.ts |

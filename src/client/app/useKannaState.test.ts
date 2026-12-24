@@ -10,7 +10,7 @@ import {
   shouldMarkActiveChatRead,
 } from "#client/app/useKannaState.ts"
 import type { ChatAttachment, ChatSnapshot, UserPromptEntry } from "#shared/types.ts"
-import { applyProjectCommandsSnapshot } from "#client/app/useAppGlobalState.ts"
+import { applyProjectCommandsSnapshot } from "#client/app/useWorkspaceTopics.ts"
 import { useSlashCommandsStore } from "#client/stores/slashCommandsStore.ts"
 
 describe("shouldMarkActiveChatRead", () => {
