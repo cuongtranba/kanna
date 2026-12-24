@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:32a652394ffa4b4ade17cbae912652cd350079a6ae79af6e2317397ecb78d6bb -->
+<!-- hash: sha256:133bb1e2d87848f5a5ee6ad228f51b20e9f7f0930ec62a244a3627612584a8eb -->
 
 ## c3-0 — Kanna (system)
 
@@ -142,7 +142,7 @@ files: src/server/events.ts, src/server/harness-types.ts
 ## c3-206 — event-store (component)
 container: c3-2 | context: c3-0
 refs: ref-colocated-bun-test, ref-event-sourcing, ref-local-first-data, rule-colocated-bun-test
-files: src/server/chat-op-log.test.ts, src/server/chat-op-log.ts, src/server/chat-ops-parity.test.ts, src/server/event-logs.test.ts, src/server/event-logs.ts, src/server/event-routes.test.ts, src/server/event-routes.ts, src/server/event-store-*.ts, src/server/event-store-messages.adapter.test.ts, src/server/event-store-messages.adapter.ts, src/server/event-store-write-ops.test.ts, src/server/event-store-write-ops.ts, src/server/event-store.project-delete.test.ts, src/server/event-store.test.ts, src/server/event-store.ts, src/server/history-paging.test.ts, src/server/history-paging.ts, src/server/jsonl-log.test.ts, src/server/jsonl-log.ts, src/server/seen-message-ids.test.ts, src/server/seen-message-ids.ts, src/server/storage/backend.ts, src/server/storage/fs-storage.adapter.ts, src/server/storage/in-memory-storage.ts
+files: src/server/chat-op-log.test.ts, src/server/chat-op-log.ts, src/server/chat-ops-parity.test.ts, src/server/event-logs.test.ts, src/server/event-logs.ts, src/server/event-routes.test.ts, src/server/event-routes.ts, src/server/event-store-*.ts, src/server/event-store-messages.adapter.test.ts, src/server/event-store-messages.adapter.ts, src/server/event-store-write-ops.test.ts, src/server/event-store-write-ops.ts, src/server/event-store.project-delete.test.ts, src/server/event-store.test.ts, src/server/event-store.ts, src/server/history-paging.test.ts, src/server/history-paging.ts, src/server/jsonl-log.test.ts, src/server/jsonl-log.ts, src/server/seen-message-ids.test.ts, src/server/seen-message-ids.ts, src/server/storage/backend.ts, src/server/storage/fs-storage.adapter.ts, src/server/test-helpers/in-memory-storage.ts
 
 ## c3-207 — read-models (component)
 container: c3-2 | context: c3-0
@@ -872,7 +872,7 @@ src/server/seen-message-ids.test.ts → c3-206
 src/server/seen-message-ids.ts → c3-206
 src/server/storage/backend.ts → c3-206
 src/server/storage/fs-storage.adapter.ts → c3-206
-src/server/storage/in-memory-storage.ts → c3-206
+src/server/test-helpers/in-memory-storage.ts → c3-206
 src/server/read-models.test.ts → c3-207
 src/server/read-models.ts → c3-207
 src/server/chat-ops-diff.test.ts → c3-208

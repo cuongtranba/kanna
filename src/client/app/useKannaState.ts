@@ -5,9 +5,8 @@ import { NEW_CHAT_COMPOSER_ID, useChatPreferencesStore } from "#client/stores/ch
 import { DEFAULT_EDITOR_PRESET, getEditorPresetLabel } from "#client/stores/terminalPreferencesStore.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useChatInputStore } from "#client/stores/chatInputStore.ts"
-import { useSlashCommandsStore } from "#client/stores/slashCommandsStore.ts"
 import { usePreferencesStore } from "#client/stores/preferences.ts"
-import type { ChatSnapshot, ProjectCommandsSnapshot, AskUserQuestionItem } from "#shared/types.ts"
+import type { ChatSnapshot, AskUserQuestionItem } from "#shared/types.ts"
 import type { ChatOpsEvent } from "#shared/chat-ops.ts"
 import { processTranscriptMessages } from "#client/lib/parseTranscript.ts"
 import { generateUUID } from "#client/lib/utils.ts"
@@ -41,14 +40,6 @@ export {
   resolveComposeIntent,
 } from "#client/app/useAppGlobalState.ts"
 export type { StartChatIntent } from "#client/app/useAppGlobalState.ts"
-
-export function applyProjectCommandsSnapshot(
-  subscribedProjectId: string,
-  snapshot: ProjectCommandsSnapshot | null,
-): void {
-  if (!snapshot || snapshot.projectId !== subscribedProjectId) return
-  useSlashCommandsStore.getState().setForProject(snapshot.projectId, snapshot.commands)
-}
 
 export function getPreviousPrompt(messages: ReturnType<typeof processTranscriptMessages>) {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
@@ -177,10 +168,6 @@ function acquireChatSubscription(key: string, create: () => () => void): () => v
 export const __testing = {
   acquireChatSubscription,
   hasLiveSubscriptionForChat,
-}
-
-export function shouldAutoFollowTranscript(distanceFromBottom: number) {
-  return distanceFromBottom < 24
 }
 
 export function getActiveChatSnapshot(chatSnapshot: ChatSnapshot | null, activeChatId: string | null): ChatSnapshot | null {

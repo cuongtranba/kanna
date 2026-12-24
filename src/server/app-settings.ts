@@ -49,7 +49,6 @@ import {
   type AppSettingsPatch,
   type AppSettingsSnapshot,
   type AppThemePreference,
-  type AuthSettings,
   type ClaudeAuthSettings,
   type ClaudeDriverSettings,
   type ClaudeLifecycleSettings,
@@ -77,7 +76,6 @@ import {
   type SubagentPatch,
   type SubagentRuntimeSettings,
   type SubagentValidationError,
-  type UploadSettings,
 } from "#shared/types.ts"
 import { assertSafeSkillAgents } from "#shared/skill-agents.ts"
 import { createSerialQueue } from "#server/serial-lane.ts"
@@ -95,8 +93,8 @@ import { normalizeAnthropicBaseUrl } from "#shared/anthropic-base-url.ts"
 import { assertWithinBound, normalizeBounded } from "#shared/numeric.ts"
 import { oneOf } from "#shared/vocab.ts"
 import { normalizePeerInbound } from "#shared/peer-messaging/inbound.ts"
-import { AUTH_SESSION_MAX_AGE_DAYS_BOUND, normalizeAuthSettings } from "#shared/settings/auth.ts"
-import { normalizeUploadSettings, UPLOAD_MAX_FILE_SIZE_MB_BOUND } from "#shared/settings/uploads.ts"
+import { normalizeAuthSettings } from "#shared/settings/auth.ts"
+import { normalizeUploadSettings } from "#shared/settings/uploads.ts"
 import {
   CLAUDE_IDLE_TIMEOUT_MS_BOUND,
   CLAUDE_MAX_CONCURRENT_BOUND,
@@ -1408,38 +1406,6 @@ export class AppSettingsManager {
       throw new Error("Invalid cloudflareTunnel.mode")
     }
     return this.writePatch({ cloudflareTunnel: patch })
-  }
-
-  async setAuth(patch: Partial<AuthSettings>) {
-    if (patch.sessionMaxAgeDays !== undefined) {
-      assertWithinBound(AUTH_SESSION_MAX_AGE_DAYS_BOUND, patch.sessionMaxAgeDays)
-    }
-    return this.writePatch({ auth: patch })
-  }
-
-  async setUploads(patch: Partial<UploadSettings>) {
-    if (patch.maxFileSizeMb !== undefined) {
-      assertWithinBound(UPLOAD_MAX_FILE_SIZE_MB_BOUND, patch.maxFileSizeMb)
-    }
-    return this.writePatch({ uploads: patch })
-  }
-
-  async setClaudeDriver(patch: {
-    lifecycle?: Partial<ClaudeLifecycleSettings>
-  }) {
-    if (patch.lifecycle?.idleTimeoutMs !== undefined) {
-      assertWithinBound(CLAUDE_IDLE_TIMEOUT_MS_BOUND, patch.lifecycle.idleTimeoutMs)
-    }
-    if (patch.lifecycle?.maxConcurrent !== undefined) {
-      assertWithinBound(CLAUDE_MAX_CONCURRENT_BOUND, patch.lifecycle.maxConcurrent)
-    }
-    return this.writePatch({ claudeDriver: patch })
-  }
-
-  async setGlobalPromptAppend(text: string) {
-    const violation = globalPromptAppendViolation(text)
-    if (violation) throw new Error(violation)
-    return this.writePatch({ globalPromptAppend: text })
   }
 
   async setClaudeAuth(patch: Partial<ClaudeAuthSettings>) {

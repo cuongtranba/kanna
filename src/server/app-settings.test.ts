@@ -439,28 +439,16 @@ describe("uploads normalization", () => {
     expect(snapshot.warning).toContain("uploads.maxFileSizeMb must be a number")
   })
 
-  test("setUploads persists patch and round-trips through readAppSettingsSnapshot", async () => {
+  test("an uploads patch persists and round-trips through readAppSettingsSnapshot", async () => {
     const filePath = await writeSettingsFile({ analyticsEnabled: true })
     const manager = trackManager(new AppSettingsManager(filePath))
     await manager.initialize()
-    await manager.setUploads({ maxFileSizeMb: 500 })
+    await manager.writePatch({ uploads: { maxFileSizeMb: 500 } })
     const reloaded = await readAppSettingsSnapshot(filePath)
     expect(reloaded.uploads.maxFileSizeMb).toBe(500)
     manager.dispose()
   })
 
-  test("setUploads throws on invalid value", async () => {
-    const filePath = await createTempFilePath()
-    const manager = trackManager(new AppSettingsManager(filePath))
-    await manager.initialize()
-    let lowError: unknown
-    try { await manager.setUploads({ maxFileSizeMb: 0 }) } catch (error) { lowError = error }
-    expect((lowError as Error)?.message).toMatch(/between/)
-    let highError: unknown
-    try { await manager.setUploads({ maxFileSizeMb: 99999 }) } catch (error) { highError = error }
-    expect((highError as Error)?.message).toMatch(/between/)
-    manager.dispose()
-  })
 })
 
 describe("remoteMcp settings", () => {
@@ -977,13 +965,13 @@ describe("claudeDriver settings", () => {
     expect(snapshot.claudeDriver.lifecycle.maxConcurrent).toBe(4)
   })
 
-  test("setClaudeDriver persists lifecycle", async () => {
+  test("a claudeDriver patch persists lifecycle", async () => {
     const filePath = await createTempFilePath()
     const mgr = trackManager(new AppSettingsManager(filePath))
     await mgr.initialize()
     try {
-      await mgr.setClaudeDriver({
-        lifecycle: { idleTimeoutMs: 900_000, maxConcurrent: 2 },
+      await mgr.writePatch({
+        claudeDriver: { lifecycle: { idleTimeoutMs: 900_000, maxConcurrent: 2 } },
       })
       expect(mgr.getSnapshot().claudeDriver).toEqual({
         lifecycle: { idleTimeoutMs: 900_000, maxConcurrent: 2 },
@@ -1000,18 +988,6 @@ describe("claudeDriver settings", () => {
     } finally {
       reloaded.dispose()
     }
-  })
-
-  test("setClaudeDriver rejects out-of-range idleTimeoutMs", async () => {
-    const mgr = trackManager(new AppSettingsManager(path.join(tmpdir(), "kanna-settings-unused.json")))
-    await expect(mgr.setClaudeDriver({ lifecycle: { idleTimeoutMs: 100 } })).rejects.toThrow(/idleTimeoutMs/)
-    await expect(mgr.setClaudeDriver({ lifecycle: { idleTimeoutMs: 999_999_999 } })).rejects.toThrow(/idleTimeoutMs/)
-  })
-
-  test("setClaudeDriver rejects out-of-range maxConcurrent", async () => {
-    const mgr = trackManager(new AppSettingsManager(path.join(tmpdir(), "kanna-settings-unused.json")))
-    await expect(mgr.setClaudeDriver({ lifecycle: { maxConcurrent: 0 } })).rejects.toThrow(/maxConcurrent/)
-    await expect(mgr.setClaudeDriver({ lifecycle: { maxConcurrent: 99 } })).rejects.toThrow(/maxConcurrent/)
   })
 
   test("normalizer clamps and warns on bad values in file", async () => {
@@ -1341,25 +1317,17 @@ describe("globalPromptAppend", () => {
     expect(snapshot.warning).toMatch(/globalPromptAppend must be a string/)
   })
 
-  test("setGlobalPromptAppend round-trips through patch and disk", async () => {
+  test("a globalPromptAppend patch round-trips through the snapshot and disk", async () => {
     const filePath = await createTempFilePath()
     const mgr = trackManager(new AppSettingsManager(filePath))
     await mgr.initialize()
-    const next = await mgr.setGlobalPromptAppend("Be concise.")
+    const next = await mgr.writePatch({ globalPromptAppend: "Be concise." })
     expect(next.globalPromptAppend).toBe("Be concise.")
     const reloaded = await readAppSettingsSnapshot(filePath)
     expect(reloaded.globalPromptAppend).toBe("Be concise.")
     mgr.dispose()
   })
 
-  test("setGlobalPromptAppend rejects oversize input at the setter", async () => {
-    const filePath = await createTempFilePath()
-    const mgr = trackManager(new AppSettingsManager(filePath))
-    await mgr.initialize()
-    const overflow = "x".repeat(GLOBAL_PROMPT_APPEND_MAX_CHARS + 1)
-    await expect(mgr.setGlobalPromptAppend(overflow)).rejects.toThrow(/globalPromptAppend/)
-    mgr.dispose()
-  })
 })
 
 describe("shareDefaultTtlHours", () => {
