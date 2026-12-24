@@ -62,6 +62,43 @@ jobs:
           GIT_TERMINAL_PROMPT: "0"
           HANG_AFTER: "300"
 
+  # The whole Playwright suite runs here so that nobody has to run it on a
+  # shared development host, where it took 30 to 60 minutes. Screenshot
+  # baselines are macOS-only, so the config skips those comparisons on Linux.
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run build:client
+
+      - run: bunx playwright install chrome chromium --with-deps
+
+      - name: Browser specs (shard ${{ matrix.shard }} of 6)
+        run: bunx playwright test -c e2e/playwright.config.ts --reporter=list --retries=1 --shard=${{ matrix.shard }}/6
+
+      - name: Upload failure contexts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-failures-${{ matrix.shard }}
+          path: e2e/.output/test-results
+          retention-days: 7
+
   beacon:
     uses: ./.github/workflows/beacon-build.yml
 

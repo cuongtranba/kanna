@@ -130,10 +130,12 @@ test("a silenced chat stays silenced through a server restart, and the rail show
   await page.evaluate(() => {
     const seen: string[] = []
     Reflect.set(window, "connectionStates", seen)
-    setInterval(() => {
+    const record = () => {
       const label = document.querySelector('[role="status"][aria-label^="Server "]')?.getAttribute("aria-label") ?? "none"
       if (seen[seen.length - 1] !== label) seen.push(label)
-    }, 20)
+    }
+    record()
+    setInterval(record, 20)
   })
   boot = await boot.restart()
   await expect(page.getByRole("status", { name: "Server connected" })).toBeVisible({ timeout: 30_000 })

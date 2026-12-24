@@ -12,6 +12,7 @@ Several gates fail in ways that point at the wrong file, or only on CI.
 ## Contents
 
 - Commands
+- What to run locally, and what to leave to CI
 - Browser specs (Playwright)
 - Verification workflow
 - Writing a test
@@ -22,8 +23,7 @@ Several gates fail in ways that point at the wrong file, or only on CI.
 ## Commands
 
 ```bash
-bun run test                                     # bun --bun vp test run; never bare `bun test`
-bun run test <file>.test.ts                      # one suite while iterating
+bun run test <file>.test.ts                      # bun --bun vp test run; never bare `bun test`
 bun run typecheck                                # vp check --no-lint (tsgolint); never bare tsc
 bun run lint && bun run lint:comments            # vp lint --deny-warnings (Oxlint) + the no-comments rule
 bun run lint:flex-overflow                       # flex rows whose data text would overlap when narrow (CI runs this)
@@ -37,7 +37,6 @@ bun run lint:limits                              # proves each complexity ceilin
 because server code uses `bun:sqlite`, `Bun.serve`, `Bun.Terminal` and `Bun.spawn`.
 `bun:test` is not importable; test files import `describe`/`test`/`expect`/`vi`/hooks
 from `"vite-plus/test"` (there are no globals). A bare `bun test` runs the wrong runner.
-`bun run verify:client-arch` chains ast-grep, lint, typecheck, and test for client work.
 
 Type checking is tsgolint inside the Oxlint that `vite-plus` bundles. `typescript` 6.x
 stays installed only for its classic JS API (`scripts/comment-scan.ts`,
@@ -48,40 +47,56 @@ native plugins, and `eslint-js/` runs the real ESLint rule through
 complexity ceilings work. Suppress with `oxlint-disable` or `eslint-disable`, both
 honoured, with the reason after `--`; the seal and design gates admit no suppression.
 
-Scope runs to what changed while iterating. A full-suite run from a subagent while
-other agents share the host exhausts it; run the full suite once, from the main
-agent, before pushing. Vitest runs one worker per file at cores minus one. Suites that
-spawn real shells, PTYs or MCP stubs (`terminal-manager`, `mcp-validator`,
-`workflow-watch-io.adapter`) time out on a saturated host: try `VITEST_MAX_WORKERS=3`,
-which mirrors a 4-vCPU CI runner, before suspecting a test.
+## What to run locally, and what to leave to CI
+
+A push runs every gate, the whole unit suite (about 3 minutes) and the whole browser suite
+(six shards, about 7 minutes) on CI's own machines. The development host is shared by
+several agents, so a full run there is slower, and its timing failures say nothing about
+the change. One 7-minute fix once spent over two hours on full suites, base-commit
+comparisons and `--repeat-each` runs; one push now answers all of that.
+
+- **Run what your change can break:** the unit suites beside the files you touched, the
+  static gates, and the few browser specs that cover the screen. Then push and let CI run
+  the rest.
+- **Do not run `bun run test` without a path, `bun run test:e2e` or
+  `bun run verify:client-arch`** unless the user asks, or the change is to the test runner
+  or harness itself.
+- **Run a check once per tree.** Rerun it only after an edit that can change its result.
+  After merging `origin/main` without conflicts, push: CI tests the merged tree.
+- **A red CI job is the next task:** read its log, fix that cause, rerun only that suite
+  locally, push.
+
+Vitest runs one worker per file at cores minus one. Suites that spawn real shells, PTYs or
+MCP stubs (`terminal-manager`, `mcp-validator`, `workflow-watch-io.adapter`) time out on a
+saturated host: try `VITEST_MAX_WORKERS=3`, which mirrors a 4-vCPU CI runner, before
+suspecting a test.
 
 ## Browser specs (Playwright)
 
-`bun run test:e2e` drives about 70 spec files one test at a time and takes 30 to 60
-minutes on a host other agents share. CI does not run it, so green CI says nothing
-about it. One session ran it in the foreground through `| tail`, showed the user
-nothing for 28 minutes after its other work was done, and then reported "no results"
-although 17 failures were already on disk.
+Every boot takes a free port from the OS and owns its temp home, so runs in different
+worktrees never block each other. Within one worktree run one at a time: Playwright
+empties `e2e/.output/test-results/` when it starts.
 
-- **Run the affected specs, not the suite.** Name the files your change can break:
-  `bunx playwright test -c e2e/playwright.config.ts --reporter=line <spec> <spec>`, after
-  `bun run build`. Run the whole suite only when the user asks or the change reaches every
-  screen (the server build, the harness, the app shell).
-- **Any run over about two minutes goes in the background, into a log file, with a
-  limit.** Start it with `run_in_background`, append
-  `--global-timeout=1500000 > /tmp/<task>-e2e.log 2>&1` (25 minutes; `3600000` for the
-  whole suite), and give the background task a longer timeout than that. Playwright then stops itself and still prints its summary.
-  Never pipe it through `tail` or `grep`: a pipe prints nothing until the run ends.
-- **Never wait in silence.** When the run is the only thing left, tell the user the PR
-  state, what is still running, how far it is (the log's `[n/total]`) and when it
-  stops. Then end the turn; the background task wakes the session when it exits.
-- **Read failures while it runs.** Each failed test already has a folder with
-  `error-context.md` in `e2e/.output/test-results/`. Read it before saying a stopped run
-  has no results.
-- **Compare before blaming the change.** Rerun only the failed specs on the base commit
-  too. Decide the merge on failures the base does not have.
-- **Port 3299 is shared by every checkout.** `Port 3299 is already in use` means another
-  agent's run holds it, not that the spec failed. Wait for it, then rerun those specs.
+```bash
+bun run build:client     # the specs drive dist/client, so rebuild after a client edit
+bunx playwright test -c e2e/playwright.config.ts --reporter=line <spec> <spec>
+```
+
+- **Pick the specs, at most about five files.** Grep `e2e/` for the visible label, role name
+  or `data-` attribute you changed.
+- **A run over about two minutes goes in the background, into a log file.** Use
+  `run_in_background` with `--global-timeout=600000 > /tmp/<task>-e2e.log 2>&1`; never pipe
+  it through `tail` or `grep`, which print nothing until it ends. Meanwhile open the PR, or
+  tell the user what is still running and end the turn; the task wakes the session.
+- **A failure in a spec your change cannot reach** is not yours to chase. Rerun that one
+  spec once. If it still fails, look for it in the latest `main` run
+  (`gh run list --repo cuongtranba/kanna --workflow test.yml --branch main`): red there
+  means it predates you, so name it in the PR and move on. Do not build a base worktree or
+  use `--repeat-each` to decide this.
+- **`test.fail(condition, reason)` marks a documented known bug.** The spec turns red when
+  the bug is fixed; delete the marker in that PR.
+- **Screenshot baselines are macOS-only.** CI skips those comparisons, so after a visual
+  change to Generative UI run `genui.pw.ts` on macOS.
 
 ## Verification workflow
 
@@ -92,8 +107,8 @@ Copy this checklist and tick it off:
 - [ ] bun run typecheck passes
 - [ ] bun run lint, lint:comments, lint:flex-overflow, lint:usestate pass
 - [ ] bun run check:arch passes (pins lowered for every population that shrank)
-- [ ] bun run test (full suite) passes once, from the main agent
-- [ ] Browser specs for the affected screens pass, or fail the same way on the base commit
+- [ ] Browser specs for the affected screens pass (skip when no screen changed)
+- [ ] Pushed; every CI job is green, or a red one is shown to predate the change on main
 - [ ] .c3/ facts and docs updated if a contract or rule changed; c3x check passes
 ```
 

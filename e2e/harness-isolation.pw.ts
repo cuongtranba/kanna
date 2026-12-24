@@ -28,7 +28,7 @@ test.afterEach(async () => {
 })
 
 async function homesInTmp(): Promise<string[]> {
-  return (await readdir(tmpdir())).filter((name) => name.startsWith("kanna-e2e-home-"))
+  return (await readdir(tmpdir())).filter((name) => name.startsWith(`kanna-e2e-home-${String(process.pid)}-`))
 }
 
 async function sendPrompt(page: Page, running: KannaBoot, prompt: string): Promise<void> {

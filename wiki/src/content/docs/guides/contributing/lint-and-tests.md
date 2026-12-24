@@ -6,8 +6,8 @@ description: Every gate CI runs, and why each one exists.
 ## Run the tests
 
 ```bash
-bun run test                          # everything
-bun run test src/server/agent.test.ts # one suite
+bun run test src/server/agent.test.ts # one suite, while you work
+bun run test                          # everything; CI runs this on every push
 ```
 
 :::caution[Vitest, run under Bun]
@@ -46,7 +46,7 @@ lint:flex-overflow → build:client → check:bundle, which is the fastest singl
 `bun run scan:secrets` runs gitleaks over the working tree — wire the pre-commit
 hook once with `bun run setup:hooks`.
 
-Beside the `test` job, a PR gets the server compiled, packed, installed and driven on every
+Beside the `test` job, a PR gets the [browser specs](#browser-specs) run, the server compiled, packed, installed and driven on every
 platform it ships on (`server`, see [Releasing](/guides/contributing/releasing/#the-server-executables)), its commit
 messages checked (`commit-messages`), its command-line beacon built and verified on
 five platforms, the Windows 7 beacon tested, and the **gitleaks** and **semgrep**
@@ -155,11 +155,20 @@ When a test spawns `git` or another subprocess:
 
 A hung credential prompt otherwise eats the whole test timeout.
 
-## Not on the critical path
+## Browser specs
 
-`bun run test:e2e` (Playwright, real Chrome) is deliberately **not** wired into
-CI — it needs a real browser, not the happy-dom that the Vitest suite runs against.
-Run it on demand.
+The `browser` job runs every Playwright spec in `e2e/` against real Chrome on each push, in
+six shards with one retry. Locally, build the client and name the specs your change can break:
+
+```bash
+bun run build:client
+bunx playwright test -c e2e/playwright.config.ts --reporter=line chat-header smoke
+```
+
+Each boot takes a free port from the operating system, so several worktrees can run specs at
+the same time. Screenshot baselines are macOS-only and CI skips those comparisons. A spec that
+documents a known bug starts with `test.fail(condition, reason)`; it turns red once the bug is
+fixed, and the marker goes in the same PR.
 
 `bootKanna` in `e2e/boot.ts` never runs a real agent. Each boot gets a fresh home
 under the system temp directory that only the harness may delete, and an environment
@@ -179,8 +188,8 @@ anything starts.
 
 `e2e/visual/` holds a pixel-exact suite on Vitest Browser Mode with the Playwright provider
 and headless Chromium. Its files end in `.vrt.test.ts`, which the unit run in
-`vite.config.ts` excludes, so `bun run test` never starts a browser. Like `test:e2e`, it
-is not wired into CI.
+`vite.config.ts` excludes, so `bun run test` never starts a browser. Unlike the
+Playwright specs, it is not wired into CI.
 
 ```bash
 bunx playwright install chromium     # once per machine
@@ -190,7 +199,7 @@ KANNA_REFERENCE_HTML=/path/to/reference.html bun run test:visual:parity
 ```
 
 - **What it renders.** `global-setup.ts` boots the production build (`dist/client`) on a real
-  server on port 3297, with the same isolation as `bootKanna`: an owned temp home, the env
+  server on a free port, with the same isolation as `bootKanna`: an owned temp home, the env
   allowlist, the egress guard and the fixture agent. It then seeds four projects, a worktree,
   cron jobs and live fixture turns through the app's own commands and UI. Each test mounts the
   app in an iframe sized exactly to the case's viewport.

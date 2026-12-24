@@ -166,7 +166,7 @@ executes.** ADR `adr-20260929-generative-ui`.
   chart's figure — without that, focus falls to `<body>` and a keyboard user restarts
   from the top of the page. Twenty element screenshots in
   `e2e/genui.pw.ts-snapshots/` are compared with `toHaveScreenshot`. They are named
-  `-darwin` because font rasterisation differs per OS; e2e is off CI, so regenerate
+  `-darwin` because font rasterisation differs per OS; CI skips the comparisons, so regenerate
   them on macOS with `--update-snapshots` after an intended visual change, and look at
   every image before committing. `--update-snapshots` rewrites only a baseline that
   FAILS, and `maxDiffPixelRatio` is 1%, so a small intended change passes against the

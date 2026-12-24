@@ -1,13 +1,13 @@
 import { spawn, type ChildProcess } from "node:child_process"
 import { constants, existsSync } from "node:fs"
 import { access, mkdtemp, realpath, rm } from "node:fs/promises"
-import { createConnection } from "node:net"
 import { tmpdir } from "node:os"
 import { basename, delimiter, dirname, join, sep } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 
-const TEST_PORT = 3299
+const ANY_FREE_PORT = 0
+const LISTENING_LINE = /listening on http:\/\/\S+:(\d+)/
 const READY_TIMEOUT_MS = 60_000
 const READY_POLL_INTERVAL_MS = 250
 const KILL_GRACE_MS = 5_000
@@ -28,8 +28,14 @@ const egressGuard = join(fixtureNetworkDir, "egress-guard.ts")
 const releaseFeed = join(fixtureNetworkDir, "release-feed.json")
 const DEAD_PROXY = "http://127.0.0.1:9"
 const PROXY_BYPASS = "localhost,127.0.0.1,::1"
-const HOME_PREFIX = "kanna-e2e-home-"
+const HOME_PREFIX = `kanna-e2e-home-${String(process.pid)}-`
 const INHERITED_ENV_KEYS = ["PATH", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TERM", "SHELL"] as const
+const GIT_IDENTITY = {
+  GIT_AUTHOR_NAME: "Kanna Fixture",
+  GIT_AUTHOR_EMAIL: "fixture@kanna.invalid",
+  GIT_COMMITTER_NAME: "Kanna Fixture",
+  GIT_COMMITTER_EMAIL: "fixture@kanna.invalid",
+}
 const BOOT_OPTION_KEYS: ReadonlySet<string> = new Set(["seed", "agent", "args"])
 const AGENT_MODES: ReadonlySet<string> = new Set(["fixture", "disabled"])
 const SERVER_ARGS_WITH_VALUE: ReadonlySet<string> = new Set(["--password"])
@@ -71,6 +77,20 @@ class OutputTail {
   }
 }
 
+function printedPort(child: ChildProcess): Promise<number> {
+  return new Promise((resolve) => {
+    let printed = ""
+    const read = (chunk: Buffer) => {
+      printed += chunk.toString()
+      const port = LISTENING_LINE.exec(printed)?.[1]
+      if (port === undefined) return
+      child.stdout?.off("data", read)
+      resolve(Number(port))
+    }
+    child.stdout?.on("data", read)
+  })
+}
+
 async function waitForLocalUrl(url: string, deadline: number): Promise<void> {
   while (Date.now() < deadline) {
     try {
@@ -87,36 +107,30 @@ async function waitForLocalUrl(url: string, deadline: number): Promise<void> {
   throw new Error(`Timed out waiting for ${url}`)
 }
 
-function waitForChildExit(child: ChildProcess): Promise<never> {
+export function serverUrl(port: number): string {
+  return `http://localhost:${String(port)}`
+}
+
+export async function readyPort(child: ChildProcess): Promise<number> {
+  const deadline = Date.now() + READY_TIMEOUT_MS
+  const exited = childExit(child)
+  const port = await Promise.race([
+    printedPort(child),
+    exited,
+    sleep(READY_TIMEOUT_MS, undefined, { ref: false }).then(() => {
+      throw new Error("Timed out waiting for the e2e server to print its port")
+    }),
+  ])
+  await Promise.race([waitForLocalUrl(`${serverUrl(port)}/health`, deadline), exited])
+  return port
+}
+
+function childExit(child: ChildProcess): Promise<never> {
   return new Promise((_resolve, reject) => {
     child.once("exit", (code, signal) => {
       reject(new Error(`the e2e server exited before readiness (code=${String(code)}, signal=${String(signal)})`))
     })
   })
-}
-
-function isPortOccupied(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const socket = createConnection({ port, host: "127.0.0.1" })
-
-    const finish = (occupied: boolean) => {
-      socket.removeAllListeners()
-      socket.destroy()
-      resolve(occupied)
-    }
-
-    socket.once("connect", () => finish(true))
-    socket.once("error", () => finish(false))
-  })
-}
-
-async function assertPortFree(port: number): Promise<void> {
-  if (await isPortOccupied(port)) {
-    throw new Error(
-      `Port ${String(port)} is already in use — refusing to start the e2e harness against it. ` +
-        "Free the port (or stop whatever is bound to it) and retry.",
-    )
-  }
 }
 
 function processGroupExists(pgid: number): boolean {
@@ -238,7 +252,9 @@ function childEnv(kannaHome: string, agent: AgentMode, parentEnv: NodeJS.Process
     PATH: [refusingBinDir, parentEnv.PATH ?? ""].join(delimiter),
     HOME: kannaHome,
     KANNA_DISABLE_SELF_UPDATE: "1",
+    KANNA_OTEL: "disabled",
     GIT_TERMINAL_PROMPT: "0",
+    ...GIT_IDENTITY,
     CLAUDE_EXECUTABLE: agent === "fixture" ? fixtureClaude : refusingAgent,
     KANNA_FIXTURE_AGENT_LOG: join(kannaHome, AGENT_LOG_NAME),
     KANNA_E2E_EGRESS_LOG: join(kannaHome, EGRESS_LOG_NAME),
@@ -261,11 +277,10 @@ export async function bootKanna(options: BootKannaOptions = {}, parentEnv: NodeJ
     )
   }
   await assertAgentFixtures()
-  await assertPortFree(TEST_PORT)
-  return await startServer({ path: await createOwnedHome(), holder: null }, options, parentEnv)
+  return await startServer({ path: await createOwnedHome(), holder: null }, options, parentEnv, ANY_FREE_PORT)
 }
 
-async function startServer(lease: HomeLease, options: BootKannaOptions, parentEnv: NodeJS.ProcessEnv): Promise<KannaBoot> {
+async function startServer(lease: HomeLease, options: BootKannaOptions, parentEnv: NodeJS.ProcessEnv, requestedPort: number): Promise<KannaBoot> {
   const token = {}
   lease.holder = token
   const kannaHome = lease.path
@@ -289,7 +304,7 @@ async function startServer(lease: HomeLease, options: BootKannaOptions, parentEn
 
   const child = spawn(
     "bun",
-    cliArgs(["--port", String(TEST_PORT), "--no-open", "--strict-port", ...(options.args ?? [])]),
+    cliArgs(["--port", String(requestedPort), "--no-open", "--strict-port", ...(options.args ?? [])]),
     {
       cwd: repoRoot,
       env: childEnv(kannaHome, options.agent ?? "disabled", parentEnv),
@@ -303,31 +318,34 @@ async function startServer(lease: HomeLease, options: BootKannaOptions, parentEn
   child.stdout?.on("data", (chunk: Buffer) => outputTail.append(chunk))
   child.stderr?.on("data", (chunk: Buffer) => outputTail.append(chunk))
 
-  const baseUrl = `http://localhost:${String(TEST_PORT)}`
-  const healthUrl = `${baseUrl}/health`
-
   const stop = async () => {
     await killChildTree(child)
     await release()
   }
 
-  const restart = async (next: BootKannaOptions = {}) => {
+  const restartOn = async (port: number, next: BootKannaOptions) => {
     assertBootOptions(next)
     if (lease.holder !== token) throw new Error("[e2e/boot] this boot was already stopped or restarted")
     await killChildTree(child)
     try {
       await assertAgentFixtures()
-      await assertPortFree(TEST_PORT)
     } catch (error) {
       await release()
       throw error
     }
-    return await startServer(lease, next, parentEnv)
+    return await startServer(lease, next, parentEnv, port)
   }
 
   try {
-    const deadline = Date.now() + READY_TIMEOUT_MS
-    await Promise.race([waitForLocalUrl(healthUrl, deadline), waitForChildExit(child)])
+    const port = await readyPort(child)
+    return {
+      baseUrl: serverUrl(port),
+      kannaHome,
+      agentLog: join(kannaHome, AGENT_LOG_NAME),
+      egressLog: join(kannaHome, EGRESS_LOG_NAME),
+      stop,
+      restart: (next = {}) => restartOn(port, next),
+    }
   } catch (error) {
     await stop()
     const reason = error instanceof Error ? error.message : String(error)
@@ -335,6 +353,4 @@ async function startServer(lease: HomeLease, options: BootKannaOptions, parentEn
       `${reason}\n--- bun run start output (last ${String(OUTPUT_TAIL_MAX_LINES)} lines) ---\n${outputTail.toString()}`,
     )
   }
-
-  return { baseUrl, kannaHome, agentLog: join(kannaHome, AGENT_LOG_NAME), egressLog: join(kannaHome, EGRESS_LOG_NAME), stop, restart }
 }
