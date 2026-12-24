@@ -1,5 +1,5 @@
 
-import type { McpServerConfig, ProjectInstructionBlock, ResolvedStackBinding } from "#shared/types.ts"
+import type { McpServerConfig, ProjectInstructionBlock, ResolvedProjectBinding } from "#shared/types.ts"
 import { harnessOf, type HarnessProfile } from "#shared/harness-profile.ts"
 import { CLAUDE_TASK_TOOL_NAMES, KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
 import { ranFor } from "#shared/run-time.ts"
@@ -73,10 +73,10 @@ export function resolveChatCwd(store: ChatCwdStore, chatId: string): string | un
   return resolveSpawnPaths(chat, project.localPath).cwd
 }
 
-export function resolveStackProjects(
+export function resolveBoundProjects(
   chat: Pick<ChatRecord, "stackBindings">,
   lookupProject: (projectId: string) => { title: string; active: boolean } | undefined,
-): ResolvedStackBinding[] {
+): ResolvedProjectBinding[] {
   if (!chat.stackBindings || chat.stackBindings.length === 0) return []
   return chat.stackBindings.map((b) => {
     const project = lookupProject(b.projectId)

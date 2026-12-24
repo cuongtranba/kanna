@@ -6,7 +6,7 @@ import { ProjectBadge } from "#client/components/workspace/ProjectBadge.tsx"
 import type { WorkspaceCrumb } from "#client/components/workspace/WorkspaceHeader.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { useNow } from "#client/hooks/useNow.ts"
-import { chatPath, PROJECT_SECTIONS, PROJECTS_PATH, projectPath, stackPath, type ProjectSection } from "#client/lib/paneTree/index.ts"
+import { chatPath, PROJECT_SECTIONS, PROJECTS_PATH, projectPath, type ProjectSection } from "#client/lib/paneTree/index.ts"
 import { countSessionsByFilter, projectOptions, projectOverviewLists, sessionFilterLabel, sessionIndexOf, sessionsInProject, type ProjectOption, type SessionEntry, type SessionFilter } from "#client/lib/sessionIndex.ts"
 import { cn } from "#client/lib/utils.ts"
 import type { KannaStatus } from "#shared/types.ts"
@@ -19,11 +19,12 @@ import { PAGE_ENTITY_TITLE_CLASS, PAGE_NOTE_CLASS, PAGE_QUIET_CONTROL_CLASS, PAG
 import { ProjectChanges } from "#client/app/project/ProjectChanges.tsx"
 import { NO_FILE_CHANGES, type ProjectFileChanges } from "#client/app/project/projectFileChanges.ts"
 import { useProjectFileChanges } from "#client/app/project/useProjectFileChanges.ts"
-import { PROJECT_LINK_ROW, PROJECT_PLAIN_BUTTON, ProjectHeading, ProjectSessionLinks } from "#client/app/project/ProjectSessionLinks.tsx"
+import { PROJECT_PLAIN_BUTTON, ProjectHeading, ProjectSessionLinks } from "#client/app/project/ProjectSessionLinks.tsx"
 import { SessionStatus } from "#client/app/project/SessionStatus.tsx"
 import { EMPTY_NOTE } from "#client/app/projects/directoryRows.tsx"
 import { SessionList } from "#client/app/SessionList.tsx"
 import { SessionStartComposer } from "#client/app/SessionStartComposer.tsx"
+import { toggleProjectStar } from "#client/app/useSidebarActions.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import { WorkspacePageFrame } from "#client/app/WorkspacePageFrame.tsx"
 import { useSessionStarter, type SessionStarter } from "#client/app/useSessionStarter.ts"
@@ -45,7 +46,6 @@ export interface ProjectViewProps {
   project: ProjectOption
   section: ProjectSection
   sessions: readonly SessionEntry[]
-  stacks: ReadonlyArray<{ stackId: string; title: string }>
   nowMs: number
   onNavigate: (path: string) => void
   onOpenChat: (chatId: string) => void
@@ -62,7 +62,7 @@ function starKey(projectId: string): string {
   return `project-star:${projectId}`
 }
 
-export function ProjectView({ project, section, sessions, stacks, nowMs, onNavigate, onOpenChat, onStart, onOpenStarted, onReviewChanges, onToggleStar, homeDir = "", offline = false, fileChanges = NO_FILE_CHANGES }: ProjectViewProps) {
+export function ProjectView({ project, section, sessions, nowMs, onNavigate, onOpenChat, onStart, onOpenStarted, onReviewChanges, onToggleStar, homeDir = "", offline = false, fileChanges = NO_FILE_CHANGES }: ProjectViewProps) {
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
   const overview = useMemo(() => projectOverviewLists(sessions, OVERVIEW_RECENT_LIMIT), [sessions])
   const setFilter = useSessionScopeStore((state) => state.setFilter)
@@ -169,21 +169,6 @@ export function ProjectView({ project, section, sessions, stacks, nowMs, onNavig
               {sessions.length > 0 && overview.recent.length === 0 ? <p className={EMPTY_NOTE}>Every session in this project is waiting for you.</p> : null}
               {overview.recent.length > 0 ? <ProjectSessionLinks entries={overview.recent} onOpen={onOpenChat} /> : null}
             </section>
-            {stacks.length > 0 ? (
-              <section aria-labelledby="project-stacks-heading">
-                <ProjectHeading id="project-stacks-heading" title="Stacks" />
-                <ul className="flex flex-col">
-                  {stacks.map((stack) => (
-                    <li key={stack.stackId} className="flex min-w-0">
-                      <button type="button" className={PROJECT_LINK_ROW} onClick={() => onNavigate(stackPath(stack.stackId))}>
-                        <WorkspaceIcon name="layers" className="size-4 text-muted-foreground" />
-                        <span className="min-w-0 truncate">{stack.title}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
           </div>
         ) : null}
 
@@ -211,10 +196,6 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
   )
   const allSessions = sessionIndexOf(data).sessions
   const sessions = useMemo(() => (project ? sessionsInProject(allSessions, projectId) : NO_SESSIONS), [allSessions, project, projectId])
-  const stacks = useMemo(
-    () => data.stacks.filter((stack) => stack.projectIds.includes(projectId)).map((stack) => ({ stackId: stack.id, title: stack.title })),
-    [data.stacks, projectId],
-  )
   const fileChanges = useProjectFileChanges(state.socket, projectId, project?.localPath ?? "", sessions, section === "changes" && project !== null)
 
   const offline = state.connectionStatus !== "connected"
@@ -238,7 +219,6 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
       project={project}
       section={section}
       sessions={sessions}
-      stacks={stacks}
       nowMs={nowMs}
       onNavigate={(path) => {
         navigate(path)
@@ -252,7 +232,7 @@ export function ProjectPage({ projectId, section }: { projectId: string; section
         useRightSidebarStore.getState().show(projectId)
         navigate(chatPath(chatId))
       }}
-      onToggleStar={() => state.handleToggleProjectStar(projectId, !project.starred)}
+      onToggleStar={() => toggleProjectStar(state.socket, projectId, !project.starred)}
       homeDir={state.localProjects?.machine.homeDir ?? ""}
       offline={offline}
       fileChanges={fileChanges}

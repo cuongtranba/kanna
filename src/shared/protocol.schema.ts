@@ -4,7 +4,7 @@ import type { ClientEnvelope, SubscriptionTopic } from "#shared/protocol.ts"
 import type { BoardOwnerKind } from "#shared/boards/types.ts"
 import { assertParity } from "#shared/type-parity.ts"
 
-const BOARD_OWNER_KIND_VALUES = ["project", "stack"] as const satisfies readonly BoardOwnerKind[]
+const BOARD_OWNER_KIND_VALUES = ["project"] as const satisfies readonly BoardOwnerKind[]
 
 export const subscriptionTopicSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("sidebar") }),

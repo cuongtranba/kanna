@@ -9,7 +9,7 @@ import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/worksp
 import { cn } from "#client/lib/utils.ts"
 import { formatCompactDuration, formatLiveDuration } from "#client/lib/formatDuration.ts"
 import { statusLabel, statusMotionClass } from "#client/lib/statusLabel.ts"
-import { formatBackgroundWork } from "#shared/stack-activity.ts"
+import { formatBackgroundWork } from "#shared/background-work.ts"
 import { chatStatusIndicator, sessionStateBadge } from "#client/lib/chatStatusIndicator.ts"
 import { selectIsSpawning, useNewSessionStore } from "#client/stores/newSessionStore.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"

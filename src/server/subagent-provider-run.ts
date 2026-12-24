@@ -6,7 +6,7 @@ import type {
   AgentProvider,
   CustomModelEntry,
   ProviderUsage,
-  ResolvedStackBinding,
+  ResolvedProjectBinding,
   Subagent,
   TranscriptEntry,
 } from "#shared/types.ts"
@@ -20,7 +20,7 @@ import { endpointEnvOf, type SdkEndpoint } from "#server/sdk-endpoint.ts"
 import {
   buildCodexDeveloperInstructions,
   renderInstructionSections,
-  renderStackProjectsBlock,
+  renderBoundProjectsBlock,
   type KannaSystemPromptOptions,
 } from "#shared/kanna-system-prompt.ts"
 import type { ClaudeSessionHandle } from "#server/harness-types.ts"
@@ -78,15 +78,15 @@ export interface BuildSubagentProviderRunArgs {
   projectId: string
   customModels?: readonly CustomModelEntry[]
   globalPromptAppend?: string
-  stackProjects?: ResolvedStackBinding[]
-  instructions?: Omit<KannaSystemPromptOptions, "stackProjects" | "globalPromptAppend">
+  boundProjects?: ResolvedProjectBinding[]
+  instructions?: Omit<KannaSystemPromptOptions, "boundProjects" | "globalPromptAppend">
 }
 
 function subagentPromptOptions(args: BuildSubagentProviderRunArgs): KannaSystemPromptOptions {
   return {
     globalPromptAppend: args.globalPromptAppend,
     ...args.instructions,
-    stackProjects: args.stackProjects,
+    boundProjects: args.boundProjects,
   }
 }
 
@@ -121,12 +121,12 @@ export function composeSubagentSystemPrompt(
   subagentSystemPrompt: string,
   options: KannaSystemPromptOptions = {},
 ): string {
-  const stackBlock = renderStackProjectsBlock(options.stackProjects ?? [])
+  const boundProjectsBlock = renderBoundProjectsBlock(options.boundProjects ?? [])
   const instructionSections = renderInstructionSections(options)
   return withSubagentRole(
     subagentSystemPrompt,
     instructionSections.join("\n"),
-    stackBlock,
+    boundProjectsBlock,
   )
 }
 

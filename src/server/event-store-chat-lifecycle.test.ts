@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import type { AgentProvider } from "#shared/types.ts"
-import type { ChatRecord, ChatTimingState, ProjectRecord, StackRecord, StoreState } from "#server/events.ts"
+import type { ChatRecord, ChatTimingState, ProjectRecord, StoreState } from "#server/events.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import { MAX_RECENT_CRON_RUNS } from "#shared/cron/types.ts"
 import {
@@ -8,7 +8,6 @@ import {
   applyChatMessageMetadata,
   applyAutoContinueToState,
   applyProjectEvent,
-  applyStackEvent,
   getForkedChatTitle,
   normalizeSidebarProjectOrder,
   updateChatTiming,
@@ -24,10 +23,6 @@ function makeProjectState(): Pick<StoreState, "projectsById" | "projectIdsByPath
     projectIdsByPath: new Map(),
     sidebarProjectOrder: [],
   }
-}
-
-function makeStacksById(): Map<string, StackRecord> {
-  return new Map()
 }
 
 function makeTimings(): Map<string, ChatTimingState> {
@@ -108,57 +103,6 @@ describe("applyProjectEvent", () => {
   })
 })
 
-
-describe("applyStackEvent", () => {
-  test("stack_added creates stack", () => {
-    const m = makeStacksById()
-    applyStackEvent(m, { v: 3, type: "stack_added", timestamp: TS, stackId: "s1", title: "S", projectIds: ["p1", "p2"] })
-    const s = m.get("s1")
-    expect(s).toBeDefined()
-    expect(s!.projectIds).toEqual(["p1", "p2"])
-  })
-
-  test("stack_removed soft-deletes", () => {
-    const m = makeStacksById()
-    const s: StackRecord = { id: "s1", title: "S", projectIds: ["p1"], createdAt: TS, updatedAt: TS }
-    m.set("s1", s)
-    applyStackEvent(m, { v: 3, type: "stack_removed", timestamp: TS + 1, stackId: "s1" })
-    expect(s.deletedAt).toBe(TS + 1)
-  })
-
-  test("stack_project_added appends without duplicates", () => {
-    const m = makeStacksById()
-    const s: StackRecord = { id: "s1", title: "S", projectIds: ["p1"], createdAt: TS, updatedAt: TS }
-    m.set("s1", s)
-    applyStackEvent(m, { v: 3, type: "stack_project_added", timestamp: TS + 1, stackId: "s1", projectId: "p2" })
-    applyStackEvent(m, { v: 3, type: "stack_project_added", timestamp: TS + 2, stackId: "s1", projectId: "p2" })
-    expect(s.projectIds).toEqual(["p1", "p2"])
-  })
-
-  test("stack_project_removed removes project", () => {
-    const m = makeStacksById()
-    const s: StackRecord = { id: "s1", title: "S", projectIds: ["p1", "p2"], createdAt: TS, updatedAt: TS }
-    m.set("s1", s)
-    applyStackEvent(m, { v: 3, type: "stack_project_removed", timestamp: TS + 1, stackId: "s1", projectId: "p1" })
-    expect(s.projectIds).toEqual(["p2"])
-  })
-
-  test("stack_renamed updates title", () => {
-    const m = makeStacksById()
-    const s: StackRecord = { id: "s1", title: "Old", projectIds: [], createdAt: TS, updatedAt: TS }
-    m.set("s1", s)
-    applyStackEvent(m, { v: 3, type: "stack_renamed", timestamp: TS + 1, stackId: "s1", title: "New" })
-    expect(s.title).toBe("New")
-  })
-
-  test("ops on deleted stack are ignored", () => {
-    const m = makeStacksById()
-    const s: StackRecord = { id: "s1", title: "S", projectIds: ["p1"], createdAt: TS, updatedAt: TS, deletedAt: TS }
-    m.set("s1", s)
-    applyStackEvent(m, { v: 3, type: "stack_project_added", timestamp: TS + 1, stackId: "s1", projectId: "p2" })
-    expect(s.projectIds).toEqual(["p1"])
-  })
-})
 
 
 describe("updateChatTiming", () => {

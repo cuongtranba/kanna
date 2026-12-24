@@ -44,7 +44,6 @@ function expectedSettingsSnapshot(filePath: string, overrides: Partial<AppSettin
     claudeCodeMode: true,
     workspaceBoundaryForNewProjects: false,
     claudeAutoCompactWindow: "auto",
-    browserSettingsMigrated: false,
     theme: "system",
     typography: TYPOGRAPHY_DEFAULTS,
     chatSoundPreference: "always",
@@ -2135,6 +2134,16 @@ test("a settings file that still carries the removed serviceBus section loads wi
   await manager.writePatch({ analyticsEnabled: true })
 
   expect(await readFile(filePath, "utf8")).not.toContain("bus-token-1234567890")
+})
+
+test.each([true, false])("a settings file that still carries the removed browserSettingsMigrated: %s flag loads without a warning", async (browserSettingsMigrated) => {
+  const manager = trackManager(new AppSettingsManager(await writeSettingsFile({ analyticsEnabled: false, browserSettingsMigrated })))
+
+  await manager.initialize()
+
+  expect(manager.getSnapshot().warning).toBeNull()
+  expect(manager.getSnapshot().analyticsEnabled).toBe(false)
+  expect(manager.getSnapshot()).not.toHaveProperty("browserSettingsMigrated")
 })
 
 test("concurrent OAuth state writes for two MCP servers both persist, so a rotated refresh token is never lost", async () => {

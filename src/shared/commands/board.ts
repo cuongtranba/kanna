@@ -40,7 +40,7 @@ export const boardCommands = defineCommands(
       title: z.string(),
       templateId: z.string().nullable().optional(),
     }),
-    summary: "Create a board for a project or stack, optionally from a template.",
+    summary: "Create a board for a project, optionally from a template.",
     risk: "write",
     remote: REMOTE_ALLOWED,
   }),

@@ -16,7 +16,7 @@ export const sidebar = [
       { label: 'Generative UI', slug: 'features/generative-ui' },
       { label: 'Projects & Sessions', slug: 'features/projects-sessions' },
       { label: 'Boards', slug: 'features/boards' },
-      { label: 'Multi-repo Stacks', slug: 'features/multi-repo-stacks' },
+      { label: 'Chats Across Projects', slug: 'features/multi-project-chats' },
       { label: 'Slash Commands', slug: 'features/slash-commands' },
       { label: 'Cron Jobs', slug: 'features/cron-jobs' },
       { label: 'Loops', slug: 'features/loops' },

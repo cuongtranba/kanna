@@ -1,7 +1,7 @@
 ---
 id: c3-112
 c3-version: 4
-c3-seal: ace555aa239ca04f7ea9dadb59c2413a2a94448350746f8e7f7065a0904817d4
+c3-seal: 5ed63c5d0bd28aae3852279648c66efa5faffe243604d5be5f8244af8cca1172
 title: chat-page
 type: component
 category: feature
@@ -63,7 +63,7 @@ Composes the workspace route: transcript viewport, input dock, embedded terminal
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| <WorkspacePage> route component | OUT | One page mounted at /chat/:chatId, /boards/:projectId/:boardId and every top-level page route (/, /projects, /projects/:projectId, /automations, /settings/:sectionId, /cron, /webhooks, /inbox, /workflows/:chatId, /boards/:projectId, /boards/stack/:stackId, /plugins/:pluginId/:surfaceId); the route opens its tab and the render gate is whether the workspace has tabs, so no route is privileged and none needs a chat to exist | c3-110 | src/client/app/ChatPage/index.tsx |
+| <WorkspacePage> route component | OUT | One page mounted at /chat/:chatId, /boards/:projectId/:boardId and every top-level page route (/, /projects, /projects/:projectId, /automations, /settings/:sectionId, /cron, /webhooks, /inbox, /workflows/:chatId, /boards/:projectId, /plugins/:pluginId/:surfaceId); the route opens its tab and the render gate is whether the workspace has tabs, so no route is privileged and none needs a chat to exist | c3-110 | src/client/app/ChatPage/index.tsx |
 | Pane arrangement | OUT | Arrangement is a user-editable pane tree, not a fixed slot order; the route composes the tree and supplies one renderer per tab kind | c3-104 | src/client/app/ChatPage/index.tsx |
 | Focus policy callback | IN | Hook that returns keyboard focus to the composer; it never scrolls | c3-112 | src/client/app/useStickyChatFocus.ts |
 | Tab presentation context | OUT | Titles and statuses for every open tab are built as a pure function over EVERY project's snapshots, never the active project's alone, because one workspace is shared across projects; a board title is read from the open board view as well as the project's board list, so landing straight on a board address still titles its tab | c3-104 | src/client/app/ChatPage/tabPresentationContext.ts |

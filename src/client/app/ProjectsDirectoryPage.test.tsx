@@ -50,7 +50,6 @@ function directoryProps(recorded: Recorded, overrides: Partial<ProjectsDirectory
     ],
     nowMs: NOW_MS,
     discovered: [{ localPath: "/work/new-tool", title: "new-tool" }],
-    stacks: [{ stackId: "s1", title: "Platform stack", memberLabels: ["kanna-app · alpha", "kanna-app · beta"] }],
     onNavigate: (path) => recorded.navigations.push(path),
     onOpenDiscovered: async (localPath) => {
       recorded.opened.push(localPath)
@@ -58,7 +57,6 @@ function directoryProps(recorded: Recorded, overrides: Partial<ProjectsDirectory
     },
     onAddProject: () => recorded.actions.push("add"),
     onImportSessions: () => recorded.actions.push("import"),
-    onCreateStack: () => recorded.actions.push("stack"),
     ...overrides,
   }
 }
@@ -93,26 +91,23 @@ test("opening a discovered folder twice registers it once and lands on the proje
   expect(recorded.navigations).toEqual(["/projects/p-new"])
 })
 
-test("stacks open their own page, and the directory offers New project, Import and New stack", async () => {
+test("the directory offers New project and Import", async () => {
   const recorded = recorder()
   view = await mountView(createElement(ProjectsDirectoryView, directoryProps(recorded)))
-  await clickOn(buttonNamed(view.container, "Platform stack"))
   await clickOn(buttonNamed(view.container, "New project"))
   await clickOn(buttonNamed(view.container, "Import Claude sessions"))
-  await clickOn(buttonNamed(view.container, "New stack"))
-  expect(recorded.navigations).toEqual(["/stacks/s1"])
-  expect(recorded.actions).toEqual(["add", "import", "stack"])
+  expect(recorded.actions).toEqual(["add", "import"])
 })
 
-test("one search narrows saved projects, stacks and discovered folders by name or path, telling same-named repositories apart", async () => {
+test("one search narrows saved projects and discovered folders by name or path, telling same-named repositories apart", async () => {
   view = await mountView(createElement(ProjectsDirectoryView, directoryProps(recorder())))
   const search = searchBox(view.container)
-  expect(search.getAttribute("aria-label")).toBe("Search projects, stacks and folders")
-  expect(results(view.container)).toEqual(["project:p-alpha", "project:p-beta", "stack:s1", "folder:/work/new-tool"])
+  expect(search.getAttribute("aria-label")).toBe("Search projects and folders")
+  expect(results(view.container)).toEqual(["project:p-alpha", "project:p-beta", "folder:/work/new-tool"])
   await typeInto(search, "beta/")
   expect(results(view.container)).toEqual(["project:p-beta"])
   await typeInto(search, "kanna-app")
-  expect(results(view.container)).toEqual(["project:p-alpha", "project:p-beta", "stack:s1"])
+  expect(results(view.container)).toEqual(["project:p-alpha", "project:p-beta"])
   await typeInto(search, "tool")
   expect(results(view.container)).toEqual(["folder:/work/new-tool"])
   await typeInto(search, "zzz")
@@ -130,7 +125,7 @@ test("a typed search offers a Clear search button that empties the field, restor
   if (!clear) throw new Error("no Clear search button")
   await clickOn(clear)
   expect(searchBox(view.container).value).toBe("")
-  expect(results(view.container)).toEqual(["project:p-alpha", "project:p-beta", "stack:s1", "folder:/work/new-tool"])
+  expect(results(view.container)).toEqual(["project:p-alpha", "project:p-beta", "folder:/work/new-tool"])
   expect(document.activeElement).toBe(searchBox(view.container))
 })
 
@@ -138,27 +133,27 @@ test("the directory search is usable from the keyboard: arrows walk the matches,
   const recorded = recorder()
   view = await mountView(createElement(ProjectsDirectoryView, directoryProps(recorded)))
   const search = searchBox(view.container)
-  await typeInto(search, "alpha")
-  expect(results(view.container)).toEqual(["project:p-alpha", "stack:s1"])
+  await typeInto(search, "kanna-app")
+  expect(results(view.container)).toEqual(["project:p-alpha", "project:p-beta"])
   await press(search, "ArrowDown")
   expect(document.activeElement?.getAttribute("data-directory-result")).toBe("project:p-alpha")
   await press(document.activeElement ?? search, "ArrowDown")
-  expect(document.activeElement?.getAttribute("data-directory-result")).toBe("stack:s1")
+  expect(document.activeElement?.getAttribute("data-directory-result")).toBe("project:p-beta")
   await press(document.activeElement ?? search, "ArrowUp")
   expect(document.activeElement?.getAttribute("data-directory-result")).toBe("project:p-alpha")
   await press(search, "Enter")
   expect(recorded.navigations).toEqual(["/projects/p-alpha"])
   await press(search, "Escape")
   expect(searchBox(view.container).value).toBe("")
-  expect(results(view.container)).toHaveLength(4)
+  expect(results(view.container)).toHaveLength(3)
 })
 
-test("while reconnecting the directory keeps its projects, stacks and folders but offers no changes", async () => {
+test("while reconnecting the directory keeps its projects and folders but offers no changes", async () => {
   const recorded = recorder()
   view = await mountView(createElement(ProjectsDirectoryView, directoryProps(recorded, { offline: true })))
-  expect(results(view.container)).toEqual(["project:p-alpha", "project:p-beta", "stack:s1", "folder:/work/new-tool"])
+  expect(results(view.container)).toEqual(["project:p-alpha", "project:p-beta", "folder:/work/new-tool"])
   expect(view.container.querySelector('[role="status"]')?.textContent).toContain("Reconnecting")
-  for (const name of ["New project", "New stack", "Import Claude sessions", "new-tool"]) {
+  for (const name of ["New project", "Import Claude sessions", "new-tool"]) {
     expect(buttonNamed(view.container, name).disabled).toBe(true)
   }
   await clickOn(buttonNamed(view.container, "new-tool"))

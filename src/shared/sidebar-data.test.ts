@@ -30,7 +30,6 @@ function group(groupKey: string, chats: string[], previewChats: string[], olderC
 const DATA: SidebarData = {
   starredProjectGroups: [group("starred", ["s1"], ["s2"], ["s3"])],
   projectGroups: [group("plain", ["p1"], [], ["p2"])],
-  stacks: [],
 }
 
 describe("sidebar data views", () => {

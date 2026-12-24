@@ -92,7 +92,7 @@ One process owns everything: a native executable, compiled ahead of time with Bu
 
 - **Projects and session tabs**: chats grouped by project with live status, a split-pane workspace where Settings, Inbox, Cron, Workflows, Boards and Webhooks open as tabs beside your chats, a project quick switcher, and one-click import of existing Claude Code sessions. [Projects & sessions](https://kanna-wiki.lowbit.link/features/projects-sessions/)
 - **Kanban boards**: *Start work* on a card creates a branch, a git worktree and a chat, so several agents can work at once without touching each other's files. Boards sync with GitHub issues. [Boards](https://kanna-wiki.lowbit.link/features/boards/)
-- **Multi-repo stacks**: group several repositories so one chat can read and edit across all of them. [Stacks](https://kanna-wiki.lowbit.link/features/multi-repo-stacks/)
+- **Chats across projects**: mention `@project/<name>` and the chat can read and edit that repository too. [Chats across projects](https://kanna-wiki.lowbit.link/features/multi-project-chats/)
 
 **Extend and connect**
 

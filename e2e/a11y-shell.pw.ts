@@ -10,7 +10,6 @@ const KNOWN_VIOLATIONS_ON_EVERY_PAGE: string[] = []
 
 let boot: KannaBoot | undefined
 let projectId = ""
-let stackId = ""
 const chatIdBySession = new Map<string, string>()
 
 test.describe.configure({ mode: "serial" })
@@ -33,11 +32,9 @@ test.beforeAll(async ({ browser }) => {
     if (typeof chatId === "string") chatIdBySession.set(sessionId, chatId)
   })
   projectId = await openProject(page, boot.kannaHome, "work/alpha/kanna-app")
-  const beta = await openProject(page, boot.kannaHome, "work/beta/kanna-app")
-  const created = JSON.parse(await wsCommand(page, "stack", { type: "stack.create", title: "Fixture platform stack", projectIds: [projectId, beta] }))
-  stackId = created.result?.stackId ?? ""
+  await openProject(page, boot.kannaHome, "work/beta/kanna-app")
   await page.close()
-  if (!projectId || !stackId || chatIdBySession.size !== sessionIds.length) throw new Error("fixture setup failed")
+  if (!projectId || chatIdBySession.size !== sessionIds.length) throw new Error("fixture setup failed")
 })
 
 test.afterAll(async () => {
@@ -45,7 +42,7 @@ test.afterAll(async () => {
 })
 
 function pages(): Array<[name: string, path: string]> {
-  return [["Home", "/"], ["Projects", "/projects"], ["Automations", "/automations"], ["Project", `/projects/${projectId}`], ["Stack", `/stacks/${stackId}`]]
+  return [["Home", "/"], ["Projects", "/projects"], ["Automations", "/automations"], ["Project", `/projects/${projectId}`]]
 }
 
 for (const scheme of ["light", "dark"] as const) {

@@ -1,7 +1,7 @@
 ---
 id: c3-3
 c3-version: 4
-c3-seal: 272f05bff15587a5cf11dcffbbeb958db16563bd364d49aa06dab7e78be85fbc
+c3-seal: 68fec6434165f0706ed8176f177eaeb3c9b7c1c172bbdcd71995579abb2fcee2
 title: Shared
 type: container
 boundary: library
@@ -38,5 +38,4 @@ Publish the wire protocol, core domain types, tool-call normalization, port and 
 | c3-311 | cron-domain | feature | active | Own the pure /cron command domain: grammar parsing with field-level validation errors and corrected suggestions, schedule parsing, schedule humanization, and the snapshot and tag types both client and server consume. |
 | c3-312 | packages-shared | feature | active | Own the PackageKind union and the pure lock-file parsers both the server updater and the settings UI read, so the two cannot disagree about what is installed. |
 | c3-313 | plugins-shared | feature | active | Own the pure plugin vocabulary both halves of Kanna must agree on: the manifest shape and its id rules, the installed-plugin settings record, the on-disk path layout, the bounded log ring, and the ambient declarations a plugin author codes against. |
-| c3-314 | stacks-domain | feature | active | Own the pure stack-domain shapes and the activity fold that answers what is running across a stack right now. |
 | c3-315 | genui-contract | feature | active | Define the generative UI contract once: the kanna-ui spec, the component and action catalog, dataset declarations, and the pure query engine both sides run. |

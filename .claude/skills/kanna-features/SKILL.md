@@ -37,10 +37,10 @@ harness, and any added later) survives with no per-field list.
 removes everything Kanna stored: every chat through the same teardown as
 `chat.delete` (which now also removes the transcript file), share tokens,
 boards (`BoardStore.purgeProject` — project boards incl. archived, the
-project's cards on stack boards, chat links), their git worktrees
+project's cards on any other board, chat links), their git worktrees
 (`--force`; branches are kept), notification mutes, the in-folder
 `.kanna/{uploads,outputs,exports}` plus emptied `.kanna` / `.kanna-worktrees`
-dirs, stack membership, the sidebar slot, and `dataDir/projects/<id>`. It ends
+dirs, the sidebar slot, and `dataDir/projects/<id>`. It ends
 with `project_deleted`, which purges the record, so a reopened folder gets a
 NEW id and nothing keyed by the old one can resurface.
 

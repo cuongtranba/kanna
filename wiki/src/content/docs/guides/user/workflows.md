@@ -56,9 +56,9 @@ keeps catching up as it grows.
 
 ## Work across several repositories
 
-Group the projects into a [stack](/features/multi-repo-stacks/) and start a
-stack chat. You pick one worktree per repository, and the agent is told about
-every bound path, so it can read and edit across all of them in one turn.
+Mention another project as `@project/<name>` in a message. The agent is told where
+it is and can read and edit it along with the chat's own project, in one turn. See
+[Chats across projects](/features/multi-project-chats/).
 
 ## Drag-and-drop files into the composer
 

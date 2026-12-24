@@ -5,7 +5,6 @@ import type { LogName } from "#server/event-logs.ts"
 
 export type EventFamily =
   | "project"
-  | "stack"
   | "chat"
   | "message"
   | "subagent"
@@ -28,12 +27,6 @@ export const EVENT_ROUTES = {
   project_star_set: { log: "projects", family: "project", replayPriority: 0 },
   project_instructions_set: { log: "projects", family: "project", replayPriority: 0 },
   project_harness_set: { log: "projects", family: "project", replayPriority: 0 },
-  stack_added: { log: "stacks", family: "stack", replayPriority: 0 },
-  stack_removed: { log: "stacks", family: "stack", replayPriority: 0 },
-  stack_renamed: { log: "stacks", family: "stack", replayPriority: 0 },
-  stack_project_added: { log: "stacks", family: "stack", replayPriority: 0 },
-  stack_project_removed: { log: "stacks", family: "stack", replayPriority: 0 },
-  stack_instructions_set: { log: "stacks", family: "stack", replayPriority: 0 },
   chat_created: { log: "chats", family: "chat", replayPriority: 1 },
   chat_projects_attached: { log: "chats", family: "chat", replayPriority: 2 },
   chat_renamed: { log: "chats", family: "chat", replayPriority: 2 },
