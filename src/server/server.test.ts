@@ -24,7 +24,6 @@ function makeSnapshot(overrides: Partial<AppSettingsSnapshot> = {}): AppSettings
     claudeCodeMode: true,
     workspaceBoundaryForNewProjects: false,
     claudeAutoCompactWindow: "auto",
-    browserSettingsMigrated: false,
     theme: "system",
     typography: TYPOGRAPHY_DEFAULTS,
     chatSoundPreference: "always",

@@ -137,7 +137,6 @@ c3-116:
   - src/client/stores/beaconsStore.test.ts
   - src/client/app/KeybindingsSection.tsx
   - src/client/app/SkillsSection.tsx
-  - src/client/app/legacyProviderDefaults.ts
   - src/client/components/settings/SkillCard.tsx
   - src/client/components/settings/PushNotificationsSection.tsx
   - src/client/app/AutoResumeToggleSection.tsx
