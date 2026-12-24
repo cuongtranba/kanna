@@ -36,8 +36,6 @@ import { useInboxStore } from "#client/stores/inboxStore.ts"
 import { useWebhooksStore } from "#client/stores/webhooksStore.ts"
 import { useMcpSourcesStore } from "#client/stores/mcpSourcesStore.ts"
 import { useServiceBusStore } from "#client/stores/serviceBusStore.ts"
-import { useChatGptStore } from "#client/stores/chatGptStore.ts"
-import type { ChatGptOverview } from "#shared/chatgpt/types.schema.ts"
 import { useBeaconsStore } from "#client/stores/beaconsStore.ts"
 import { usePackageInventoryStore } from "#client/stores/packageInventoryStore.ts"
 import { useOpenRouterModelsStore } from "#client/stores/openrouterModelsStore.ts"
@@ -503,7 +501,6 @@ export function useAppGlobalState(
       socket.subscribe<InboxSnapshot>({ type: "inbox" }, (snapshot) => { useInboxStore.getState().applySnapshot(snapshot) }),
       socket.subscribe<McpSourcesSnapshot>({ type: "mcp-sources" }, (snapshot) => { useMcpSourcesStore.getState().setStatuses(snapshot.sources) }),
       socket.subscribe<ServiceBusStatus>({ type: "service-bus" }, (status) => { useServiceBusStore.getState().setStatus(status) }),
-      socket.subscribe<ChatGptOverview>({ type: "chatgpt" }, (overview) => { useChatGptStore.getState().setOverview(overview) }),
     ]
     return () => { for (const unsubscribe of unsubscribes) unsubscribe() }
   }, [socket])

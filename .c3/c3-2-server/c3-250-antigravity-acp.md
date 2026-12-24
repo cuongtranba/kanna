@@ -1,6 +1,6 @@
 ---
 id: c3-250
-c3-seal: 390204a126e46fffe3ea902dbcdae8dd0cdb0b4fe2c008ae4fb61e7dcaf554ef
+c3-seal: c91c9840de9d01281870ba5cb5c4e304873dd7250d8751e7be1674d16b4e2882
 title: antigravity-acp
 type: component
 category: feature
@@ -29,7 +29,7 @@ Drive Google's agy CLI over the Agent Client Protocol on stdio: boot, run turns,
 
 ## Purpose
 
-Spawns agy acp with --dangerously-skip-permissions, speaks Agent Client Protocol over stdio, and maps session/update notifications onto the transcript entries and tool requests the coordinator already consumes for Claude and Codex. Also owns the AgentToolsBridge HTTP surface that serves agy the tool set Codex gets: list_peer_chats, send_chat_message and wait_for_chat_message, plus the MCP skill and ChatGPT tools when they are available. Non-goals: turn orchestration, transcript persistence, queueing and the peer messaging rules themselves, which live in c3-210 and c3-249.
+Spawns agy acp with --dangerously-skip-permissions, speaks Agent Client Protocol over stdio, and maps session/update notifications onto the transcript entries and tool requests the coordinator already consumes for Claude and Codex. Also owns the AgentToolsBridge HTTP surface that serves agy the tool set Codex gets: list_peer_chats, send_chat_message and wait_for_chat_message, plus the MCP skill tools when they are available. Non-goals: turn orchestration, transcript persistence, queueing and the peer messaging rules themselves, which live in c3-210 and c3-249.
 
 ## Foundational Flow
 

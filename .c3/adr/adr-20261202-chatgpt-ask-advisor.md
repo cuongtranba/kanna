@@ -1,12 +1,16 @@
 ---
 id: adr-20261202-chatgpt-ask-advisor
-c3-seal: 756f5c5263a0cfca1a339ba8ef6db1f1eeb21205d34e474e88f24e3dbf1ecd18
+c3-seal: ff5e1a0d2eb75cafabb8e64206ddf7e2a4b7fbe022264b2b9e268a558405dfae
 title: chatgpt-ask-advisor
 type: adr
 goal: Give every Kanna agent (Claude, Codex, Antigravity) an opt-in, in-process tool pair, `chatgpt_ask` and `chatgpt_list_models`, that consults GPT through OpenAI's public Responses API on the owner's ChatGPT plan via official Sign in with ChatGPT plan usage, with a `kanna chatgpt` CLI for browser consent, and no API key, no fallback and no new MCP server.
-status: proposed
+status: superseded
 date: "2026-12-02"
 ---
+
+## Superseded
+
+The ChatGPT advisor was removed from Kanna: the `chatgpt_ask` and `chatgpt_list_models` tools, the `kanna chatgpt` commands, Settings → ChatGPT and the stored-account handling. This record stays as history of what was true on 2026-12-02. Kanna no longer reads `chatgpt-auth.json` and `chatgpt-host.json` in the data dir; an owner who signed in deletes both files, and signing out before the update also revokes the refresh token. ChatGPT as a client of the remote MCP server is a separate feature and is unchanged.
 
 ## Goal
 

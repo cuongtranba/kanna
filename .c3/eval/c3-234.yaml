@@ -9,6 +9,10 @@ code:
   - src/server/process-vitals.test.ts
   - src/server/process-vitals-sampler.adapter.ts
   - src/server/process-vitals-sampler.adapter.test.ts
+  - src/server/process-footprint.adapter.ts
+  - src/server/leftover-process-guard.ts
+  - src/server/leftover-process-guard.test.ts
+  - src/server/leftover-process-stopper.adapter.ts
   - src/server/memory-ceiling.ts
   - src/server/memory-ceiling.test.ts
   - src/server/ws-router-observability.ts

@@ -1,6 +1,6 @@
 ---
 id: c3-249
-c3-seal: 381b87c62f02a9ee8821cacfec970db7377550e3259be349c213d5139375e671
+c3-seal: 6c441f63cc1999e803e7a69ce7ef6f086c9302acaf6e9c9f7264d3c14e1710ef
 title: peer-messaging
 type: component
 category: feature
@@ -20,7 +20,7 @@ Let an agent in one Kanna chat message an agent in another chat, in any project 
 | Field | Value |
 | --- | --- |
 | Container | c3-2 Server |
-| Runtime | In-process. createPeerMessaging builds one PeerMessenger, the Codex and Antigravity managers, the agent tools bridge and the ChatGPT advisor in createApplicationServices; there is no IO of its own, only injected ports over EventStore and AgentCoordinator. |
+| Runtime | In-process. createPeerMessaging builds one PeerMessenger, the Codex and Antigravity managers and the agent tools bridge in createApplicationServices; there is no IO of its own, only injected ports over EventStore and AgentCoordinator. |
 | Consumers | c3-211 codex-app-server offers the tools as thread/start dynamicTools and routes item/tool/call to them; c3-250 antigravity-acp serves them to agy through the agent tools bridge; the Claude session spawner exposes them through kanna-mcp; the turn runners call onChatSettled at turn end; c3-114 messages-renderer shows the peer origin chip. |
 | Boundary | Owns delivery rules, guardrails, idle subscriptions, waits and mid-turn delivery. It does not own queue or transcript state: it enqueues through AgentCoordinator, lets the normal queue start an idle chat's turn, and releases a queued message only when the provider confirms it consumed it. |
 

@@ -1,7 +1,7 @@
 ---
 id: c3-214
 c3-version: 4
-c3-seal: 5b6acdc5e00b600a99106156615a18a86df9d53d5e629ad05f1288ad186b497b
+c3-seal: fc2c60387830b806da6e2f2d9519dd150ef990dfb5e8c0f9343a2eaf1adcdf96
 title: discovery
 type: component
 category: feature
@@ -59,7 +59,7 @@ Walks Claude Code and Codex history directories on disk, identifies candidate pr
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| Discovery projection | OUT | DiscoveredProject[] with localPath, title, modifiedAt, discoveredByProviders (AgentProvider[] of all adapters that found the path) | c3-207 | src/server/discovery.adapter.ts |
+| Discovery projection | OUT | DiscoveredProject[] with localPath, title, modifiedAt, discoveredByProviders (AgentProvider[] of all adapters that found the path). A session file or project directory that vanishes during the scan is skipped, because Codex compresses its session files while Kanna reads them | c3-207 | src/server/discovery.adapter.ts |
 | Rescan trigger | IN | refreshDiscovery calls discoverProjects on subscription, project open or create, and session import (no filesystem watch exists) | c3-208 | src/server/ws-router.ts, src/server/ws-router-project.ts |
 
 ## Change Safety

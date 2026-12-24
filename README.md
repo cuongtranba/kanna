@@ -65,7 +65,6 @@ One Bun process owns everything. The browser sends commands over a WebSocket, th
 - **OAuth token pool**: register several Claude tokens and Kanna rotates between them, failing over when one hits a rate limit. [OAuth pool](https://kanna-wiki.lowbit.link/getting-started/oauth-pool-setup/)
 - **Live output**: on chats that run on the Claude Agent SDK, thinking, text and tool input stream in as the model writes them, with the reply typed out behind a caret. Codex chats publish their plan as a live task list.
 - **Rich transcript**: grouped tool calls, inline diffs, plan-mode approval, mermaid diagrams checked before you see them, and interactive charts, reports and flow diagrams the agent composes ([generative UI](https://kanna-wiki.lowbit.link/features/generative-ui/)).
-- **ChatGPT advisor**: sign in with your ChatGPT account and every agent can ask GPT for a second opinion on your own plan. [ChatGPT advisor](https://kanna-wiki.lowbit.link/guides/user/chatgpt-advisor/)
 - **Slash commands everywhere**: `/clear`, `/compact`, `/cron`, plus your local Claude Code skills, on every provider. [Slash commands](https://kanna-wiki.lowbit.link/features/slash-commands/)
 
 **Let it work while you're away**
@@ -121,10 +120,10 @@ kanna                         # localhost only, opens a browser
 kanna --port 4000             # custom port
 kanna --remote                # bind 0.0.0.0 (LAN, Tailscale)
 kanna --password <secret>     # require a password for the app, WebSocket and API
+kanna --password-file <path>  # same, without showing the password in the process list
 kanna --share                 # temporary public trycloudflare.com URL + terminal QR
 kanna --cloudflared <token>   # run a named Cloudflare tunnel
 kanna plugin ls               # manage Kanna plugins
-kanna chatgpt login           # sign in with ChatGPT for the advisor
 ```
 
 `kanna --help` lists every flag. State lives in `~/.kanna`; back it up to keep your chat history. Deployment recipes for [pm2](https://kanna-wiki.lowbit.link/guides/ops/pm2/), [systemd](https://kanna-wiki.lowbit.link/guides/ops/systemd/), [Docker](https://kanna-wiki.lowbit.link/guides/ops/docker/) and a [Cloudflare tunnel](https://kanna-wiki.lowbit.link/guides/ops/cloudflare-tunnel/) are in the wiki.

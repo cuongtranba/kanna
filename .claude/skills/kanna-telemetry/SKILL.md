@@ -41,6 +41,11 @@ are already wired:
   (1.06–2.43 GB) went undiagnosed for want of exactly this. It ends with the latest process-vitals
   reading: `loopP99=…ms loopMax=…ms children=…MB (claude=…MB×N …)`, so the
   RAM of the per-turn `claude` processes is visible even with export off.
+  `leftovers=…MB×N` follows when a process outlived the agent that started it.
+  That figure is the footprint, not RSS: on macOS `ps` leaves out compressed
+  pages, and a 2.6 GB process has been seen at 44 MB RSS. Over
+  `KANNA_LEFTOVER_MEMORY_LIMIT_MB` (default 25% of host memory) Kanna stops the
+  largest leftovers (`src/server/leftover-process-guard.ts`).
 - `kill -USR2 <pid>` writes a Chrome-DevTools-loadable `.heapsnapshot` under
   `<dataDir>/heap-snapshots` (`KANNA_HEAP_SNAPSHOT=disabled` opts out). It is the
   only way to answer *what holds the bytes* on a live process.

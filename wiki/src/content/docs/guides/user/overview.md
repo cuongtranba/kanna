@@ -11,7 +11,6 @@ explains what each part of Kanna is.
 - [Messaging between chats](/guides/user/peer-messaging/) — let agents in different chats talk to each other
 - [Project harness](/guides/user/harness-profile/) — what agents in a project may write, and the defaults for its chats
 - [Custom endpoints](/guides/user/custom-endpoints/) — add an Anthropic-compatible model provider
-- [ChatGPT advisor](/guides/user/chatgpt-advisor/) — let agents ask GPT on your ChatGPT plan
 - [Inbox](/guides/user/inbox/) — read and answer messages from outside Kanna
 - [MCP sources](/guides/user/mcp-sources/) — bring an MCP server's messages into the Inbox
 - [Inbound webhooks](/guides/user/webhooks/) — let CI, GitHub or a script reach Kanna

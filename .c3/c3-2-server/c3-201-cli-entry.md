@@ -1,7 +1,7 @@
 ---
 id: c3-201
 c3-version: 4
-c3-seal: 2f142c9debd63bdeaf7a2c1c7d3b05044423eeecb2daaf9f659df3b33bba9d95
+c3-seal: d6dfe419f7ec7200634795167aff7e16ca5bd193e114dc50c6935016375fdc09
 title: cli-entry
 type: component
 category: foundation
@@ -61,7 +61,7 @@ Parses argv, supervises the Bun server child, installs a newer npm version befor
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| kanna CLI | IN | Accepts documented flags (--port, --share, --password, ...) and the plugin and chatgpt commands | c3-2 | src/server/cli-runtime.ts |
+| kanna CLI | IN | Accepts documented flags (--port, --share, --password, ...) and the plugin command. --password-file and --cloudflared-token-file read the secret from a file, so it stays out of the process list; a missing or empty file refuses to start | c3-2 | src/server/cli-runtime.ts |
 | Spawned server child | OUT | Inherits stdio; restarts on exit code 75 or 76 | c3-202 | src/server/cli-supervisor.adapter.ts |
 | Tunnel hookup | OUT | Passes the local URL to startShareTunnel and prints the public URL with a QR code | c3-218 | src/server/cli-runtime.ts |
 
