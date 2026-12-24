@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:6ff59c1187fe96591ecdcb2639b4c89de9bb83f6e93dc34b8e5aa76a6942d8fc -->
+<!-- hash: sha256:b95bbc95a7b696af4bad3818f3c3b9d671334961811110df213dfc4e1a0eabab -->
 
 ## c3-0 — Kanna (system)
 
@@ -64,7 +64,7 @@ files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResum
 ## c3-117 — local-projects-page (component)
 container: c3-1 | context: c3-0
 refs: ref-local-first-data, ref-ws-subscription
-files: src/client/app/HomePage.tsx, src/client/app/LocalProjectsPage.tsx, src/client/app/ProjectPage.tsx, src/client/app/ProjectsDirectoryPage.tsx, src/client/app/SessionList.tsx, src/client/app/SessionStartComposer.tsx, src/client/app/project/**/*.ts, src/client/app/project/**/*.tsx, src/client/app/projects/**/*.ts, src/client/app/projects/**/*.tsx, src/client/app/useSessionStarter.ts, src/client/components/ImportSessionsDialog.tsx, src/client/components/NewProjectModal.tsx
+files: src/client/app/HomePage.tsx, src/client/app/LocalProjectsPage.tsx, src/client/app/ProjectPage.tsx, src/client/app/ProjectsDirectoryPage.tsx, src/client/app/SessionList.tsx, src/client/app/SessionStartComposer.tsx, src/client/app/newSessionComposer.ts, src/client/app/project/**/*.ts, src/client/app/project/**/*.tsx, src/client/app/projects/**/*.ts, src/client/app/projects/**/*.tsx, src/client/app/useSessionStarter.ts, src/client/components/ImportSessionsDialog.tsx, src/client/components/NewProjectModal.tsx
 
 ## c3-118 — terminal-workspace (component)
 container: c3-1 | context: c3-0
@@ -142,7 +142,7 @@ files: src/server/events.ts, src/server/harness-types.ts
 ## c3-206 — event-store (component)
 container: c3-2 | context: c3-0
 refs: ref-colocated-bun-test, ref-event-sourcing, ref-local-first-data, rule-colocated-bun-test
-files: src/server/chat-op-log.test.ts, src/server/chat-op-log.ts, src/server/chat-ops-parity.test.ts, src/server/event-logs.test.ts, src/server/event-logs.ts, src/server/event-routes.test.ts, src/server/event-routes.ts, src/server/event-store-*.ts, src/server/event-store-messages.adapter.test.ts, src/server/event-store-messages.adapter.ts, src/server/event-store-write-ops.test.ts, src/server/event-store-write-ops.ts, src/server/event-store.project-delete.test.ts, src/server/event-store.test.ts, src/server/event-store.ts, src/server/history-paging.test.ts, src/server/history-paging.ts, src/server/jsonl-log.test.ts, src/server/jsonl-log.ts, src/server/seen-message-ids.test.ts, src/server/seen-message-ids.ts, src/server/storage/backend.ts, src/server/storage/fs-storage.adapter.ts, src/server/storage/in-memory-storage.ts
+files: src/server/chat-op-log.test.ts, src/server/chat-op-log.ts, src/server/chat-ops-parity.test.ts, src/server/event-logs.test.ts, src/server/event-logs.ts, src/server/event-routes.test.ts, src/server/event-routes.ts, src/server/event-store-*.ts, src/server/event-store-messages.adapter.test.ts, src/server/event-store-messages.adapter.ts, src/server/event-store-write-ops.test.ts, src/server/event-store-write-ops.ts, src/server/event-store.project-delete.test.ts, src/server/event-store.test.ts, src/server/event-store.ts, src/server/history-paging.test.ts, src/server/history-paging.ts, src/server/jsonl-log.test.ts, src/server/jsonl-log.ts, src/server/seen-message-ids.test.ts, src/server/seen-message-ids.ts, src/server/storage/backend.ts, src/server/storage/fs-storage.adapter.ts, src/server/test-helpers/in-memory-storage.ts
 
 ## c3-207 — read-models (component)
 container: c3-2 | context: c3-0
@@ -652,6 +652,7 @@ src/client/app/ProjectPage.tsx → c3-117
 src/client/app/ProjectsDirectoryPage.tsx → c3-117
 src/client/app/SessionList.tsx → c3-117
 src/client/app/SessionStartComposer.tsx → c3-117
+src/client/app/newSessionComposer.ts → c3-117
 src/client/app/project/**/*.ts → c3-117
 src/client/app/project/**/*.tsx → c3-117
 src/client/app/projects/**/*.ts → c3-117
@@ -872,7 +873,7 @@ src/server/seen-message-ids.test.ts → c3-206
 src/server/seen-message-ids.ts → c3-206
 src/server/storage/backend.ts → c3-206
 src/server/storage/fs-storage.adapter.ts → c3-206
-src/server/storage/in-memory-storage.ts → c3-206
+src/server/test-helpers/in-memory-storage.ts → c3-206
 src/server/read-models.test.ts → c3-207
 src/server/read-models.ts → c3-207
 src/server/chat-ops-diff.test.ts → c3-208

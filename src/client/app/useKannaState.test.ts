@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
 import {
-  applyProjectCommandsSnapshot,
   countMatchingUserPrompts,
   getActiveChatSnapshot,
   getPreviousPrompt,
@@ -9,24 +8,10 @@ import {
   reconcileOptimisticUserPrompts,
   resolveComposeIntent,
   shouldMarkActiveChatRead,
-  shouldAutoFollowTranscript,
 } from "#client/app/useKannaState.ts"
 import type { ChatAttachment, ChatSnapshot, UserPromptEntry } from "#shared/types.ts"
+import { applyProjectCommandsSnapshot } from "#client/app/useAppGlobalState.ts"
 import { useSlashCommandsStore } from "#client/stores/slashCommandsStore.ts"
-
-describe("shouldAutoFollowTranscript", () => {
-  test("returns true when the transcript is at the bottom", () => {
-    expect(shouldAutoFollowTranscript(0)).toBe(true)
-  })
-
-  test("returns true when the transcript is near the bottom", () => {
-    expect(shouldAutoFollowTranscript(23)).toBe(true)
-  })
-
-  test("returns false when the transcript is not near the bottom", () => {
-    expect(shouldAutoFollowTranscript(24)).toBe(false)
-  })
-})
 
 describe("shouldMarkActiveChatRead", () => {
   test("returns true only when the page is visible and focused", () => {
