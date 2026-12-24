@@ -146,12 +146,12 @@ function ProviderList({
   return (
     <div className="flex flex-col gap-3">
       {listError ? (
-        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive-text">
           {listError}
         </div>
       ) : null}
       {providers.length === 0 ? (
-        <SettingsEmptyState icon={Server} message="No custom endpoints yet." />
+        <SettingsEmptyState message="No custom endpoints yet." />
       ) : (
         <SettingsList>
           {providers.map((provider) => (
@@ -378,7 +378,7 @@ function ProviderEditor({
       </div>
 
       {form.error ? (
-        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive-text">
           {form.error}
         </div>
       ) : null}

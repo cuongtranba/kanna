@@ -130,6 +130,7 @@ c3-116:
   - src/client/lib/llmProviderDraft.ts
   - src/client/app/settingsEditorForm.ts
   - src/client/components/settings/SettingsList.tsx
+  - src/client/components/settings/SettingsList.test.tsx
   - src/client/components/settings/CliPluginPackagesSection.tsx
   - src/client/components/settings/CliPluginPackagesSection.test.tsx
   - src/client/app/BeaconsSection.tsx

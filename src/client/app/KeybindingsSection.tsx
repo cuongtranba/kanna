@@ -72,7 +72,7 @@ function KeybindingRow({ action, currentValue, bordered, onDraftChange, onCommit
       )}
       bordered={bordered}
     >
-      <div className="flex min-w-0 max-w-[420px] flex-1 items-center gap-2">
+      <div className="flex w-full min-w-0 items-center gap-2 md:w-[420px]">
         <Input
           type="text"
           value={currentValue}
@@ -132,7 +132,7 @@ export function KeybindingsSection({ state }: { state: KannaState }) {
   return (
     <div className="border-b border-border">
       {keybindingsError ? (
-        <div role="alert" className="mb-4 rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        <div role="alert" className="mb-4 rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive-text">
           {keybindingsError}
         </div>
       ) : null}
