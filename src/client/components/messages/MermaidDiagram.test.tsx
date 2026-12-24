@@ -1,7 +1,5 @@
-import "#client/lib/testing/setupHappyDom.ts"
-import { describe, expect, test, afterEach } from "vite-plus/test"
-import { act } from "react"
-import { createRoot, type Root } from "react-dom/client"
+import { describe, expect, test } from "vite-plus/test"
+import { clickOn, mountElement } from "#client/lib/testing/mountView.tsx"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { TestThemeProvider } from "#client/lib/testing/TestThemeProvider.tsx"
 import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
@@ -19,23 +17,12 @@ function fakeMermaid(initThemes: string[] = []) {
 
 const PORTS = { loadMermaid: fakeMermaid() }
 
-let root: Root | null = null
-let container: HTMLDivElement | null = null
-
-afterEach(async () => {
-  await act(async () => { root?.unmount() })
-  container?.remove()
-  root = null
-  container = null
-})
+let container: HTMLElement | null = null
 
 async function renderAndSettle(node: React.ReactElement, dark = false) {
-  container = document.createElement("div")
-  document.body.appendChild(container)
-  await act(async () => {
-    root = createRoot(container!)
-    root.render(<TestThemeProvider dark={dark}>{node}</TestThemeProvider>)
-  })
+  const view = await mountElement(<TestThemeProvider dark={dark}>{node}</TestThemeProvider>)
+  container = view.container
+  return view
 }
 
 describe("MermaidDiagram", () => {
@@ -75,7 +62,7 @@ describe("MermaidDiagram", () => {
     expect(container!.innerHTML).toContain("data-mermaid")
     const toggle = container!.querySelector('[aria-label="View diagram source"]') as HTMLButtonElement
     expect(toggle).not.toBeNull()
-    await act(async () => { toggle.click() })
+    await clickOn(toggle)
     expect(container!.innerHTML).toContain("<pre")
     expect(container!.innerHTML).not.toContain("data-mermaid")
   })
@@ -89,7 +76,7 @@ describe("MermaidDiagram", () => {
     await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} ports={PORTS} />)
     const zoom = container!.querySelector('[aria-label="Zoom diagram"]') as HTMLButtonElement
     expect(zoom).not.toBeNull()
-    await act(async () => { zoom.click() })
+    await clickOn(zoom)
     expect(document.querySelector('[role="dialog"]')).not.toBeNull()
   })
 
@@ -137,7 +124,7 @@ describe("MermaidDiagram — stale chunk after a deploy", () => {
     expect(reload).not.toBeNull()
     expect(dom.reloaded).toBe(false)
 
-    await act(async () => { reload.click() })
+    await clickOn(reload)
 
     expect(dom.reloaded).toBe(true)
   })
@@ -162,11 +149,10 @@ describe("MermaidDiagram — stale chunk after a deploy", () => {
       return workingMermaid
     }
 
-    await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} ports={{ loadMermaid }} />)
+    const stale = await renderAndSettle(<MermaidDiagram source={"graph TD\nA-->B"} ports={{ loadMermaid }} />)
     expect(container!.textContent).toContain("latest version")
 
-    await act(async () => { root?.unmount() })
-    container?.remove()
+    stale.unmount()
     await renderAndSettle(<MermaidDiagram source={"graph TD\nC-->D"} ports={{ loadMermaid }} />)
 
     expect(calls).toBe(2)

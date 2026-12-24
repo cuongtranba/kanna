@@ -5,7 +5,7 @@ import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow, type SidebarProjectGroup } fr
 import type { CronJobsGlobalRow } from "#shared/cron/types.ts"
 import { KannaSocketProvider } from "#client/app/KannaSocketProvider.tsx"
 import { KannaSocket } from "#client/app/socket.ts"
-import { makeFakeDomPort, makeFakeTimerPort } from "#client/lib/testing/fakePorts.ts"
+import { makeFakeDomPort, makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { waitFor } from "#client/lib/testing/waitFor.ts"
 import { useCronJobsStore } from "#client/stores/cronJobsStore.ts"

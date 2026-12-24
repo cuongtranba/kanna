@@ -1,22 +1,12 @@
-import { afterEach, expect, test } from "vite-plus/test"
+import { expect, test } from "vite-plus/test"
 import { act } from "react"
-import { createRoot, type Root } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { mountElement } from "#client/lib/testing/mountView.tsx"
 import type { HydratedToolCall } from "#shared/types.ts"
 import { decisionNoLongerPending } from "#shared/errors.ts"
 import { ExitPlanModeMessage } from "#client/components/messages/ExitPlanModeMessage.tsx"
 
 type PlanMessage = Extract<HydratedToolCall, { toolKind: "exit_plan_mode" }>
 type Confirm = (toolUseId: string, confirmed: boolean, clearContext?: boolean, message?: string) => Promise<void>
-
-const mounted: Array<{ root: Root; container: HTMLElement }> = []
-
-afterEach(() => {
-  for (const { root, container } of mounted.splice(0)) {
-    act(() => root.unmount())
-    container.remove()
-  }
-})
 
 function planMessage(result?: PlanMessage["result"]): PlanMessage {
   const message: PlanMessage = {
@@ -32,17 +22,9 @@ function planMessage(result?: PlanMessage["result"]): PlanMessage {
 }
 
 async function mount(onConfirm: Confirm) {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  mounted.push({ root, container })
-  const render = async (message: PlanMessage) => {
-    await act(async () => {
-      root.render(<ExitPlanModeMessage message={message} onConfirm={onConfirm} isLatest />)
-    })
-  }
-  await render(planMessage())
-  return { container, render }
+  const plan = (message: PlanMessage) => <ExitPlanModeMessage message={message} onConfirm={onConfirm} isLatest />
+  const { container, render } = await mountElement(plan(planMessage()))
+  return { container, render: (message: PlanMessage) => render(plan(message)) }
 }
 
 function button(container: HTMLElement, label: string): HTMLButtonElement | undefined {

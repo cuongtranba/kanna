@@ -7,7 +7,7 @@ import { buildResolvedTranscriptRows } from "#client/app/KannaTranscript.tsx"
 import { NO_LATEST_TOOL_IDS } from "#client/app/derived.ts"
 import { ChatTranscriptViewport, collectPendingQuestionRuns, collectTurnStartRowIds, selectPendingMainQuestion } from "#client/app/ChatPage/ChatTranscriptViewport.tsx"
 import { DEFAULT_TRANSCRIPT_ACTIONS, TranscriptActionsProvider } from "#client/app/transcriptActionsContext.tsx"
-import { makeFakeDomPort, makeFakeTimerPort } from "#client/lib/testing/fakePorts.ts"
+import { makeFakeDomPort, makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
 
