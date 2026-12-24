@@ -110,6 +110,11 @@
     --header-text: #57525d;
     --hello-link: #59505b;
     --hello-wash: rgb(255 255 255 / 0.54);
+    --home-art-scrim:
+      linear-gradient(to bottom, var(--background), transparent 38%),
+      linear-gradient(to bottom, var(--background), transparent 50%),
+      linear-gradient(to bottom, transparent 25%, var(--hello-wash) 68%, var(--background)),
+      linear-gradient(to right, var(--landscape-wash-2), var(--landscape-wash-3) 78%);
     --footer-text: #57515b;
     --tab-text-active: #25242b;
     --scope-text-active: #27232c;
@@ -413,7 +418,6 @@
   --color-rail-text-active: var(--rail-text-active);
   --color-header-text: var(--header-text);
   --color-hello-link: var(--hello-link);
-  --color-hello-wash: var(--hello-wash);
   --color-footer-text: var(--footer-text);
   --color-tab-text-active: var(--tab-text-active);
   --color-scope-text-active: var(--scope-text-active);
