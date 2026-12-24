@@ -2,7 +2,6 @@
 export const MODULE_LINE_THRESHOLD = 700
 
 export const MODULE_ALLOWANCES: Readonly<Record<string, number>> = {
-  "src/client/app/KannaSidebar.tsx": 906,
   "src/client/app/useAppGlobalState.ts": 1174,
   "src/client/app/useKannaState.ts": 790,
   "src/client/components/chat-ui/ChatInput.tsx": 871,
@@ -147,7 +146,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-mock-functions",
     include: TEST_SCOPE,
     pattern: "(^|[^.\\w])mock\\(|\\bjest\\.fn\\b|(?<!typeof )\\bvi\\.(fn|spyOn)\\b(?!\\s*[>,)\\]])",
-    max: 468,
+    max: 458,
     issue: 1375,
     rationale:
       "A mock function or spy asserts that a call happened, not that the user-visible result did, so it keeps passing when the real collaborator breaks and fails when an equivalent refactor reorders calls. Hand the code a real, in-memory, or deterministic fake through a parameter and assert the public outcome; a callback recorder is a plain array the fake pushes into. Re-baselined 516 → 519 when the suite moved to Vitest: the pattern now counts generic vi.fn<T>( and vi.spyOn( mocks that the bun spelling never matched.",
@@ -202,7 +201,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-double-casts",
     include: TEST_SCOPE,
     pattern: "\\bas unknown as\\b",
-    max: 243,
+    max: 242,
     issue: 1375,
     rationale:
       "A double cast builds a value the type system says cannot exist, so the test exercises a state production never reaches and keeps compiling when the real type changes underneath it. Build the fixture through the public constructor or a complete literal.",
@@ -211,7 +210,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-nested-describes",
     include: TEST_SCOPE,
     pattern: "^\\s+describe(\\.[a-zA-Z]+)?\\(",
-    max: 46,
+    max: 45,
     issue: 1375,
     rationale:
       "Tests stay flat, with at most one describe per file. A nested describe spreads a test's setup across scopes the reader has to assemble by hand, and usually marks a file that tests several public seams at once and should be split.",

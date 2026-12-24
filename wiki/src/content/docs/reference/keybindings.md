@@ -12,13 +12,10 @@ description: Default keybindings and customization syntax.
 | Open In Finder | `Cmd+Alt+F` | `Ctrl+Alt+F` |
 | Open In Editor | `Cmd+Shift+O` | `Ctrl+Shift+O` |
 | Add Split Terminal | `Cmd+/` | `Ctrl+/` |
-| Search Sessions, Projects And Stacks | `Cmd+K` | `Ctrl+K` |
+| Open Project Switcher | `Cmd+K` | `Ctrl+K` |
 | Jump To Sidebar Chat | `Cmd+Alt` | `Cmd+Alt` |
 | New Chat In Current Project | `Cmd+Alt+N` | `Cmd+Alt+N` |
 | Open Add Project | `Cmd+Alt+O` | `Cmd+Alt+O` |
-| New Stack | `Cmd+Alt+W` | `Cmd+Alt+W` |
-| New Stack Chat | `Cmd+Alt+Shift+N` | `Cmd+Alt+Shift+N` |
-| Jump To Stacks | `G S` | `G S` |
 
 ### Panes and tabs
 
@@ -96,9 +93,7 @@ you type in the reply box or any other input. See
 
 Settings → **Keybindings** → click any row to remap. Each action accepts one or more bindings separated by commas.
 
-Binding syntax: `cmd+k`, `ctrl+shift+p`, `g s`. Supported modifiers: `cmd`/`meta`, `ctrl`/`control`, `alt`/`option`, `shift`.
-
-A space makes a sequence: for `g s`, press `g`, then `s` within one second. A sequence of bare keys never fires while you type in the composer, a terminal or any other input, and its first key still reaches the page. **Jump To Stacks** opens the Projects directory in the focused pane, clears its search and moves focus to the **Stacks** heading.
+Binding syntax: `cmd+k`, `ctrl+shift+p`. Supported modifiers: `cmd`/`meta`, `ctrl`/`control`, `alt`/`option`, `shift`.
 
 Conflicts are flagged inline if two actions share a binding.
 

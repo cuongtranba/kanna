@@ -16,7 +16,6 @@ const DATA: SidebarData = {
     olderChats: [],
     defaultCollapsed: false,
   }],
-  stacks: [],
 }
 
 let cleanup: (() => void) | null = null

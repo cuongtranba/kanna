@@ -10,7 +10,7 @@ import { makeFakeDomPort } from "#client/lib/testing/fakePorts.ts"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import type { CronJobSnapshot } from "#shared/cron/types.ts"
 import type { ServerEnvelope } from "#shared/protocol.ts"
-import type { ChatSnapshot, ResolvedStackBinding } from "#shared/types.ts"
+import type { ChatSnapshot, ResolvedProjectBinding } from "#shared/types.ts"
 
 const CHAT_ID = "chat-reconnect"
 
@@ -66,7 +66,7 @@ const CRON_JOB: CronJobSnapshot = {
   recentRuns: [],
 }
 
-const BINDING: ResolvedStackBinding = {
+const BINDING: ResolvedProjectBinding = {
   projectId: "project-2",
   projectTitle: "Widgets",
   worktreePath: "/tmp/project-2",

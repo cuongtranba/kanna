@@ -6,9 +6,7 @@ const HomePage = lazy(() => import("#client/app/HomePage.tsx").then((module) => 
 const AutomationsPage = lazy(() => import("#client/app/AutomationsPage.tsx").then((module) => ({ default: module.AutomationsPage })))
 const ProjectsDirectoryPage = lazy(() => import("#client/app/ProjectsDirectoryPage.tsx").then((module) => ({ default: module.ProjectsDirectoryPage })))
 const ProjectPage = lazy(() => import("#client/app/ProjectPage.tsx").then((module) => ({ default: module.ProjectPage })))
-const StackPage = lazy(() => import("#client/app/StackPage.tsx").then((module) => ({ default: module.StackPage })))
 const BoardsRoutePage = lazy(() => import("#client/app/BoardsRoutePage.tsx").then((module) => ({ default: module.BoardsRoutePage })))
-const StackBoardsRoutePage = lazy(() => import("#client/app/StackBoardsRoutePage.tsx").then((module) => ({ default: module.StackBoardsRoutePage })))
 const SettingsPage = lazy(() => import("#client/app/SettingsPage.tsx").then((module) => ({ default: module.SettingsPage })))
 const WorkflowsPage = lazy(() => import("#client/app/WorkflowsPage.tsx").then((module) => ({ default: module.WorkflowsPage })))
 const WebhooksPage = lazy(() => import("#client/app/WebhooksPage.tsx").then((module) => ({ default: module.WebhooksPage })))
@@ -33,8 +31,6 @@ function PageBody({ target }: { target: PageTabTarget }) {
       return <ProjectsDirectoryPage />
     case "project":
       return <ProjectPage projectId={params.projectId ?? ""} section={isProjectSection(params.section) ? params.section : "overview"} />
-    case "stack":
-      return <StackPage stackId={params.stackId ?? ""} />
     case "automations":
       return <AutomationsPage />
     case "settings":
@@ -48,11 +44,7 @@ function PageBody({ target }: { target: PageTabTarget }) {
     case "workflows":
       return <WorkflowsPage chatId={params.chatId} />
     case "boards":
-      return params.stackId ? (
-        <StackBoardsRoutePage stackId={params.stackId} />
-      ) : (
-        <BoardsRoutePage projectId={params.projectId ?? ""} />
-      )
+      return <BoardsRoutePage projectId={params.projectId ?? ""} />
     case "plugin":
       return <PluginPage pluginId={params.pluginId ?? ""} surfaceId={params.surfaceId ?? ""} />
   }

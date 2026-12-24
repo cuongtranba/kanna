@@ -7,8 +7,6 @@ import type {
   ProjectEvent,
   ProjectRecord,
   QueuedMessageEvent,
-  StackEvent,
-  StackRecord,
   StoreState,
   TurnEvent,
 } from "#server/events.ts"
@@ -16,7 +14,6 @@ import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import { compactAutoContinueEvents } from "#server/auto-continue/compact.ts"
 import { ACTIVE_SESSION_IDLE_GAP_MS } from "#server/read-models.ts"
 import { resolveLocalPath } from "#server/paths.ts"
-import { liveRecord } from "#server/event-store-lookup.ts"
 
 
 type ProjectLifecycleState = Pick<StoreState, "projectsById" | "projectIdsByPath" | "sidebarProjectOrder">
@@ -84,63 +81,6 @@ export function applyProjectEvent(state: ProjectLifecycleState, event: ProjectEv
       if (!project) break
       project.harness = event.harness
       project.updatedAt = event.timestamp
-      break
-    }
-  }
-}
-
-
-export function applyStackEvent(stacksById: Map<string, StackRecord>, event: StackEvent): void {
-  switch (event.type) {
-    case "stack_added": {
-      const record: StackRecord = {
-        id: event.stackId,
-        title: event.title,
-        projectIds: [...event.projectIds],
-        createdAt: event.timestamp,
-        updatedAt: event.timestamp,
-      }
-      stacksById.set(record.id, record)
-      break
-    }
-    case "stack_removed": {
-      const stack = liveRecord(stacksById, event.stackId)
-      if (!stack) break
-      stack.deletedAt = event.timestamp
-      stack.updatedAt = event.timestamp
-      break
-    }
-    case "stack_renamed": {
-      const stack = liveRecord(stacksById, event.stackId)
-      if (!stack) break
-      stack.title = event.title
-      stack.updatedAt = event.timestamp
-      break
-    }
-    case "stack_project_added": {
-      const stack = liveRecord(stacksById, event.stackId)
-      if (!stack) break
-      if (stack.projectIds.includes(event.projectId)) break
-      stack.projectIds = [...stack.projectIds, event.projectId]
-      stack.updatedAt = event.timestamp
-      break
-    }
-    case "stack_project_removed": {
-      const stack = liveRecord(stacksById, event.stackId)
-      if (!stack) break
-      stack.projectIds = stack.projectIds.filter((id) => id !== event.projectId)
-      stack.updatedAt = event.timestamp
-      break
-    }
-    case "stack_instructions_set": {
-      const stack = liveRecord(stacksById, event.stackId)
-      if (!stack) break
-      if (event.instructions === "") {
-        delete stack.instructions
-      } else {
-        stack.instructions = event.instructions
-      }
-      stack.updatedAt = event.timestamp
       break
     }
   }
@@ -222,7 +162,6 @@ export function applyChatLifecycleEvent(
         hasMessages: false,
         lastTurnOutcome: null,
       }
-      if (event.stackId !== undefined) chat.stackId = event.stackId
       if (event.stackBindings !== undefined) chat.stackBindings = event.stackBindings.map((b) => ({ ...b }))
       state.chatsById.set(chat.id, chat)
       replayChatProvider.set(event.chatId, null)

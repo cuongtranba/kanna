@@ -4,7 +4,7 @@ import { getDataDir } from "#shared/branding.ts"
 import type { StorageBackend } from "#server/storage/backend.ts"
 import { FsStorageBackend } from "#server/storage/fs-storage.adapter.ts"
 import { realFolderPath } from "#server/project-paths-io.adapter.ts"
-import type { AgentProvider, ChatHistoryPage, ModelOptions, QueuedChatMessage, StackBinding, SubagentRunSnapshot, TranscriptEntry } from "#shared/types.ts"
+import type { AgentProvider, ChatHistoryPage, ModelOptions, QueuedChatMessage, ProjectBinding, SubagentRunSnapshot, TranscriptEntry } from "#shared/types.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import * as ChatTasks from "#server/event-store-tasks.ts"
 import { CHAT_TASK_EVENT_VERSION, claudeTaskListId, type ChatTaskEvent, type NativeTaskEvent } from "#shared/chat-tasks/types.ts"
@@ -12,7 +12,6 @@ import { currentNativeTasks, unmigratedLegacyTasks, type ChatTaskProjection } fr
 import {
   type ChatToolEvent,
   type PendingChatTool,
-  type StackRecord,
   type StoreEvent,
   type StoreState,
   type SubagentRunEvent,
@@ -70,7 +69,6 @@ import {
 } from "#server/event-store-init.ts"
 import { writeSidebarOrderFile } from "#server/event-store-snapshot.ts"
 import {
-  buildAddProjectToStackEvent,
   buildChatPolicyOverrideEvent,
   buildChatPeerInboundEvent,
   buildChatModelEvent,
@@ -83,23 +81,16 @@ import {
   buildHarnessProblemRetriedEvent,
   type HarnessProblemRetry,
   buildCreateChatEvent,
-  buildCreateStackEvent,
   buildEnqueueMessageResult,
   buildOpenProjectResult,
   buildPendingForkSessionTokenEvent,
   buildPlanModeEvent,
   buildRemoveProjectEvent,
-  buildDeleteProjectEvents,
-  buildRemoveProjectFromStackEvent,
-  buildUpdateStackEvents,
+  buildDeleteProjectEvent,
   type FolderIdentity,
-  type StackEdit,
   buildRemoveQueuedMessageEvent,
-  buildRemoveStackEvent,
-  buildRenameStackEvent,
   buildSetProjectInstructionsEvent,
   buildSetProjectHarnessEvent,
-  buildSetStackInstructionsEvent,
   buildRenameChatEvent,
   buildSessionTokenEvent,
   buildSetProjectStarEvent,
@@ -260,32 +251,13 @@ export class EventStore implements PushEventStore {
   }
 
   async deleteProject(projectId: string) {
-    for (const event of buildDeleteProjectEvents(this.state, projectId)) await this.commit(event)
+    await this.commit(buildDeleteProjectEvent(this.state.projectsById, projectId))
     await this.setSidebarProjectOrder(this.sidebarProjectOrderRef.value)
     await this.storage.remove(path.join(this.dataDir, "projects", projectId), { recursive: true })
   }
 
   async setProjectStar(projectId: string, starred: boolean) { await this.commit(buildSetProjectStarEvent(this.state.projectsById, projectId, starred)) }
   async setChatPin(chatId: string, pinned: boolean) { await this.commit(buildSetChatPinEvent(this.state.chatsById, chatId, pinned)) }
-
-  async createStack(title: string, projectIds: string[]): Promise<StackRecord> {
-    const event = buildCreateStackEvent(
-      { projectsById: this.state.projectsById, stacksById: this.state.stacksById },
-      title,
-      projectIds,
-    )
-    await this.commit(event)
-    return this.state.stacksById.get(event.stackId)!
-  }
-
-  getStack(stackId: string): StackRecord | null { return liveRecord(this.state.stacksById, stackId) }
-
-  listStacks(): StackRecord[] { return [...this.state.stacksById.values()].filter((s) => !s.deletedAt) }
-
-  async renameStack(stackId: string, title: string): Promise<void> {
-    const event = buildRenameStackEvent(this.state.stacksById, stackId, title)
-    if (event) await this.commit(event)
-  }
 
   async setProjectInstructions(projectId: string, instructions: string): Promise<void> {
     const event = buildSetProjectInstructionsEvent(this.state.projectsById, projectId, instructions)
@@ -294,43 +266,6 @@ export class EventStore implements PushEventStore {
 
   async setProjectHarness(projectId: string, harness: HarnessProfile): Promise<void> {
     const event = buildSetProjectHarnessEvent(this.state.projectsById, projectId, harness)
-    if (event) await this.commit(event)
-  }
-
-  async setStackInstructions(stackId: string, instructions: string): Promise<void> {
-    const event = buildSetStackInstructionsEvent(this.state.stacksById, stackId, instructions)
-    if (event) await this.commit(event)
-  }
-
-  async removeStack(stackId: string): Promise<void> {
-    const event = buildRemoveStackEvent(this.state.stacksById, stackId)
-    if (event) await this.commit(event)
-  }
-
-  async addProjectToStack(stackId: string, projectId: string): Promise<void> {
-    const event = buildAddProjectToStackEvent(
-      { projectsById: this.state.projectsById, stacksById: this.state.stacksById },
-      stackId,
-      projectId,
-    )
-    if (event) await this.commit(event)
-  }
-
-  async updateStack(stackId: string, stackEdit: StackEdit): Promise<void> {
-    const events = buildUpdateStackEvents(
-      { projectsById: this.state.projectsById, stacksById: this.state.stacksById },
-      stackId,
-      stackEdit,
-    )
-    const [first] = events
-    if (!first) return
-    await this.writer.appendAll(this.layout.logPath(logOfEvent(first)), events, () => {
-      for (const event of events) this.applyEvent(event)
-    })
-  }
-
-  async removeProjectFromStack(stackId: string, projectId: string): Promise<void> {
-    const event = buildRemoveProjectFromStackEvent(this.state.stacksById, stackId, projectId)
     if (event) await this.commit(event)
   }
 
@@ -349,10 +284,10 @@ export class EventStore implements PushEventStore {
 
   async createChat(
     projectId: string,
-    options?: { stackId?: string; stackBindings?: StackBinding[] },
+    options?: { stackBindings?: ProjectBinding[] },
   ): Promise<import("#server/events.ts").ChatRecord> {
     const event = buildCreateChatEvent(
-      { projectsById: this.state.projectsById, stacksById: this.state.stacksById },
+      this.state.projectsById,
       projectId,
       options,
     )
@@ -367,7 +302,7 @@ export class EventStore implements PushEventStore {
     if (event) await this.commit(event)
   }
 
-  async attachChatProjects(chatId: string, stackBindings: readonly StackBinding[]) {
+  async attachChatProjects(chatId: string, stackBindings: readonly ProjectBinding[]) {
     const event = buildAttachChatProjectsEvent(
       { chatsById: this.state.chatsById, projectsById: this.state.projectsById },
       chatId,

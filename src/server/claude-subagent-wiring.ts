@@ -9,7 +9,7 @@ import {
 import type { JsonValue } from "#shared/json.ts"
 import type { HarnessToolRequest } from "#server/harness-types.ts"
 import type { ArmedLoopInfo, KannaMcpArgs, KannaMcpDelegationContext } from "#server/kanna-mcp.ts"
-import type { ChatRecord, ProjectRecord, StackRecord, SubagentRunEvent } from "#server/events.ts"
+import type { ChatRecord, ProjectRecord, SubagentRunEvent } from "#server/events.ts"
 import type { ProviderRunStart, SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
 import type { BuildSubagentProviderRunArgs } from "#server/subagent-provider-run.ts"
 import { buildSubagentProviderRun } from "#server/subagent-provider-run.ts"
@@ -23,7 +23,7 @@ import type { ClaudeAutoCompactWindow } from "#shared/settings/claude-auto-compa
 import { toJsonObject } from "#server/json-boundary.ts"
 import { createSerialQueue } from "#server/serial-lane.ts"
 import { subagentPendingKey } from "#server/claude-subagent-tool-response.ts"
-import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "#server/claude-session-config.ts"
+import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, resolveBoundProjects } from "#server/claude-session-config.ts"
 import { confinedBoundary, workspaceBoundary } from "#server/harness-boundary.ts"
 import { openrouterAuthReady, claudeAuthReady } from "#server/provider-catalog.ts"
 import { resolveSdkEndpoint } from "#server/sdk-endpoint.ts"
@@ -41,7 +41,6 @@ import { reportHarnessProblem, subagentProblemOrigin } from "#server/harness-pro
 interface SubagentWiringStore {
   requireChat(chatId: string): ChatRecord
   getProject(id: string): ProjectRecord | null | undefined
-  getStack(stackId: string): StackRecord | null | undefined
   appendSubagentEvent(event: SubagentRunEvent): Promise<void>
   recordHarnessProblem(chatId: string, report: HarnessProblemReport): Promise<void>
 }
@@ -226,14 +225,13 @@ export function buildSubagentProviderRunForChat(
     cwd: restriction?.cwd ?? spawn.cwd,
     additionalDirectories: restriction ? [] : spawn.additionalDirectories,
     ...(boundary ? { boundary } : {}),
-    stackProjects: restriction
+    boundProjects: restriction
       ? []
-      : resolveStackProjects(chat, (id) => {
+      : resolveBoundProjects(chat, (id) => {
           const p = deps.store.getProject(id)
           return p ? { title: p.title, active: true } : undefined
         }),
     instructions: restriction ? undefined : {
-      stackInstructions: chat.stackId ? deps.store.getStack(chat.stackId)?.instructions : undefined,
       projectInstructions: resolveProjectInstructions(chat, (id) => {
         const p = deps.store.getProject(id)
         return p ? { title: p.title, instructions: p.instructions } : undefined

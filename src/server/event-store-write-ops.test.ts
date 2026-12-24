@@ -1,31 +1,25 @@
 import { describe, expect, test } from "vite-plus/test"
 import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "#shared/app-settings-types.ts"
 import { WORKSPACE_HARNESS } from "#shared/harness-profile.ts"
-import type { ChatRecord, ProjectRecord, StackRecord } from "#server/events.ts"
+import type { ChatRecord, ProjectRecord } from "#server/events.ts"
 import {
-  buildAddProjectToStackEvent,
   buildArchiveChatEvent,
   buildChatProviderEvent,
   buildChatReadStateEvent,
   buildChatSourceHashEvent,
   buildCompactFailuresEvent,
   buildCreateChatEvent,
-  buildCreateStackEvent,
   buildEnqueueMessageResult,
   buildOpenProjectResult,
   buildPendingForkSessionTokenEvent,
   buildPlanModeEvent,
   buildRemoveProjectEvent,
-  buildRemoveProjectFromStackEvent,
   buildRemoveQueuedMessageEvent,
-  buildRemoveStackEvent,
-  buildRenameStackEvent,
   buildRenameChatEvent,
   buildResolveToolRequestEvent,
   buildSetProjectInstructionsEvent,
   buildSetChatPinEvent,
   buildSetProjectStarEvent,
-  buildSetStackInstructionsEvent,
   buildTurnCancelledEvent,
   buildTurnFailedEvent,
   buildTurnStartedEvent,
@@ -50,17 +44,6 @@ function makeChat(overrides?: Partial<ChatRecord>): ChatRecord {
     pendingForkSessionToken: null,
     hasMessages: false,
     lastTurnOutcome: null,
-    ...overrides,
-  }
-}
-
-function makeStack(overrides?: Partial<StackRecord>): StackRecord {
-  return {
-    id: "stack-1",
-    title: "Stack One",
-    projectIds: ["proj-1", "proj-2"],
-    createdAt: TS,
-    updatedAt: TS,
     ...overrides,
   }
 }
@@ -172,20 +155,6 @@ describe("computeNewSidebarOrder", () => {
 })
 
 
-describe("buildCreateStackEvent", () => {
-  test("throws when title is blank", () => {
-    const state = { projectsById: makeProjectsById(), stacksById: new Map<string, StackRecord>() }
-    expect(() => buildCreateStackEvent(state, "  ", ["proj-1", "proj-2"])).toThrow()
-  })
-})
-
-describe("buildRenameStackEvent", () => {
-  test("returns null when title unchanged", () => {
-    const stacksById = new Map([["stack-1", makeStack()]])
-    expect(buildRenameStackEvent(stacksById, "stack-1", "Stack One")).toBeNull()
-  })
-})
-
 describe("buildSetProjectInstructionsEvent", () => {
   test("returns the event with trimmed instructions", () => {
     const projectsById = makeProjectsById()
@@ -227,63 +196,11 @@ describe("buildSetProjectInstructionsEvent", () => {
   })
 })
 
-describe("buildSetStackInstructionsEvent", () => {
-  test("returns the event with trimmed instructions", () => {
-    const stacksById = new Map([["stack-1", makeStack()]])
-    const event = buildSetStackInstructionsEvent(stacksById, "stack-1", "  api is upstream of web  ")
-    expect(event?.type).toBe("stack_instructions_set")
-    if (event?.type === "stack_instructions_set") {
-      expect(event.instructions).toBe("api is upstream of web")
-    }
-  })
-
-  test("returns null when unchanged", () => {
-    const stacksById = new Map([["stack-1", makeStack({ instructions: "same" })]])
-    expect(buildSetStackInstructionsEvent(stacksById, "stack-1", "same")).toBeNull()
-  })
-
-  test("throws when the stack is missing or deleted", () => {
-    const stacksById = new Map([["stack-1", makeStack({ deletedAt: TS })]])
-    expect(() => buildSetStackInstructionsEvent(stacksById, "stack-1", "x")).toThrow()
-    expect(() => buildSetStackInstructionsEvent(new Map(), "stack-1", "x")).toThrow()
-  })
-
-  test("throws when over the shared prompt cap", () => {
-    const stacksById = new Map([["stack-1", makeStack()]])
-    const tooLong = "x".repeat(GLOBAL_PROMPT_APPEND_MAX_CHARS + 1)
-    expect(() => buildSetStackInstructionsEvent(stacksById, "stack-1", tooLong)).toThrow()
-  })
-})
-
-describe("buildRemoveStackEvent", () => {
-  test("returns null if already deleted", () => {
-    const stacksById = new Map([["stack-1", makeStack({ deletedAt: TS })]])
-    expect(buildRemoveStackEvent(stacksById, "stack-1")).toBeNull()
-  })
-})
-
-describe("buildAddProjectToStackEvent", () => {
-  test("returns null if project already in stack", () => {
-    const state = {
-      projectsById: makeProjectsById(["proj-1", "proj-2"]),
-      stacksById: new Map([["stack-1", makeStack({ projectIds: ["proj-1", "proj-2"] })]]),
-    }
-    expect(buildAddProjectToStackEvent(state, "stack-1", "proj-1")).toBeNull()
-  })
-})
-
-describe("buildRemoveProjectFromStackEvent", () => {
-  test("returns null if project not in stack", () => {
-    const stacksById = new Map([["stack-1", makeStack({ projectIds: ["proj-1", "proj-2"] })]])
-    expect(buildRemoveProjectFromStackEvent(stacksById, "stack-1", "proj-99")).toBeNull()
-  })
-})
-
 
 describe("buildCreateChatEvent", () => {
   test("builds chat_created event", () => {
-    const state = { projectsById: makeProjectsById(), stacksById: new Map<string, StackRecord>() }
-    const event = buildCreateChatEvent(state, "proj-1")
+    const projectsById = makeProjectsById()
+    const event = buildCreateChatEvent(projectsById, "proj-1")
     expect(event.type).toBe("chat_created")
     expect(event.chatId).toBeDefined()
     if (event.type === "chat_created") {
@@ -292,24 +209,24 @@ describe("buildCreateChatEvent", () => {
   })
 
   test("throws when project not found", () => {
-    const state = { projectsById: new Map<string, ProjectRecord>(), stacksById: new Map<string, StackRecord>() }
-    expect(() => buildCreateChatEvent(state, "missing")).toThrow()
+    const projectsById = new Map<string, ProjectRecord>()
+    expect(() => buildCreateChatEvent(projectsById, "missing")).toThrow()
   })
 
-  test("enforces one primary and a non-empty worktreePath without a stackId", () => {
-    const state = { projectsById: makeProjectsById(), stacksById: new Map<string, StackRecord>() }
+  test("enforces one primary and a non-empty worktreePath", () => {
+    const projectsById = makeProjectsById()
     expect(() =>
-      buildCreateChatEvent(state, "proj-1", {
+      buildCreateChatEvent(projectsById, "proj-1", {
         stackBindings: [{ projectId: "proj-1", worktreePath: "/tmp/a", role: "additional" }],
       }),
     ).toThrow()
     expect(() =>
-      buildCreateChatEvent(state, "proj-1", {
+      buildCreateChatEvent(projectsById, "proj-1", {
         stackBindings: [{ projectId: "proj-1", worktreePath: "  ", role: "primary" }],
       }),
     ).toThrow()
     expect(() =>
-      buildCreateChatEvent(state, "proj-1", {
+      buildCreateChatEvent(projectsById, "proj-1", {
         stackBindings: [{ projectId: "proj-2", worktreePath: "/tmp/a", role: "primary" }],
       }),
     ).toThrow()

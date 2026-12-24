@@ -1,7 +1,7 @@
 ---
 id: c3-1
 c3-version: 4
-c3-seal: 5c68d8344422af86ca168f1c67048fb4be9ab249d3d178bf302ad6f01c99f2d8
+c3-seal: 6d9afea80299f69bd9d104248ca8d989f3854fc4a71f5218f2d71822d7edfdd8
 title: Client
 type: container
 boundary: app
@@ -43,7 +43,6 @@ Render the chat experience: hydrate transcripts, accept input, drive sidebar/set
 | c3-119 | boards-ui | feature | active | Render a project's boards as a live workspace tab — drag cards, edit a card in a drawer, edit the card schema, drive a sync binding, and start work on a card. |
 | c3-120 | cron-ui | feature | active | Render the cron feature in the client: six transcript cards for cron entries, |
 | c3-121 | plugins-ui | feature | active | Render what plugins contribute to the running app — sidebar entries, a chat-footer panel and a Settings page — each isolated so one bad plugin cannot take the shell down. |
-| c3-122 | stacks-ui | feature | active | Render stacks in the sidebar: create one, edit its projects and instructions, start a chat on it, and read what is running across it. |
 | c3-123 | genui-ui | feature | active | Render kanna-ui fences in the transcript as validated interactive views, run their local and Kanna actions, and hand agent actions back after the user confirms. |
 | c3-124 | remote-mcp-ui | feature | active | Show the Remote MCP settings page where the owner turns the server on or off, sets its public URL and copies per-client setup snippets. |
 | c3-125 | webhooks-ui | feature | active | Render the inbound webhook feature in the client: a Webhooks page opened as a workspace pane tab, the one-time secret dialog, and the transcript card for each delivery. |

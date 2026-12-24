@@ -41,7 +41,6 @@ const DATA: SidebarData = {
       defaultCollapsed: false,
     },
   ],
-  stacks: [],
 }
 
 interface Harness {
@@ -199,7 +198,6 @@ function idleBacklog(): SidebarData {
   return {
     starredProjectGroups: [],
     projectGroups: [{ groupKey: "p-alpha", localPath: path, chats: [chat("w-new", "Answer the reviewer", "waiting_for_user", path, 9_000), ...idle], previewChats: [], olderChats: [], defaultCollapsed: false }],
-    stacks: [],
   }
 }
 

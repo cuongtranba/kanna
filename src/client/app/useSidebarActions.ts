@@ -20,11 +20,6 @@ function pickSidebarActions(state: KannaState) {
     onTogglePinChat: state.handleToggleChatPin,
     onSetProjectInstructions: state.handleSetProjectInstructions,
     onReorderProjectGroups: state.handleReorderProjectGroups,
-    onCreateStack: state.handleCreateStack,
-    onEditStack: state.handleEditStack,
-    onRemoveStack: state.handleRemoveStack,
-    onCreateStackChat: state.handleCreateStackChat,
-    onListStackWorktrees: state.handleListStackWorktrees,
   }
 }
 

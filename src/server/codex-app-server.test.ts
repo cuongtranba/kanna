@@ -2992,7 +2992,7 @@ describe("CodexAppServerManager child thread notifications", () => {
 describe("CodexAppServerManager boundary", () => {
   const WORKSPACE = {
     kind: "workspace" as const,
-    writeRoots: ["/tmp/project", "/tmp/stack-root"],
+    writeRoots: ["/tmp/project", "/tmp/peer-root"],
     readRoots: null,
     allowedDomains: null,
   }
@@ -3041,7 +3041,7 @@ describe("CodexAppServerManager boundary", () => {
     expect(sentParams(process, "thread/start")).toMatchObject({ sandbox: "workspace-write", approvalPolicy: "on-request" })
     expect(sentParams(process, "turn/start")).toMatchObject({
       approvalPolicy: "on-request",
-      sandboxPolicy: { type: "workspaceWrite", writableRoots: ["/tmp/project", "/tmp/stack-root"], networkAccess: true },
+      sandboxPolicy: { type: "workspaceWrite", writableRoots: ["/tmp/project", "/tmp/peer-root"], networkAccess: true },
     })
   })
 

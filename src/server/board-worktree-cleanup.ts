@@ -45,9 +45,7 @@ async function locate(deps: WorktreeCleanupDeps, cardId: string): Promise<Resolv
   const board = deps.registry.getBoard(detail.card.boardId)
   if (!board) throw new BoardStoreError("not_found", `board ${detail.card.boardId} does not exist`)
 
-  const projectId = resolveStartWorkProjectId(detail.card, board)
-  if (!projectId) return null
-  const project = deps.getProject(projectId)
+  const project = deps.getProject(resolveStartWorkProjectId(detail.card, board))
   if (!project) return null
 
   const column = deps.registry.listColumns(board.id).find((entry) => entry.id === detail.card.columnId)

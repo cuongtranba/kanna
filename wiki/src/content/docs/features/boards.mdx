@@ -39,10 +39,6 @@ It is one button, and its label carries the state rather than opening a form:
 | **Resume** | The worktree is there but the chat is gone; this makes a new one in it |
 | **Open chat** | Both exist — jump straight to the chat |
 
-A card on a **stack** board has to say which project it belongs to. A stack spans
-several repositories, so there is no sensible default, and Kanna declines to pick
-an arbitrary member — the card explains what is blocking it rather than guessing.
-
 ## Columns carry meaning, not just a name
 
 A column's behaviour comes from its **semantic**, never from what you called it.
@@ -163,9 +159,20 @@ usable rather than defensive trimming:
 - **Every id is resolved against the chat's own project before any write**, so
   an agent cannot reach another project's board by guessing an id.
 
-## Stack boards
+## Make a card wait for another
 
-A [multi-repo stack](/features/multi-repo-stacks/) gets its own boards too, at
-`/boards/stack/<stack>` — for work that spans several repositories rather than
-sitting in one. As above, a stack card must name the project it will be worked
-in before it can start.
+Open a card, and under **Blocked by** pick the card it depends on. While that
+card is unfinished, **Start work** on the waiting card is disabled and says which
+card it is waiting on. The wait ends when the blocking card reaches the column
+marked `done`, or is archived. On a board that marks no `done` column nothing is
+ever blocked.
+
+Two rules are enforced when you add the dependency:
+
+- **No cycles.** A dependency that would make the work circular is refused, and
+  the refusal names the cards in the loop.
+- **Same board.** A card can only wait on another card on the same board.
+
+Dependencies are Kanna's own: they are never pushed to a connected tracker, and
+an agent cannot add them. The picker offers the cards the board has loaded, so on
+a column with more cards than one page, scroll the card into view first.

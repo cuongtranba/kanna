@@ -44,7 +44,6 @@ function makeDeps(overrides: Partial<SubagentWiringDeps> = {}): SubagentWiringDe
         tokenCount: 0,
         compactFailureCount: 0,
         policyOverride: undefined,
-        stackProjectIds: [],
       } as never),
       getProject: (_id) => ({
         id: "proj-1",
@@ -53,7 +52,6 @@ function makeDeps(overrides: Partial<SubagentWiringDeps> = {}): SubagentWiringDe
         createdAt: 0,
         updatedAt: 0,
       } as never),
-      getStack: () => null,
       appendSubagentEvent: async () => {},
       recordHarnessProblem: async () => {},
     },
@@ -227,7 +225,6 @@ describe("buildSubagentProviderRunForChat", () => {
       store: {
         requireChat: (_chatId) => ({ id: _chatId, projectId: "proj-missing" } as never),
         getProject: (_id) => undefined,
-        getStack: () => null,
         appendSubagentEvent: async () => {},
         recordHarnessProblem: async () => {},
       },
@@ -464,7 +461,7 @@ describe("a Claude subagent's boundary", () => {
     expect(started?.boundary?.writeRoots).toContain("/tmp/test-project")
   })
 
-  test("a path-confined subagent is bound to its paths for writes and reads, even in a full-access project, and gets no stack directories", async () => {
+  test("a path-confined subagent is bound to its paths for writes and reads, even in a full-access project, and gets no bound project directories", async () => {
     const started = await startedWith({ allowedPaths: ["src"] })
 
     expect(started?.boundary?.writeRoots).toEqual(["/tmp/test-project/src"])

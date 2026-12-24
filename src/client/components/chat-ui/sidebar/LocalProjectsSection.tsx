@@ -377,7 +377,7 @@ const SortableProjectGroup = memo(({
           open={instructionsOpen}
           onOpenChange={handleInstructionsOpenChange}
           title={label}
-          description="Conventions for this project. Every chat that can write it — including a stack chat rooted elsewhere — is told these."
+          description="Conventions for this project. Every chat that can write it — including a chat from another project that mentions it — is told these."
           initialValue={group.instructions ?? ""}
           onSave={handleSaveInstructions}
         />

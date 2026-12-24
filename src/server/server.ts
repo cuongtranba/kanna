@@ -493,30 +493,19 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   }
   const suggestSyncRepos = async (boardId: string): Promise<readonly RepoSuggestion[]> => {
     const board = boardRegistry.getBoard(boardId)
-    if (!board) return []
-    const projectIds =
-      board.ownerKind === "stack"
-        ? (store.getStack(board.ownerId)?.projectIds ?? [])
-        : [board.ownerId]
-
-    const suggestions = await Promise.all(
-      projectIds.map(async (projectId): Promise<RepoSuggestion | null> => {
-        const project = store.getProject(projectId)
-        if (!project) return null
-        const slug = await readOriginRepoSlug(project.localPath)
-        const [owner, repo] = slug?.split("/") ?? []
-        const named = owner && repo ? { owner, repo } : null
-        return {
-          projectId,
-          projectName: project.title,
-          repo: named,
-          boundTo: named
-            ? boardRegistry.repoBindingOwner({ provider: "github-issues", ...named }, boardId)
-            : null,
-        }
-      }),
-    )
-    return suggestions.filter((entry): entry is RepoSuggestion => entry !== null)
+    const project = board ? store.getProject(board.ownerId) : null
+    if (!project) return []
+    const slug = await readOriginRepoSlug(project.localPath)
+    const [owner, repo] = slug?.split("/") ?? []
+    const named = owner && repo ? { owner, repo } : null
+    return [{
+      projectId: project.id,
+      projectName: project.title,
+      repo: named,
+      boundTo: named
+        ? boardRegistry.repoBindingOwner({ provider: "github-issues", ...named }, boardId)
+        : null,
+    }]
   }
   const cleanupView = (cardId: string) => worktreeCleanupView(cleanupDeps, cardId)
   const resolveCleanup = (cardId: string, decision: CleanupDecision) =>

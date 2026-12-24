@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type KeyboardEvent } from "react"
+import { useMemo, useRef, type KeyboardEvent } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { Button } from "#client/components/ui/button.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
@@ -7,7 +7,7 @@ import { useProjectsDirectoryStore } from "#client/stores/projectsDirectoryStore
 import { NEW_PROJECT_FOCUS_IDENTITY, NewProjectModal } from "#client/components/NewProjectModal.tsx"
 import { FOCUS_IDENTITY_ATTRIBUTE } from "#client/lib/focusOverlay.ts"
 import { CREATE_PROJECT_KEY, openProjectKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
-import { projectPath, stackPath } from "#client/lib/paneTree/index.ts"
+import { projectPath } from "#client/lib/paneTree/index.ts"
 import { surfaceCommandError } from "#client/lib/commandFeedback.ts"
 import { shortenHomePath } from "#client/lib/pathUtils.ts"
 import { NO_PROJECT_ACTIVITY, projectActivityById, projectOptions, sessionIndexOf } from "#client/lib/sessionIndex.ts"
@@ -21,19 +21,17 @@ import type { KannaState } from "#client/app/useKannaState.ts"
 import { WorkspacePageFrame } from "#client/app/WorkspacePageFrame.tsx"
 import { PAGE_PRIMARY_ACTION_CLASS, PAGE_TITLE_CLASS } from "#client/app/PageHeader.tsx"
 import { ProjectCard } from "#client/app/projects/ProjectCard.tsx"
-import { DirectorySectionHeading, DiscoveredRow, EMPTY_NOTE, ProjectListRow, QUIET_BUTTON, StackRow } from "#client/app/projects/directoryRows.tsx"
+import { DirectorySectionHeading, DiscoveredRow, EMPTY_NOTE, ProjectListRow, QUIET_BUTTON } from "#client/app/projects/directoryRows.tsx"
 import type { DirectoryProject } from "#client/app/projects/directoryProject.ts"
 import { useProjectsLayoutStore } from "#client/app/projects/projectsLayoutStore.ts"
 
 export interface ProjectsDirectoryViewProps {
   projects: readonly DirectoryProject[]
   discovered: ReadonlyArray<{ localPath: string; title: string }>
-  stacks: ReadonlyArray<{ stackId: string; title: string; memberLabels: readonly string[] }>
   onNavigate: (path: string) => void
   onOpenDiscovered: (localPath: string) => Promise<string | null>
   onAddProject: () => void
   onImportSessions: () => void
-  onCreateStack: () => void
   nowMs: number
   homeDir?: string
   offline?: boolean
@@ -51,16 +49,13 @@ function emptyProjectsNote(filtering: boolean): string {
   return filtering ? "No matching projects." : "No projects yet. Add one with New project, or open a folder discovered below."
 }
 
-export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate, onOpenDiscovered, onAddProject, onImportSessions, onCreateStack, nowMs, homeDir = "", offline = false }: ProjectsDirectoryViewProps) {
+export function ProjectsDirectoryView({ projects, discovered, onNavigate, onOpenDiscovered, onAddProject, onImportSessions, nowMs, homeDir = "", offline = false }: ProjectsDirectoryViewProps) {
   const rawQuery = useProjectsDirectoryStore((store) => store.query)
   const setQuery = useProjectsDirectoryStore((store) => store.setQuery)
   const layout = useProjectsLayoutStore((store) => store.layout)
   const toggleLayout = useProjectsLayoutStore((store) => store.toggleLayout)
-  const stacksFocusPending = useProjectsDirectoryStore((store) => store.stacksFocusPending)
-  const stacksFocused = useProjectsDirectoryStore((store) => store.stacksFocused)
   const resultsRef = useRef<HTMLDivElement | null>(null)
   const searchRef = useRef<HTMLInputElement | null>(null)
-  const stacksHeadingRef = useRef<HTMLHeadingElement | null>(null)
   const query = rawQuery.trim().toLowerCase()
   const filtering = query !== ""
 
@@ -72,17 +67,13 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
     })
   }
   const openProject = (projectId: string) => onNavigate(projectPath(projectId))
-  const openStack = (stackId: string) => onNavigate(stackPath(stackId))
   const describe = (localPath: string) => shortenHomePath(localPath, homeDir)
 
   const shownProjects = projects.filter((project) => matchesQuery(query, [project.label, project.localPath, describe(project.localPath)]))
-  const shownStacks = stacks.filter((stack) => matchesQuery(query, [stack.title, ...stack.memberLabels]))
   const shownDiscovered = discovered.filter((entry) => matchesQuery(query, [entry.title, entry.localPath, describe(entry.localPath)]))
   const openFirstMatch = () => {
     const project = shownProjects[0]
     if (project) return openProject(project.projectId)
-    const stack = shownStacks[0]
-    if (stack) return openStack(stack.stackId)
     const folder = shownDiscovered[0]
     if (folder) openDiscovered(folder.localPath)
   }
@@ -96,12 +87,6 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
     const next = event.key === "ArrowDown" ? Math.min(current + 1, rows.length - 1) : current - 1
     if (next >= 0) rows[next]?.focus()
   }
-
-  useEffect(() => {
-    if (!stacksFocusPending || !stacksHeadingRef.current) return
-    stacksHeadingRef.current.focus()
-    stacksFocused()
-  }, [stacksFocusPending, stacksFocused])
 
   const clearSearch = () => {
     setQuery("")
@@ -140,7 +125,7 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
           value={rawQuery}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={handleSearchKey}
-          aria-label="Search projects, stacks and folders"
+          aria-label="Search projects and folders"
           aria-describedby="directory-search-hint"
           placeholder="Find a project…"
           ref={searchRef}
@@ -179,18 +164,6 @@ export function ProjectsDirectoryView({ projects, discovered, stacks, onNavigate
         )}
         </section>
 
-        {filtering && shownStacks.length === 0 ? null : (
-          <section aria-labelledby="directory-stacks-heading">
-            <DirectorySectionHeading id="directory-stacks-heading" title="Stacks" headingRef={stacksHeadingRef}>
-              <Button variant="ghost" size="none" disabled={offline} onClick={onCreateStack} className={QUIET_BUTTON}>New stack</Button>
-            </DirectorySectionHeading>
-            {shownStacks.length === 0 ? <p className={EMPTY_NOTE}>No stacks yet. A stack runs one session across several projects.</p> : null}
-            {shownStacks.map((stack) => (
-              <StackRow key={stack.stackId} stackId={stack.stackId} title={stack.title} memberLabels={stack.memberLabels} onOpen={openStack} onKeyDown={walkResults} />
-            ))}
-          </section>
-        )}
-
         {filtering && shownDiscovered.length === 0 ? null : (
           <section aria-labelledby="directory-discovered-heading">
             <DirectorySectionHeading id="directory-discovered-heading" title="Discovered on this machine">
@@ -221,18 +194,13 @@ export function ProjectsDirectoryPage() {
     const activity = projectActivityById(sessions)
     return projectOptions(data, localProjects).map((option) => ({ ...option, activity: activity.get(option.projectId) ?? NO_PROJECT_ACTIVITY }))
   }, [data, localProjects, sessions])
-  const labels = useMemo(() => new Map(projects.map((project) => [project.projectId, project.label])), [projects])
-  const stacks = useMemo(
-    () => data.stacks.map((stack) => ({ stackId: stack.id, title: stack.title, memberLabels: stack.projectIds.map((id) => labels.get(id) ?? id) })),
-    [data.stacks, labels],
-  )
   const discovered = useMemo(() => {
     const saved = new Set(projects.map((project) => project.localPath))
     return (localProjects?.projects ?? []).filter((entry) => entry.source === "discovered" && !saved.has(entry.localPath))
   }, [projects, localProjects])
 
   const offline = state.connectionStatus !== "connected"
-  if (offline && projects.length === 0 && stacks.length === 0) return <LocalProjectsPage />
+  if (offline && projects.length === 0) return <LocalProjectsPage />
 
   return (
     <>
@@ -241,7 +209,6 @@ export function ProjectsDirectoryPage() {
         nowMs={nowMs}
         projects={projects}
         discovered={discovered}
-        stacks={stacks}
         homeDir={state.localProjects?.machine.homeDir ?? ""}
         onNavigate={(path) => {
           navigate(path)
@@ -252,12 +219,6 @@ export function ProjectsDirectoryPage() {
         }}
         onAddProject={state.openAddProjectModal}
         onImportSessions={() => useKannaSidebarStore.getState().setImportDialogOpen(true)}
-        onCreateStack={() => {
-          const sidebar = useKannaSidebarStore.getState()
-          sidebar.setRailView("projects")
-          sidebar.openStackCreatePanel()
-          useKannaStateStore.getState().setSidebarOpen(true)
-        }}
       />
       <NewProjectModal
         open={state.addProjectModalOpen}

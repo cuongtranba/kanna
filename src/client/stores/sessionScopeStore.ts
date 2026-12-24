@@ -15,10 +15,6 @@ export function projectScope(projectId: string): string {
   return `project:${projectId}`
 }
 
-export function stackScope(stackId: string): string {
-  return `stack:${stackId}`
-}
-
 export const SESSION_DENSITIES = ["comfortable", "compact"] as const
 export type SessionDensity = (typeof SESSION_DENSITIES)[number]
 

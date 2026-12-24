@@ -9,7 +9,7 @@ import type { BoardsSnapshot, ClientCommand, SubscriptionTopic } from "#shared/p
 
 
 async function mount(props: {
-  ownerKind: "project" | "stack"
+  ownerKind: "project"
   ownerId: string
   ownerName: string
   onSubscribe?: (topic: SubscriptionTopic) => void
@@ -69,44 +69,6 @@ beforeEach(() => {
 })
 
 describe("BoardsPage owner routing", () => {
-  test("subscribes to the boards topic scoped to a Stack owner, not \"project\"", async () => {
-    const subscribedTopics: SubscriptionTopic[] = []
-    const harness = await mount({
-      ownerKind: "stack",
-      ownerId: "stack-1",
-      ownerName: "My Stack",
-      onSubscribe: (topic) => {
-        subscribedTopics.push(topic)
-      },
-    })
-    expect(subscribedTopics[0]).toEqual({ type: "boards", ownerKind: "stack", ownerId: "stack-1" })
-    harness.unmount()
-  })
-
-  test("creating an empty board from a Stack page sends ownerKind: \"stack\"", async () => {
-    const harness = await mount({ ownerKind: "stack", ownerId: "stack-1", ownerName: "My Stack" })
-
-    await act(async () => {
-      emptyBoardButton(harness.container).click()
-    })
-
-    const created = harness.commands.find((c) => (c as { type: string }).type === "board.create")
-    expect(created).toEqual({
-      type: "board.create",
-      ownerKind: "stack",
-      ownerId: "stack-1",
-      title: "Untitled board",
-      templateId: null,
-    })
-    harness.unmount()
-  })
-
-  test("a Stack board's owner name renders in the header, not a project name", async () => {
-    const harness = await mount({ ownerKind: "stack", ownerId: "stack-1", ownerName: "My Stack" })
-    expect(harness.container.textContent).toContain("My Stack")
-    harness.unmount()
-  })
-
   test("a project owner still subscribes and creates under ownerKind: \"project\"", async () => {
     const subscribedTopics: SubscriptionTopic[] = []
     const harness = await mount({

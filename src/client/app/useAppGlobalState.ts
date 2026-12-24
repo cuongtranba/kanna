@@ -10,7 +10,7 @@ import {
   isEditorPreset,
   type AppSettingsPatch,
   type AppSettingsSnapshot, type ClaudeAuthSettings, type KeybindingsSnapshot, type LlmProviderSnapshot, type LlmProviderValidationResult, type PushConfigSnapshot, type UpdateInstallResult, type UpdateSnapshot } from "#shared/types.ts"
-import type { AgentProvider, ChatDiffSnapshot, ChatSnapshot, CloudflareTunnelSettings, GitWorktree, LocalProjectsSnapshot, ProjectCommandsSnapshot, SidebarChatRow, SidebarData, StackSummary } from "#shared/types.ts"
+import type { AgentProvider, ChatDiffSnapshot, ChatSnapshot, CloudflareTunnelSettings, LocalProjectsSnapshot, ProjectCommandsSnapshot, SidebarChatRow, SidebarData } from "#shared/types.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 import { NEW_CHAT_COMPOSER_ID, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useNewSessionStore } from "#client/stores/newSessionStore.ts"
@@ -62,7 +62,6 @@ import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
 import { postAuthLogout, fetchAuthStatus } from "#client/api/auth.ts"
 import { bindNotificationNavigation, bindPushDeviceIdentity } from "#client/app/pushClient.ts"
 import type { KannaSocket, SocketStatus } from "#client/app/socket.ts"
-import { useStackCommands, type StackCommands } from "#client/app/useStackCommands.ts"
 import { deriveUpdateRestartActivity, sameDiffs, shouldPreserveExistingProjectDiffs, UpdateRestartRuntime } from "#client/app/appRuntime.ts"
 import type { OpenLocalLinkTarget } from "#client/components/messages/shared.tsx"
 import type { McpOAuthCompleteResult, McpOAuthStartResult } from "#shared/mcp-types.schema.ts"
@@ -230,7 +229,7 @@ export function resolveComposeIntent(params: {
 }
 
 
-export interface AppGlobalState extends StackCommands {
+export interface AppGlobalState {
   socket: KannaSocket
   routeChatId: string | null
   sidebarData: SidebarData
@@ -249,7 +248,6 @@ export interface AppGlobalState extends StackCommands {
   sidebarOpen: boolean
   sidebarCollapsed: boolean
   addProjectModalOpen: boolean
-  stacks: StackSummary[]
   openSidebar: () => void
   closeSidebar: () => void
   collapseSidebar: () => void
@@ -288,8 +286,7 @@ export interface AppGlobalState extends StackCommands {
   handleToggleProjectStar: (projectId: string, starred: boolean) => Promise<void>
   handleToggleChatPin: (chatId: string, pinned: boolean) => Promise<void>
   handleReorderProjectGroups: (projectIds: string[]) => Promise<void>
-  handleCreateStackChat:(primaryProjectId: string, stackId: string, stackBindings: Array<{ projectId: string; worktreePath: string; role: "primary" | "additional" }>) => Promise<void>
-  handleListStackWorktrees: (projectId: string) => Promise<GitWorktree[]>
+  handleSetProjectInstructions: (projectId: string, instructions: string) => Promise<void>
   importClaudeSessions: () => Promise<{ imported: number; updated: number; skipped: number; failed: number; newProjects: number }>
   importClaudeSession: (sessionIds: string[]) => Promise<ImportSessionsByIdsResult>
   handleCopyPath: (localPath: string) => Promise<void>
@@ -973,6 +970,10 @@ export function useAppGlobalState(
     await surfaceCommandError(() => socket.command({ type: "chat.setPin", chatId, pinned }))
   }, [socket])
 
+  const handleSetProjectInstructions = useCallback(async (projectId: string, instructions: string) => {
+    await surfaceCommandError(() => socket.command({ type: "project.setInstructions", projectId, instructions }))
+  }, [socket])
+
   const handleReorderProjectGroups = useCallback(async (projectIds: string[]) => {
     useKannaStateStore.getState().setOptimisticSidebarProjectOrder(projectIds)
     try {
@@ -981,35 +982,6 @@ export function useAppGlobalState(
       useKannaStateStore.getState().setOptimisticSidebarProjectOrder(null)
     }
   }, [socket])
-
-
-  const stackCommands = useStackCommands(socket)
-
-  const handleCreateStackChat = useCallback(async (
-    primaryProjectId: string,
-    stackId: string,
-    stackBindings: Array<{ projectId: string; worktreePath: string; role: "primary" | "additional" }>,
-  ) => {
-    await surfaceCommandError(async () => {
-      const chatPreferences = useChatPreferencesStore.getState()
-      const sourceComposerState = activeChatId
-        ? chatPreferences.getComposerState(activeChatId)
-        : chatPreferences.getComposerState(NEW_CHAT_COMPOSER_ID)
-      const result = await socket.command({
-        type: "chat.create",
-        projectId: primaryProjectId,
-        stackId,
-        stackBindings,
-      })
-      adoptNewChat(chatNavigator, { chatId: result.chatId, projectId: primaryProjectId, sourceState: sourceComposerState, project: sidebarProjectGroups.find((group) => group.groupKey === primaryProjectId) })
-    })
-  }, [activeChatId, chatNavigator, sidebarProjectGroups, socket])
-
-  const handleListStackWorktrees = useCallback(async (projectId: string): Promise<GitWorktree[]> => {
-    const result = await surfaceCommandError(() => socket.command({ type: "stack.listWorktrees", projectId }))
-    return result?.worktrees ?? []
-  }, [socket])
-
 
   const importClaudeSessions = useCallback(async () => {
     const result = await socket.command({ type: "sessions.importClaude" })
@@ -1115,7 +1087,6 @@ export function useAppGlobalState(
       sidebarOpen,
       sidebarCollapsed,
       addProjectModalOpen,
-      stacks: resolvedSidebarData.stacks,
       openSidebar,
       closeSidebar,
       collapseSidebar,
@@ -1154,9 +1125,7 @@ export function useAppGlobalState(
       handleToggleProjectStar,
       handleToggleChatPin,
       handleReorderProjectGroups,
-      ...stackCommands,
-      handleCreateStackChat,
-      handleListStackWorktrees,
+      handleSetProjectInstructions,
       importClaudeSessions,
       importClaudeSession,
       handleCopyPath,
@@ -1165,6 +1134,6 @@ export function useAppGlobalState(
       handleOpenLocalLink,
       handleCompose,
       chatNavigator,
-  }), [activeChatId, addProjectModalOpen, chatNavigator, closeAddProjectModal, closeSidebar, collapseSidebar, commandError, connectionStatus, handleArchiveBulkChats, handleArchiveChat, handleCheckForUpdates, handleCompleteMcpOAuth, handleCompose, handleCopyPath, handleCreateChat, handleCreateProject, handleCreateStackChat, handleDeleteBulkChats, handleDeleteChat, handleDeleteProject, handleForceReload, handleForkChat, handleHideProject, handleInstallUpdate, handleListStackWorktrees, handleMintBeaconPairingCode, handleOpenArchivedChat, handleOpenExternal, handleOpenExternalPath, handleOpenLocalLink, handleOpenLocalProject, handleReadAppSettings, handleReadLlmProvider, handleRenameChat, handleReorderProjectGroups, handleSetChatPolicyOverride, handleSignOut, handleStartMcpOAuth, handleTestMcpServer, handleTestOAuthToken, handleToggleChatPin, handleToggleProjectStar, handleUpdateBeacon, handleValidateLlmProvider, handleWriteAppSettings, handleWriteClaudeAuth, handleWriteCloudflareTunnel, handleWriteLlmProvider, importClaudeSession, importClaudeSessions, keybindings, llmProvider, localProjects, localProjectsReady, openAddProjectModal, openSidebar, pushConfig, resolvedSidebarData, sidebarCollapsed, sidebarOpen, sidebarReady, socket, stackCommands, startingLocalPath, uiRestart.active, uiRestart.label, updateSnapshot])
+  }), [activeChatId, addProjectModalOpen, chatNavigator, closeAddProjectModal, closeSidebar, collapseSidebar, commandError, connectionStatus, handleArchiveBulkChats, handleArchiveChat, handleCheckForUpdates, handleCompleteMcpOAuth, handleCompose, handleCopyPath, handleCreateChat, handleCreateProject, handleDeleteBulkChats, handleDeleteChat, handleDeleteProject, handleForceReload, handleForkChat, handleHideProject, handleInstallUpdate, handleMintBeaconPairingCode, handleOpenArchivedChat, handleOpenExternal, handleOpenExternalPath, handleOpenLocalLink, handleOpenLocalProject, handleReadAppSettings, handleReadLlmProvider, handleRenameChat, handleReorderProjectGroups, handleSetChatPolicyOverride, handleSetProjectInstructions, handleSignOut, handleStartMcpOAuth, handleTestMcpServer, handleTestOAuthToken, handleToggleChatPin, handleToggleProjectStar, handleUpdateBeacon, handleValidateLlmProvider, handleWriteAppSettings, handleWriteClaudeAuth, handleWriteCloudflareTunnel, handleWriteLlmProvider, importClaudeSession, importClaudeSessions, keybindings, llmProvider, localProjects, localProjectsReady, openAddProjectModal, openSidebar, pushConfig, resolvedSidebarData, sidebarCollapsed, sidebarOpen, sidebarReady, socket, startingLocalPath, uiRestart.active, uiRestart.label, updateSnapshot])
 }
 

@@ -1,24 +1,14 @@
 import { projectNotFound } from "#shared/errors.ts"
-import type { JsonObject } from "#shared/json.ts"
 
 import { ackResult } from "#server/ws-router-ack.ts"
-import type { GitWorktree } from "#shared/types.ts"
 import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 import type { TerminalSnapshot } from "#shared/protocol.ts"
 import type { MintRequest, MintResponse, RevokeRequest, ShareSummary } from "#shared/session-share/types.ts"
 import type { ShareResult } from "#server/session-share/index.ts"
-import type { StackEdit } from "#server/event-store-write-ops.ts"
 
 
 export interface MiscStoreDep {
   getProject(id: string): { localPath: string } | undefined | null
-  createStack(title: string, projectIds: string[]): Promise<{ id: string }>
-  renameStack(stackId: string, title: string): Promise<void>
-  setStackInstructions(stackId: string, instructions: string): Promise<void>
-  removeStack(stackId: string): Promise<void>
-  addProjectToStack(stackId: string, projectId: string): Promise<void>
-  removeProjectFromStack(stackId: string, projectId: string): Promise<void>
-  updateStack(stackId: string, stackEdit: StackEdit): Promise<void>
 }
 
 export interface MiscTerminalsDep {
@@ -40,10 +30,6 @@ export interface MiscAgentDep {
   dequeue(command: Extract<ClientCommand, { type: "message.dequeue" }>): Promise<void>
 }
 
-export interface MiscAnalyticsDep {
-  track(event: string, props?: JsonObject): void
-}
-
 export interface MiscSessionShareDep {
   mintToken(req: MintRequest, baseUrl: string): Promise<ShareResult<MintResponse>>
   revokeToken(req: RevokeRequest): Promise<ShareResult<{ tokenId: string }>>
@@ -55,11 +41,8 @@ export interface MiscCommandDeps {
   terminals: MiscTerminalsDep
   agent: MiscAgentDep
   sessionShare?: MiscSessionShareDep | null
-  analytics: MiscAnalyticsDep
-  listWorktrees(repoPath: string): Promise<GitWorktree[]>
   getOriginHost(): string
   send(envelope: ServerEnvelope): void
-  broadcastSidebar(): Promise<void>
   broadcastChatAndSidebar(chatId: string): Promise<void>
   pushTerminalSnapshot(terminalId: string): void
 }
@@ -70,7 +53,7 @@ export async function handleMiscCommand(
   command: ClientCommand,
   id: string,
 ): Promise<boolean> {
-  const { store, terminals, agent, sessionShare, analytics, send, broadcastSidebar, broadcastChatAndSidebar, pushTerminalSnapshot, listWorktrees, getOriginHost } = deps
+  const { store, terminals, agent, sessionShare, send, broadcastChatAndSidebar, pushTerminalSnapshot, getOriginHost } = deps
 
   switch (command.type) {
     case "message.enqueue": {
@@ -121,70 +104,6 @@ export async function handleMiscCommand(
       terminals.close(command.terminalId)
       send(ackResult(id, command))
       pushTerminalSnapshot(command.terminalId)
-      return true
-    }
-
-    case "stack.create": {
-      const stack = await store.createStack(command.title, command.projectIds)
-      if (command.instructions?.trim()) {
-        await store.setStackInstructions(stack.id, command.instructions)
-      }
-      send(ackResult(id, command, { stackId: stack.id }))
-      analytics.track("stack_created")
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.rename": {
-      await store.renameStack(command.stackId, command.title)
-      send(ackResult(id, command))
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.setInstructions": {
-      await store.setStackInstructions(command.stackId, command.instructions)
-      send(ackResult(id, command))
-      analytics.track("stack_instructions_set")
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.update": {
-      await store.updateStack(command.stackId, {
-        title: command.title,
-        instructions: command.instructions,
-        baseTitle: command.baseTitle,
-        baseInstructions: command.baseInstructions,
-        baseProjectIds: command.baseProjectIds,
-        projectIds: command.projectIds,
-      })
-      send(ackResult(id, command))
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.remove": {
-      await store.removeStack(command.stackId)
-      send(ackResult(id, command))
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.addProject": {
-      await store.addProjectToStack(command.stackId, command.projectId)
-      send(ackResult(id, command))
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.removeProject": {
-      await store.removeProjectFromStack(command.stackId, command.projectId)
-      send(ackResult(id, command))
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.listWorktrees": {
-      const project = store.getProject(command.projectId)
-      if (!project) {
-        throw projectNotFound()
-      }
-      const worktrees = await listWorktrees(project.localPath)
-      send(ackResult(id, command, { worktrees }))
       return true
     }
 

@@ -283,7 +283,6 @@ const SAME_NAMED_PROJECTS: SidebarData = {
     projectGroup("p-work", "/home/fixture/work/kanna", "chat-work"),
     projectGroup("p-personal", "/home/fixture/personal/kanna", "chat-personal"),
   ],
-  stacks: [],
 }
 
 function accessibleName(node: Node): string {

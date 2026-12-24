@@ -75,7 +75,7 @@ afterEach(async () => {
 })
 
 async function mount(): Promise<Mounted> {
-  useKannaStateStore.setState({ sidebarData: { starredProjectGroups: [], projectGroups: [APP_GROUP], stacks: [] } })
+  useKannaStateStore.setState({ sidebarData: { starredProjectGroups: [], projectGroups: [APP_GROUP] } })
   const { socket, sent } = recordingSocket()
   const container = document.createElement("div")
   document.body.appendChild(container)

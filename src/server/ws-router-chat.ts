@@ -1,6 +1,6 @@
 import { chatNotFound, decisionNoLongerPending } from "#shared/errors.ts"
 import type { JsonObject } from "#shared/json.ts"
-import type { ChatHistoryPage, StackBinding } from "#shared/types.ts"
+import type { ChatHistoryPage, ProjectBinding } from "#shared/types.ts"
 import type { ClientCommand, CommandResult, ServerEnvelope } from "#shared/protocol.ts"
 import { POLICY_TERMINAL_STATUSES, type ChatPermissionPolicyOverride, type ToolRequestDecision, type ToolRequestStatus } from "#shared/permission-policy.ts"
 import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
@@ -11,7 +11,7 @@ import { deleteChatCascade } from "#server/chat-teardown.ts"
 export interface ChatStoreDep {
   createChat(
     projectId: string,
-    opts?: { stackId?: string | null; stackBindings?: StackBinding[] },
+    opts?: { stackBindings?: ProjectBinding[] },
   ): Promise<{ id: string }>
   renameChat(chatId: string, title: string): Promise<void>
   archiveChat(chatId: string): Promise<void>
@@ -103,7 +103,6 @@ export async function handleChatCommand(
     case "chat.create": {
       await deps.requireStartableProject(command.projectId)
       const chat = await store.createChat(command.projectId, {
-        stackId: command.stackId,
         stackBindings: command.stackBindings,
       })
       send(ackResult(id, command, { chatId: chat.id }))

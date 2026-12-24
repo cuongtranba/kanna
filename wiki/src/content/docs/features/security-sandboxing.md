@@ -97,7 +97,7 @@ machine its agents can write. New projects start with full access; turn on
 **Confine new projects to their folder** under **Settings → Providers** and new
 projects get the **Workspace** boundary when the sandbox is installed on the machine.
 Projects with the **Workspace** boundary
-confine writes to the project, its worktrees and its stack folders: Claude's
+confine writes to the project, its worktrees and the other projects you add to the chat: Claude's
 commands run in the Claude Code sandbox, Claude Code's own write block refuses `Edit`
 and `Write` outside those folders (following `..` and symlinks) while still letting
 plan mode write its plan file, and Codex runs in its

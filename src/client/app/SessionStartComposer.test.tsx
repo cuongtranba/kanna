@@ -464,7 +464,7 @@ function startedChat(chatId: string, title: string, createdAt: number) {
 }
 
 function sidebarWith(chats: ReturnType<typeof startedChat>[]): SidebarData {
-  return { starredProjectGroups: [], stacks: [], projectGroups: [{ groupKey: "p-alpha", localPath: "/work/alpha/kanna-app", chats, previewChats: [], olderChats: [], defaultCollapsed: false }] }
+  return { starredProjectGroups: [], projectGroups: [{ groupKey: "p-alpha", localPath: "/work/alpha/kanna-app", chats, previewChats: [], olderChats: [], defaultCollapsed: false }] }
 }
 
 function seedUnconfirmed(text: string, sent: { sendId: string; text: string | null; revision: number }) {

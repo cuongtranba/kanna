@@ -111,8 +111,9 @@ async function twoPanesAtDrawerWidth(page: Page): Promise<{ left: Locator; right
   await page.setViewportSize({ width: 800, height: 900 })
   await expect(page.getByRole("button", { name: "Open sidebar" }).filter({ visible: true })).toHaveCount(2)
   await expect(page.locator("[data-drawer]")).toHaveAttribute("inert", "")
-  const right = page.locator("[data-pane-id]").filter({ has: page.getByRole("button", { name: "New stack", exact: true }) })
-  const left = page.locator("[data-pane-id]").filter({ hasNot: page.getByRole("button", { name: "New stack", exact: true }) })
+  const directorySearch = page.getByRole("searchbox", { name: "Search projects and folders" })
+  const right = page.locator("[data-pane-id]").filter({ has: directorySearch })
+  const left = page.locator("[data-pane-id]").filter({ hasNot: directorySearch })
   return { left, right }
 }
 
@@ -129,7 +130,7 @@ async function activate(target: Locator, how: "mouse" | "keyboard"): Promise<voi
 }
 
 for (const how of ["mouse", "keyboard"] as const) {
-  test("with two panes at 800 px, Automations opened from a drawer that the right pane's New stack opened returns focus by " + how + " to the right pane's drawer opener, not the left one used earlier", async ({ page }) => {
+  test("with two panes at 800 px, Automations opened from the right pane's drawer returns focus by " + how + " to the right pane's drawer opener, not the left one used earlier", async ({ page }) => {
     const { left, right } = await twoPanesAtDrawerWidth(page)
     const drawer = page.getByRole("dialog", { name: "Workspace navigation" })
     await activate(left.getByRole("button", { name: "Open sidebar" }), how)
@@ -137,7 +138,7 @@ for (const how of ["mouse", "keyboard"] as const) {
     await page.keyboard.press("Escape")
     await expect(drawer).toHaveCount(0)
     await expect(left.getByRole("button", { name: "Open sidebar" })).toBeFocused()
-    await activate(right.getByRole("button", { name: "New stack", exact: true }), how)
+    await activate(right.getByRole("button", { name: "Open sidebar" }), how)
     await expect(drawer).toBeVisible()
     await activate(drawer.getByRole("button", { name: /^Automations/ }), how)
     await expect(page.getByRole("dialog", { name: "Automations" })).toBeVisible()
