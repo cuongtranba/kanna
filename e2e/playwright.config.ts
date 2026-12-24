@@ -6,7 +6,7 @@ export default defineConfig({
   timeout: 90_000,
   outputDir: "./.output/test-results",
   fullyParallel: false,
-  workers: 4,
+  workers: 2,
   ignoreSnapshots: process.platform !== "darwin",
   reporter: [["html", { outputFolder: "./.output/html-report", open: "never" }]],
   use: {

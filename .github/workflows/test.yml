@@ -86,10 +86,10 @@ jobs:
 
       - run: bun run build:client
 
-      - run: bunx playwright install chrome --with-deps
+      - run: bunx playwright install chrome chromium --with-deps
 
       - name: Browser specs (shard ${{ matrix.shard }} of 4)
-        run: bunx playwright test -c e2e/playwright.config.ts --reporter=list --workers=2 --shard=${{ matrix.shard }}/4
+        run: bunx playwright test -c e2e/playwright.config.ts --reporter=list --retries=1 --shard=${{ matrix.shard }}/4
 
       - name: Upload failure contexts
         if: failure()

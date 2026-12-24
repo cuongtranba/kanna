@@ -30,6 +30,12 @@ const DEAD_PROXY = "http://127.0.0.1:9"
 const PROXY_BYPASS = "localhost,127.0.0.1,::1"
 const HOME_PREFIX = `kanna-e2e-home-${String(process.pid)}-`
 const INHERITED_ENV_KEYS = ["PATH", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TERM", "SHELL"] as const
+const GIT_IDENTITY = {
+  GIT_AUTHOR_NAME: "Kanna Fixture",
+  GIT_AUTHOR_EMAIL: "fixture@kanna.invalid",
+  GIT_COMMITTER_NAME: "Kanna Fixture",
+  GIT_COMMITTER_EMAIL: "fixture@kanna.invalid",
+}
 const BOOT_OPTION_KEYS: ReadonlySet<string> = new Set(["seed", "agent", "args"])
 const AGENT_MODES: ReadonlySet<string> = new Set(["fixture", "disabled"])
 const SERVER_ARGS_WITH_VALUE: ReadonlySet<string> = new Set(["--password"])
@@ -248,6 +254,7 @@ function childEnv(kannaHome: string, agent: AgentMode, parentEnv: NodeJS.Process
     KANNA_DISABLE_SELF_UPDATE: "1",
     KANNA_OTEL: "disabled",
     GIT_TERMINAL_PROMPT: "0",
+    ...GIT_IDENTITY,
     CLAUDE_EXECUTABLE: agent === "fixture" ? fixtureClaude : refusingAgent,
     KANNA_FIXTURE_AGENT_LOG: join(kannaHome, AGENT_LOG_NAME),
     KANNA_E2E_EGRESS_LOG: join(kannaHome, EGRESS_LOG_NAME),
