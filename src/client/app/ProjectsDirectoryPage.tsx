@@ -187,6 +187,8 @@ export function ProjectsDirectoryPage() {
   const navigate = useNavigate()
   const socket = useKannaSocketInstance()
   const data = useKannaStateStore((store) => store.sidebarData)
+  const addProjectModalOpen = useKannaStateStore((store) => store.addProjectModalOpen)
+  const setAddProjectModalOpen = useKannaStateStore((store) => store.setAddProjectModalOpen)
   const sessions = sessionIndexOf(data).sessions
   const localProjects = state.localProjects
   const nowMs = useNow(30_000)
@@ -217,15 +219,12 @@ export function ProjectsDirectoryPage() {
           const result = await surfaceCommandError(() => socket.command({ type: "project.open", localPath }))
           return result?.projectId ?? null
         }}
-        onAddProject={state.openAddProjectModal}
+        onAddProject={() => setAddProjectModalOpen(true)}
         onImportSessions={() => useKannaSidebarStore.getState().setImportDialogOpen(true)}
       />
       <NewProjectModal
-        open={state.addProjectModalOpen}
-        onOpenChange={(open) => {
-          if (open) state.openAddProjectModal()
-          else state.closeAddProjectModal()
-        }}
+        open={addProjectModalOpen}
+        onOpenChange={setAddProjectModalOpen}
         onConfirm={(project) => {
           runPendingAction(CREATE_PROJECT_KEY, () => state.handleCreateProject(project))
         }}
