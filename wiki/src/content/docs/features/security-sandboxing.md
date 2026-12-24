@@ -23,8 +23,9 @@ park in memory until you answer, so a server restart does not keep them.
 ## Password gate
 
 `kanna --password <secret>` puts a password gate in front of the WebSocket and
-every `/api` route. Use `--password-file <path>` instead to keep the password out of
-the process list. A browser signs in once and receives a `kanna_session`
+every `/api` route except [share links](#share-links-are-public-by-token). Use
+`--password-file <path>` instead to keep the password out of the process list. A
+browser signs in once and receives a `kanna_session`
 cookie (`HttpOnly`, `SameSite=Strict`, `Secure` over https); the password itself
 is never stored in the browser. Sessions last `auth.sessionMaxAgeDays` (default
 30) and survive server restarts.
@@ -77,8 +78,8 @@ run commands on your machine. Kanna still starts, and logs a warning. Set
 ## Share links are public by token
 
 A [read-only share link](/sharing/session-share/) is unauthenticated by design:
-`/share/:token` is one of the only two paths that bypass the password gate, and
-the 256-bit token in the URL is the entire credential. Treat a share URL as a
+the share page and its data (`/share/`, `/api/share/`, `/assets/share-view/`) skip
+the password gate, and the 256-bit token in the URL is the entire credential. Treat a share URL as a
 secret, and revoke it when you are done.
 
 ## Beacons reach other machines
@@ -94,19 +95,12 @@ at once.
 ## Isolation between agents
 
 A project's [harness profile](/guides/user/harness-profile/) sets how much of your
-machine its agents can write. New projects start with full access; turn on
-**Confine new projects to their folder** under **Settings → Providers** and new
-projects get the **Workspace** boundary when the sandbox is installed on the machine.
-Projects with the **Workspace** boundary
-confine writes to the project, its worktrees and its stack folders: Claude's
-commands run in the Claude Code sandbox, Claude Code's own write block refuses `Edit`
-and `Write` outside those folders (following `..` and symlinks) while still letting
-plan mode write its plan file, and Codex runs in its
-`workspace-write` sandbox and asks you before it steps outside. If the sandbox
-cannot run on a machine, the session fails with a message rather than running
-unconfined. Projects that predate the profile, and projects set to **Full
-access**, run with your user's permissions and can read and write whatever you
-can; so can any tool you connect yourself, such as a custom MCP server.
+machine its agents can write. By default a project has **Full access**: its agents
+run with your user's permissions and can read and write whatever you can. A project
+with the **Workspace** boundary confines their writes to the project, its worktrees
+and its stack folders, and a session that cannot be sandboxed fails rather than
+running unconfined. A tool you connect yourself, such as a custom MCP server, is
+outside either boundary.
 
 Kanna also gives you **separation between concurrent agents**: starting work on a
 [board card](/features/boards/) puts that agent in its own git worktree on its
@@ -115,30 +109,34 @@ own branch, so three agents working at once cannot touch each other's files.
 If you need stronger isolation than the Workspace boundary gives:
 
 - Run Kanna inside a dedicated VM or container with no host credential access.
-- Keep plan mode and `AskUserQuestion` routed through the durable approval
-  protocol above, so gates stay in your hands.
 - Give the agent a checkout it is allowed to break, not your only copy.
 
 ## Credential storage
 
-Claude OAuth tokens, custom MCP server credentials and OAuth state all live in
-`~/.kanna/data/settings.json`, written with your default file mode, not `0600`
-(on a shared machine, `chmod 700 ~/.kanna/data`). Kanna stores nothing outside
-`~/.kanna`, and sends credentials nowhere except the provider they belong to.
+Claude OAuth tokens and API keys, custom endpoint keys, custom MCP server
+credentials and OAuth state all live in `~/.kanna/data/settings.json`; the Quick
+Response SDK key, which OpenRouter chats also use, lives in
+`~/.kanna/llm-provider.json`. Both are written with your default file mode, not
+`0600` (on a shared machine, `chmod 700 ~/.kanna`). Kanna stores no credentials
+outside `~/.kanna`, and sends them nowhere except the provider they belong to.
 
-Back that file up as a secret, or exclude it from backups entirely.
+Back those files up as secrets, or exclude them from backups entirely.
 
 ## What Kanna does NOT do
 
 - **No code upload.** The agent runs locally as a `claude` / `codex` / `agy` subprocess.
   Only the prompts and tool output you send reach a model.
 - **No remote control surface** beyond a Cloudflare tunnel you approve per
-  `expose_port` call, `--share` / `--cloudflared` that you pass yourself, or a
+  `expose_port` call, `--share` / `--cloudflared` / `--remote` / `--host` that you
+  pass yourself, the [remote MCP server](/guides/user/remote-mcp/) that a
+  `--password` turns on, a [webhook](/guides/user/webhooks/) you create, or a
   beacon you install and pair on a machine of your own.
-- **No credential storage outside `~/.kanna`.**
 
-Telemetry is the one thing that leaves the machine by default: OpenTelemetry
-traces and metrics (turn timings, subagent runs, process memory — never prompt
-or code content) go to Kanna's collector. It is a single switch under
-**Settings → General → Telemetry Tracing**, and turning it off stops the export
-immediately.
+Two things leave the machine by default, and each has its own switch under
+**Settings → General**. Neither carries prompt or code content:
+
+- **Telemetry Tracing** sends OpenTelemetry traces and metrics (turn timings,
+  subagent runs, process memory) to Kanna's collector under this machine's name.
+  Turning it off stops the export immediately.
+- **Anonymous Analytics** sends event names with a few properties, such as the
+  Kanna version, to `kanna.sh`.

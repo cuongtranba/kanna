@@ -1,6 +1,6 @@
 ---
 id: c3-224
-c3-seal: a2a4a380d931264009bd07a43eb3e4b582f4e23c20f10b2b5e8d33ed6c8f9211
+c3-seal: 9f395192d7272ea2dfb969e969ecd53bfc5a5db61b247bbe04ba1ae5a3c24f96
 title: oauth-token-pool
 type: component
 category: feature
@@ -39,7 +39,7 @@ Maintains an in-memory refcounted reservation index (Map<tokenId, Set<chatId>>) 
 | --- | --- | --- |
 | Precondition | At least one OAuth token configured via settings UI; tokens shape OAuthTokenEntry | c3-116 |
 | Input — paths | Reads/writes claudeAuth.tokens via app-settings under ~/.kanna/data | c3-204 |
-| Internal state | reservedBy Map<tokenId, chatId> in-memory only; resets on restart | c3-2 |
+| Internal state | reservedBy Map<tokenId, Set<chatId>> in-memory only; resets on restart | c3-2 |
 | Initialization | Constructed once at server boot with readTokens + writeStatus closures over app-settings | c3-202 |
 
 ## Business Flow
@@ -55,7 +55,7 @@ Maintains an in-memory refcounted reservation index (Map<tokenId, Set<chatId>>) 
 
 | Reference | Type | Governs | Precedence | Notes |
 | --- | --- | --- | --- | --- |
-| ref-local-first-data | ref | Pool reads/writes token secrets via app-settings under ~/.kanna/data only | must follow | Tokens never sent to any non-Anthropic surface |
+| ref-local-first-data | ref | Pool reads/writes token secrets via app-settings under ~/.kanna/data only | must follow | A token goes only to Anthropic or to the baseUrl declared on its own entry |
 | ref-strong-typing | ref | OAuthTokenEntry, TokenStatusPatch, TokenUnavailability, EphemeralLease must stay precisely typed at the chat/agent boundary | must follow | No any in pool API |
 | rule-strong-typing | rule | Boundary types enforced lint-level | must follow | Patch payload is Partial<Pick<...>>, not Record<string, unknown> |
 | rule-colocated-bun-test | rule | oauth-token-pool.test.ts sits next to oauth-token-pool.ts | must follow | Existing test covers state machine + reservation + refusal |
@@ -66,7 +66,7 @@ Maintains an in-memory refcounted reservation index (Map<tokenId, Set<chatId>>) 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
 | pickActive(reservedFor?) | OUT | Returns the LRU-eligible token for caller, binds reservation under refcounted Set<chatId>. A token admits up to tokenCap(token) distinct chats (per-token maxConcurrent or ClaudeAuthSettings.concurrencyDefault, routed through the shared clampTokenConcurrency — rounded, floored at 1, no ceiling). Re-entrant pickActive returns the caller's already-owned token; otherwise spreads load by owner-count ASC then LRU. Revives expired-limited tokens. Null when none eligible. The returned entry also carries the token's OPTIONAL baseUrl, the Anthropic endpoint that credential authenticates against; callers narrowing this port must carry it beside the token, since the endpoint belongs to the credential and one pool may hold both direct and proxied tokens. Absent baseUrl means the spawn inherits whatever ANTHROPIC_BASE_URL is ambient. | c3-210 | src/server/oauth-pool/oauth-token-pool.ts |
-| pickEphemeral() | OUT | Returns EphemeralLease under synthetic key so concurrent ephemeral callers (quick-response, subagent oneShot) do not collide. Counts against the picked token's cap; release() frees the slot. | c3-213 | src/server/oauth-pool/oauth-token-pool.ts |
+| pickEphemeral() | OUT | Returns EphemeralLease under synthetic key so concurrent ephemeral callers (quick-response) do not collide. Counts against the picked token's cap; release() frees the slot. | c3-213 | src/server/oauth-pool/oauth-token-pool.ts |
 | markLimited(id, resetAt) | IN | Marks token limited until resetAt; clears the local owner set. The caller needs no prior step. Rotation calls it once per dedupe window, for the first chat whose turn reports the limit; the other owners are not notified. | c3-210 | src/server/oauth-pool/oauth-token-pool.ts |
 | markError(id, message) | IN | Marks token errored (401); clears the local owner set, so a token restored in settings does not count the chats that held it before. Called on the same terms as markLimited. | c3-210 | src/server/oauth-pool/oauth-token-pool.ts |
 | markUsed(id) | IN | Updates lastUsedAt. Disabling or re-enabling a token is a settings write, which the pool reads as token status. | c3-116 | src/server/oauth-pool/oauth-token-pool.ts |
@@ -78,12 +78,12 @@ Maintains an in-memory refcounted reservation index (Map<tokenId, Set<chatId>>) 
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| Cap exceeded by concurrent picks | Edits to isEligible / pickActive admit more than tokenCap(token) chats | New chat returns a token already at cap | bun test src/server/oauth-pool/oauth-token-pool.test.ts (cap-admit + cap-reject cases) |
-| TOCTOU between hasUsable preflight and pickActive | Eligibility predicate diverges between read-only and mutating paths under cap-aware logic | Refusal banner appears but pickActive would succeed (or vice versa) | bun test src/server/oauth-pool/oauth-token-pool.test.ts — hasUsable/pickActive parity tests |
-| Expired-limited token never revived | Revive logic skipped post-sort | Token remains limited past limitedUntil and never picked again | bun test src/server/oauth-pool/oauth-token-pool.test.ts — revive test |
-| Refcount leak — release frees a slot still in use by another chat | release(chatId) clobbers entire Set instead of removing the single chat | A shared token reports fewer owners than reality; cap admits over the limit | bun test src/server/oauth-pool/oauth-token-pool.test.ts — release refcount case |
-| Rotation herd when N owners simultaneously detect limit/401 on shared token | acquireRotationSlot in claude-session-error-handler.ts does not dedupe within TOKEN_ROTATION_DEDUPE_WINDOW_MS or skips stagger application | All N respawns fire at once; cold-boot stampede; second pickActive on same chatId double-claims | Existing bun test src/server/agent.oauth-rotation.test.ts + manual smoke (cap=2 on one token, force 401, observe staggered respawn) |
-| Refusal transcript entry loses chat reference | describeUnavailability output format changes, claude-session-lifecycle.ts buildPoolUnavailableMessage drift, or renderChatLinks regex drift | ResultMessage error body missing /chat/<id> links for the multi-owner case | bun test src/server/oauth-pool/ + src/client/components/messages/ResultMessage.test.tsx |
+| Cap exceeded by concurrent picks | Edits to isEligible / pickActive admit more than tokenCap(token) chats | New chat returns a token already at cap | bun run test src/server/oauth-pool/oauth-token-pool.test.ts (cap-admit + cap-reject cases) |
+| TOCTOU between hasUsable preflight and pickActive | Eligibility predicate diverges between read-only and mutating paths under cap-aware logic | Refusal banner appears but pickActive would succeed (or vice versa) | bun run test src/server/oauth-pool/oauth-token-pool.test.ts — hasUsable/pickActive parity tests |
+| Expired-limited token never revived | Revive logic skipped post-sort | Token remains limited past limitedUntil and never picked again | bun run test src/server/oauth-pool/oauth-token-pool.test.ts — revive test |
+| Refcount leak — release frees a slot still in use by another chat | release(chatId) clobbers entire Set instead of removing the single chat | A shared token reports fewer owners than reality; cap admits over the limit | bun run test src/server/oauth-pool/oauth-token-pool.test.ts — release refcount case |
+| Rotation herd when N owners simultaneously detect limit/401 on shared token | acquireRotationSlot in claude-session-error-handler.ts does not dedupe within TOKEN_ROTATION_DEDUPE_WINDOW_MS or skips stagger application | All N respawns fire at once; cold-boot stampede; second pickActive on same chatId double-claims | Existing bun run test src/server/agent.oauth-rotation.test.ts + manual smoke (cap=2 on one token, force 401, observe staggered respawn) |
+| Refusal transcript entry loses chat reference | describeUnavailability output format changes, claude-session-lifecycle.ts buildPoolUnavailableMessage drift, or renderChatLinks regex drift | ResultMessage error body missing /chat/<id> links for the multi-owner case | bun run test src/server/oauth-pool/ + src/client/components/messages/ResultMessage.test.tsx |
 | Reservation pinned across restart | reservedBy persisted (it must not be) | Restart cannot pick any token until manual fix | reservedBy lives in memory only — confirmed by private readonly reservedBy = new Map(...) in oauth-token-pool.ts |
 
 ## Derived Materials

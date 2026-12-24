@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { createElement, useState } from "react"
 import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { clickOn, mountElement } from "#client/lib/testing/mountView.tsx"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { SharePopover, SharePopoverBody } from "#client/components/share/SharePopover.tsx"
 import { ShareButton } from "#client/components/share/ShareButton.tsx"
@@ -24,28 +23,16 @@ async function mountBody(props: {
   shares: readonly ShareSummary[]
   onMint?: (chatId: string) => Promise<void>
   onRevoke?: (tokenId: string) => Promise<void>
-}): Promise<{ container: HTMLDivElement; cleanup: () => void }> {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(
-      createElement(SharePopoverBody, {
-        chatId: props.chatId,
-        shares: props.shares,
-        now: FIXED_NOW,
-        onMint: props.onMint ?? (async () => { }),
-        onRevoke: props.onRevoke ?? (async () => { }),
-      }),
-    )
-  })
-  return {
-    container,
-    cleanup: () => {
-      act(() => { root.unmount() })
-      container.remove()
-    },
-  }
+}) {
+  return mountElement(
+    createElement(SharePopoverBody, {
+      chatId: props.chatId,
+      shares: props.shares,
+      now: FIXED_NOW,
+      onMint: props.onMint ?? (async () => { }),
+      onRevoke: props.onRevoke ?? (async () => { }),
+    }),
+  )
 }
 
 describe("SharePopoverBody", () => {
@@ -54,92 +41,70 @@ describe("SharePopoverBody", () => {
   })
 
   test("renders Create share link button when no shares exist", async () => {
-    const { container, cleanup } = await mountBody({ chatId: "c1", shares: [] })
-    try {
-      const html = container.innerHTML
-      expect(html).toContain("Create share link")
-      expect(html).toContain("No active share links")
-    } finally {
-      cleanup()
-    }
+    const { container } = await mountBody({ chatId: "c1", shares: [] })
+    const html = container.innerHTML
+    expect(html).toContain("Create share link")
+    expect(html).toContain("No active share links")
   })
 
   test("Mint click calls onMint with chatId", async () => {
     const calls: string[] = []
-    const { container, cleanup } = await mountBody({
+    const { container } = await mountBody({
       chatId: "c1",
       shares: [],
       onMint: async (chatId: string) => { calls.push(chatId) },
     })
-    try {
-      const btn = container.querySelector("button[data-share-mint]") as HTMLButtonElement | null
-      expect(btn).not.toBeNull()
-      await act(async () => {
-        btn!.click()
-      })
-      expect(calls).toEqual(["c1"])
-    } finally {
-      cleanup()
-    }
+    const btn = container.querySelector("button[data-share-mint]") as HTMLButtonElement | null
+    expect(btn).not.toBeNull()
+    await clickOn(btn!)
+    expect(calls).toEqual(["c1"])
   })
 
   test("Mint disables the button while in flight and re-enables it after settle", async () => {
     let release: (() => void) | undefined
     const inFlight = new Promise<void>((resolve) => { release = resolve })
-    const { container, cleanup } = await mountBody({
+    const { container } = await mountBody({
       chatId: "c1",
       shares: [],
       onMint: async () => inFlight,
     })
-    try {
-      const btn = () => container.querySelector("button[data-share-mint]") as HTMLButtonElement
-      expect(btn().disabled).toBe(false)
+    const btn = () => container.querySelector("button[data-share-mint]") as HTMLButtonElement
+    expect(btn().disabled).toBe(false)
 
-      await act(async () => { btn().click() })
-      expect(btn().disabled).toBe(true)
-      expect(container.innerHTML).toContain("Creating…")
+    await clickOn(btn())
+    expect(btn().disabled).toBe(true)
+    expect(container.innerHTML).toContain("Creating…")
 
-      await act(async () => { release!(); await inFlight })
-      expect(btn().disabled).toBe(false)
-      expect(container.innerHTML).toContain("Create share link")
-    } finally {
-      cleanup()
-    }
+    await act(async () => { release!(); await inFlight })
+    expect(btn().disabled).toBe(false)
+    expect(container.innerHTML).toContain("Create share link")
   })
 
   test("Mint re-enables the button when onMint rejects", async () => {
-    const { container, cleanup } = await mountBody({
+    const { container } = await mountBody({
       chatId: "c1",
       shares: [],
       onMint: async () => { throw new Error("mint failed") },
     })
-    try {
-      const btn = () => container.querySelector("button[data-share-mint]") as HTMLButtonElement
-      await act(async () => { btn().click() })
-      expect(btn().disabled).toBe(false)
-    } finally {
-      cleanup()
-    }
+    const btn = () => container.querySelector("button[data-share-mint]") as HTMLButtonElement
+    await clickOn(btn())
+    expect(btn().disabled).toBe(false)
   })
 
   test("Renders active share with copy + revoke + expiry text", async () => {
-    const { container, cleanup } = await mountBody({
+    const { container } = await mountBody({
       chatId: "c1",
       shares: [MOCK_SUMMARY],
     })
-    try {
-      const html = container.innerHTML
-      expect(html).toContain("https://example.com/share/tok-1")
-      expect(html).toContain("Copy")
-      expect(html).toContain("Revoke")
-      expect(html).toContain("Expires in")
-    } finally {
-      cleanup()
-    }
+    const html = container.innerHTML
+    expect(html).toContain("https://example.com/share/tok-1")
+    expect(html).toContain("Copy")
+    expect(html).toContain("Revoke")
+    expect(html).toContain("Expires in")
   })
 
   test("links that are revoked or past their expiry are not offered as active", async () => {
-    const { container, cleanup } = await mountBody({
+    const { container } = await mountBody({
       chatId: "c1",
       shares: [
         { ...MOCK_SUMMARY, tokenId: "expired", url: "https://example.com/share/expired", expiresAt: FIXED_NOW },
@@ -147,66 +112,44 @@ describe("SharePopoverBody", () => {
         MOCK_SUMMARY,
       ],
     })
-    try {
-      expect([...container.querySelectorAll("code")].map((code) => code.textContent)).toEqual([MOCK_SUMMARY.url])
-    } finally {
-      cleanup()
-    }
+    expect([...container.querySelectorAll("code")].map((code) => code.textContent)).toEqual([MOCK_SUMMARY.url])
   })
 
   test("Trigger click toggles popover open (regression: asChild composition)", async () => {
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    try {
-      let openState = false
-      const setOpen = (next: boolean) => { openState = next }
-      function Harness() {
-        const [open, setOpenInner] = useState(false)
-        return createElement(SharePopover, {
-          chatId: "c1",
-          shares: [],
-          open,
-          onOpenChange: (next: boolean) => {
-            setOpenInner(next)
-            setOpen(next)
-          },
-          trigger: createElement(ShareButton),
-          onMint: async () => { },
-          onRevoke: async () => { },
-        })
-      }
-      await act(async () => {
-        root.render(createElement(TooltipProvider, null, createElement(Harness)))
+    let openState = false
+    const setOpen = (next: boolean) => { openState = next }
+    function Harness() {
+      const [open, setOpenInner] = useState(false)
+      return createElement(SharePopover, {
+        chatId: "c1",
+        shares: [],
+        open,
+        onOpenChange: (next: boolean) => {
+          setOpenInner(next)
+          setOpen(next)
+        },
+        trigger: createElement(ShareButton),
+        onMint: async () => { },
+        onRevoke: async () => { },
       })
-      const btn = container.querySelector("button[aria-label='Public link']") as HTMLButtonElement | null
-      expect(btn).not.toBeNull()
-      await act(async () => {
-        btn!.click()
-      })
-      expect(openState).toBe(true)
-    } finally {
-      act(() => { root.unmount() })
-      container.remove()
     }
+    const { container } = await mountElement(createElement(TooltipProvider, null, createElement(Harness)))
+    const btn = container.querySelector("button[aria-label='Public link']") as HTMLButtonElement | null
+    expect(btn).not.toBeNull()
+    await clickOn(btn!)
+    expect(openState).toBe(true)
   })
 
   test("Revoke click calls onRevoke with tokenId", async () => {
     const calls: string[] = []
-    const { container, cleanup } = await mountBody({
+    const { container } = await mountBody({
       chatId: "c1",
       shares: [MOCK_SUMMARY],
       onRevoke: async (tokenId: string) => { calls.push(tokenId) },
     })
-    try {
-      const btn = container.querySelector("button[data-share-revoke]") as HTMLButtonElement | null
-      expect(btn).not.toBeNull()
-      await act(async () => {
-        btn!.click()
-      })
-      expect(calls).toEqual(["tok-1"])
-    } finally {
-      cleanup()
-    }
+    const btn = container.querySelector("button[data-share-revoke]") as HTMLButtonElement | null
+    expect(btn).not.toBeNull()
+    await clickOn(btn!)
+    expect(calls).toEqual(["tok-1"])
   })
 })

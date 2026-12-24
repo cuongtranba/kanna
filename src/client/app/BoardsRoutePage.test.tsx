@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { buttonNamed, clickOn, mountElement } from "#client/lib/testing/mountView.tsx"
 import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router-dom"
 import { BoardsRoutePage } from "#client/app/BoardsRoutePage.tsx"
 import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
@@ -30,15 +28,7 @@ const PROJECT_GROUP: SidebarProjectGroup = {
   defaultCollapsed: false,
 }
 
-interface Harness {
-  container: HTMLDivElement
-  openedChats: string[]
-  createdFor: string[]
-  path: () => string
-  unmount: () => void
-}
-
-async function mount(entry = "/boards/proj-1"): Promise<Harness> {
+async function mount(entry = "/boards/proj-1") {
   const openedChats: string[] = []
   const createdFor: string[] = []
   let path = entry
@@ -63,44 +53,22 @@ async function mount(entry = "/boards/proj-1"): Promise<Harness> {
     },
   } as unknown as KannaState
 
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(
-      <MemoryRouter initialEntries={[entry]}>
-        <Routes>
-          <Route path="/" element={<Outlet context={state} />}>
-            <Route path="boards/:projectId" element={<BoardsRoutePage projectId="proj-1" />} />
-          </Route>
-        </Routes>
-        <PathSpy onPath={(next) => { path = next }} />
-      </MemoryRouter>,
-    )
-  })
-  return {
-    container,
-    openedChats,
-    createdFor,
-    path: () => path,
-    unmount: () => {
-      act(() => root.unmount())
-      container.remove()
-    },
-  }
+  const { container } = await mountElement(
+    <MemoryRouter initialEntries={[entry]}>
+      <Routes>
+        <Route path="/" element={<Outlet context={state} />}>
+          <Route path="boards/:projectId" element={<BoardsRoutePage projectId="proj-1" />} />
+        </Route>
+      </Routes>
+      <PathSpy onPath={(next) => { path = next }} />
+    </MemoryRouter>,
+  )
+  return { container, openedChats, createdFor, path: () => path }
 }
 
 function PathSpy({ onPath }: { onPath: (path: string) => void }) {
   onPath(useLocation().pathname)
   return null
-}
-
-function byText(container: HTMLElement, text: string): HTMLElement {
-  const found = [...container.querySelectorAll("button")].find((node) =>
-    (node.textContent ?? "").includes(text),
-  )
-  if (!found) throw new Error(`no "${text}" button in: ${container.textContent ?? ""}`)
-  return found
 }
 
 function openTabTargets(): JsonValue[] {
@@ -116,14 +84,11 @@ beforeEach(() => {
 describe("BoardsRoutePage", () => {
   test("opening a board navigates to its address and creates nothing", async () => {
     const harness = await mount()
-    await act(async () => {
-      byText(harness.container, "Sprint").click()
-    })
+    await clickOn(buttonNamed(harness.container, "Sprint"))
 
     expect(harness.path()).toBe("/boards/proj-1/board-1")
     expect(harness.createdFor).toEqual([])
     expect(harness.openedChats).toEqual([])
     expect(openTabTargets()).toEqual([])
-    harness.unmount()
   })
 })

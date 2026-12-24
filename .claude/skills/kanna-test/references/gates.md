@@ -10,12 +10,16 @@
 ## Side-effect seal: IO lives in adapters
 
 `node:fs`, `chokidar`, sqlite/pg drivers, `node:child_process`, `node:http(s)`,
-`Bun.spawn`/`Bun.$`/`Bun.file`, `new Database`, `process.exit`, and `process.env`
-are errors across `src/shared/**`, `src/client/**`, **and** `src/server/**`
-production code. `src/beacon/**` has its own seal with the same shape (IO only in
-`src/beacon/**/*.adapter.ts`). The lint seal leaves `fetch` alone, but the ast-grep rule
-`no-raw-fetch` bans it in `src/client/**` outside `src/client/api/**` and
-`*.adapter.ts` (see below); `src/shared/**` may call it.
+and `Bun.spawn`/`Bun.$`/`Bun.file` are errors across `src/shared/**`,
+`src/client/**`, **and** `src/server/**` production code. `src/beacon/**` has its own
+seal with the same shape (IO only in `src/beacon/**/*.adapter.ts`). `new Database`,
+`process.exit` and `process.env` are errors in shared, client and beacon code; the
+server seal bans the `bun:sqlite` import but has no selector for the other two, so in
+`src/server/**` lint stays silent on them and the rule (inject them, or put them in an
+adapter) is yours to keep. In `src/client/**` lint
+also bans the effect globals (`fetch`, `WebSocket`, storage, timers, `document`,
+`window`, `navigator`) outside adapters and `src/client/api/**`, as the ast-grep rules
+below do; `src/shared/**` may call `fetch`.
 
 Exempt in the server layer: `*.test.ts(x)`, `src/server/__fixtures__/**`,
 `src/server/test-helpers/**`, `src/server/adapters/**`, and any
@@ -77,7 +81,8 @@ ADR. All scope to `src/client/**` minus tests unless noted.
   extending the regex and adding a `rule-tests/` case in the same PR.
 - **`no-react-usestate`**: `useState` for application state. Singleton state goes in
   `src/client/stores/<feature>Store.ts`; per-instance state in a colocated
-  `<Component>.store.ts` via `createScopedStore`.
+  `<Component>.store.ts` via `createScopedStore`. This rule and both jsx rules skip the
+  primitives in `src/client/components/ui/**`.
 - **`no-raw-fetch`**: `fetch` / `XMLHttpRequest` outside `src/client/api/**` and
   `*.adapter.ts`. Add a queryFn under `src/client/api/` and call it through React
   Query.
@@ -92,6 +97,9 @@ ADR. All scope to `src/client/**` minus tests unless noted.
 - **`no-inline-tint-pairing`** (no test exemption): a semantic
   `text-{color}` paired inline with `bg-{color}/`. Derive the classes from
   `TONE_PAIRINGS` or `STATUS_PILL_CLASS`.
+- **`no-parent-relative-import`** (`src/**`, `scripts/**`, `e2e/**`, tests included): any
+  `./` or `../` import of a repo file. Use the `package.json` `imports` alias with the
+  extension.
 - **`no-await-in-promise-all`** (all of `src/**`): `await` inside a `Promise.all([...])`
   array, which serialises the work. Pass unawaited promises; awaiting inside an
   async `.map()` callback is fine.

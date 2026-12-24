@@ -1,6 +1,6 @@
 ---
 id: c3-125
-c3-seal: 272e4b36e8f2d044401772e03133f9f07bb78b78a6bfa102499e8514b5f66979
+c3-seal: 9d58b6f8f91373ca57e5bf5f03f7d1b65a4415099122cfb12675574a5e574a7f
 title: webhooks-ui
 type: component
 category: feature
@@ -22,7 +22,7 @@ Render the inbound webhook feature in the client: a Webhooks page opened as a wo
 | --- | --- |
 | Container | c3-1 Client |
 | Runtime | Browser. The page lazy-loads inside PageTabContent and reads the webhooks topic through the global subscription in useAppGlobalState. |
-| Consumers | The sidebar utility nav opens it; KannaTranscript renders the delivery card in any chat the delivery landed in. |
+| Consumers | The sidebar's Automations dialog and the /automations page link to it; KannaTranscript renders the delivery card in any chat the delivery landed in. |
 | Boundary | Owns presentation and the pending-state wiring of the four webhooks commands. Hook state, secrets and delivery live in c3-243. |
 
 ## Purpose

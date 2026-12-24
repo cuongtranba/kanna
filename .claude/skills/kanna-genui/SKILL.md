@@ -19,8 +19,8 @@ before they can stand.** Two layers, deliberately covering each other:
   `tool()` on the in-process Kanna MCP server.
 - **End-of-turn guard** (`src/server/mermaid-guard.ts`, reactive backstop). At
   the runner's success finalize (`claude-session-runner.ts`, after
-  `recordTurnFinished`, **before** `maybeStartNextQueuedMessage` so the drain
-  picks up what it enqueues) the server re-reads the turn's `assistant_text`,
+  `recordTurnFinished`, **before** `continueAfterTurn` drains the queue, so the
+  drain picks up what it enqueues) the server re-reads the turn's `assistant_text`,
   extracts ```mermaid fences and validates them. On a real failure it enqueues
   one correction prompt via `enqueueMessage` with a synthetic
   `autoContinue.scheduleId` — the `wakeBackgroundTaskSession` shape, NOT
@@ -82,13 +82,13 @@ data and runs their actions. **The model decides WHAT to show; nothing it writes
 executes.** ADR `adr-20260929-generative-ui`.
 
 - **The contract is a fence, not a tool.** A ```kanna-ui block in `assistant_text`
-  carries one JSON spec. Codex receives no Kanna MCP tools
-  (`codex-transcript-translator.ts` passes `mcpServers: []`), so a `present_ui` tool
-  would have been Claude-only; the fence also persists and restores with the
+  carries one JSON spec, so every provider can write it. Codex and Antigravity get
+  Kanna's peer-messaging tools but not the in-process Kanna MCP server, so a
+  `present_ui` tool would have been Claude-only; the fence also persists and restores with the
   transcript and renders read-only in share links, where each non-inline dataset is
   answered from rows frozen into the snapshot at mint (see **Share links render
   through the chat's pipeline** below). `mcp__kanna__validate_ui` is the
-  in-turn check (file datasets are resolved too); the prompt section comes from
+  in-turn check on Claude (file datasets are resolved too); the prompt section comes from
   `renderGenUIPromptSection`, added to main chats only (`genui` option on both
   prompt builders), never to subagents.
 - **`parseGenUISpec` (`src/shared/genui/spec.ts`) is the trust boundary.**
@@ -121,8 +121,11 @@ executes.** ADR `adr-20260929-generative-ui`.
 - **One turn-end seam for both guards.** `composeTurnEndGuards` (`turn-end-guard.ts`)
   feeds the mermaid guard and the GenUI guard through the runner's existing
   `turnEndGuard` dep — `runClaudeSession` is the complexity peak pinned at the
-  `eslint-js/complexity` ceiling (`src/ops/architecture/budget.ts`), so a second call there is the wrong place for it. Codex turns get the GenUI guard only (its correction
-  wording names no tool, because Codex has none). The escalation key is a content
+  `eslint-js/complexity` ceiling (`src/ops/architecture/budget.ts`), so a second call
+  there is the wrong place for it. `createCoordinatorTurnEndGuards`
+  (`turn-end-guards.ts`) builds them and skips a guard whose section the project's
+  harness profile switched off. Codex and Antigravity turns get the GenUI guard only
+  (its correction wording names no tool, because they have no `validate_ui`). The escalation key is a content
   HASH: `ModelEscalation` logs its key, and a spec can carry inline financial rows.
 - **Actions have three classes** (`GENUI_ACTIONS`): `local` (json-render state),
   `kanna` (`file.open`, `link.open` https-only, `dataset.refresh`,
@@ -137,9 +140,9 @@ executes.** ADR `adr-20260929-generative-ui`.
   under `/_ui/<elementKey>` and `/_drill/<datasetId>`; the element key rides an
   injected `_kannaKey` prop that `resolvedProps` strips.
 - **The kanna-ui transformers live in their own module**
-  (`lexical/markdown/kannaUiTransformers.ts`) and `lexicalToReact` builds its default
-  list at call time. Spreading `KANNA_BUILTIN_TRANSFORMERS` at module load through
-  `messageTransformers` hit an import cycle in the PRODUCTION bundle and left the
+  (`lexical/markdown/kannaUiTransformers.ts`) so that `lexicalToReact` never imports
+  `messageTransformers`. Both spread `KANNA_BUILTIN_TRANSFORMERS` at module load, and
+  when one imported the other it hit an import cycle in the PRODUCTION bundle and left the
   whole app blank (`UC is not iterable`) while every unit test passed — the test
   runner orders modules differently from the bundle. `e2e/smoke.pw.ts` is what catches this class.
 - **Charts** (`charts/`): VChart **core** with explicit `register*` calls, lazily
@@ -153,7 +156,7 @@ executes.** ADR `adr-20260929-generative-ui`.
   `oklch()` is not reliable. Series order is alphabetical/declared, never by value,
   so a filter never repaints survivors.
 
-- **Accessibility and visual baselines** (`e2e/genui.pw.ts`). axe-core checks both
+- **Accessibility and visual baselines** (`e2e/genui.pw.ts`). axe-core checks all three
   seeded views against WCAG 2.1 AA in light and dark, and asserts it actually scanned
   something — an `include` selector that matches nothing reports zero violations. A
   keyboard-only test changes the period, switches a chart to its table, drills in, and
@@ -181,8 +184,8 @@ executes.** ADR `adr-20260929-generative-ui`.
   (`elkjs` 0.12, pinned: mermaid's 0.9.3 lacks `elk.json.edgeCoords`) lays out with
   `edgeCoords: ROOT`, and `FlowSurface` draws ELK's routed points — React Flow's own
   edge paths ignore the routes and cut through groups. Node boxes are sized by
-  `measureTextWidth` (DomPort) after `whenFontsReady`; the chrome constants in
-  `flow-layout.ts` must match `StepNode`'s padding, or labels truncate. The canvas is
+  `measureTextWidth` (DomPort) after `whenFontsReady`; `FLOW_NODE_METRICS`
+  (`flow/flow-kinds.tsx`) must match `StepNode`'s padding, or labels truncate. The canvas is
   read-only and leaves the wheel to the transcript; **Outline** is the keyboard path.
   React Flow and ELK are lazy chunks — a static import puts ~480 KB gzip in the entry.
 

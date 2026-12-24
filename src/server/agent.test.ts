@@ -16,19 +16,19 @@ import {
   normalizeClaudeUsageSnapshot,
   resolveFinalTurnUsage,
 } from "#server/claude-usage-math.ts"
-import { deriveChatTasks } from "#shared/chat-tasks/read-model.ts"
-import { getLatestContextWindowUsage } from "#server/proactive-compact.ts"
 import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import type { HarnessEvent, HarnessTurn } from "#server/harness-types.ts"
 import type { JsonValue } from "#shared/json.ts"
-import type { ChatAttachment, McpServerConfig, SlashCommand, TranscriptEntry } from "#shared/types.ts"
+import type { ChatAttachment, McpServerConfig, TranscriptEntry } from "#shared/types.ts"
 import { AUTO_CONTINUE_EVENT_VERSION } from "#server/auto-continue/events.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import type { WorkflowRegistry } from "#server/workflow-registry.ts"
 import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
 import { ClaudeSessionState } from "#server/claude-session-state.ts"
+import { createFakeStore } from "#server/test-helpers/fake-chat-store.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 function makeFakeWorkflowRegistry(activeByChat: Map<string, boolean>): WorkflowRegistry {
   return {
@@ -1542,15 +1542,9 @@ describe("AgentCoordinator claude integration", () => {
         trackLaunch: () => {},
       },
       onStateChange: () => {},
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async () => {
           events.push({
             type: "transcript" as const,
@@ -1608,15 +1602,9 @@ describe("AgentCoordinator claude integration", () => {
           sessionToken: args.sessionToken,
         })
 
-        return {
-          provider: "claude",
+        return makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
-          close: () => {},
-                    closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async (content: string) => {
             prompts.push(content)
             if (prompts.length === 1) {
@@ -1645,7 +1633,7 @@ describe("AgentCoordinator claude integration", () => {
               }),
             })
           },
-        }
+        })
       },
     })
 
@@ -1690,18 +1678,13 @@ describe("AgentCoordinator claude integration", () => {
         const sessionName = `session-${sessionTokens.length + 1}`
         sessionTokens.push(args.sessionToken)
         const events = new AsyncEventQueue<any>()
-        return {
-          provider: "claude",
+        return makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => {
             closedSessions.push(sessionName)
             events.close()
           },
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async (content: string) => {
             promptsBySession[sessionName]?.push(content)
             events.push({ type: "session_token" as const, sessionToken: `claude-${sessionName}` })
@@ -1741,7 +1724,7 @@ describe("AgentCoordinator claude integration", () => {
               }),
             })
           },
-        }
+        })
       },
     })
 
@@ -1779,15 +1762,9 @@ describe("AgentCoordinator claude integration", () => {
     const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async () => {
           events.push({ type: "session_token" as const, sessionToken: "claude-session-1" })
           events.push({
@@ -1883,17 +1860,12 @@ describe("AgentCoordinator claude integration", () => {
         spawns.push(spawn)
         streams.push(events)
         const resumed = spawns.length === 1
-        return {
-          provider: "claude",
+        return makeFakeHandle({
           stream: resumed ? exitingAfterResult(events) : events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => {
             events.close()
           },
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async (content: string) => {
             spawn.prompts.push(content)
             events.push({ type: "session_token" as const, sessionToken: resumed ? "poisoned-new" : "fresh-token" })
@@ -1912,7 +1884,7 @@ describe("AgentCoordinator claude integration", () => {
                 : timestamped({ kind: "result", subtype: "success", isError: false, durationMs: 0, result: "" }),
             })
           },
-        }
+        })
       },
     })
 
@@ -1943,15 +1915,9 @@ describe("AgentCoordinator claude integration", () => {
     const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async () => {
           events.push({ type: "session_token" as const, sessionToken: "good-token" })
           events.push({
@@ -2018,18 +1984,13 @@ describe("AgentCoordinator claude integration", () => {
       startClaudeSession: async (args) => {
         startSessionCalls.push({ sessionToken: args.sessionToken })
         const events = new AsyncEventQueue<any>()
-        return {
-          provider: "claude",
+        return makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => {
             closeCount += 1
             events.close()
           },
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async (content: string) => {
             prompts.push(content)
             if (prompts.length === 1) {
@@ -2046,7 +2007,7 @@ describe("AgentCoordinator claude integration", () => {
               }),
             })
           },
-        }
+        })
       },
     })
 
@@ -2101,45 +2062,18 @@ describe("AgentCoordinator claude integration", () => {
       coordinator.getClaudeSessionMap().set(chatId, new ClaudeSessionState({
         id: `state-${chatId}`,
         chatId,
-        session: {
-          provider: "claude",
+        session: makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => {
             closed.push(chatId)
             events.close()
           },
-          sendPrompt: async () => {},
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        },
+        }),
         localPath: "/tmp/project",
-        additionalDirectories: [],
         model: "claude-opus-4-1",
         planMode: false,
-        sessionToken: null,
-        accountInfoLoaded: false,
-        nextPromptSeq: 0,
-        pendingPromptSeqs: [],
-        activeTokenId: null,
-        oauthKeyMasked: null,
-        oauthLabel: null,
-        endpointKeyMasked: null,
-        endpointModel: null,
         lastUsedAt,
-        backgroundTasks: new Map(),
-        backgroundTaskDeadlineAt: 0,
-        backgroundTaskWakeCount: 0,
-        backgroundTasksLevelSourced: false,
-        selfWakeActive: false,
-        recentToolDescriptions: new Map(),
-        backgroundLaunchToolIds: new Set(),
-        loopArmedAtSpawn: false,
-        cancelledResultPending: 0,
-        suppressSessionTokenPersist: false,
-        backgroundTaskWakeSuppressed: false,
       }))
     }
 
@@ -2174,42 +2108,15 @@ describe("AgentCoordinator claude integration", () => {
       coordinator.getClaudeSessionMap().set(chatId, new ClaudeSessionState({
         id: `state-${chatId}`,
         chatId,
-        session: {
-          provider: "claude",
+        session: makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => { closed.push(chatId); events.close() },
-          sendPrompt: async () => {},
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        },
+        }),
         localPath: "/tmp/project",
-        additionalDirectories: [],
         model: "claude-opus-4-1",
         planMode: false,
-        sessionToken: null,
-        accountInfoLoaded: false,
-        nextPromptSeq: 0,
-        pendingPromptSeqs: [],
-        activeTokenId: null,
-        oauthKeyMasked: null,
-        oauthLabel: null,
-        endpointKeyMasked: null,
-        endpointModel: null,
         lastUsedAt: 0,
-        backgroundTasks: new Map(),
-        backgroundTaskDeadlineAt: 0,
-        backgroundTaskWakeCount: 0,
-        backgroundTasksLevelSourced: false,
-        selfWakeActive: false,
-        recentToolDescriptions: new Map(),
-        backgroundLaunchToolIds: new Set(),
-        loopArmedAtSpawn: false,
-        cancelledResultPending: 0,
-        suppressSessionTokenPersist: false,
-        backgroundTaskWakeSuppressed: false,
       }))
     }
 
@@ -2246,42 +2153,15 @@ describe("AgentCoordinator claude integration", () => {
       coordinator.getClaudeSessionMap().set(chatId, new ClaudeSessionState({
         id: `state-${chatId}`,
         chatId,
-        session: {
-          provider: "claude",
+        session: makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => { closed.push(chatId); events.close() },
-          sendPrompt: async () => {},
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        },
+        }),
         localPath: "/tmp/project",
-        additionalDirectories: [],
         model: "claude-opus-4-1",
         planMode: false,
-        sessionToken: null,
-        accountInfoLoaded: false,
-        nextPromptSeq: 0,
-        pendingPromptSeqs: [],
-        activeTokenId: null,
-        oauthKeyMasked: null,
-        oauthLabel: null,
-        endpointKeyMasked: null,
-        endpointModel: null,
         lastUsedAt,
-        backgroundTasks: new Map(),
-        backgroundTaskDeadlineAt: 0,
-        backgroundTaskWakeCount: 0,
-        backgroundTasksLevelSourced: false,
-        selfWakeActive: false,
-        recentToolDescriptions: new Map(),
-        backgroundLaunchToolIds: new Set(),
-        loopArmedAtSpawn: false,
-        cancelledResultPending: 0,
-        suppressSessionTokenPersist: false,
-        backgroundTaskWakeSuppressed: false,
       }))
     }
 
@@ -2306,15 +2186,10 @@ describe("AgentCoordinator claude integration", () => {
       claudeSessionLifecycle: { idleMs: 10, maxResidentSessions: 4, sweepIntervalMs: 0, backgroundTaskMaxMs: 100_000 },
       startClaudeSession: async () => {
         const events = new AsyncEventQueue<any>()
-        return {
-          provider: "claude",
+        return makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => { closeCount += 1; events.close() },
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({
               type: "transcript" as const,
@@ -2338,7 +2213,7 @@ describe("AgentCoordinator claude integration", () => {
               entry: timestamped({ kind: "result", subtype: "success", isError: false, durationMs: 0, result: "" }),
             })
           },
-        }
+        })
       },
     })
 
@@ -2389,15 +2264,10 @@ describe("AgentCoordinator claude integration", () => {
       claudeSessionLifecycle: { idleMs: 10, maxResidentSessions: 4, sweepIntervalMs: 0, backgroundTaskMaxMs: 100_000 },
       startClaudeSession: async () => {
         const events = new AsyncEventQueue<any>()
-        return {
-          provider: "claude",
+        return makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => { closeCount += 1; events.close() },
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({
               type: "transcript" as const,
@@ -2416,7 +2286,7 @@ describe("AgentCoordinator claude integration", () => {
               entry: timestamped({ kind: "result", subtype: "success", isError: false, durationMs: 0, result: "" }),
             })
           },
-        }
+        })
       },
     })
 
@@ -2453,15 +2323,10 @@ describe("AgentCoordinator claude integration", () => {
       claudeSessionLifecycle: { idleMs: 10, maxResidentSessions: 4, sweepIntervalMs: 0, backgroundTaskMaxMs: 100_000 },
       startClaudeSession: async () => {
         const events = new AsyncEventQueue<any>()
-        return {
-          provider: "claude",
+        return makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => { events.close() },
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({
               type: "transcript" as const,
@@ -2472,7 +2337,7 @@ describe("AgentCoordinator claude integration", () => {
               entry: timestamped({ kind: "result", subtype: "success", isError: false, durationMs: 0, result: "" }),
             })
           },
-        }
+        })
       },
     })
 
@@ -2502,22 +2367,17 @@ describe("AgentCoordinator claude integration", () => {
       claudeSessionLifecycle: { idleMs: 10, maxResidentSessions: 4, sweepIntervalMs: 0, backgroundTaskMaxMs: 100_000 },
       startClaudeSession: async () => {
         const events = new AsyncEventQueue<any>()
-        return {
-          provider: "claude",
+        return makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => { events.close() },
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({
               type: "transcript" as const,
               entry: timestamped({ kind: "result", subtype: "success", isError: false, durationMs: 0, result: "" }),
             })
           },
-        }
+        })
       },
     })
 
@@ -2563,15 +2423,10 @@ describe("AgentCoordinator claude integration", () => {
       startClaudeSession: async () => {
         const events = new AsyncEventQueue<any>()
         sessionEvents = events
-        return {
-          provider: "claude",
+        return makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => { closeCount += 1; events.close() },
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({
               type: "transcript" as const,
@@ -2612,7 +2467,7 @@ describe("AgentCoordinator claude integration", () => {
               entry: timestamped({ kind: "result", subtype: "success", isError: false, durationMs: 0, result: "" }),
             })
           },
-        }
+        })
       },
     })
 
@@ -2671,15 +2526,9 @@ describe("AgentCoordinator claude integration", () => {
     const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async () => {
           events.push({
             type: "transcript" as const,
@@ -2739,15 +2588,9 @@ describe("AgentCoordinator claude integration", () => {
     const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async (content: string) => {
           prompts.push(content)
         },
@@ -2805,15 +2648,9 @@ describe("AgentCoordinator claude integration", () => {
     const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async (content: string) => {
           prompts.push(content)
           if (prompts.length === 1) {
@@ -2883,15 +2720,9 @@ describe("AgentCoordinator claude integration", () => {
           forkSession: args.forkSession,
         })
 
-        return {
-          provider: "claude",
+        return makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
-          close: () => {},
-                    closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({ type: "session_token" as const, sessionToken: "claude-fork-1" })
             events.push({
@@ -2917,7 +2748,7 @@ describe("AgentCoordinator claude integration", () => {
               }),
             })
           },
-        }
+        })
       },
     })
 
@@ -3117,15 +2948,9 @@ describe("AgentCoordinator claude integration", () => {
       store: store as never,
       runtimeConfig: PROACTIVE_COMPACT_ON,
       onStateChange: () => {},
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async (content: string) => {
           prompts.push(content)
           events.push({
@@ -3174,15 +2999,9 @@ describe("AgentCoordinator claude integration", () => {
       store: store as never,
       runtimeConfig: PROACTIVE_COMPACT_ON,
       onStateChange: () => {},
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async (content: string) => {
           prompts.push(content)
           events.push({
@@ -3229,15 +3048,9 @@ describe("AgentCoordinator claude integration", () => {
       store: store as never,
       runtimeConfig: PROACTIVE_COMPACT_ON,
       onStateChange: () => {},
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async (content: string) => {
           prompts.push(content)
           events.push({
@@ -3283,15 +3096,9 @@ describe("AgentCoordinator claude integration", () => {
       store: store as never,
       onStateChange: () => {},
       runtimeConfig: PROACTIVE_COMPACT_ON,
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async (content: string) => {
           prompts.push(content)
           events.push({
@@ -3340,15 +3147,9 @@ describe("AgentCoordinator claude integration", () => {
       store: store as never,
       runtimeConfig: PROACTIVE_COMPACT_ON,
       onStateChange: () => {},
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async (content: string) => {
           prompts.push(content)
           const pushResult = () => events.push({
@@ -3415,15 +3216,9 @@ describe("AgentCoordinator claude integration", () => {
         spawnCount += 1
         const events = new AsyncEventQueue<any>()
         queues.push(events)
-        return {
-          provider: "claude",
+        return makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
-          close: () => {},
-                    closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({
               type: "transcript" as const,
@@ -3436,7 +3231,7 @@ describe("AgentCoordinator claude integration", () => {
               }),
             })
           },
-        }
+        })
       },
     })
 
@@ -3471,223 +3266,6 @@ describe("AgentCoordinator claude integration", () => {
   })
 })
 
-function createFakeStore() {
-  const chat = {
-    id: "chat-1",
-    projectId: "project-1",
-    title: "New Chat",
-    provider: null as "claude" | "codex" | null,
-    planMode: false,
-    sessionToken: null as string | null,
-    sessionTokensByProvider: {} as Partial<Record<"claude" | "codex", string | null>>,
-    slashCommands: undefined as SlashCommand[] | undefined,
-    pendingForkSessionToken: null as { provider: "claude" | "codex"; token: string } | null,
-    compactFailureCount: 0,
-  }
-  const project = {
-    id: "project-1",
-    localPath: "/tmp/project",
-  }
-  return {
-    chat,
-    turnFinishedCount: 0,
-    messages: [] as TranscriptEntry[],
-    queuedMessages: [] as any[],
-    commandsLoaded: [] as Array<{ chatId: string; commands: SlashCommand[] }>,
-    async recordSessionCommandsLoaded(chatId: string, commands: SlashCommand[]) {
-      this.commandsLoaded.push({ chatId, commands })
-      chat.slashCommands = commands
-    },
-    requireChat(chatId: string) {
-      expect(chatId).toBe("chat-1")
-      return chat
-    },
-    getChat(chatId: string) {
-      if (chatId !== "chat-1") return null
-      return chat
-    },
-    getProject(projectId: string) {
-      expect(projectId).toBe("project-1")
-      return project
-    },
-    getMessages() {
-      return this.messages
-    },
-    getLatestContextWindowUsage() {
-      return getLatestContextWindowUsage(this.messages)
-    },
-    async setChatModel() {},
-    getChatTasks(chatId: string) {
-      return deriveChatTasks(chatId, [])
-    },
-    getLastUserMessageId(_chatId: string) {
-      const last = [...this.messages].reverse().find((e) => e.kind === "user_prompt")
-      return last?._id ?? null
-    },
-    getRecentRawEntries(_chatId: string, limit: number) {
-      return this.messages.slice(-limit)
-    },
-    getLatestClaudeCumulativeCostUsd(_chatId: string): number | undefined {
-      return undefined
-    },
-    async setChatProvider(_chatId: string, provider: "claude" | "codex") {
-      chat.provider = provider
-    },
-    async setPlanMode(_chatId: string, planMode: boolean) {
-      chat.planMode = planMode
-    },
-    async setCompactFailureCount(_chatId: string, count: number) {
-      chat.compactFailureCount = count
-    },
-    async renameChat(_chatId: string, title: string) {
-      chat.title = title
-    },
-    async appendMessage(_chatId: string, entry: TranscriptEntry) {
-      this.messages.push(entry)
-    },
-    async recordTurnStarted() {},
-    async recordTurnFinished() {
-      this.turnFinishedCount += 1
-    },
-    turnFailedCount: 0,
-    turnFailures: [] as Array<{ chatId: string; reason: string }>,
-    async recordTurnFailed(chatId: string, reason: string) {
-      this.turnFailedCount += 1
-      this.turnFailures.push({ chatId, reason })
-    },
-    async recordTurnCancelled() {},
-    autoContinueEvents: [] as ChatAutomationEvent[],
-    async appendAutoContinueEvent(event: ChatAutomationEvent) {
-      this.autoContinueEvents.push(event)
-    },
-    getAutoContinueEvents(chatId: string) {
-      return this.autoContinueEvents.filter((e) => e.chatId === chatId)
-    },
-    listAutoContinueChats() {
-      return [...new Set(this.autoContinueEvents.map((e) => e.chatId))]
-    },
-    async setSessionToken(_chatId: string, sessionToken: string | null) {
-      chat.sessionToken = sessionToken
-    },
-    async setSessionTokenForProvider(_chatId: string, provider: "claude" | "codex", sessionToken: string | null) {
-      chat.sessionTokensByProvider = { ...chat.sessionTokensByProvider, [provider]: sessionToken }
-      chat.sessionToken = sessionToken
-    },
-    async setPendingForkSessionToken(_chatId: string, value: { provider: "claude" | "codex"; token: string } | null) {
-      chat.pendingForkSessionToken = value
-    },
-    async createChat() {
-      return chat
-    },
-    async forkChat() {
-      const pending = chat.provider
-        ? (chat.sessionTokensByProvider[chat.provider] ?? null)
-        : null
-      return {
-        ...chat,
-        id: "chat-fork-1",
-        title: "Fork: New Chat",
-        sessionTokensByProvider: {},
-        pendingForkSessionToken: pending && chat.provider
-          ? { provider: chat.provider, token: pending }
-          : chat.pendingForkSessionToken,
-      }
-    },
-    async enqueueMessage(_chatId: string, message: any) {
-      const queuedMessage = {
-        id: message.id ?? crypto.randomUUID(),
-        content: message.content,
-        attachments: message.attachments ?? [],
-        createdAt: message.createdAt ?? Date.now(),
-        provider: message.provider,
-        model: message.model,
-        modelOptions: message.modelOptions,
-        planMode: message.planMode,
-        autoContinue: message.autoContinue,
-      }
-      this.queuedMessages.push(queuedMessage)
-      return queuedMessage
-    },
-    getQueuedMessages() {
-      return [...this.queuedMessages]
-    },
-    getQueuedMessage(_chatId: string, queuedMessageId: string) {
-      return this.queuedMessages.find((entry) => entry.id === queuedMessageId) ?? null
-    },
-    async removeQueuedMessage(_chatId: string, queuedMessageId: string) {
-      this.queuedMessages = this.queuedMessages.filter((entry) => entry.id !== queuedMessageId)
-    },
-    chatToolEvents: [] as any[],
-    appendChatToolEvent(event: any) {
-      this.chatToolEvents.push(event)
-    },
-    subagentEvents: [] as any[],
-    subagentRuns: new Map<string, any>(),
-    async appendSubagentEvent(event: any) {
-      this.subagentEvents.push(event)
-      const map = this.subagentRuns
-      switch (event.type) {
-        case "subagent_run_started":
-          map.set(event.runId, {
-            runId: event.runId,
-            chatId: event.chatId,
-            subagentId: event.subagentId,
-            subagentName: event.subagentName,
-            provider: event.provider,
-            model: event.model,
-            status: "running",
-            parentUserMessageId: event.parentUserMessageId,
-            parentRunId: event.parentRunId,
-            depth: event.depth,
-            startedAt: event.timestamp,
-            finishedAt: null,
-            finalText: null,
-            error: null,
-            usage: null,
-          })
-          break
-        case "subagent_message_delta": {
-          const run = map.get(event.runId)
-          if (run) run.finalText = (run.finalText ?? "") + event.content
-          break
-        }
-        case "subagent_run_completed": {
-          const run = map.get(event.runId)
-          if (run) {
-            run.status = "completed"
-            run.finishedAt = event.timestamp
-            run.finalText = event.finalContent
-            run.usage = event.usage ?? null
-          }
-          break
-        }
-        case "subagent_run_failed": {
-          const run = map.get(event.runId)
-          if (run) {
-            run.status = "failed"
-            run.finishedAt = event.timestamp
-            run.error = event.error
-          }
-          break
-        }
-        case "subagent_run_cancelled": {
-          const run = map.get(event.runId)
-          if (run) {
-            run.status = "cancelled"
-            run.finishedAt = event.timestamp
-          }
-          break
-        }
-      }
-    },
-    getSubagentRuns() {
-      return Object.fromEntries(this.subagentRuns.entries())
-    },
-    subscribeTurnTerminal: () => () => {},
-    *runningSubagentRuns() {
-    },
-  }
-}
 
 function makeLimitError() {
   const err = new Error(
@@ -3714,15 +3292,9 @@ describe("AgentCoordinator rate-limit detection (manual mode)", () => {
       store: store as never,
       onStateChange: () => {},
       getAutoResumePreference: () => false,
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async () => {
           events.throw(limitErr)
         },
@@ -3758,15 +3330,9 @@ describe("AgentCoordinator rate-limit detection (manual mode)", () => {
       store: store as never,
       onStateChange: () => {},
       getAutoResumePreference: () => true,
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async () => {
           events.throw(limitErr)
         },
@@ -3843,15 +3409,9 @@ describe("AgentCoordinator auto-continue firing", () => {
       onStateChange: () => {},
       getAutoResumePreference: () => true,
       scheduleManager,
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
-        close: () => {},
-                closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async (content: string) => {
           prompts.push(content)
           if (prompts.length === 1) events.throw(limitErr)
@@ -3946,17 +3506,12 @@ describe("AgentCoordinator.deliverSubagentToMain (notification-driven /clear)", 
     const coordinator = createOfflineCoordinator({
       store: store as never,
       onStateChange: () => {},
-      startClaudeSession: async () => ({
-        provider: "claude",
+      startClaudeSession: async () => makeFakeHandle({
         stream: events,
         getAccountInfo: async () => null,
-        interrupt: async () => {},
         close: () => {
           closeCount += 1
         },
-        closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         sendPrompt: async () => {
           events.push({ type: "session_token" as const, sessionToken: "warm-token" })
           events.push({
@@ -4210,15 +3765,10 @@ describe("AgentCoordinator.setupLoop (mcp__kanna__setup_loop backing)", () => {
         store: store as never,
         onStateChange: () => {},
         getSubagents: () => [makeSubagentRecord({ id: "sa-1", name: "alpha" })],
-        startClaudeSession: async () => ({
-          provider: "claude",
+        startClaudeSession: async () => makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => { sessionCloses += 1 },
-                    closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({ type: "session_token" as const, sessionToken: "pre-clear-token" })
             events.push({
@@ -4580,16 +4130,7 @@ describe("AgentCoordinator subagent mention gating", () => {
         if (args.kannaMcp) {
           toolNames = buildKannaMcpTools({ ...args.kannaMcp, projectId: args.projectId, localPath: args.localPath, chatId: args.chatId }).map((t) => t.name)
         }
-        return {
-          provider: "claude" as const,
-          stream: (async function* () {})(),
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        return makeFakeHandle()
       },
     })
 
@@ -4638,16 +4179,9 @@ describe("AgentCoordinator subagent mention gating", () => {
             entry: timestamped({ kind: "assistant_text", text: JSON.stringify(result) }),
           }
         }
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: stream(),
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
 
@@ -4726,16 +4260,9 @@ describe("AgentCoordinator subagent mention gating", () => {
             entry: timestamped({ kind: "assistant_text", text: JSON.stringify(result) }),
           }
         }
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: stream(),
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
 
@@ -4814,16 +4341,9 @@ describe("AgentCoordinator subagent mention gating", () => {
           }
           yield { type: "transcript" as const, entry: timestamped({ kind: "result", subtype: "success" as const }) }
         }
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: stream(),
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
 
@@ -4869,16 +4389,9 @@ describe("AgentCoordinator subagent mention gating", () => {
           await Promise.allSettled(answers)
           yield { type: "transcript" as const, entry: timestamped({ kind: "result", subtype: "success" as const }) }
         }
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: stream(),
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
     void coordinator.getSubagentOrchestrator().delegateRun({
@@ -4946,16 +4459,9 @@ describe("AgentCoordinator subagent mention gating", () => {
           await new Promise<void>(() => {})
           yield { type: "transcript" as const, entry: timestamped({ kind: "result", subtype: "success" as const }) }
         }
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: stream(),
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
 
@@ -5003,13 +4509,9 @@ describe("AgentCoordinator chatPolicy plumbing", () => {
       chatPolicy: customPolicy,
       startClaudeSession: async (args) => {
         received = args
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
           sendPrompt: async () => {
             events.push({
               type: "transcript" as const,
@@ -5022,9 +4524,7 @@ describe("AgentCoordinator chatPolicy plumbing", () => {
               }),
             })
           },
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
 
@@ -5055,15 +4555,9 @@ describe("AgentCoordinator late tool request", () => {
       onStateChange: () => {},
       startClaudeSession: async (args) => {
         capturedOnToolRequest = args.onToolRequest
-        return {
-          provider: "claude",
+        return makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
-          close: () => {},
-                    closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.push({
               type: "transcript" as const,
@@ -5088,7 +4582,7 @@ describe("AgentCoordinator late tool request", () => {
               }),
             })
           },
-        }
+        })
       },
     })
 
@@ -5251,16 +4745,11 @@ describe("AgentCoordinator.dispose — awaits session closed promises", () => {
       const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
-        startClaudeSession: async () => ({
-          provider: "claude" as const,
+        startClaudeSession: async () => makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => { events.close() },
           closed: sessionClosed,
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
         }),
       } as never)
 
@@ -5295,16 +4784,11 @@ describe("AgentCoordinator.dispose — awaits session closed promises", () => {
       const coordinator = createOfflineCoordinator({
         store: store as never,
         onStateChange: () => {},
-        startClaudeSession: async () => ({
-          provider: "claude" as const,
+        startClaudeSession: async () => makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => { events.close() },
           closed: neverResolves,
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
         }),
       } as never)
 

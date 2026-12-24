@@ -1,7 +1,6 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { clickOn, mountElement } from "#client/lib/testing/mountView.tsx"
 import { WorkflowsPageView } from "#client/app/WorkflowsPage.tsx"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import type { WorkflowRun, WorkflowRunSummary } from "#shared/workflow-types.ts"
@@ -48,120 +47,88 @@ function fullRun(over: Partial<WorkflowRun> = {}): WorkflowRun {
   }
 }
 
-async function mount(props: {
+function mount(props: {
   runs: WorkflowRunSummary[]
   getRunDetail: (runId: string) => Promise<WorkflowRun | null>
   getAgentTranscript?: (runId: string, agentId: string) => Promise<TranscriptEntry[]>
+  onBackToChat?: () => void
 }) {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const getAgentTranscript = props.getAgentTranscript ?? (async () => [])
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(
-      <WorkflowsPageView runs={props.runs} getRunDetail={props.getRunDetail} getAgentTranscript={getAgentTranscript} />,
-    )
-  })
-  return {
-    container,
-    cleanup: () => {
-      act(() => root.unmount())
-      container.remove()
-    },
-  }
+  return mountElement(<WorkflowsPageView getAgentTranscript={async () => []} {...props} />)
 }
 
 describe("WorkflowsPageView", () => {
   test("shows the empty prompt before any run is selected", async () => {
     const getRunDetail = vi.fn(async (): Promise<WorkflowRun | null> => null)
-    const { container, cleanup } = await mount({ runs: [summary()], getRunDetail })
+    const { container } = await mount({ runs: [summary()], getRunDetail })
     expect(container.textContent).toContain("Select a run")
-    cleanup()
   })
 
   test("clicking a run fetches its detail and renders the progress tree", async () => {
     const getRunDetail = vi.fn(async (_id: string): Promise<WorkflowRun | null> => fullRun())
-    const { container, cleanup } = await mount({ runs: [summary({ runId: "run-1" })], getRunDetail })
+    const { container } = await mount({ runs: [summary({ runId: "run-1" })], getRunDetail })
 
     const row = container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-1']")
     expect(row).not.toBeNull()
-    await act(async () => { row!.click() })
+    await clickOn(row!)
     await act(async () => {})
 
     expect(getRunDetail).toHaveBeenCalledWith("run-1")
     expect(container.textContent).toContain("model:lock")
     expect(container.textContent).toContain("investigate the lock")
-    cleanup()
   })
 
   test("clicking an agent's Transcript button fetches + shows the agent transcript", async () => {
     const getRunDetail = vi.fn(async (): Promise<WorkflowRun | null> => fullRun())
     const getAgentTranscript = vi.fn(async (_runId: string, _agentId: string): Promise<TranscriptEntry[]> => [])
-    const { container, cleanup } = await mount({ runs: [summary({ runId: "run-1" })], getRunDetail, getAgentTranscript })
+    const { container } = await mount({ runs: [summary({ runId: "run-1" })], getRunDetail, getAgentTranscript })
 
-    await act(async () => { container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-1']")!.click() })
+    await clickOn(container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-1']")!)
     await act(async () => {})
 
     const transcriptBtn = container.querySelector<HTMLButtonElement>("[data-testid='workflow-agent-transcript:agent-1']")
     expect(transcriptBtn).not.toBeNull()
-    await act(async () => { transcriptBtn!.click() })
+    await clickOn(transcriptBtn!)
     await act(async () => {})
 
     expect(getAgentTranscript).toHaveBeenCalledWith("run-1", "agent-1")
     expect(container.querySelector("[data-testid='workflow-agent-transcript-panel']")).not.toBeNull()
-    cleanup()
   })
 
   test("back from the agent panel returns to the run detail", async () => {
     const getRunDetail = vi.fn(async (): Promise<WorkflowRun | null> => fullRun())
     const getAgentTranscript = vi.fn(async (): Promise<TranscriptEntry[]> => [])
-    const { container, cleanup } = await mount({ runs: [summary({ runId: "run-1" })], getRunDetail, getAgentTranscript })
+    const { container } = await mount({ runs: [summary({ runId: "run-1" })], getRunDetail, getAgentTranscript })
 
-    await act(async () => { container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-1']")!.click() })
+    await clickOn(container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-1']")!)
     await act(async () => {})
-    await act(async () => { container.querySelector<HTMLButtonElement>("[data-testid='workflow-agent-transcript:agent-1']")!.click() })
+    await clickOn(container.querySelector<HTMLButtonElement>("[data-testid='workflow-agent-transcript:agent-1']")!)
     await act(async () => {})
     expect(container.querySelector("[data-testid='workflow-agent-transcript-panel']")).not.toBeNull()
 
-    await act(async () => { container.querySelector<HTMLButtonElement>("[aria-label='Back to run']")!.click() })
+    await clickOn(container.querySelector<HTMLButtonElement>("[aria-label='Back to run']")!)
     expect(container.querySelector("[data-testid='workflow-agent-transcript-panel']")).toBeNull()
     expect(container.querySelector("[data-testid='workflow-progress-tree']")).not.toBeNull()
-    cleanup()
   })
 
   test("shows a distinct 'not found' state when the detail fetch returns null", async () => {
     const getRunDetail = vi.fn(async (): Promise<WorkflowRun | null> => null)
-    const { container, cleanup } = await mount({ runs: [summary({ runId: "run-1" })], getRunDetail })
-    await act(async () => { container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-1']")!.click() })
+    const { container } = await mount({ runs: [summary({ runId: "run-1" })], getRunDetail })
+    await clickOn(container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-1']")!)
     await act(async () => {})
     expect(container.textContent).toContain("Run not found")
-    cleanup()
   })
 
   test("out-of-order detail fetches: the last-clicked run wins", async () => {
     const dA = deferred<WorkflowRun | null>()
     const dB = deferred<WorkflowRun | null>()
     const getRunDetail = vi.fn((id: string) => (id === "run-a" ? dA.promise : dB.promise))
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    await act(async () => {
-      root.render(
-        <WorkflowsPageView
-          runs={[summary({ runId: "run-a" }), summary({ runId: "run-b" })]}
-          getRunDetail={getRunDetail}
-          getAgentTranscript={async () => []}
-        />,
-      )
-    })
-    await act(async () => { container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-a']")!.click() })
-    await act(async () => { container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-b']")!.click() })
+    const { container } = await mount({ runs: [summary({ runId: "run-a" }), summary({ runId: "run-b" })], getRunDetail })
+    await clickOn(container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-a']")!)
+    await clickOn(container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-b']")!)
     await act(async () => { dB.resolve(fullRun({ runId: "run-b", agents: [{ index: 1, label: "agent-from-B", state: "completed" }] })) })
     await act(async () => { dA.resolve(fullRun({ runId: "run-a", agents: [{ index: 1, label: "agent-from-A", state: "completed" }] })) })
     expect(container.textContent).toContain("agent-from-B")
     expect(container.textContent).not.toContain("agent-from-A")
-    act(() => root.unmount())
-    container.remove()
   })
 
   test("snapshot push re-fetches the selected running run in place", async () => {
@@ -174,52 +141,30 @@ describe("WorkflowsPageView", () => {
     const getRunDetail = vi.fn(async (): Promise<WorkflowRun | null> => (n++ === 0 ? v1 : v2))
     const runRow = summary({ runId: "run-1", status: "running" })
 
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    await act(async () => {
-      root.render(<WorkflowsPageView runs={[runRow]} getRunDetail={getRunDetail} getAgentTranscript={async () => []} />)
-    })
-    await act(async () => { container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-1']")!.click() })
+    const { container, render } = await mountElement(
+      <WorkflowsPageView runs={[runRow]} getRunDetail={getRunDetail} getAgentTranscript={async () => []} />,
+    )
+    await clickOn(container.querySelector<HTMLButtonElement>("[data-testid='workflow-row:run-1']")!)
     await act(async () => {})
     expect(container.textContent).toContain("pkg-alpha")
     expect(container.textContent).not.toContain("pkg-bravo")
 
-    await act(async () => {
-      root.render(<WorkflowsPageView runs={[{ ...runRow }]} getRunDetail={getRunDetail} getAgentTranscript={async () => []} />)
-    })
+    await render(<WorkflowsPageView runs={[{ ...runRow }]} getRunDetail={getRunDetail} getAgentTranscript={async () => []} />)
     await act(async () => {})
     expect(container.textContent).toContain("pkg-bravo")
-    act(() => root.unmount())
-    container.remove()
   })
 
   test("renders a Back-to-chat button only when onBackToChat is provided, and clicking it fires the callback", async () => {
     const getRunDetail = vi.fn(async (): Promise<WorkflowRun | null> => null)
-    const { container: bare, cleanup: cleanupBare } = await mount({ runs: [summary()], getRunDetail })
+    const { container: bare } = await mount({ runs: [summary()], getRunDetail })
     expect(bare.querySelector("[aria-label='Back to chat']")).toBeNull()
-    cleanupBare()
 
     const onBackToChat = vi.fn(() => undefined)
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    await act(async () => {
-      root.render(
-        <WorkflowsPageView
-          runs={[summary()]}
-          getRunDetail={getRunDetail}
-          getAgentTranscript={async () => []}
-          onBackToChat={onBackToChat}
-        />,
-      )
-    })
+    const { container } = await mount({ runs: [summary()], getRunDetail, onBackToChat })
     const btn = container.querySelector<HTMLButtonElement>("[aria-label='Back to chat']")
     expect(btn).not.toBeNull()
-    await act(async () => { btn!.click() })
+    await clickOn(btn!)
     expect(onBackToChat).toHaveBeenCalled()
-    act(() => root.unmount())
-    container.remove()
   })
 
   test("mounts without a render-loop warning", async () => {

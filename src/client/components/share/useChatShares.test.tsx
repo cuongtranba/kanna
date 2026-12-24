@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "vite-plus/test"
 import { act } from "react"
-import { createRoot, type Root } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { mountElement, type MountedView } from "#client/lib/testing/mountView.tsx"
 import {
   makeFakeDomPort,
   makeFakeTimerPort,
@@ -21,8 +20,7 @@ function share(tokenId: string, chatId = "c1"): ShareSummary {
   return { tokenId, chatId, url: `https://kanna.test/share/${tokenId}`, expiresAt: NOW + 3_600_000, createdAt: NOW - 1, revoked: false }
 }
 
-let root: Root
-let container: HTMLElement
+let view: MountedView
 let timer: FakeTimerPort
 let webSocket: FakeWebSocketPort
 let socket: KannaSocket
@@ -34,7 +32,7 @@ function Shares({ chatId }: { chatId: string }) {
 }
 
 async function openChat(chatId: string) {
-  await act(async () => { root.render(<Shares key={chatId} chatId={chatId} />) })
+  await view.render(<Shares key={chatId} chatId={chatId} />)
 }
 
 function connection() {
@@ -58,40 +56,37 @@ async function serverAnswers() {
   })
 }
 
-const listedUrls = () => [...container.querySelectorAll("code")].map((code) => code.textContent)
+const listedUrls = () => [...view.container.querySelectorAll("code")].map((code) => code.textContent)
 
-beforeEach(() => {
+beforeEach(async () => {
   useShareStore.setState({ sharesByChat: {} })
   serverShares = []
   timer = makeFakeTimerPort()
   webSocket = makeFakeWebSocketPort()
   socket = new KannaSocket("ws://kanna.test/ws", { dom: makeFakeDomPort(), timer, webSocket })
   socket.start()
-  container = document.createElement("div")
-  document.body.appendChild(container)
-  root = createRoot(container)
+  view = await mountElement(<></>)
 })
 
 afterEach(() => {
-  act(() => root.unmount())
-  container.remove()
+  view.unmount()
   socket.dispose()
 })
 
 test("a share link minted before a page reload is listed when the chat opens and can be revoked", async () => {
   serverShares = [share("before-reload"), share("elsewhere", "c2")]
   await openChat("c1")
-  expect(container.textContent).toContain("have not loaded yet")
+  expect(view.container.textContent).toContain("have not loaded yet")
 
   await act(async () => { connection().open() })
   await serverAnswers()
   expect(listedUrls()).toEqual(["https://kanna.test/share/before-reload"])
 
-  await act(async () => { container.querySelector<HTMLButtonElement>("[data-share-revoke]")?.click() })
+  await act(async () => { view.container.querySelector<HTMLButtonElement>("[data-share-revoke]")?.click() })
   await serverAnswers()
   expect(serverShares.map((s) => s.tokenId)).toEqual(["elsewhere"])
   expect(listedUrls()).toEqual([])
-  expect(container.textContent).toContain("No active share links")
+  expect(view.container.textContent).toContain("No active share links")
 })
 
 test("opening another chat lists that chat's share links", async () => {

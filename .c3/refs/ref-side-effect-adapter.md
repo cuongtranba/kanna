@@ -1,14 +1,14 @@
 ---
 id: ref-side-effect-adapter
-c3-seal: 95988c8c9e196c358c2b43f5a717d13948f6da8d64c9428faf475e7297e1497a
+c3-seal: 724cf7567893c864210938414da6a58871caa4103153cf6b215c6fa8195eed88
 title: side-effect-adapter
 type: ref
-goal: Keep every `node:fs`, `node:child_process`, `node:http`/`https`, `bun:sqlite`/`better-sqlite3`/`pg`, and `Bun.spawn`/`Bun.$`/`Bun.file`/`Bun.serve`/`Bun.Terminal` call site in a single, named, leaf-level wrapper file so the rest of `src/server/**` can stay pure and the seal is mechanically enforceable by ESLint without per-file allow-lists.
+goal: Keep every `node:fs`, `node:child_process`, `node:http`/`https`, `bun:sqlite`/`better-sqlite3`/`pg`, and `Bun.spawn`/`Bun.$`/`Bun.file`/`Bun.serve`/`Bun.Terminal` call site in a single, named, leaf-level wrapper file so the rest of `src/server/**` can stay pure and the seal is mechanically enforceable by Oxlint without per-file allow-lists.
 ---
 
 ## Goal
 
-Keep every `node:fs`, `node:child_process`, `node:http`/`https`, `bun:sqlite`/`better-sqlite3`/`pg`, and `Bun.spawn`/`Bun.$`/`Bun.file`/`Bun.serve`/`Bun.Terminal` call site in a single, named, leaf-level wrapper file so the rest of `src/server/**` can stay pure and the seal is mechanically enforceable by ESLint without per-file allow-lists.
+Keep every `node:fs`, `node:child_process`, `node:http`/`https`, `bun:sqlite`/`better-sqlite3`/`pg`, and `Bun.spawn`/`Bun.$`/`Bun.file`/`Bun.serve`/`Bun.Terminal` call site in a single, named, leaf-level wrapper file so the rest of `src/server/**` can stay pure and the seal is mechanically enforceable by Oxlint without per-file allow-lists.
 
 ## Choice
 
@@ -17,7 +17,7 @@ Two-shape adapter convention, both colocated next to the module that owns the po
 1. **Leaf-IO module** — a file whose only responsibility is the side effect itself. Suffix: `<name>.adapter.ts`. Examples on main: `src/server/storage/fs-storage.adapter.ts`, `src/server/terminal-manager-io.adapter.ts`, `src/server/machine-name.adapter.ts`, `src/server/home-dir.adapter.ts`.
 2. **Mixed-concern module** — domain logic stays in `<name>.ts`; the IO it needs is extracted into a sibling `<name>-io.adapter.ts` and re-imported. Examples on main: `src/server/diff-store.ts` + `src/server/diff-store-io.adapter.ts`, `src/server/server.ts` + `src/server/server-io.adapter.ts`, `src/server/app-settings.ts` + `src/server/app-settings-io.adapter.ts`.
 
-Files matching `src/server/**/*.adapter.ts` (or the legacy `src/server/adapters/**` directory) are the only exempt globs in the `no-restricted-imports` + `no-restricted-globals` override in `lint.config.ts`. Tests, `__fixtures__`, and `test-helpers` are also exempt.
+Files matching `src/server/**/*.adapter.ts` (or `src/server/adapters/**`, a glob kept for a directory that no longer exists) are the only exempt globs in the `no-restricted-imports` + `no-restricted-globals` override in `lint.config.ts`. Tests, `__fixtures__`, and `test-helpers` are also exempt.
 
 ## Why
 
@@ -39,38 +39,76 @@ Two file templates, taken verbatim from main.
 ```ts
 // src/server/machine-name.adapter.ts
 import { hostname } from "node:os"
+import process from "node:process"
+import { spawnSync } from "node:child_process"
 
-export function getMachineDisplayName(): string {
-  return hostname()
+function runAndRead(command: string, args: string[]) {
+  const result = spawnSync(command, args, { encoding: "utf8" })
+  if (result.status !== 0) return null
+  const value = result.stdout.trim()
+  return value || null
+}
+
+export function getMachineDisplayName() {
+  if (process.platform === "darwin") {
+    const computerName = runAndRead("scutil", ["--get", "ComputerName"])
+    if (computerName) {
+      return computerName
+    }
+  }
+
+  const rawHostname = hostname().trim()
+  return rawHostname.replace(/\.local$|\.lan$/i, "") || "This Machine"
 }
 ```
 
-**Shape 2 — mixed-concern split.** Source: `src/server/server-io.adapter.ts` paired with `src/server/server.ts`.
+**Shape 2 — mixed-concern split.** Source: `src/server/server-io.adapter.ts` paired with `src/server/server.ts` and `src/server/http-api-routes.ts`.
 
 ```ts
 // src/server/server-io.adapter.ts
-import { stat } from "node:fs/promises"
+import { realpath, stat } from "node:fs/promises"
 import type { Stats } from "node:fs"
+import type { JsonValue } from "#shared/json.ts"
 import type { BunFile, Server } from "bun"
 
-export function getServerFile(p: string): BunFile {
+export type ServerFile = BunFile
+export type ServerStats = Stats
+
+export function getServerFile(p: string): ServerFile {
   return Bun.file(p)
 }
+
+export function realPathOrNull(p: string): Promise<string | null> {
+  return realpath(p).catch(() => null)
+}
+
 export function statFile(p: string): Promise<Stats> {
   return stat(p)
 }
-export function serveHttp<T = unknown>(opts: unknown): Server<T> {
-  return Bun.serve(opts as never) as unknown as Server<T>
+
+export function serveHttp<T = JsonValue>(opts: Bun.Serve.Options<T>): Server<T> {
+  return Bun.serve(opts)
 }
 ```
 
 ```ts
-// src/server/server.ts — consumer
-import { getServerFile, serveHttp, statFile } from "./server-io.adapter"
+// src/server/http-api-routes.ts
+import { getServerFile, statFile, type ServerStats } from "#server/server-io.adapter.ts"
 
-const info = await statFile(filePath)
+info = await statFile(filePath)
 const file = getServerFile(filePath)
-const server = serveHttp<ClientState>({ port, hostname, fetch: handler })
+
+// src/server/server.ts
+import { serveHttp } from "#server/server-io.adapter.ts"
+
+server = serveHttp<SocketState>({
+  port: actualPort,
+  hostname,
+  development,
+  maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
+  fetch: fetchHandler,
+  websocket: buildBeaconAwareWebsocket(router, beacon.connection),
+})
 ```
 
 REQUIRED:

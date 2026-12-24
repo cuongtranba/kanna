@@ -9,6 +9,7 @@ import type { ActiveTurn } from "#server/claude-session-state.ts"
 import { PendingToolSlots, type ParkedTool } from "#server/pending-tool-slot.ts"
 import type { JsonValue } from "#shared/json.ts"
 import type { AgentProvider, AskUserQuestionToolCall, ExitPlanModeToolCall } from "#shared/types.ts"
+import { makeActiveTurn as makeRunningTurn } from "#server/test-helpers/fake-claude-session.ts"
 
 
 function askUserQuestionTool(toolId: string): AskUserQuestionToolCall {
@@ -33,22 +34,7 @@ function exitPlanModeTool(toolId: string, plan?: string): ExitPlanModeToolCall {
 
 
 function makeActiveTurn(overrides: Partial<ActiveTurn> = {}): ActiveTurn {
-  return {
-    chatId: "chat-1",
-    provider: "claude",
-    turn: {} as ActiveTurn["turn"],
-    startedAt: Date.now(),
-    model: "claude-opus-4-5",
-    planMode: true,
-    status: "waiting_for_user",
-    postToolFollowUp: null,
-    hasFinalResult: false,
-    cancelRequested: false,
-    cancelRecorded: false,
-    waitStartedAt: Date.now(),
-    userMessageId: null,
-    ...overrides,
-  }
+  return makeRunningTurn({ planMode: true, status: "waiting_for_user", waitStartedAt: Date.now(), ...overrides })
 }
 
 type AppendMessageFn = (chatId: string, entry: { kind: string }) => Promise<void>

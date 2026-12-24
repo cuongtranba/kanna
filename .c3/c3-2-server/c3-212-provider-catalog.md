@@ -1,7 +1,7 @@
 ---
 id: c3-212
 c3-version: 4
-c3-seal: bb475dfeea61ab5b2c22edf30ec45a22417751ca9af36a1f316aaa7fbccc6373
+c3-seal: 13bbf2a205c3392afb21b82ab08075b722ac8953c46a89ef150fd400b7786272
 title: provider-catalog
 type: component
 category: feature
@@ -29,7 +29,7 @@ Normalize providers, models, reasoning effort levels, and Codex fast-mode flags 
 
 ## Purpose
 
-Holds the typed catalog of providers, models, reasoning effort levels, and provider-specific flags. Downstream code (coordinator, quick-response, client picker) reads from one place. Non-goals: actual model invocation, transport.
+Serves the shared provider catalog (`PROVIDERS` in `src/shared/provider-model-types.ts`) to the server and normalizes a requested model, reasoning effort and provider-specific flag against it, merged with custom models and the live Codex list. Non-goals: actual model invocation, transport.
 
 ## Foundational Flow
 
@@ -37,7 +37,7 @@ Holds the typed catalog of providers, models, reasoning effort levels, and provi
 | --- | --- | --- |
 | Precondition | Shared types defined | c3-301 |
 | Input — adapter conventions | Catalog shape derives from adapter | c3-210 |
-| Internal state | Static export | c3-212 |
+| Internal state | Static copy of the shared PROVIDERS list | c3-301 |
 | Initialization | Imported at first lookup | c3-210 |
 
 ## Business Flow
@@ -46,8 +46,8 @@ Holds the typed catalog of providers, models, reasoning effort levels, and provi
 | --- | --- | --- |
 | Outcome | Coordinator and UI agree on provider/model identity | c3-115 |
 | Primary path | Lookup by id → returns typed entry | c3-210 |
-| Alternate — quick-response | Reads catalog to select Haiku/Codex fallback | c3-213 |
-| Alternate — UI picker | Re-exported catalog types feed picker | c3-301 |
+| Alternate — quick-response | Uses the fixed QUICK\_RESPONSE model constants from shared code, not this catalog | c3-213 |
+| Alternate — UI picker | Reads availableProviders from the chat snapshot and the shared PROVIDERS list | c3-301 |
 
 ## Governance
 
@@ -59,8 +59,8 @@ Holds the typed catalog of providers, models, reasoning effort levels, and provi
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| catalog export | OUT | Typed list of providers + models | c3-210 | src/server/provider-catalog.ts |
-| Catalog types | OUT | Re-exported to client picker | c3-301 | src/server/provider-catalog.ts |
+| Catalog lookup | OUT | getServerProviderCatalog and normalizeServerModel resolve a provider entry and a model id; an unknown model falls back to the default, except a Codex id while no live list is loaded | c3-210 | src/server/provider-catalog.ts |
+| Catalog types | IN | ProviderCatalogEntry and the option types are declared in shared code; nothing is re-exported to the client | c3-301 | src/shared/provider-model-types.ts |
 | Custom Anthropic-compatible endpoints | IN/OUT | A model id provider-id/vendor-model resolves to an SdkEndpoint carrying its own base URL, API key, alias model and context window, and the session is respawned when that fingerprint changes | Credentials come from the settings custom providers list; a snapshot carries only a short API key hint, never the key | src/server/sdk-endpoint.ts |
 
 ## Change Safety
@@ -68,7 +68,7 @@ Holds the typed catalog of providers, models, reasoning effort levels, and provi
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
 | Picker desync | Catalog entry added without client release | UI shows wrong options | bun run check against src/server/provider-catalog.ts |
-| Type drift | Effort enum widened without consumers | tsc fails downstream | bun run check plus grep src/client/ for stale enum branches |
+| Type drift | Effort enum widened without consumers | bun run typecheck fails downstream | bun run check plus grep src/client/ for stale enum branches |
 
 ## Derived Materials
 

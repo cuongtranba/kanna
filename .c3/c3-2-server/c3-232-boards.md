@@ -1,6 +1,6 @@
 ---
 id: c3-232
-c3-seal: 5c298b80b260e180036e6bbd0a7f02f8831d457f48a7ae3009ebde3bcfbbad48
+c3-seal: 7206a1f534080eaa9c4e6dc5fb79734b89b772998afffb8fdd72399322fc3578
 title: boards
 type: component
 category: feature
@@ -42,15 +42,15 @@ Owns board persistence (`board-store.ts` port + `board-store.adapter.ts` over `b
 | ref-cqrs-read-models | ref | Writes notify; the read model derives the snapshot and the broadcaster pushes it | must follow | A write never formats a payload |
 | ref-strong-typing | ref | Stored JSON is decoded through the shared decoders, never cast | must follow | Board rows outlive the schema that wrote them |
 | rule-mcp-name-reserved | rule | The board tools register under the reserved kanna MCP name | wired compliance target beats uncited local prose | mcp__kanna__board_list and siblings |
-| rule-colocated-bun-test | rule | Every module here carries a sibling .test.ts | wired compliance target beats uncited local prose | bun test --conditions production src/server/board- |
+| rule-colocated-bun-test | rule | Every module here carries a sibling .test.ts | wired compliance target beats uncited local prose | bun run test src/server/board- |
 
 ## Contract
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| BoardRegistry | IN/OUT | Reads (listBoards / boardView / cardPage / cardDetail / findCardsByLink / listBindings / repoBindingOwner) and writes (board, column, card, link, comment, template, bind and unbind); every write notifies subscribers; bindSync refuses a repo another board holds unless detachFromBoardId names that board, re-checked against the live owner so a stale screen cannot detach a board the user never saw | c3-207 | src/server/board-registry.ts |
+| BoardRegistry | IN/OUT | Reads (listBoards / boardView / cardPage / cardDetail / findCardsByLink / listBindings / repoBindingOwner) and writes (board, column, card, link, comment, template, bind and unbind); every write to a board notifies subscribers (template writes do not); bindSync refuses a repo another board holds unless detachFromBoardId names that board, re-checked against the live owner so a stale screen cannot detach a board the user never saw | c3-207 | src/server/board-registry.ts |
 | SQLite store | OUT | Append-only migrations gated on PRAGMA user_version; listColumns orders by rank | c3-232 | src/server/board-store.adapter.ts |
-| board.* WS commands | IN | board.create / update / duplicate / saveAsTemplate / archive, board.column.*, board.card.create / move / archive / comment / update, board.cards.page, board.templates.list | c3-208 | src/server/ws-router-boards.ts |
+| board.* WS commands | IN | board.create / update / duplicate / saveAsTemplate / archive, board.column.*, board.card.create / move / archive / detail / comment / block / unblock / update / startWork / resolveWorktree, board.cards.page, board.templates.list, board.sync.bind / unbind / pull / push / status | c3-208 | src/server/ws-router-boards.ts |
 | Start work | IN/OUT | One card becomes one worktree, one branch, one chat; idempotent — a live chat is reused, a surviving worktree is reattached | c3-210 | src/server/board-start-work.ts |
 | Worktree cleanup | IN/OUT | On done, offers merge / discard / leave; discard refuses while the worktree is dirty and says what would be lost | c3-215 | src/server/board-worktree-cleanup.ts |
 | Tracker sync | IN/OUT | One board holds one binding per repo and a repo binds to one board; pull and push loop over listBindings, each binding reconciling per field watermark against its own cursor, and a failing binding is reported on BindingPullResult rather than stopping the others; a created card is stamped with its binding's projectId, which on a Stack board is the only thing that can tell Start work which checkout the issue came from; an agent-origin change is held with heldReason: "agent_push_disabled" unless the binding allows it | c3-232 | src/server/board-sync.ts |
@@ -71,8 +71,8 @@ Owns board persistence (`board-store.ts` port + `board-store.adapter.ts` over `b
 | Precondition | A resolved data directory; the board database is opened and migrated at boot | c3-204 |
 | Input — client | board.* commands arrive through the WS router envelope | c3-208 |
 | Input — agent | Board tools arrive through the kanna-mcp host with a chatId and projectId | c3-226 |
-| Input — tracker | A bound provider is polled; the pure reconcile decides who wins | c3-3 |
-| Internal state | One SQLite connection plus an in-memory subscriber set and a bounded conflict queue | c3-232 |
+| Input — tracker | A bound provider is pulled when a client sends board.sync.pull, there is no timer; the pure reconcile decides who wins | c3-3 |
+| Internal state | One SQLite connection plus an in-memory subscriber set; sync conflicts are database rows, read back newest first and at most 100 per board | c3-232 |
 | Initialization | Registry constructed once in server bootstrap and handed to the router, the read model, and the MCP host | c3-201 |
 
 ## Business Flow
@@ -91,8 +91,8 @@ Owns board persistence (`board-store.ts` port + `board-store.adapter.ts` over `b
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| Migration break | A migration is edited in place rather than appended | A newer user_version than the build understands throws at open | bun test --conditions production src/server/board-store.adapter.test.ts |
-| Cross-project reach | A board tool stops resolving an id against the chat's project | An agent moves a card on another project's board | bun test --conditions production src/server/kanna-mcp-boards.test.ts |
-| Silent tracker close | Agent or remote_mcp attribution dropped from a write path | A card an agent or an MCP client moved closes a real issue | bun test --conditions production src/server/board-sync.test.ts |
-| Worktree loss | Cleanup performs instead of asking, or discard stops checking dirtiness | Uncommitted work disappears on a column drag | bun test --conditions production src/server/board-worktree-cleanup.test.ts |
-| Orphaned chain | Start work creates a chat before linking the worktree | A crash leaves a card pointing at nothing | bun test --conditions production src/server/board-start-work.test.ts |
+| Migration break | A migration is edited in place rather than appended | A newer user_version than the build understands throws at open | bun run test src/server/board-store.adapter.test.ts |
+| Cross-project reach | A board tool stops resolving an id against the chat's project | An agent moves a card on another project's board | bun run test src/server/kanna-mcp-boards.test.ts |
+| Silent tracker close | Agent or remote_mcp attribution dropped from a write path | A card an agent or an MCP client moved closes a real issue | bun run test src/server/board-sync.test.ts |
+| Worktree loss | Cleanup performs instead of asking, or discard stops checking dirtiness | Uncommitted work disappears on a column drag | bun run test src/server/board-worktree-cleanup.test.ts |
+| Orphaned chain | Start work creates a chat before linking the worktree | A crash leaves a card pointing at nothing | bun run test src/server/board-start-work.test.ts |

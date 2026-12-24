@@ -1,6 +1,6 @@
 ---
 id: adr-20261008-beacon-desktop-app
-c3-seal: 236387f3b96957a8ae251115f78995e1c601c74b9b1f25ae797446c29bf19b6b
+c3-seal: 8d63a341edf7c45d43d356fb19c8be25ba5a9af6920e49ff7101771e6faf24b1
 title: beacon-desktop-app
 type: adr
 goal: Ship a Kanna Beacon desktop app (Electrobun 2, Bun main process) so a non-technical owner pairs, scopes, pauses and unpairs a beacon from a window and tray instead of the CLI, and extend the beacon wire protocol to version 2 so the machine can set its own scope and Kanna pushes scope changes to a connected beacon.
@@ -14,7 +14,7 @@ Ship a Kanna Beacon desktop app (Electrobun 2, Bun main process) so a non-techni
 
 ## Context
 
-The Phase 1 beacon (c3-241) was CLI-only. On Windows, double-clicking kanna-beacon-windows-x64.exe printed usage and exited, so the console closed instantly and users read it as a crash. Scope (folders, exec, auto-run consent) could only be edited in Kanna Settings, and a connected beacon learned its scope only from the ready frame, so a Settings edit did not reach it until it reconnected. The installer and tray spec (docs/superpowers/specs/2026-10-08-beacon-installer-tray-design.md) chose Electrobun with a Bun main process; Electrobun 2 builds only for the host OS, registers URL schemes only on macOS, and its Windows launcher forwards no argv to the main process.
+The Phase 1 beacon (c3-241) was CLI-only. On Windows, double-clicking kanna-beacon-windows-x64.exe printed usage and exited, so the console closed instantly and users read it as a crash. Scope (folders, exec, auto-run consent) could only be edited in Kanna Settings, and a connected beacon learned its scope only from the ready frame, so a Settings edit did not reach it until it reconnected. The installer and tray spec (https://github.com/cuongtranba/kanna/blob/b30773b3/docs/superpowers/specs/2026-10-08-beacon-installer-tray-design.md) chose Electrobun with a Bun main process; Electrobun 2 builds only for the host OS, registers URL schemes only on macOS, and its Windows launcher forwards no argv to the main process.
 
 ## Decision
 

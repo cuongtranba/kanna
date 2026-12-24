@@ -1,8 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
-import { act } from "react"
-import { createRoot } from "react-dom/client"
 import { renderToStaticMarkup } from "react-dom/server"
-import "#client/lib/testing/setupHappyDom.ts"
+import { mountElement } from "#client/lib/testing/mountView.tsx"
 import { CollapsedToolGroup } from "#client/components/messages/CollapsedToolGroup.tsx"
 import type { HydratedPreviewFileToolCall, HydratedTranscriptMessage } from "#shared/types.ts"
 import {
@@ -578,30 +576,19 @@ Please check the latest error first.`,
   })
 
   test("an expanded tool group stays open and lists a tool that arrives while streaming", async () => {
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    const show = (toolIds: string[]) =>
-      act(async () => {
-        root.render(
-          <CollapsedToolGroup
-            messages={toolIds.map((id) => createToolMessage(id))}
-            isLoading
-            expanded
-            onExpandedChange={() => undefined}
-          />
-        )
-      })
-    try {
-      await show(["tool-1", "tool-2"])
-      await show(["tool-1", "tool-2", "tool-3"])
-      expect(container.textContent).toContain("Run tool-1")
-      expect(container.textContent).toContain("Run tool-2")
-      expect(container.textContent).toContain("Run tool-3")
-    } finally {
-      await act(async () => root.unmount())
-      container.remove()
-    }
+    const group = (toolIds: string[]) => (
+      <CollapsedToolGroup
+        messages={toolIds.map((id) => createToolMessage(id))}
+        isLoading
+        expanded
+        onExpandedChange={() => undefined}
+      />
+    )
+    const { container, render } = await mountElement(group(["tool-1", "tool-2"]))
+    await render(group(["tool-1", "tool-2", "tool-3"]))
+    expect(container.textContent).toContain("Run tool-1")
+    expect(container.textContent).toContain("Run tool-2")
+    expect(container.textContent).toContain("Run tool-3")
   })
 
   test("reuses unchanged single row objects across streaming updates", () => {

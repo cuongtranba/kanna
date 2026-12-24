@@ -1,7 +1,7 @@
 ---
 id: c3-103
 c3-version: 4
-c3-seal: 56cba00f828bfe2ab413a1380fb3a0f76bae515c7cd438170a908c013b5a40d4
+c3-seal: 9f54f47c2cf6aa9a7d7280cd9443bcb122c678f1e9b7e4c9087567f284a1bd6f
 title: ui-primitives
 type: component
 category: foundation
@@ -25,7 +25,7 @@ Ship the low-level, brand-aligned UI primitives (Radix + shadcn derivatives: but
 | Container | c3-1 (client) |
 | Parent Goal Slice | "Render the chat experience" — primitives keep interaction quality consistent across surfaces |
 | Category | foundation |
-| Lifecycle | Stateless React components, tree-shaken at build time; imported per consumer |
+| Lifecycle | React components, tree-shaken at build time; imported per consumer |
 | Replaceability | Replaceable per-primitive provided shadcn/Radix prop contract is preserved |
 
 ## Purpose
@@ -38,7 +38,7 @@ Hosts every shared UI primitive consumed by feature components: buttons, dialogs
 | --- | --- | --- |
 | Precondition | Tailwind theme + shadcn tokens loaded | c3-103 |
 | Input — Radix slot APIs | Underlying behavior comes from Radix UI | c3-103 |
-| Internal state | Stateless; controlled or uncontrolled per Radix conventions | c3-103 |
+| Internal state | app-dialog, context-menu and searchable-select keep local state; the rest are controlled or uncontrolled per Radix conventions | c3-103 |
 | Initialization | Tree-shaken; imports happen lazily per consumer | c3-103 |
 
 ## Business Flow
@@ -62,7 +62,7 @@ Hosts every shared UI primitive consumed by feature components: buttons, dialogs
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
 | <Button> and friends | OUT | Typed forwardRef components with shadcn variants | c3-110 | src/client/components/ui |
-| cn(...classes) helper | OUT | Tailwind class merger | c3-110 | src/client/components/ui |
+| cn(...classes) helper | OUT | Tailwind class merger | c3-110 | src/client/lib/utils.ts |
 | Variant props | OUT | Discriminated variant + size unions | c3-115 | src/client/components/ui |
 
 ## Change Safety

@@ -1,7 +1,5 @@
 import { test, expect, describe, beforeEach } from "vite-plus/test"
-import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { buttonNamed, clickOn, mountElement, typeInto } from "#client/lib/testing/mountView.tsx"
 import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { TextSnippetsSection, type TextSnippetsSectionHandlers } from "#client/app/TextSnippetsSection.tsx"
 import { useTextSnippetsSectionStore } from "#client/stores/textSnippetsSectionStore.ts"
@@ -28,30 +26,12 @@ function snippet(over: Partial<TextSnippet>): TextSnippet {
   }
 }
 
-async function mount(props: Parameters<typeof TextSnippetsSection>[0]) {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(<TextSnippetsSection {...props} />)
-  })
-  return {
-    container,
-    cleanup: async () => {
-      await act(async () => {
-        root.unmount()
-      })
-      container.remove()
-    },
-  }
+function mount(props: Parameters<typeof TextSnippetsSection>[0]) {
+  return mountElement(<TextSnippetsSection {...props} />)
 }
 
 function clickText(container: HTMLElement, text: string) {
-  const button = [...container.querySelectorAll("button")].find((b) => b.textContent === text)
-  expect(button).toBeDefined()
-  return act(async () => {
-    button!.click()
-  })
+  return clickOn(buttonNamed(container, text))
 }
 
 function shortcutInput(container: HTMLElement) {
@@ -60,100 +40,76 @@ function shortcutInput(container: HTMLElement) {
 
 describe("TextSnippetsSection — list", () => {
   test("renders shortcut and expansion", async () => {
-    const { container, cleanup } = await mount({
+    const { container } = await mount({
       snippets: [snippet({})],
       handlers: noopHandlers,
     })
     expect(container.textContent).toContain("pgm")
     expect(container.textContent).toContain("pull request green then merge")
-    await cleanup()
   })
 
   test("delete invokes onDelete with the snippet id when confirmed", async () => {
     const dom = makeFakeDomPort()
     dom.confirmResult = true
     const deleted: string[] = []
-    const { container, cleanup } = await mount({
+    const { container } = await mount({
       snippets: [snippet({})],
       handlers: { ...noopHandlers, onDelete: async (id) => { deleted.push(id) } },
       dom,
     })
     const button = container.querySelector<HTMLButtonElement>('[aria-label="Delete pgm"]')
     expect(button).not.toBeNull()
-    await act(async () => {
-      button!.click()
-    })
+    await clickOn(button!)
     expect(deleted).toEqual(["pgm-id"])
-    await cleanup()
   })
 
   test("declining the confirmation keeps the snippet", async () => {
     const dom = makeFakeDomPort()
     dom.confirmResult = false
     const deleted: string[] = []
-    const { container, cleanup } = await mount({
+    const { container } = await mount({
       snippets: [snippet({})],
       handlers: { ...noopHandlers, onDelete: async (id) => { deleted.push(id) } },
       dom,
     })
     const button = container.querySelector<HTMLButtonElement>('[aria-label="Delete pgm"]')
     expect(button).not.toBeNull()
-    await act(async () => {
-      button!.click()
-    })
+    await clickOn(button!)
     expect(deleted).toEqual([])
-    await cleanup()
   })
 })
 
 describe("TextSnippetsSection — editor", () => {
   test("create form submits shortcut + expansion", async () => {
     const created: Array<{ shortcut: string; expansion: string }> = []
-    const { container, cleanup } = await mount({
+    const { container } = await mount({
       snippets: [],
       handlers: { ...noopHandlers, onCreate: async (input) => { created.push(input) } },
     })
 
-    const addButton = [...container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Add snippet"),
-    )
-    await act(async () => {
-      addButton!.click()
-    })
+    await clickText(container, "Add snippet")
 
     const shortcutInput = container.querySelector<HTMLInputElement>('input[placeholder="pgm"]')
     const expansionInput = container.querySelector<HTMLTextAreaElement>("textarea")
     expect(shortcutInput).not.toBeNull()
     expect(expansionInput).not.toBeNull()
 
-    await act(async () => {
-      setNativeValue(shortcutInput!, "pgm")
-      shortcutInput!.dispatchEvent(new Event("input", { bubbles: true }))
-      setNativeValue(expansionInput!, "pull request green then merge")
-      expansionInput!.dispatchEvent(new Event("input", { bubbles: true }))
-    })
+    await typeInto(shortcutInput!, "pgm")
+    await typeInto(expansionInput!, "pull request green then merge")
 
-    const submit = [...container.querySelectorAll("button")].find(
-      (b) => b.textContent === "Add snippet",
-    )
+    const submit = buttonNamed(container, "Add snippet")
     expect(submit).not.toBeNull()
-    expect(submit!.disabled).toBe(false)
-    await act(async () => {
-      submit!.click()
-    })
+    expect(submit.disabled).toBe(false)
+    await clickOn(submit)
 
     expect(created).toEqual([{ shortcut: "pgm", expansion: "pull request green then merge" }])
-    await cleanup()
   })
 
   test("cancel returns to the list and clears the draft for the next create", async () => {
-    const { container, cleanup } = await mount({ snippets: [], handlers: noopHandlers })
+    const { container } = await mount({ snippets: [], handlers: noopHandlers })
 
     await clickText(container, "Add snippet")
-    await act(async () => {
-      setNativeValue(shortcutInput(container), "abandoned")
-      shortcutInput(container).dispatchEvent(new Event("input", { bubbles: true }))
-    })
+    await typeInto(shortcutInput(container), "abandoned")
     expect(shortcutInput(container).value).toBe("abandoned")
 
     await clickText(container, "Cancel")
@@ -161,58 +117,40 @@ describe("TextSnippetsSection — editor", () => {
 
     await clickText(container, "Add snippet")
     expect(shortcutInput(container).value).toBe("")
-    await cleanup()
   })
 
   test("edit preloads the snippet and submits an update patch", async () => {
     const updates: Array<{ id: string; patch: unknown }> = []
-    const { container, cleanup } = await mount({
+    const { container } = await mount({
       snippets: [snippet({})],
       handlers: { ...noopHandlers, onUpdate: async (id, patch) => { updates.push({ id, patch }) } },
     })
 
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>('[aria-label="Edit pgm"]')!.click()
-    })
+    await clickOn(container.querySelector<HTMLButtonElement>('[aria-label="Edit pgm"]')!)
     expect(container.textContent).toContain("Edit snippet")
     expect(shortcutInput(container).value).toBe("pgm")
 
     const expansion = container.querySelector<HTMLTextAreaElement>("textarea")!
-    await act(async () => {
-      setNativeValue(expansion, "ship it")
-      expansion.dispatchEvent(new Event("input", { bubbles: true }))
-    })
+    await typeInto(expansion, "ship it")
     await clickText(container, "Save changes")
 
     expect(updates).toEqual([{ id: "pgm-id", patch: { shortcut: "pgm", expansion: "ship it" } }])
-    await cleanup()
   })
 
   test("a failing save surfaces the error and keeps the editor open", async () => {
-    const { container, cleanup } = await mount({
+    const { container } = await mount({
       snippets: [],
       handlers: { ...noopHandlers, onCreate: async () => { throw new Error("disk full") } },
     })
 
     await clickText(container, "Add snippet")
     const expansion = container.querySelector<HTMLTextAreaElement>("textarea")!
-    await act(async () => {
-      setNativeValue(shortcutInput(container), "pgm")
-      shortcutInput(container).dispatchEvent(new Event("input", { bubbles: true }))
-      setNativeValue(expansion, "pull request green then merge")
-      expansion.dispatchEvent(new Event("input", { bubbles: true }))
-    })
+    await typeInto(shortcutInput(container), "pgm")
+    await typeInto(expansion, "pull request green then merge")
 
     await clickText(container, "Add snippet")
 
     expect(container.textContent).toContain("disk full")
     expect(container.textContent).toContain("Add snippet")
-    await cleanup()
   })
 })
-
-function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
-  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
-  const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set
-  setter?.call(el, value)
-}

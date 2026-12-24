@@ -1,29 +1,33 @@
 ---
 id: rule-strong-typing
-c3-seal: 92f8f4bd0d77e2f1a9fbb7e337f430512455fff67aee0c96130430975ddbd89f
+c3-seal: a0d3344b4753c4546dd754524272d50070bd3fbdbea7effecb82ef70ae5722db
 title: strong-typing
 type: rule
-goal: All values crossing a Kanna boundary (client↔server WebSocket envelopes, JSONL events↔read-models, provider adapter↔agent coordinator, shared module exports) must have a named TypeScript type. No `any`, no `unknown` without narrowing, no untyped object literals at boundaries. This is a project-wide standard for every package in `src/`.
+goal: All values crossing a Kanna boundary (client↔server WebSocket envelopes, JSONL events↔read-models, provider adapter↔agent coordinator, shared module exports) must have a named TypeScript type. No `any`, no `unknown` in any position, no untyped object literals at boundaries. This is a project-wide standard for every package in `src/`.
 ---
 
 # strong-typing
 
 ## Goal
 
-All values crossing a Kanna boundary (client↔server WebSocket envelopes, JSONL events↔read-models, provider adapter↔agent coordinator, shared module exports) must have a named TypeScript type. No `any`, no `unknown` without narrowing, no untyped object literals at boundaries. This is a project-wide standard for every package in `src/`.
+All values crossing a Kanna boundary (client↔server WebSocket envelopes, JSONL events↔read-models, provider adapter↔agent coordinator, shared module exports) must have a named TypeScript type. No `any`, no `unknown` in any position, no untyped object literals at boundaries. This is a project-wide standard for every package in `src/`.
 
 ## Rule
 
-All boundary types must be named exports (interface or discriminated union) declared in `src/shared/**` or the owning module — never `any`, never an untyped inline object, never a `Record<string, unknown>` left unnarrowed.
+All boundary types must be named exports (interface or discriminated union) declared in `src/shared/**` or the owning module — never `any`, never an untyped inline object, never a `Record<string, unknown>` (JSON is `JsonValue` or `JsonObject` from `src/shared/json.ts`).
 
 ## Golden Example
 
 ```ts
-// src/shared/types.ts
-export type AgentProvider = "claude" | "codex"          // REQUIRED: discriminated union literal
-export type AppThemePreference = "light" | "dark" | "system"  // REQUIRED: enumerate every variant
-export type AttachmentKind = "image" | "file" | "mention"
+// src/shared/core-types.ts
+export const AGENT_PROVIDERS = ["claude", "codex", "antigravity", "openrouter", "custom"] as const  // REQUIRED: enumerate every variant once
+export type AgentProvider = (typeof AGENT_PROVIDERS)[number]   // REQUIRED: named union derived from the list
+export const APP_THEME_PREFERENCES = ["light", "dark", "system"] as const
+export type AppThemePreference = (typeof APP_THEME_PREFERENCES)[number]
+export const ATTACHMENT_KINDS = ["image", "file", "mention"] as const
+export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number]
 
+// src/shared/types.ts
 export interface SkillSearchResult {                     // REQUIRED: named interface, exported
   id: string                                              // REQUIRED: every field typed
   skillId: string
@@ -41,14 +45,14 @@ export interface SkillSearchSnapshot {                    // REQUIRED: named int
 }
 ```
 
-File: `src/shared/types.ts`
+Files: `src/shared/core-types.ts`, `src/shared/types.ts`
 
 ## Not This
 
 | Anti-Pattern | Correct | Why Wrong Here |
 | --- | --- | --- |
-| function handle(payload: any) { ... } | function handle(payload: WsEnvelope) { ... } | Loses discriminated-union narrowing; tool-hydration switch cannot exhaustively check kinds |
-| const event = JSON.parse(line) as Record<string, unknown> | Parse into a named KannaEvent union via runtime guard | Read-model projection compiles but crashes when shape drifts |
+| function handle(payload: any) { ... } | function handle(payload: ClientEnvelope) { ... } | Loses discriminated-union narrowing; tool-hydration switch cannot exhaustively check kinds |
+| const event = JSON.parse(line) as Record<string, unknown> | Parse into a named StoreEvent union via runtime guard | Read-model projection compiles but crashes when shape drifts |
 | interface Foo { data: object } | interface Foo { data: SkillSearchResult } | object accepts anything; refactors do not catch field renames |
 | const result: { ok: boolean; data?: any } = ... | Declare interface Result { ok: boolean; data?: SkillSearchResult } and export | Inline object types do not survive cross-file refactors |
 

@@ -4,86 +4,10 @@ import { cancelChat, type CancelHandlerDeps } from "#server/claude-cancel-handle
 import { ClaudeSessionState } from "#server/claude-session-state.ts"
 import type { ActiveTurn, StartingTurn } from "#server/claude-session-state.ts"
 import { PendingToolSlots, type ParkedTool } from "#server/pending-tool-slot.ts"
-import type { HarnessTurn, ClaudeSessionHandle } from "#server/harness-types.ts"
+import type { HarnessTurn } from "#server/harness-types.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
+import { makeFakeHandle, makeSession, makeActiveTurn } from "#server/test-helpers/fake-claude-session.ts"
 
-
-function makeFakeTurn(overrides: Partial<HarnessTurn> = {}): HarnessTurn {
-  return {
-    provider: "claude",
-    stream: (async function* () {})() as AsyncIterable<never>,
-    interrupt: async () => {},
-    close: () => {},
-    ...overrides,
-  }
-}
-
-function makeFakeHandle(): ClaudeSessionHandle {
-  return {
-    provider: "claude",
-    stream: (async function* () {})() as AsyncIterable<never>,
-    interrupt: async () => {},
-    close: () => {},
-    closed: Promise.resolve(),
-    sendPrompt: async () => {},
-    setModel: async () => {},
-    setPermissionMode: async () => {},
-  }
-}
-
-function makeActiveTurn(overrides: Partial<ActiveTurn> = {}): ActiveTurn {
-  return {
-    chatId: "chat-1",
-    provider: "claude",
-    turn: makeFakeTurn(),
-    startedAt: Date.now(),
-    model: "claude-opus-4",
-    planMode: false,
-    status: "running",
-    postToolFollowUp: null,
-    hasFinalResult: false,
-    cancelRequested: false,
-    cancelRecorded: false,
-    waitStartedAt: null,
-    userMessageId: null,
-    ...overrides,
-  }
-}
-
-function makeSession(overrides: Partial<ConstructorParameters<typeof ClaudeSessionState>[0]> = {}): ClaudeSessionState {
-  return new ClaudeSessionState({
-    id: "sess-1",
-    chatId: "chat-1",
-    session: makeFakeHandle(),
-    localPath: "/home/user/project",
-    additionalDirectories: [],
-    model: "claude-opus-4",
-    planMode: false,
-    sessionToken: null,
-    accountInfoLoaded: false,
-    nextPromptSeq: 1,
-    pendingPromptSeqs: [],
-    activeTokenId: null,
-    oauthKeyMasked: null,
-    oauthLabel: null,
-    endpointKeyMasked: null,
-    endpointModel: null,
-    lastUsedAt: Date.now(),
-    backgroundTasks: new Map(),
-    selfWakeActive: false,
-    recentToolDescriptions: new Map(),
-    backgroundLaunchToolIds: new Set<string>(),
-    backgroundTaskDeadlineAt: 0,
-    backgroundTaskWakeCount: 0,
-    backgroundTasksLevelSourced: false,
-    loopArmedAtSpawn: false,
-    workflowsDirRegistered: false,
-    cancelledResultPending: 0,
-    suppressSessionTokenPersist: false,
-    backgroundTaskWakeSuppressed: false,
-    ...overrides,
-  })
-}
 
 function makeStartingTurn(overrides: Partial<StartingTurn> = {}): StartingTurn {
   return {
@@ -159,7 +83,7 @@ describe("no active turn", () => {
 
   test("closes and removes a draining stream if present", async () => {
     let closed = false
-    const fakeTurn = makeFakeTurn({ close: () => { closed = true } })
+    const fakeTurn = makeFakeHandle({ close: () => { closed = true } })
     const drainingStreams = new Map([["chat-1", { turn: fakeTurn }]])
     const deps = makeDeps({ drainingStreams })
     await cancelChat(deps, "chat-1")
@@ -516,7 +440,7 @@ describe("interrupt and close", () => {
   test("calls interrupt() and close() on the active turn", async () => {
     let interrupted = false
     let closed = false
-    const turn = makeFakeTurn({
+    const turn = makeFakeHandle({
       interrupt: async () => { interrupted = true },
       close: () => { closed = true },
     })
@@ -529,7 +453,7 @@ describe("interrupt and close", () => {
   })
 
   test("does not throw when interrupt() rejects", async () => {
-    const turn = makeFakeTurn({
+    const turn = makeFakeHandle({
       interrupt: async () => { throw new Error("interrupt failed") },
     })
     const active = makeActiveTurn({ turn })

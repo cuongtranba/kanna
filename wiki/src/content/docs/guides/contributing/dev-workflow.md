@@ -44,7 +44,7 @@ cd .worktrees/<topic>
 ```
 
 This repo routinely has a dozen or more live worktrees; that is why the
-architecture budget uses ceilings rather than exact line pins.
+architecture budget caps module sizes with ceilings rather than exact line pins.
 
 ## Fast test iteration
 
@@ -66,6 +66,5 @@ Those two are the minimum. The full gate list is in
 
 ## C3 docs
 
-Before changing component boundaries, run `/c3 query <topic>`. After, run
-`/c3 change` to keep `.c3/` in sync — code-doc drift blocks a merge. See
-[Architecture](/guides/contributing/architecture/).
+Query `.c3/` before you code and update it in the same PR when a boundary moves.
+See [Architecture](/guides/contributing/architecture/#c3-component-docs).

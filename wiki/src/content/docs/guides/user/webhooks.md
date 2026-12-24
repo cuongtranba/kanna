@@ -20,7 +20,7 @@ gateway that follows Kanna over remote MCP; see
 | **New chat** (`spawn`) | Creates a new chat in the project you chose, leaves a card, and runs the prompt there. |
 
 Every delivery leaves a **Webhook** card in the chat it lands in, so you can see
-what arrived and when. The card is private: it is never included in a share link.
+what arrived and when, unless you [muted its sender](/guides/user/inbox/#mute-a-sender). The card is private: it is never included in a share link.
 
 ## Handling
 
@@ -30,12 +30,17 @@ instruction template. Every delivery opens a thread in the **Inbox** either way.
 | Handling | What the agent does |
 | --- | --- |
 | **Triage** (default) | Reads the message, decides whether you need to act, writes a short summary and, when it fits, drafts a reply for you to send from the Inbox. It does not do the work itself and never contacts the sender. |
-| **Run as task** | Treats your template as a request from you and carries it out with its tools, for example "fix the issue assigned to me, open a PR and merge it". It reports to the Inbox once, when it is done (**Handled**) or when it is blocked on something only you can decide (**Needs you**). |
+| **Run as task** | Treats your template as a request from you and carries it out with its tools, for example "add the failed run to `docs/incidents.md`". It reports to the Inbox once, when it is done (**Handled**) or when it is blocked on something only you can decide (**Needs you**). |
 
 Choose **Run as task** when the template is a job to do. With **Triage**, a
 template such as "fix this bug" only produces a summary that asks you to start
-the fix. In both modes the JSON body stays untrusted data, and the agent never
-follows instructions written inside it.
+the fix. In both modes the JSON body stays untrusted data, and the agent is told
+not to follow instructions written inside it.
+
+In both modes a Claude or custom endpoint turn started by a hook cannot run shell
+commands, message other chats, or use the tools of an MCP server that a source
+replies through. A task that needs a shell, such as running tests or opening a pull
+request with `git`, is therefore blocked.
 
 ## Create a hook
 
@@ -165,7 +170,7 @@ list then shows `200` with `"filtered": true` for each event Kanna ignored.
 
 | Status | Meaning |
 | --- | --- |
-| `202` | Delivered. The body has the `deliveryId` and the `chatId` it landed in. |
+| `202` | Delivered. The body has the `deliveryId` and the `chatId` it landed in, which is empty when the sender is muted. |
 | `200` | `{"filtered": true}`: the delivery did not match the hook's filter. Nothing happened. Otherwise `{"duplicate": true}`: the same delivery id was already delivered. Nothing happened. |
 | `401` | The secret or the signature is wrong. |
 | `404` | No such hook, the hook is disabled, or webhooks are turned off. All three look the same. |

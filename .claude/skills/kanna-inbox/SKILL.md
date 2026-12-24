@@ -28,25 +28,27 @@ stays the store of record; the bus persists nothing.
   `event-store-tap.test.ts` pins it.
 - **`publish` is synchronous and never throws.** The in-memory bus
   (`in-memory-service-bus.ts`) guards every subscriber and mirror call: a
-  failure is logged, counted (`kanna_bus_handler_errors_total`) and never
+  failure is logged, counted (`kanna.bus.handler_errors`) and never
   reaches the EventStore write that triggered it.
 - **`STORE_EVENT_SUBJECT` decides every kind, and `null` means never.** It is
   `satisfies Record<StoreEventKind, string | null>`, so a new event kind is a
   compile error until someone decides its subject. `session_token_set`,
   `pending_fork_session_token_set`, `subagent_message_delta`,
-  `subagent_entry_appended`, `chat_read_state_set`, `chat_source_hash_set`,
-  `chat_compact_failures_set` and `sidebar_project_order_set` are `null` —
-  secrets and per-token noise stay inside the process. Transcript entries go
+  `subagent_entry_appended`, `message_appended`, `chat_read_state_set`,
+  `chat_peer_inbound_set`, `chat_source_hash_set`, `chat_compact_failures_set` and
+  `sidebar_project_order_set` are `null` — secrets and per-token noise stay inside
+  the process. Transcript entries go
   out only for the kinds in `TRANSCRIPT_BUS_KINDS`; assistant text, tool
-  calls and results never do.
+  calls and results never do. A store event does carry its payload whole, so
+  `subagent_run_completed` publishes the run's `finalContent`.
 - **Subjects are `kanna.<domain>.<event>`** (`busSubject`), matched with
   NATS semantics (`*` one token, `>` one or more trailing tokens —
   `subjectMatches`). `idempotencyKey` is deterministic
   (`store:<kind>:<entity>:<timestamp>`, `transcript:<chatId>:<entryId>`) so a
-  mirror can dedupe; it is the planned JetStream `Nats-Msg-Id`.
-- **`event-store.ts` is under the 700-line threshold** since the log catalogue,
-  route table and writer moved out (`event-logs.ts`, `event-routes.ts`,
-  `event-store-writer.ts`). Growing back past it fails `check:arch` as
+  mirror can dedupe; the NATS mirror sends it as the message id.
+- **`event-store.ts` is under the 700-line threshold**; the log catalogue, route
+  table and writer live in `event-logs.ts`, `event-routes.ts` and
+  `event-store-writer.ts`. Growing past it fails `check:arch` as
   `module_unlisted`; keep the tap to one call site and put new bus logic in
   `src/server/service-bus/`.
 
@@ -146,8 +148,8 @@ not an implementation detail.
   way to ask for a send is `propose_send { text, confidence, reason }`; see
   "Autonomy" below for what Kanna does with it. `InboxRegistry.report` accepts a report
   only from the thread's bound chat; `buildInboxToolList` registers the tool for
-  main chats (`depth === 0`) only. Codex handler chats get no Kanna MCP tools
-  and therefore always hit the fallback.
+  main Claude and custom-endpoint chats (`depth === 0`) only. Codex and Antigravity
+  handler chats get no `inbox_report` and therefore always hit the fallback.
 - **Unless the handler is a task.** `InboundHandler.handling` is `triage`
   (default; a missing field is triage) or `task`. A webhook stores it only when
   `task`. Task handling swaps the instruction: the template is the user's own
@@ -156,6 +158,8 @@ not an implementation detail.
   line is dropped, the untrusted-payload notice is not. Without it, a template
   like "fix the issue assigned to me" was triaged into a `needs_you` summary and
   never done. MCP sources carry the field in their schema but nothing sets it yet.
+  **The per-turn guard does not know about handling:** it reads the `webhook-`
+  schedule id as triage, so a task turn is denied Bash too.
 - **A reportless turn is not silence.** `markPending` runs BEFORE
   `enqueueMessage` (a fast handler could otherwise report first and the later
   mark would re-arm the fallback); on `kanna.turn.finished|failed` for a
@@ -195,7 +199,7 @@ not an implementation detail.
   goes to `InboxAutopilot`, whose pure `decideProposal` picks draft, approval
   card or a delayed auto-send with Undo; a restart never auto-sends, a human send
   pauses the agent, and a per-turn PreToolUse guard keeps triage and ask turns
-  from sending or running Bash. Auto is Claude-only. Read
+  from sending or running Bash. Auto is for Claude and custom endpoints only. Read
   [references/autonomy.md](references/autonomy.md) before touching any of it.
 - **Push preview, Send-from-notification and the Inbox keys are opt-in or
   single-key.** `pushPreview` (handler) and `sendFromNotification` (autonomy)
@@ -228,18 +232,16 @@ not an implementation detail.
   `INBOX_MAX_ITEMS` (2000) while never dropping an unread thread younger than
   seven days, and rewrites the file only at boot when it holds more than twice
   the live records. A StoreEvent log was rejected because it touches five
-  files that must be kept in step by hand (`chat-tasks.jsonl` drifted: it was
-  snapshotted and truncated but never replayed or counted toward the truncation
-  threshold, until #1325).
+  files that must be kept in step by hand.
 - **Activity items are every internal envelope** except `kanna.inbox.>` (no
   feedback loop). `attention` — and therefore unread — is `kanna.turn.failed`,
   a `kanna.toolRequest.put` whose `request.policyVerdict` is `ask`, a failed
-  `kanna.cron.runOutcome`, `kanna.subagent.failed` and a failed
-  `kanna.loop.runOutcome`; everything else lands already read so the badge
+  `kanna.cron.runOutcome`, `kanna.subagent.failed`, `kanna.harness.problem` and a
+  failed `kanna.loop.runOutcome`; everything else lands already read so the badge
   means "needs a look". An auto-allowed or auto-denied tool request still
   writes a put then a resolved event (`tool-callback.ts`), so the verdict check
   is what keeps those out of "Needs you".
-- **Unattended runs report problems through `report_problem`, and the report is an attention item.** `mcp__kanna__report_problem { kind, summary, detail?, path? }` (`kanna-mcp-harness.ts`, vocabulary and the 300-character summary cap once in `src/shared/harness-problem.ts`) is registered for every Claude chat and subagent at any depth and returns at once. It records `harness_problem_reported` (chats log; the field is `problemKind` because a `kind` field would make `storeEventKind` read the event as a chat-automation event), which sets the chat's unread flag and publishes `kanna.harness.problem`, an `ATTENTION_SUBJECTS` member, so the Inbox lists it unread with the chat attached and it survives a restart through `inbox.jsonl`. The Inbox item's unread state is the ONLY "seen" fact: the sidebar's "Needs you" (`hasProblem`) is derived from `InboxRegistry.unreadProblemChatIds()` at snapshot time, `chat.markRead` calls `markChatProblemsRead`, and the router re-broadcasts the sidebar when that set changes. `kanna.harness.problems{kind,origin}` counts it. Origin comes from who is reporting (`chatProblemOrigin`: inbox handler turn, cron run, armed loop, else chat; `subagentProblemOrigin`: armed loop, else subagent). A cron-origin report also records the run's `cronRun` tag. The item's **Retry** is `inbox.retryProblem { itemId, note? }` (REMOTE_ALLOWED, like `inbox.reply`): `createProblemRetry` (`src/server/inbox/problem-retry.ts`) routes by origin — chat, subagent and inbox queue `renderHarnessProblemRetryMessage` into the problem chat; cron fires that job through `fireCronJob` with the note on the run's prompt and falls back to the chat message when there is no `cronRun` or the job cannot run (route `cron_chat_fallback`); an armed loop gets nothing queued, a disarmed one is resumed, and a loop takes no note, because the loop prompt is persisted state — then appends `harness_problem_retried { chatId, reportedAt, route, note? }`, marks the item read and counts `kanna.harness.problem_retries{origin,route}`. The projection derives `InboxActivityItem.retried` from that event's activity item (`harnessProblemRetryOf`), so it survives a restart; calls run one at a time and a retried item is refused. The unattended framing (`unattendedFraming`) is appended to a cron instruction (a builtin command like `/compact` is left bare), put in the loop worker prompt and prefixed to a `run_in_background` subagent's first prompt; a Codex or Antigravity run has no Kanna tools, so it is told to state the problem at the top of its final reply instead.
+- **Unattended runs report problems through `report_problem`, and the report is an attention item.** `mcp__kanna__report_problem { kind, summary, detail?, path? }` (`kanna-mcp-harness.ts`, vocabulary and the 300-character summary cap once in `src/shared/harness-problem.ts`) is registered for every Claude chat and subagent at any depth and returns at once. It records `harness_problem_reported` (chats log; the field is `problemKind` because a `kind` field would make `storeEventKind` read the event as a chat-automation event), which sets the chat's unread flag and publishes `kanna.harness.problem`, an `ATTENTION_SUBJECTS` member, so the Inbox lists it unread with the chat attached and it survives a restart through `inbox.jsonl`. The Inbox item's unread state is the ONLY "seen" fact: the sidebar's "Needs you" (`hasProblem`) is derived from `InboxRegistry.unreadProblemChatIds()` at snapshot time, `chat.markRead` calls `markChatProblemsRead`, and the router re-broadcasts the sidebar when that set changes. `kanna.harness.problems{kind,origin}` counts it. Origin comes from who is reporting (`chatProblemContext`: inbox handler turn, cron run, armed loop, else chat; `subagentProblemOrigin`: armed loop, else subagent). A cron-origin report also records the run's `cronRun` tag. The item's **Retry** is `inbox.retryProblem { itemId, note? }` (REMOTE_ALLOWED, like `inbox.reply`): `createProblemRetry` (`src/server/inbox/problem-retry.ts`) routes by origin — chat, subagent and inbox queue `renderHarnessProblemRetryMessage` into the problem chat; cron fires that job through `fireCronJob` with the note on the run's prompt and falls back to the chat message when the job cannot run (route `cron_chat_fallback`) or there is no `cronRun` (route `chat`); an armed loop gets nothing queued, a disarmed one is resumed, and a loop takes no note, because the loop prompt is persisted state — then appends `harness_problem_retried { chatId, reportedAt, route, note? }`, marks the item read and counts `kanna.harness.problem_retries{origin,route}`. The projection derives `InboxActivityItem.retried` from that event's activity item (`harnessProblemRetryOf`), so it survives a restart; calls run one at a time and a retried item is refused. The unattended framing (`unattendedFraming`) is appended to a cron instruction (a builtin command like `/compact` is left bare), put in the loop worker prompt and prefixed to a `run_in_background` subagent's first prompt; a Codex or Antigravity run has no `report_problem`, so it is told to state the problem at the top of its final reply instead.
 - **Attention is derived in the projection, not trusted from the log.**
   `inbox-projection.ts` re-applies `isAttention` to every added item and clears
   a tool-request put once the `kanna.toolRequest.resolved` item with the same
@@ -254,8 +256,8 @@ not an implementation detail.
   Load older go through `runPendingAction` and render pending. The composer's
   reply mode comes from `inboxReplyMode` (`direct` when the thread's MCP source
   has a `reply` target, `agent` when only a handler chat exists, else `none`);
-  Enter sends unless Shift is held or an IME is composing (`isComposing`,
-  keyCode 229), and the thread detail interleaves `messages` and `outbound` by
+  Enter sends and Cmd/Ctrl+Enter asks the agent, unless Shift is held or an IME is
+  composing (`isComposing`, keyCode 229), and the thread detail interleaves `messages` and `outbound` by
   `ts` with Retry (an `unknown` row asks for `confirmDuplicate` first). The Inbox tab
   shows threads in `new | needs_you | fyi` plus attention items; filters apply
   to the Activity tab only. `useInboxToasts` diffs the needs-you thread ids per
@@ -264,7 +266,7 @@ not an implementation detail.
   the port so it stays out of the entry bundle. The sidebar badge and the
   window title count read `selectInboxUnreadCount`. Push: `PushTransitionKind`
   gained `"inbox"`, `PushManager.notifyInbox` ignores chat focus and dedupes
-  on `inbox:<threadId>:<lastMessageAt>`, `public/sw.js` tags on `threadId`
+  on `inbox:<threadId>:<lastMessageAt>`, `public/sw-notifications.js` tags on `threadId`
   with a `chatId` fallback, and `wireInboxPush` (`inbox-boot.ts`) honours the
   source handler's `pushEnabled`. Day labels come from the store's
   `snapshotAt`, because `Date.now()` in render fails the purity lint — a

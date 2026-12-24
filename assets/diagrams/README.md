@@ -6,7 +6,7 @@ The SVGs here are used by the README (`<picture>` light/dark pairs) and copied t
 They were drawn with the `diagram-design` skill in Kanna's own skin (tokens from
 `DESIGN.md`). `src/*.html` is the source of truth; never hand-edit an `.svg`.
 
-To change one:
+To change one, from this directory:
 
 1. Edit its function in `src/generate.py` (one geometry drives both the light and
    the dark variant), then regenerate the HTML: `python3 src/generate.py src`.

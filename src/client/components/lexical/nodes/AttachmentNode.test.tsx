@@ -46,80 +46,27 @@ function buildEditor() {
 
 
 describe("AttachmentNode", () => {
-  it("isInline() returns true", () => {
+  it.each([
+    ["isInline() returns true", { attachment: fakeImageAttachment, read: (node: AttachmentNode): string | boolean => node.isInline(), expected: true }],
+    ["isKeyboardSelectable() returns true", { attachment: fakeFileAttachment, read: (node: AttachmentNode): string | boolean => node.isKeyboardSelectable(), expected: true }],
+    ["getTextContent() returns empty string", { attachment: fakeImageAttachment, read: (node: AttachmentNode): string | boolean => node.getTextContent(), expected: "" }],
+    ["$isAttachmentNode() returns true for AttachmentNode", { attachment: fakeImageAttachment, read: (node: AttachmentNode): string | boolean => $isAttachmentNode(node), expected: true }],
+  ])("%s", (_title, { attachment, read, expected }) => {
     const editor = buildEditor()
-    let result = false
+    let result: string | boolean = "UNSET"
     editor.update(
       () => {
         const root = $getRoot()
         root.clear()
         const para = $createParagraphNode()
-        const node = $createAttachmentNode(fakeImageAttachment)
+        const node = $createAttachmentNode(attachment)
         para.append(node)
         root.append(para)
-        result = node.isInline()
+        result = read(node)
       },
       { discrete: true },
     )
-    expect(result).toBe(true)
-  })
-
-  it("isKeyboardSelectable() returns true", () => {
-    const editor = buildEditor()
-    let result = false
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createAttachmentNode(fakeFileAttachment)
-        para.append(node)
-        root.append(para)
-        result = node.isKeyboardSelectable()
-      },
-      { discrete: true },
-    )
-    expect(result).toBe(true)
-  })
-
-  it("getTextContent() returns empty string", () => {
-    const editor = buildEditor()
-    let textContent = "UNSET"
-
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createAttachmentNode(fakeImageAttachment)
-        para.append(node)
-        root.append(para)
-        textContent = node.getTextContent()
-      },
-      { discrete: true },
-    )
-
-    expect(textContent).toBe("")
-  })
-
-  it("$isAttachmentNode() returns true for AttachmentNode", () => {
-    const editor = buildEditor()
-    let result = false
-
-    editor.update(
-      () => {
-        const root = $getRoot()
-        root.clear()
-        const para = $createParagraphNode()
-        const node = $createAttachmentNode(fakeImageAttachment)
-        para.append(node)
-        root.append(para)
-        result = $isAttachmentNode(node)
-      },
-      { discrete: true },
-    )
-
-    expect(result).toBe(true)
+    expect(result).toBe(expected)
   })
 
   it("getAttachment() returns the original ChatAttachment", () => {
