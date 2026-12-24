@@ -352,10 +352,7 @@ test("at the 360 px minimum the checkout label, commit fields and commit button 
   }
   const checkout = inspector(page).getByRole("tabpanel", { name: "Changes" }).getByText("main checkout")
   await expect(checkout).toBeVisible()
-  const label = await inspector(page).locator("[role=tabpanel]").evaluate((panel) => {
-    const row = [...panel.querySelectorAll("*")].find((node) => node.children.length > 0 && node.textContent?.includes("main checkout") && node.textContent.includes("kanna-app"))
-    return row instanceof HTMLElement ? { clipped: row.scrollWidth > row.clientWidth + 1, text: row.textContent?.trim() ?? "" } : null
-  })
+  const label = await checkout.evaluate((element) => ({ clipped: element.scrollWidth > element.clientWidth + 1, text: element.textContent?.trim() ?? "" }))
   expect(label).toEqual({ clipped: false, text: expect.stringContaining("kanna-app") })
   const rows = await inspector(page).locator("[class*='group/header']").evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().bottom)))
   const footerTop = Math.round((await footer.boundingBox())?.y ?? 0)
