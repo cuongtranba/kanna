@@ -17,19 +17,13 @@ function reset() {
     expandedGroupsSnapshot: new Set<string>(),
     initializedCollapsedGroupKeys: new Set<string>(),
     revealedChatId: null,
-    expandedStackIds: new Set<string>(),
-    stackCreatePanelOpen: false,
-    stackEditId: null,
-    stackDeleteConfirmId: null,
-    stackChatCreateId: null,
-    stackChatLoading: false,
     sidebarWidth: DEFAULT_SIDEBAR_WIDTH,
   })
 }
 
 const s = () => useKannaSidebarStore.getState()
 
-function group(groupKey: string, rows: { chatId: string; stackId?: string }[]): SidebarProjectGroup {
+function group(groupKey: string, rows: { chatId: string }[]): SidebarProjectGroup {
   const chats = rows.map((row) => ({
     _id: row.chatId,
     _creationTime: 1,
@@ -40,93 +34,9 @@ function group(groupKey: string, rows: { chatId: string; stackId?: string }[]): 
     localPath: `/tmp/${groupKey}`,
     provider: "claude" as const,
     activity: EMPTY_CHAT_ACTIVITY,
-    ...(row.stackId ? { stackId: row.stackId } : {}),
   }))
   return { groupKey, localPath: `/tmp/${groupKey}`, chats, previewChats: chats, olderChats: [], defaultCollapsed: true }
 }
-
-describe("kannaSidebarStore — stacks", () => {
-  beforeEach(reset)
-
-  test("toggleStackExpanded adds then removes, without the caller rebuilding the Set", () => {
-    s().toggleStackExpanded("stack-1")
-    expect(s().expandedStackIds.has("stack-1")).toBe(true)
-
-    s().toggleStackExpanded("stack-1")
-    expect(s().expandedStackIds.has("stack-1")).toBe(false)
-  })
-
-  test("toggleStackExpanded leaves other stacks alone and returns a new Set", () => {
-    s().toggleStackExpanded("stack-1")
-    const before = s().expandedStackIds
-    s().toggleStackExpanded("stack-2")
-
-    expect(s().expandedStackIds).not.toBe(before)
-    expect(s().expandedStackIds.has("stack-1")).toBe(true)
-    expect(s().expandedStackIds.has("stack-2")).toBe(true)
-  })
-
-  test("openStackEditPanel opens the panel in edit mode in one transition", () => {
-    s().openStackEditPanel("stack-7")
-
-    expect(s().stackCreatePanelOpen).toBe(true)
-    expect(s().stackEditId).toBe("stack-7")
-  })
-
-  test("openStackCreatePanel opens in create mode, clearing a stale edit target", () => {
-    s().openStackEditPanel("stack-7")
-    s().openStackCreatePanel()
-
-    expect(s().stackCreatePanelOpen).toBe(true)
-    expect(s().stackEditId).toBeNull()
-  })
-
-  test("closeStackPanel closes and clears the edit target together", () => {
-    s().openStackEditPanel("stack-7")
-
-    s().closeStackPanel()
-
-    expect(s().stackCreatePanelOpen).toBe(false)
-    expect(s().stackEditId).toBeNull()
-  })
-
-  test("closeStackPanel is a no-op when already closed", () => {
-    const before = s()
-    before.closeStackPanel()
-    expect(useKannaSidebarStore.getState()).toBe(before)
-  })
-})
-
-describe("kannaSidebarStore — stack chat creation", () => {
-  beforeEach(reset)
-
-  test("beginStackChatCreate opens the row in a loading state", () => {
-    s().beginStackChatCreate("stack-1")
-
-    expect(s().stackChatCreateId).toBe("stack-1")
-    expect(s().stackChatLoading).toBe(true)
-  })
-
-  test("finishStackChatCreate stores the worktrees and clears loading", () => {
-    s().beginStackChatCreate("stack-1")
-    const worktrees = new Map([["p1", []]])
-
-    s().finishStackChatCreate(worktrees)
-
-    expect(s().stackChatWorktrees).toBe(worktrees)
-    expect(s().stackChatLoading).toBe(false)
-  })
-
-  test("closeStackChatCreate clears the row and its worktrees", () => {
-    s().beginStackChatCreate("stack-1")
-    s().finishStackChatCreate(new Map([["p1", []]]))
-
-    s().closeStackChatCreate()
-
-    expect(s().stackChatCreateId).toBeNull()
-    expect(s().stackChatWorktrees.size).toBe(0)
-  })
-})
 
 describe("kannaSidebarStore — sections and groups", () => {
   beforeEach(reset)
@@ -224,12 +134,6 @@ describe("kannaSidebarStore — sections and groups", () => {
     s().revealSidebarChat("c1", groups)
 
     expect(s().collapsedSections.has("g1")).toBe(true)
-  })
-
-  test("revealSidebarChat expands the stack that holds a stack chat", () => {
-    s().revealSidebarChat("c1", [group("g1", [{ chatId: "c1", stackId: "stack-1" }])])
-
-    expect(s().expandedStackIds.has("stack-1")).toBe(true)
   })
 })
 

@@ -28,7 +28,6 @@ function populatedState(): StoreState {
     lastTurnDurationMs: null,
     cumulativeMs: { idle: 0, starting: 0, running: 0, failed: 0 },
   })
-  state.stacksById.set("s1", { id: "s1", title: "Stack", projectIds: ["p1"], createdAt: 1, updatedAt: 1 })
   state.subagentRunsByChatId.set("c1", new Map())
   state.chatTasksByChatId.set("c1", [])
   state.toolRequestsById.set("r1", {

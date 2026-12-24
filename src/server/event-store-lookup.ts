@@ -34,7 +34,3 @@ export function requireLiveProject<T extends Tombstoned>(
     options?.namedInError ? () => new StaleStateError(`Project not found: ${projectId}`) : projectNotFound,
   )
 }
-
-export function requireLiveStack<T extends Tombstoned>(stacks: ReadonlyMap<string, T>, stackId: string): T {
-  return requireLive(stacks, stackId, () => new Error("Stack not found"))
-}

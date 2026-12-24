@@ -276,7 +276,6 @@ describe("buildSnapshotFile", () => {
     expect(result.chats).toEqual([])
     expect(result.queuedMessages).toEqual([])
     expect(result.autoContinueEvents).toEqual([])
-    expect(result.stacks).toEqual([])
   })
 
   test("includes only non-deleted chats", () => {
@@ -294,20 +293,6 @@ describe("buildSnapshotFile", () => {
     })
     const result = buildSnapshotFile(state, [])
     expect(result.chats.map((c) => c.id)).toEqual(["c1"])
-  })
-
-  test("serializes stacks correctly", () => {
-    const state = createEmptyState()
-    state.stacksById.set("stack-1", {
-      id: "stack-1",
-      title: "My Stack",
-      projectIds: ["p1", "p2"],
-      createdAt: 1,
-      updatedAt: 1,
-    })
-    const result = buildSnapshotFile(state, [])
-    expect(result.stacks).toHaveLength(1)
-    expect(result.stacks![0].projectIds).toEqual(["p1", "p2"])
   })
 })
 
@@ -555,7 +540,7 @@ describe("loadAndReplayLogs", () => {
     const e2 = JSON.stringify({ v: STORE_VERSION, type: "project_opened", timestamp: 100, projectId: "p2", localPath: "/2", title: "T2" })
     const storage = makeStorage({
       "/data/projects.jsonl": `${e1}\n`,
-      "/data/stacks.jsonl": `${e2}\n`,
+      "/data/chats.jsonl": `${e2}\n`,
     })
 
     const applied: StoreEvent[] = []

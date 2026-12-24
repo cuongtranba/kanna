@@ -7,7 +7,7 @@ import { wsCommand } from "#e2e/ws-command.ts"
 const SESSIONS = fixtureSessions(0)
 
 let boot: KannaBoot | undefined
-let stackId = ""
+let alphaId = ""
 
 test.describe.configure({ mode: "serial" })
 
@@ -24,12 +24,9 @@ test.beforeAll(async ({ browser }) => {
   await page.goto(boot.baseUrl)
   await page.waitForSelector("[data-sidebar]", { state: "attached" })
   await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: SESSIONS.map((session) => session.id) })
-  const alpha = await projectIdFor(page, boot.kannaHome, "work/alpha/kanna-app")
-  const beta = await projectIdFor(page, boot.kannaHome, "work/beta/kanna-app")
-  const created = JSON.parse(await wsCommand(page, "stack", { type: "stack.create", title: "Fixture platform stack", projectIds: [alpha, beta] }))
-  stackId = created.result?.stackId ?? ""
+  alphaId = await projectIdFor(page, boot.kannaHome, "work/alpha/kanna-app")
+  await projectIdFor(page, boot.kannaHome, "work/beta/kanna-app")
   await page.close()
-  if (!stackId) throw new Error(`stack.create failed: ${JSON.stringify(created)}`)
 })
 
 test.afterAll(async () => {
@@ -44,7 +41,7 @@ test("on a phone the Projects directory is searched and opened from the keyboard
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${boot.baseUrl}/projects`)
-  const search = page.getByRole("searchbox", { name: "Search projects, stacks and folders" })
+  const search = page.getByRole("searchbox", { name: "Search projects and folders" })
   await expect(search).toBeVisible()
   await expect(page.locator('[data-directory-result^="project:"]').filter({ hasText: "kanna-app · alpha" })).toHaveCount(1)
   await expect(page.locator('[data-directory-result^="project:"]').filter({ hasText: "kanna-app · beta" })).toHaveCount(1)
@@ -63,7 +60,7 @@ test("the directory search walks a long result list with the arrow keys and Esca
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${boot.baseUrl}/projects`)
-  const search = page.getByRole("searchbox", { name: "Search projects, stacks and folders" })
+  const search = page.getByRole("searchbox", { name: "Search projects and folders" })
   await search.fill("")
   await search.focus()
   const total = await results(page).count()
@@ -73,31 +70,30 @@ test("the directory search walks a long result list with the arrow keys and Esca
   for (let step = 0; step < total - 1; step += 1) await page.keyboard.press("ArrowUp")
   await expect(results(page).first()).toBeFocused()
   await search.focus()
-  await page.keyboard.type("Fixture platform")
+  await page.keyboard.type("beta/kanna")
   await expect(results(page)).toHaveCount(1)
   await page.keyboard.press("Escape")
   await expect(search).toHaveValue("")
   await expect(results(page)).toHaveCount(total)
 })
 
-test("while the server is unreachable the directory and a stack keep what they last showed and offer no changes", async ({ page }) => {
+test("while the server is unreachable the directory and a project keep what they last showed and offer no changes", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(`${boot.baseUrl}/stacks/${stackId}`)
-  await expect(page.getByRole("heading", { name: "Fixture platform stack", level: 1 })).toBeVisible()
+  await page.goto(`${boot.baseUrl}/projects/${alphaId}`)
+  await expect(page.getByRole("heading", { name: "kanna-app · alpha", level: 1 })).toBeVisible()
   await page.goto(`${boot.baseUrl}/projects`)
-  await expect(results(page).filter({ hasText: "Fixture platform stack" })).toHaveCount(1)
+  await expect(results(page).filter({ hasText: "kanna-app · alpha" })).toHaveCount(1)
   const before = await results(page).count()
 
   await boot.stop()
 
   await expect(page.getByRole("status").filter({ hasText: "Reconnecting to Kanna" })).toBeVisible({ timeout: 15_000 })
   await expect(results(page)).toHaveCount(before)
-  for (const name of ["New project", "New stack", "Import Claude sessions"]) {
+  for (const name of ["New project", "Import Claude sessions"]) {
     await expect(page.getByRole("button", { name, exact: true })).toBeDisabled()
   }
-  await results(page).filter({ hasText: "Fixture platform stack" }).click()
-  await expect(page.getByRole("heading", { name: "Fixture platform stack", level: 1 })).toBeVisible()
-  await expect(page.getByRole("button", { name: "kanna-app · alpha", exact: true })).toBeVisible()
+  await results(page).filter({ hasText: "kanna-app · alpha" }).click()
+  await expect(page.getByRole("heading", { name: "kanna-app · alpha", level: 1 })).toBeVisible()
   await expect(page.getByRole("status").filter({ hasText: "Reconnecting to Kanna" })).toBeVisible()
 })

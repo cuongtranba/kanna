@@ -45,7 +45,7 @@ reply into its own response.
   finished run carries `durationMs` (`BackgroundRunOutcome`), surfaced as "ran 4m
   12s" in `delegate_subagent` results and `<task-notification>` summaries.
 - **Claude subagents keep the `claude_code` preset.** `runClaudeSubagent` passes the
-  composed role, instructions and stack as `systemPromptAppend`, so the session
+  composed role, instructions and bound projects as `systemPromptAppend`, so the session
   sets `{type:"preset", preset:"claude_code", append}` and the subagent has the
   date, cwd and tool guidance; there is no whole-prompt override option.
 - **Cancellation:** `cancelChat` / `cancelRun` cascade through delegated
@@ -191,6 +191,6 @@ A subagent with `allowedPaths` is a boundary of its own, whatever the project's 
 run showed Bash can still read system paths outside home, so Bash reads are NOT confined machine-wide), and `buildBoundaryGuardMatcher`
 (`claude-boundary.ts`, a PreToolUse hook) refuses `Edit`/`Write`/`MultiEdit`/`NotebookEdit`, and `Read`/`Glob`/`Grep`,
 outside them, resolving `..` and symlinks. It keeps the `claude_code` preset minus `LSP` and `Monitor` (the guard cannot see
-what they touch), has no stack `additionalDirectories`, and gets no `subagentOrchestrator`, so it cannot delegate to
+what they touch), has no `additionalDirectories`, and gets no `subagentOrchestrator`, so it cannot delegate to
 a run that would not inherit its paths. The old closed `PATH_CONFINED_TOOLSET` is gone: confinement is the sandbox plus the guard,
 not the removal of Read/Edit/Bash. Codex runs get `workspace-write` limited to the same paths; Antigravity is refused.

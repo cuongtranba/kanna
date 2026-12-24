@@ -303,7 +303,6 @@ function LiveProject({ socket, projectId, section }: { readonly socket: ProjectC
     project: { projectId, label: alpha ? "kanna-app · alpha" : "kanna-app · beta", localPath: mainPath, starred: false, folderMissing: false, displayPath: mainPath },
     section,
     sessions,
-    stacks: [],
     nowMs: 1_000,
     onNavigate: () => {},
     onOpenChat: () => {},

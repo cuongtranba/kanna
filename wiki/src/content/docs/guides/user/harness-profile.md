@@ -24,7 +24,7 @@ The setting only decides the boundary of projects created after you turn it on. 
 
 | Setting | Choices | Effect |
 | --- | --- | --- |
-| Boundary | Workspace, Full access | Workspace confines writes to the project, its worktrees and its stack folders. Full access is the older behaviour: agents can write anywhere you can. |
+| Boundary | Workspace, Full access | Workspace confines writes to the project, its worktrees and the other projects you add to the chat. Full access is the older behaviour: agents can write anywhere you can. |
 | Network | Open, Allowlist | With Workspace only. An allowlist limits which domains the agent's commands and `WebFetch` can reach. |
 | Identity | Coding, General | General swaps the opening line about being a coding agent for a neutral one, for projects that are not code. |
 | Prompt sections | Generative UI, Mermaid diagrams, Workflow resume rule | Each one you switch off removes its rules from the prompt and stops its end-of-turn check. The `KANNA_GENUI` and `KANNA_MERMAID_GUARD` switches still turn a feature off everywhere. |
@@ -36,7 +36,7 @@ The setting only decides the boundary of projects created after you turn it on. 
 ### Claude
 
 - Commands run in the Claude Code sandbox, which can write only to the project,
-  its Kanna worktrees, the chat's checkout and its stack folders. A command
+  its Kanna worktrees, the chat's checkout and the other projects you add to the chat. A command
   cannot ask to run outside the sandbox.
 - Kanna gives Claude Code those folders as the session's working directories and
   turns on its own write block (`permissions.blockWritesOutsideWorkingDirectories`),

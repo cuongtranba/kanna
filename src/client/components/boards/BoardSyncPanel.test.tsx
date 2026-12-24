@@ -245,7 +245,7 @@ describe("BoardSyncPanel", () => {
     expect(suggestionButton(harness.container, "kanna").textContent).toBe("Move here")
   })
 
-  test("a Stack connects every unbound project at once", async () => {
+  test("every unbound project is connected at once", async () => {
     const harness = await mount(
       status({
         suggestedRepos: [

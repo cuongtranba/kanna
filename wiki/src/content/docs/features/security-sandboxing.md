@@ -98,7 +98,7 @@ A project's [harness profile](/guides/user/harness-profile/) sets how much of yo
 machine its agents can write. By default a project has **Full access**: its agents
 run with your user's permissions and can read and write whatever you can. A project
 with the **Workspace** boundary confines their writes to the project, its worktrees
-and its stack folders, and a session that cannot be sandboxed fails rather than
+and the other projects you add to the chat, and a session that cannot be sandboxed fails rather than
 running unconfined. A tool you connect yourself, such as a custom MCP server, is
 outside either boundary.
 

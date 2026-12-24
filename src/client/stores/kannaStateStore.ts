@@ -12,7 +12,7 @@ export const EMPTY_DIFF_SNAPSHOTS: Record<string, ChatDiffSnapshot | null> = {}
 export function gitSnapshotKey(projectId: string, chatId?: string | null): string {
   return chatId ?? projectId
 }
-export const EMPTY_SIDEBAR_DATA: SidebarData = { starredProjectGroups: [], projectGroups: [], stacks: [] }
+export const EMPTY_SIDEBAR_DATA: SidebarData = { starredProjectGroups: [], projectGroups: [] }
 
 interface KannaStateStoreState {
   sidebarData: SidebarData

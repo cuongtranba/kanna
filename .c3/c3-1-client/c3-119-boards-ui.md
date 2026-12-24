@@ -1,6 +1,6 @@
 ---
 id: c3-119
-c3-seal: 9523380f3c737a4de87b71347d27bb6f67ad3e76bda395e9e7ac3306af755a84
+c3-seal: 97649383af943b02ac6b94fec4424a201801f60ea77ad177a8f9cc5caa62b9d3
 title: boards-ui
 type: component
 category: feature
@@ -46,13 +46,13 @@ Owns the board surface: `BoardsPage` and `BoardPane`, the `KannaBoard` renderer 
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| Board tab | OUT | /boards/:projectId/:boardId and /boards/stack/:stackId/:boardId both mount the same route-neutral workspace page a chat does and open a board tab | c3-112 | src/client/app/BoardsRoutePage.tsx, src/client/app/StackBoardsRoutePage.tsx |
+| Board tab | OUT | /boards/:projectId/:boardId mounts the same route-neutral workspace page a chat does and opens a board tab | c3-112 | src/client/app/BoardsRoutePage.tsx |
 | Board topic subscription | IN | Subscribes to the board topic and renders the last snapshot received | c3-101 | src/client/components/boards/BoardPane.tsx |
 | board.* commands | OUT | Emits board / column / card commands; never mutates server state locally except optimistically | c3-208 | src/client/components/boards/BoardPane.tsx |
 | Drag translation | OUT | dnd.ts resolves a drop edge to NEIGHBOURS, never to an index | c3-310 | src/client/lib/boards/dnd.ts |
 | Optimistic apply | OUT | moveCardInView / moveColumnInView apply to Kanna's own snapshot shape, replaced by the next server push | c3-310 | src/client/lib/boards/optimistic.ts |
 | Card drawer | IN/OUT | Renders the card's fields from the board's own schema, its links, its start-work status, and its cleanup question | c3-232 | src/client/components/boards/CardDrawer.tsx |
-| Sync panel | IN/OUT | Offers every project in the workspace as its own row so a Stack connects N repos in one pass, with Connect all for the unheld ones; a repo another board holds reads "Move here" and takes two clicks, naming that board and the cards it keeps; direction and agent-push are board policy that a row may override; lists the connected repos with a per-row disconnect, shows held and conflicted rows, and triggers a pull | c3-232 | src/client/components/boards/BoardSyncPanel.tsx |
+| Sync panel | IN/OUT | Offers every project in the workspace as its own row so a board connects N repos in one pass, with Connect all for the unheld ones; a repo another board holds reads "Move here" and takes two clicks, naming that board and the cards it keeps; direction and agent-push are board policy that a row may override; lists the connected repos with a per-row disconnect, shows held and conflicted rows, and triggers a pull | c3-232 | src/client/components/boards/BoardSyncPanel.tsx |
 
 ## Derived Materials
 

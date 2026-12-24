@@ -18,10 +18,10 @@ import {
   renderSkillRosterBlock,
   type SkillRosterEntry,
 } from "#shared/kanna-system-prompt.ts"
-import type { ResolvedStackBinding, Subagent } from "#shared/types.ts"
+import type { ResolvedProjectBinding, Subagent } from "#shared/types.ts"
 import { FULL_ACCESS_HARNESS } from "#shared/harness-profile.ts"
 
-function fakeBinding(overrides: Partial<ResolvedStackBinding> = {}): ResolvedStackBinding {
+function fakeBinding(overrides: Partial<ResolvedProjectBinding> = {}): ResolvedProjectBinding {
   return {
     projectId: overrides.projectId ?? "p1",
     projectTitle: overrides.projectTitle ?? "Backend API",
@@ -119,19 +119,6 @@ describe("buildKannaSystemPromptAppend", () => {
     })
   })
 
-  describe("stackInstructions option", () => {
-    test("omitted when absent or blank", () => {
-      expect(buildKannaSystemPromptAppend([], { stackInstructions: "  " }))
-        .toBe(KANNA_SYSTEM_PROMPT_BASE)
-    })
-
-    test("renders under its own heading", () => {
-      const out = buildKannaSystemPromptAppend([], { stackInstructions: "api is upstream of web" })
-      expect(out).toContain("## Stack instructions")
-      expect(out).toContain("api is upstream of web")
-    })
-  })
-
   describe("projectInstructions option", () => {
     test("renders one titled block per entry, in order", () => {
       const out = buildKannaSystemPromptAppend([], {
@@ -147,20 +134,18 @@ describe("buildKannaSystemPromptAppend", () => {
       expect(out.indexOf("Backend API")).toBeLessThan(out.indexOf("Web Client"))
     })
 
-    test("ordering is BASE, workspace, stack, per-project, roots, roster", () => {
+    test("ordering is BASE, workspace, per-project, bound projects, roster", () => {
       const out = buildKannaSystemPromptAppend([fakeSubagent({ name: "rev" })], {
         globalPromptAppend: "Always TDD.",
-        stackInstructions: "api is upstream",
         projectInstructions: [
           { projectId: "p1", projectTitle: "Backend API", instructions: "never edit generated/" },
         ],
-        stackProjects: [fakeBinding()],
+        boundProjects: [fakeBinding()],
       })
       const order = [
         "## Workspace instructions",
-        "## Stack instructions",
         "## Project instructions \u2014 Backend API",
-        "## Stack projects",
+        "## Projects in this chat",
         "## Available subagents",
       ].map((h) => out.indexOf(h))
       expect(order.every((i) => i > -1)).toBe(true)
@@ -221,32 +206,32 @@ describe("buildKannaSystemPromptAppend", () => {
     expect(KANNA_SYSTEM_PROMPT_BASE).not.toContain(DELEGATE_SUBAGENT_TOOL_NAME)
   })
 
-  describe("stackProjects option", () => {
-    test("returns BASE fast-path when stackProjects empty and nothing else set", () => {
-      expect(buildKannaSystemPromptAppend([], { stackProjects: [] })).toBe(KANNA_SYSTEM_PROMPT_BASE)
+  describe("boundProjects option", () => {
+    test("returns BASE fast-path when boundProjects empty and nothing else set", () => {
+      expect(buildKannaSystemPromptAppend([], { boundProjects: [] })).toBe(KANNA_SYSTEM_PROMPT_BASE)
     })
 
     test("renders title, role, and worktree path per binding", () => {
       const out = buildKannaSystemPromptAppend([], {
-        stackProjects: [
+        boundProjects: [
           fakeBinding({ projectTitle: "Backend API", role: "primary", worktreePath: "/work/be" }),
           fakeBinding({ projectId: "p2", projectTitle: "Web Client", role: "additional", worktreePath: "/work/fe" }),
         ],
       })
-      expect(out).toContain("## Stack projects")
+      expect(out).toContain("## Projects in this chat")
       expect(out).toContain("- Backend API [primary]: /work/be")
       expect(out).toContain("- Web Client [additional]: /work/fe")
     })
 
     test("appends '(missing)' for a missing project status", () => {
       const out = buildKannaSystemPromptAppend([], {
-        stackProjects: [fakeBinding({ projectTitle: "(missing)", projectStatus: "missing", worktreePath: "/work/gone" })],
+        boundProjects: [fakeBinding({ projectTitle: "(missing)", projectStatus: "missing", worktreePath: "/work/gone" })],
       })
       expect(out).toContain("- (missing) [primary]: /work/gone (missing)")
     })
 
     test("explains what an @project mention means", () => {
-      const out = buildKannaSystemPromptAppend([], { stackProjects: [fakeBinding()] })
+      const out = buildKannaSystemPromptAppend([], { boundProjects: [fakeBinding()] })
       expect(out).toContain("`@project/<name>`")
     })
   })
@@ -282,7 +267,7 @@ describe("buildKannaSystemPromptAppend", () => {
 describe("buildCodexDeveloperInstructions", () => {
   test("returns undefined when there is nothing to say", () => {
     expect(buildCodexDeveloperInstructions({})).toBeUndefined()
-    expect(buildCodexDeveloperInstructions({ globalPromptAppend: "   ", stackProjects: [] }))
+    expect(buildCodexDeveloperInstructions({ globalPromptAppend: "   ", boundProjects: [] }))
       .toBeUndefined()
   })
 
@@ -291,42 +276,39 @@ describe("buildCodexDeveloperInstructions", () => {
       .toBe("## Workspace instructions\n\nAlways TDD.")
   })
 
-  test("carries the stack and per-project blocks too", () => {
+  test("carries the per-project blocks too", () => {
     const out = buildCodexDeveloperInstructions({
-      stackInstructions: "api is upstream of web",
       projectInstructions: [
         { projectId: "p1", projectTitle: "Backend API", instructions: "never edit generated/" },
       ],
     }) ?? ""
-    expect(out).toContain("## Stack instructions")
-    expect(out).toContain("api is upstream of web")
     expect(out).toContain("## Project instructions — Backend API")
     expect(out).toContain("never edit generated/")
   })
 
-  test("carries the same stack block the Claude prompt uses", () => {
+  test("carries the same bound projects block the Claude prompt uses", () => {
     const out = buildCodexDeveloperInstructions({
-      stackProjects: [
+      boundProjects: [
         fakeBinding({ projectTitle: "Backend API", role: "primary", worktreePath: "/work/be" }),
         fakeBinding({ projectId: "p2", projectTitle: "Web Client", role: "additional", worktreePath: "/work/fe" }),
       ],
     })
-    expect(out).toContain("## Stack projects")
+    expect(out).toContain("## Projects in this chat")
     expect(out).toContain("- Backend API [primary]: /work/be")
     expect(out).toContain("- Web Client [additional]: /work/fe")
   })
 
-  test("the global prompt comes first, then the stack block", () => {
+  test("the global prompt comes first, then the bound projects block", () => {
     const out = buildCodexDeveloperInstructions({
       globalPromptAppend: "Always TDD.",
-      stackProjects: [fakeBinding()],
+      boundProjects: [fakeBinding()],
     }) ?? ""
-    expect(out.indexOf("Always TDD.")).toBeLessThan(out.indexOf("## Stack projects"))
+    expect(out.indexOf("Always TDD.")).toBeLessThan(out.indexOf("## Projects in this chat"))
   })
 
   test("tells Codex its cwd is the primary but peer roots are reachable", () => {
     const out = buildCodexDeveloperInstructions({
-      stackProjects: [
+      boundProjects: [
         fakeBinding({ projectTitle: "Backend API", role: "primary" }),
         fakeBinding({ projectId: "p2", role: "additional", worktreePath: "/work/fe" }),
       ],
@@ -336,8 +318,8 @@ describe("buildCodexDeveloperInstructions", () => {
   })
 
   test("omits the reach note when there is only one root", () => {
-    const out = buildCodexDeveloperInstructions({ stackProjects: [fakeBinding()] }) ?? ""
-    expect(out).toContain("## Stack projects")
+    const out = buildCodexDeveloperInstructions({ boundProjects: [fakeBinding()] }) ?? ""
+    expect(out).toContain("## Projects in this chat")
     expect(out).not.toContain("absolute path")
   })
 

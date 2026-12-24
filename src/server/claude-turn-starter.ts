@@ -29,7 +29,7 @@ import { fallbackTitleFromMessage } from "#server/generate-title.ts"
 import { parseMentions, type ParsedMention } from "#server/mention-parser.ts"
 import { decideMentionedProjectBindings } from "#server/project-mention-attach.ts"
 import { pathExists } from "#server/project-paths-io.adapter.ts"
-import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, resolveStackProjects } from "#server/claude-session-config.ts"
+import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, resolveBoundProjects } from "#server/claude-session-config.ts"
 import { boundaryRefusal, workspaceBoundary } from "#server/harness-boundary.ts"
 import { buildCodexDeveloperInstructions } from "#shared/kanna-system-prompt.ts"
 import { isPeerChatOrigin } from "#shared/command-origin.ts"
@@ -323,10 +323,9 @@ async function startTurnAfterTurnStarted(
   const instructionOptions = {
     harness,
     globalPromptAppend: deps.getAppSettingsSnapshot().globalPromptAppend,
-    stackInstructions: chat.stackId ? deps.store.getStack(chat.stackId)?.instructions : undefined,
     projectInstructions: resolveProjectInstructions(chat, lookupProject),
   }
-  const stackProjects = resolveStackProjects(chat, (id) => {
+  const boundProjects = resolveBoundProjects(chat, (id) => {
     const p = lookupProject(id)
     return p ? { title: p.title, active: true } : undefined
   })
@@ -353,7 +352,7 @@ async function startTurnAfterTurnStarted(
       projectId: project.id,
       localPath: spawn.cwd,
       additionalDirectories: spawn.additionalDirectories,
-      stackProjects,
+      boundProjects,
       instructions: instructionOptions,
       ...(boundary ? { boundary } : {}),
       model: args.model,
@@ -382,7 +381,7 @@ async function startTurnAfterTurnStarted(
       pendingForkSessionToken: pendingForkToken,
       developerInstructions: buildCodexDeveloperInstructions({
         ...instructionOptions,
-        stackProjects,
+        boundProjects,
         skills: deps.listSkills(args.chatId),
         mcpSkills: await deps.mcpSkills?.roster(args.chatId),
         genui: isGenUIEnabled(),
@@ -428,7 +427,7 @@ async function startTurnAfterTurnStarted(
       pendingForkSessionToken: pendingForkToken,
       developerInstructions: buildCodexDeveloperInstructions({
         ...instructionOptions,
-        stackProjects,
+        boundProjects,
         skills: deps.listSkills(args.chatId),
         mcpSkills: await deps.mcpSkills?.roster(args.chatId),
         genui: isGenUIEnabled(),
