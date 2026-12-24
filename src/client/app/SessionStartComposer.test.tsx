@@ -443,15 +443,15 @@ test("the Agent picker offers the provider catalogue and choosing one sets this 
   expect(buttonNamed(view.container, "Create empty session").disabled).toBe(false)
 })
 
-test("on Home the Agent picker waits for a project, says why, and then shows the chosen project's own agent", async () => {
+test("on Home an agent picked with Auto stays with Auto, and choosing a project shows that project's own agent", async () => {
   useChatPreferencesStore.getState().resetChatComposerFromProvider(newSessionComposerId("p-beta"), "codex")
   view = await mountView(createElement(SessionStartComposer, homeProps()))
-  const waiting = agentPicker(view.container)
-  expect(waiting.disabled).toBe(true)
-  expect(document.getElementById(waiting.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Choose a project first. Each project keeps its own agent.")
+  expect(agentPicker(view.container).value).toBe("")
+  await chooseAgent(view.container, "antigravity")
   await chooseProject(view.container, "p-beta")
-  expect(agentPicker(view.container).disabled).toBe(false)
   expect(agentPicker(view.container).value).toBe("codex")
+  await chooseProject(view.container, "")
+  expect(agentPicker(view.container).value).toBe("antigravity")
   await chooseProject(view.container, "p-alpha")
   expect(agentPicker(view.container).value).toBe("claude")
   expect(useSessionScopeStore.getState().views.home?.projectId).toBe("p-alpha")
