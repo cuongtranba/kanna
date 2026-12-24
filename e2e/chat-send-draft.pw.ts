@@ -8,6 +8,7 @@ import { wsCommand } from "#e2e/ws-command.ts"
 
 let boot: KannaBoot | undefined
 const chatIds: string[] = []
+const titles: string[] = []
 
 test.beforeAll(async ({ browser }) => {
   boot = await bootKanna({
@@ -22,6 +23,7 @@ test.beforeAll(async ({ browser }) => {
   await page.goto(boot.baseUrl)
   await page.waitForSelector("[data-sidebar]", { state: "attached" })
   const sessions = fixtureSessions(0).filter((session) => session.project === "work/alpha/kanna-app").slice(0, 2)
+  titles.push(...sessions.map((session) => session.title))
   const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: sessions.map((session) => session.id) }))
   for (const result of imported.result?.results ?? []) if (result.chatId) chatIds.push(result.chatId)
   await page.close()
@@ -108,6 +110,11 @@ async function goInApp(page: Page, path: string) {
     window.history.pushState({}, "", target)
     window.dispatchEvent(new PopStateEvent("popstate"))
   }, path)
+}
+
+async function showChat(page: Page, index: number) {
+  await goInApp(page, `/chat/${chatIds[index]}`)
+  await expect(page.getByRole("heading", { level: 2, name: titles[index], exact: true })).toBeVisible()
 }
 
 async function attach(page: Page, name: string, body: string) {
@@ -220,14 +227,14 @@ test("a late failure lands only in its own session: not in another session of th
   await typeInto(page, "E: check the epsilon numbers")
   await page.keyboard.press("Enter")
   await expect.poll(() => sends.held.length).toBe(1)
-  await goInApp(page, `/chat/${chatIds[1]}`)
+  await showChat(page, 1)
   await expect(composerOf(page)).toHaveText("")
   await typeInto(page, "F: unrelated draft")
   sends.held[0]?.reject("send failed")
   await expect(composerOf(page)).toHaveText("F: unrelated draft")
   await expect(chip(page, "e-notes.txt")).toHaveCount(0)
   await expect(notSent(page)).toHaveCount(0)
-  await goInApp(page, `/chat/${chatIds[0]}`)
+  await showChat(page, 0)
   await expect(composerOf(page)).toHaveText("E: check the epsilon numbers")
   await expect(chip(page, "e-notes.txt")).toHaveCount(1)
   await composerOf(page).click()
@@ -237,13 +244,13 @@ test("a late failure lands only in its own session: not in another session of th
   await goInApp(page, "/")
   await expect(composerOf(page)).toHaveCount(0)
   sends.held[1]?.reject("send failed")
-  await goInApp(page, `/chat/${chatIds[0]}`)
+  await showChat(page, 0)
   await expect(composerOf(page)).toHaveText("E: check the epsilon numbers")
   await expect(chip(page, "e-notes.txt")).toHaveCount(1)
-  await goInApp(page, `/chat/${chatIds[1]}`)
+  await showChat(page, 1)
   await expect(composerOf(page)).toHaveText("F: unrelated draft")
   await composerOf(page).fill("")
-  await goInApp(page, `/chat/${chatIds[0]}`)
+  await showChat(page, 0)
   await chip(page, "e-notes.txt").click()
   await composerOf(page).fill("")
 })
@@ -401,12 +408,12 @@ test("a message unconfirmed in one session stays offered there when the same tex
   await page.keyboard.press("Enter")
   await holdAndReload(page, sends)
   await expect(notSent(page)).toContainText("M: same words elsewhere")
-  await goInApp(page, `/chat/${chatIds[1]}`)
+  await showChat(page, 1)
   await expect(notSent(page)).toHaveCount(0)
   await typeInto(page, "M: same words elsewhere")
   await page.keyboard.press("Enter")
   await expect(page.getByText("Fixture agent reply: M: same words elsewhere")).toBeVisible()
-  await goInApp(page, `/chat/${chatIds[0]}`)
+  await showChat(page, 0)
   await expect(notSent(page)).toContainText("M: same words elsewhere")
   await notSent(page).getByRole("button", { name: /^Discard/ }).click()
 })

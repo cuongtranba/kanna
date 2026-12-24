@@ -50,7 +50,7 @@ honoured, with the reason after `--`; the seal and design gates admit no suppres
 ## What to run locally, and what to leave to CI
 
 A push runs every gate, the whole unit suite (about 3 minutes) and the whole browser suite
-(four shards, about 6 minutes) on CI's own machines. The development host is shared by
+(six shards, about 5 minutes) on CI's own machines. The development host is shared by
 several agents, so a full run there is slower, and its timing failures say nothing about
 the change. One 7-minute fix once spent over two hours on full suites, base-commit
 comparisons and `--repeat-each` runs; one push now answers all of that.

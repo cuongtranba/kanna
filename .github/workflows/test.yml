@@ -69,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -88,8 +88,8 @@ jobs:
 
       - run: bunx playwright install chrome chromium --with-deps
 
-      - name: Browser specs (shard ${{ matrix.shard }} of 4)
-        run: bunx playwright test -c e2e/playwright.config.ts --reporter=list --retries=1 --shard=${{ matrix.shard }}/4
+      - name: Browser specs (shard ${{ matrix.shard }} of 6)
+        run: bunx playwright test -c e2e/playwright.config.ts --reporter=list --retries=1 --shard=${{ matrix.shard }}/6
 
       - name: Upload failure contexts
         if: failure()

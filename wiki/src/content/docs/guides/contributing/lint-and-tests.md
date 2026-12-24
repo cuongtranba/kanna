@@ -158,7 +158,7 @@ A hung credential prompt otherwise eats the whole test timeout.
 ## Browser specs
 
 The `browser` job runs every Playwright spec in `e2e/` against real Chrome on each push, in
-four shards with one retry. Locally, build the client and name the specs your change can break:
+six shards with one retry. Locally, build the client and name the specs your change can break:
 
 ```bash
 bun run build:client
