@@ -24,7 +24,7 @@ import type { GenUIViewState } from "#client/components/genui/view-store.ts"
 
 export type GenUIActionHandlers = NonNullable<ComponentProps<typeof JSONUIProvider>["handlers"]>
 
-export const DRILL_STATE_ROOT = "/_drill"
+const DRILL_STATE_ROOT = "/_drill"
 
 export function drillStatePath(datasetId: string): string {
   return `${DRILL_STATE_ROOT}/${datasetId}`
@@ -47,7 +47,7 @@ export interface GenUIActionRuntime {
   state: StateStore
 }
 
-export function resolveWorkspacePath(root: string | null, target: string): string | null {
+function resolveWorkspacePath(root: string | null, target: string): string | null {
   if (!root) return null
   const base = root.endsWith("/") ? root.slice(0, -1) : root
   if (target.startsWith("/")) return target === base || target.startsWith(`${base}/`) ? target : null
@@ -161,9 +161,4 @@ export function createGenUIActionHandlers(runtime: GenUIActionRuntime): GenUIAct
     }
   }
   return handlers
-}
-
-export async function dispatchGenUIAction(runtime: GenUIActionRuntime, name: GenUIActionName, params: JsonObject): Promise<void> {
-  if (runtime.host().readonly && GENUI_ACTIONS[name].class !== "local") return
-  await dispatch(runtime, name, params)
 }
