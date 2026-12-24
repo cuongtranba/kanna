@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.137.0](https://github.com/cuongtranba/kanna/compare/v1.136.0...v1.137.0) (2026-12-24)
+
+
+### Features
+
+* **home:** choose the model and agent for a new session, also with Auto ([#1799](https://github.com/cuongtranba/kanna/issues/1799)) ([2c98963](https://github.com/cuongtranba/kanna/commit/2c98963ceae448d603e8dc7d98e593a826467234))
+
 ## [1.136.0](https://github.com/cuongtranba/kanna/compare/v1.135.0...v1.136.0) (2026-12-24)
 
 
