@@ -1,15 +1,5 @@
 import type { ToolRequest, ToolRequestDecision, ToolRequestStatus } from "#shared/permission-policy.ts"
 import type { ToolRequestEvent } from "#server/events.ts"
-import {
-  buildPutToolRequestEvent,
-  buildResolveToolRequestEvent,
-} from "#server/event-store-write-ops.ts"
-
-
-export interface ToolRequestWriteDeps {
-  readonly toolRequestsById: Map<string, ToolRequest>
-  commit: (event: ToolRequestEvent) => Promise<void>
-}
 
 export function applyToolRequestEvent(
   toolRequestsById: Map<string, ToolRequest>,
@@ -73,24 +63,5 @@ export function deleteToolRequestsForChat(
   }
 }
 
-
-export async function putToolRequest(
-  deps: ToolRequestWriteDeps,
-  req: ToolRequest,
-): Promise<void> {
-  const event = buildPutToolRequestEvent(req)
-  applyToolRequestEvent(deps.toolRequestsById, event)
-  await deps.commit(event)
-}
-
-export async function resolveToolRequest(
-  deps: ToolRequestWriteDeps,
-  id: string,
-  args: { status: ToolRequestStatus; decision?: ToolRequestDecision; resolvedAt: number; mismatchReason?: string },
-): Promise<void> {
-  const event = buildResolveToolRequestEvent(deps.toolRequestsById, id, args)
-  applyToolRequestEvent(deps.toolRequestsById, event)
-  await deps.commit(event)
-}
 
 export type { ToolRequest, ToolRequestDecision, ToolRequestStatus }

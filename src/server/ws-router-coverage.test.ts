@@ -36,6 +36,10 @@ function collectClaims(): Claims {
         const literal = stringLiteralText(node.expression)
         if (literal !== null) remember(exact, literal, file)
       }
+      if (ts.isPropertyAssignment(node) && ts.isCallExpression(node.parent.parent) && node.parent.parent.expression.getText() === "commandHandler") {
+        const literal = stringLiteralText(node.name)
+        if (literal !== null) remember(exact, literal, file)
+      }
       if (ts.isBinaryExpression(node)) {
         const operator = node.operatorToken.kind
         const isComparison = operator === ts.SyntaxKind.EqualsEqualsEqualsToken || operator === ts.SyntaxKind.ExclamationEqualsEqualsToken

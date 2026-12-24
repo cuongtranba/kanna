@@ -1,53 +1,42 @@
 import { errorMessage, projectNotFound } from "#shared/errors.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
-import { UPDATE_MANAGER_UNAVAILABLE, unavailableUpdateSnapshot } from "#server/update-manager.ts"
+import { UPDATE_MANAGER_UNAVAILABLE, unavailableUpdateSnapshot, type UpdateManager } from "#server/update-manager.ts"
 import type { ChatRecord } from "#server/events.ts"
-import type { UpdateInstallResult, UpdateSnapshot } from "#shared/types.ts"
-import type { HarnessProfile } from "#shared/harness-profile.ts"
+import type { EventStore } from "#server/event-store.ts"
+import type { DiffStore } from "#server/diff-store.ts"
+import type { TerminalManager } from "#server/terminal-manager.ts"
+import type { PushManager } from "#server/push/push-manager.ts"
 import type { ClientCommand, ImportSessionsByIdsResult, ProjectDeleteResult, ServerEnvelope } from "#shared/protocol.ts"
 import type { ImportClaudeSessionsResult } from "#server/claude-session-importer.adapter.ts"
 import type { DiscoveredProject } from "#server/discovery.adapter.ts"
-import { ackResult } from "#server/ws-router-ack.ts"
+import { ackResult, commandHandler } from "#server/ws-router-ack.ts"
 
 
-export interface ProjectStoreDep {
+export type ProjectStoreDep = Pick<
+  EventStore,
+  "removeProject" | "setProjectStar" | "setProjectInstructions" | "setProjectHarness" | "setSidebarProjectOrder" | "deleteProject"
+> & {
   getProject(projectId: string): { id: string; localPath: string } | null | undefined
   getChat(chatId: string): Pick<ChatRecord, "id" | "projectId" | "stackBindings"> | null | undefined
   openProject(localPath: string, title?: string): Promise<{ id: string }>
-  removeProject(projectId: string): Promise<void>
-  setProjectStar(projectId: string, starred: boolean): Promise<void>
-  setProjectInstructions(projectId: string, instructions: string): Promise<void>
-  setProjectHarness(projectId: string, harness: HarnessProfile): Promise<void>
-  setSidebarProjectOrder(projectIds: string[]): Promise<void>
-  deleteProject(projectId: string): Promise<void>
   state: {
     projectIdsByPath: ReadonlyMap<string, string>
     chatsById: ReadonlyMap<string, Pick<ChatRecord, "id" | "projectId" | "deletedAt">>
   }
 }
 
-export interface ProjectUpdateManagerDep {
-  checkForUpdates(opts?: { force?: boolean }): Promise<UpdateSnapshot>
-  installUpdate(opts?: { version?: string }): Promise<UpdateInstallResult>
-  forceReload(): Promise<UpdateInstallResult>
-}
+export type ProjectUpdateManagerDep = Pick<UpdateManager, "checkForUpdates" | "installUpdate" | "forceReload">
 
-export interface ProjectDiffStoreDep {
-  readPatch(args: { projectPath: string; path: string }): Promise<{ patch: string }>
-}
+export type ProjectDiffStoreDep = Pick<DiffStore, "readPatch">
 
 export interface ProjectAnalyticsDep {
   track(event: string): void
 }
 
-export interface ProjectTerminalsDep {
-  closeByCwd(cwd: string): void
-}
+export type ProjectTerminalsDep = Pick<TerminalManager, "closeByCwd">
 
-export interface ProjectPushDep {
+export type ProjectPushDep = Pick<PushManager, "setProjectMute" | "setChatMute"> & {
   getPreferences(): { mutedProjectPaths: string[]; mutedChatIds: string[] }
-  setProjectMute(localPath: string, muted: boolean): Promise<void>
-  setChatMute(chatId: string, muted: boolean): Promise<void>
 }
 
 export interface ProjectCommandDeps {
@@ -74,170 +63,125 @@ export interface ProjectCommandDeps {
 }
 
 
-export async function handleProjectCommand(
-  deps: ProjectCommandDeps,
-  command: ClientCommand,
-  id: string,
-): Promise<boolean> {
-  const {
-    store,
-    updateManager,
-    diffStore,
-    analytics,
-    refreshDiscovery,
-    ensureProjectDirectory,
-    resolveLocalPath,
-    importClaudeSessionsFn,
-    importSessionsByIdsFn,
-    openExternalFn,
-    terminals,
-    send,
-    broadcastSidebar,
-  } = deps
-
-  switch (command.type) {
-    case "system.ping": {
-      send(ackResult(id, command))
-      return true
+export const handleProjectCommand = commandHandler<ProjectCommandDeps>({
+  "system.ping": ({ send }, command, id) => {
+    send(ackResult(id, command))
+  },
+  "system.openExternal": async ({ openExternalFn, send }, command, id) => {
+    await openExternalFn(command)
+    send(ackResult(id, command))
+  },
+  "update.check": async ({ updateManager, send }, command, id) => {
+    const snapshot = updateManager
+      ? await updateManager.checkForUpdates({ force: command.force })
+      : unavailableUpdateSnapshot()
+    send(ackResult(id, command, snapshot))
+  },
+  "update.install": async ({ updateManager, send }, command, id) => {
+    if (!updateManager) {
+      throw new Error(UPDATE_MANAGER_UNAVAILABLE)
     }
-    case "system.openExternal": {
-      await openExternalFn(command)
-      send(ackResult(id, command))
-      return true
+    const result = await updateManager.installUpdate({ version: command.version })
+    send(ackResult(id, command, result))
+  },
+  "update.reload": async ({ updateManager, send }, command, id) => {
+    if (!updateManager) {
+      throw new Error(UPDATE_MANAGER_UNAVAILABLE)
     }
-
-    case "update.check": {
-      const snapshot = updateManager
-        ? await updateManager.checkForUpdates({ force: command.force })
-        : unavailableUpdateSnapshot()
-      send(ackResult(id, command, snapshot))
-      return true
+    const result = await updateManager.forceReload()
+    send(ackResult(id, command, result))
+  },
+  "project.open": async ({ store, analytics, refreshDiscovery, ensureProjectDirectory, resolveLocalPath, send, broadcastSidebar }, command, id) => {
+    await ensureProjectDirectory(command.localPath)
+    const normalizedPath = resolveLocalPath(command.localPath)
+    const existingProjectId = store.state.projectIdsByPath.get(normalizedPath)
+    const project = await store.openProject(command.localPath)
+    await refreshDiscovery()
+    send(ackResult(id, command, { projectId: project.id }))
+    if (!existingProjectId) {
+      analytics.track("project_opened")
+      await broadcastSidebar()
     }
-    case "update.install": {
-      if (!updateManager) {
-        throw new Error(UPDATE_MANAGER_UNAVAILABLE)
-      }
-      const result = await updateManager.installUpdate({ version: command.version })
-      send(ackResult(id, command, result))
-      return true
+  },
+  "project.create": async ({ store, analytics, refreshDiscovery, ensureProjectDirectory, resolveLocalPath, send }, command, id) => {
+    await ensureProjectDirectory(command.localPath)
+    const normalizedPath = resolveLocalPath(command.localPath)
+    const existingProjectId = store.state.projectIdsByPath.get(normalizedPath)
+    const project = await store.openProject(command.localPath, command.title)
+    await refreshDiscovery()
+    send(ackResult(id, command, { projectId: project.id }))
+    if (!existingProjectId) {
+      analytics.track("project_opened")
+      analytics.track("project_created")
     }
-    case "update.reload": {
-      if (!updateManager) {
-        throw new Error(UPDATE_MANAGER_UNAVAILABLE)
-      }
-      const result = await updateManager.forceReload()
-      send(ackResult(id, command, result))
-      return true
+  },
+  "project.remove": async ({ store, analytics, terminals, send, broadcastSidebar }, command, id) => {
+    const project = store.getProject(command.projectId)
+    await store.removeProject(command.projectId)
+    if (project) {
+      terminals.closeByCwd(project.localPath)
     }
-
-    case "project.open": {
-      await ensureProjectDirectory(command.localPath)
-      const normalizedPath = resolveLocalPath(command.localPath)
-      const existingProjectId = store.state.projectIdsByPath.get(normalizedPath)
-      const project = await store.openProject(command.localPath)
+    send(ackResult(id, command))
+    analytics.track("project_removed")
+    await broadcastSidebar()
+  },
+  "project.delete": async (deps, command, id) => {
+    const result = await deleteProjectData(deps, command.projectId)
+    deps.send(ackResult(id, command, result))
+    deps.analytics.track("project_deleted")
+    await deps.broadcastSidebar()
+  },
+  "project.setStar": async ({ store, send, broadcastSidebar }, command, id) => {
+    await store.setProjectStar(command.projectId, command.starred)
+    send(ackResult(id, command))
+    await broadcastSidebar()
+  },
+  "project.setInstructions": async ({ store, analytics, send, broadcastSidebar }, command, id) => {
+    await store.setProjectInstructions(command.projectId, command.instructions)
+    send(ackResult(id, command))
+    analytics.track("project_instructions_set")
+    await broadcastSidebar()
+  },
+  "project.setHarness": async ({ store, analytics, send, broadcastSidebar }, command, id) => {
+    await store.setProjectHarness(command.projectId, command.harness)
+    send(ackResult(id, command))
+    analytics.track("project_harness_set")
+    await broadcastSidebar()
+  },
+  "project.readDiffPatch": async ({ store, diffStore, send }, command, id) => {
+    const project = store.getProject(command.projectId)
+    if (!project) {
+      throw projectNotFound()
+    }
+    const chatCwd = command.chatId === undefined ? undefined : resolveChatCwd(store, command.chatId)
+    const result = await diffStore.readPatch({
+      projectPath: chatCwd ?? project.localPath,
+      path: command.path,
+    })
+    send(ackResult(id, command, result))
+  },
+  "sessions.importClaude": async ({ refreshDiscovery, importClaudeSessionsFn, send, broadcastSidebar }, command, id) => {
+    const result = await importClaudeSessionsFn()
+    if (result.newProjects > 0) {
       await refreshDiscovery()
-      send(ackResult(id, command, { projectId: project.id }))
-      if (!existingProjectId) {
-        analytics.track("project_opened")
-        await broadcastSidebar()
-      }
-      return true
     }
-    case "project.create": {
-      await ensureProjectDirectory(command.localPath)
-      const normalizedPath = resolveLocalPath(command.localPath)
-      const existingProjectId = store.state.projectIdsByPath.get(normalizedPath)
-      const project = await store.openProject(command.localPath, command.title)
+    send(ackResult(id, command, result))
+    await broadcastSidebar()
+  },
+  "sessions.importClaudeSession": async ({ refreshDiscovery, importSessionsByIdsFn, send, broadcastSidebar }, command, id) => {
+    const result = await importSessionsByIdsFn(command.sessionIds)
+    if (result.newProjects > 0) {
       await refreshDiscovery()
-      send(ackResult(id, command, { projectId: project.id }))
-      if (!existingProjectId) {
-        analytics.track("project_opened")
-        analytics.track("project_created")
-      }
-      return true
     }
-    case "project.remove": {
-      const project = store.getProject(command.projectId)
-      await store.removeProject(command.projectId)
-      if (project) {
-        terminals.closeByCwd(project.localPath)
-      }
-      send(ackResult(id, command))
-      analytics.track("project_removed")
-      await broadcastSidebar()
-      return true
-    }
-    case "project.delete": {
-      const result = await deleteProjectData(deps, command.projectId)
-      send(ackResult(id, command, result))
-      analytics.track("project_deleted")
-      await broadcastSidebar()
-      return true
-    }
-    case "project.setStar": {
-      await store.setProjectStar(command.projectId, command.starred)
-      send(ackResult(id, command))
-      await broadcastSidebar()
-      return true
-    }
-    case "project.setInstructions": {
-      await store.setProjectInstructions(command.projectId, command.instructions)
-      send(ackResult(id, command))
-      analytics.track("project_instructions_set")
-      await broadcastSidebar()
-      return true
-    }
-    case "project.setHarness": {
-      await store.setProjectHarness(command.projectId, command.harness)
-      send(ackResult(id, command))
-      analytics.track("project_harness_set")
-      await broadcastSidebar()
-      return true
-    }
-    case "project.readDiffPatch": {
-      const project = store.getProject(command.projectId)
-      if (!project) {
-        throw projectNotFound()
-      }
-      const chatCwd = command.chatId === undefined ? undefined : resolveChatCwd(store, command.chatId)
-      const result = await diffStore.readPatch({
-        projectPath: chatCwd ?? project.localPath,
-        path: command.path,
-      })
-      send(ackResult(id, command, result))
-      return true
-    }
-
-    case "sessions.importClaude": {
-      const result = await importClaudeSessionsFn()
-      if (result.newProjects > 0) {
-        await refreshDiscovery()
-      }
-      send(ackResult(id, command, result))
-      await broadcastSidebar()
-      return true
-    }
-    case "sessions.importClaudeSession": {
-      const result = await importSessionsByIdsFn(command.sessionIds)
-      if (result.newProjects > 0) {
-        await refreshDiscovery()
-      }
-      send(ackResult(id, command, result))
-      await broadcastSidebar()
-      return true
-    }
-
-    case "sidebar.reorderProjectGroups": {
-      await store.setSidebarProjectOrder(command.projectIds)
-      send(ackResult(id, command))
-      await broadcastSidebar()
-      return true
-    }
-
-    default:
-      return false
-  }
-}
+    send(ackResult(id, command, result))
+    await broadcastSidebar()
+  },
+  "sidebar.reorderProjectGroups": async ({ store, send, broadcastSidebar }, command, id) => {
+    await store.setSidebarProjectOrder(command.projectIds)
+    send(ackResult(id, command))
+    await broadcastSidebar()
+  },
+})
 
 
 async function deleteProjectData(deps: ProjectCommandDeps, projectId: string): Promise<ProjectDeleteResult> {
