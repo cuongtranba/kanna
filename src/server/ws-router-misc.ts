@@ -1,54 +1,32 @@
 import { projectNotFound } from "#shared/errors.ts"
 import type { JsonObject } from "#shared/json.ts"
 
-import { ackResult } from "#server/ws-router-ack.ts"
+import { ackResult, commandHandler } from "#server/ws-router-ack.ts"
 import type { GitWorktree } from "#shared/types.ts"
-import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
-import type { TerminalSnapshot } from "#shared/protocol.ts"
-import type { MintRequest, MintResponse, RevokeRequest, ShareSummary } from "#shared/session-share/types.ts"
-import type { ShareResult } from "#server/session-share/index.ts"
-import type { StackEdit } from "#server/event-store-write-ops.ts"
+import type { ServerEnvelope } from "#shared/protocol.ts"
+import type { SessionShareService } from "#server/session-share/index.ts"
+import type { EventStore } from "#server/event-store.ts"
+import type { TerminalManager } from "#server/terminal-manager.ts"
+import type { AgentCoordinator } from "#server/agent-coordinator.ts"
 
 
-export interface MiscStoreDep {
+export type MiscStoreDep = Pick<
+  EventStore,
+  "renameStack" | "setStackInstructions" | "removeStack" | "addProjectToStack" | "removeProjectFromStack" | "updateStack"
+> & {
   getProject(id: string): { localPath: string } | undefined | null
   createStack(title: string, projectIds: string[]): Promise<{ id: string }>
-  renameStack(stackId: string, title: string): Promise<void>
-  setStackInstructions(stackId: string, instructions: string): Promise<void>
-  removeStack(stackId: string): Promise<void>
-  addProjectToStack(stackId: string, projectId: string): Promise<void>
-  removeProjectFromStack(stackId: string, projectId: string): Promise<void>
-  updateStack(stackId: string, stackEdit: StackEdit): Promise<void>
 }
 
-export interface MiscTerminalsDep {
-  createTerminal(args: {
-    projectPath: string
-    terminalId: string
-    cols: number
-    rows: number
-    scrollback: number
-  }): TerminalSnapshot
-  write(terminalId: string, data: string): void
-  resize(terminalId: string, cols: number, rows: number): void
-  close(terminalId: string): void
-}
+export type MiscTerminalsDep = Pick<TerminalManager, "createTerminal" | "write" | "resize" | "close">
 
-export interface MiscAgentDep {
-  enqueue(command: Extract<ClientCommand, { type: "message.enqueue" }>): Promise<{ queuedMessageId: string }>
-  steer(command: Extract<ClientCommand, { type: "message.steer" }>): Promise<void>
-  dequeue(command: Extract<ClientCommand, { type: "message.dequeue" }>): Promise<void>
-}
+export type MiscAgentDep = Pick<AgentCoordinator, "enqueue" | "steer" | "dequeue">
 
 export interface MiscAnalyticsDep {
   track(event: string, props?: JsonObject): void
 }
 
-export interface MiscSessionShareDep {
-  mintToken(req: MintRequest, baseUrl: string): Promise<ShareResult<MintResponse>>
-  revokeToken(req: RevokeRequest): Promise<ShareResult<{ tokenId: string }>>
-  listSharesForChat(chatId: string, baseUrl: string): ShareSummary[]
-}
+export type MiscSessionShareDep = Pick<SessionShareService, "mintToken" | "revokeToken" | "listSharesForChat">
 
 export interface MiscCommandDeps {
   store: MiscStoreDep
@@ -65,154 +43,122 @@ export interface MiscCommandDeps {
 }
 
 
-export async function handleMiscCommand(
-  deps: MiscCommandDeps,
-  command: ClientCommand,
-  id: string,
-): Promise<boolean> {
-  const { store, terminals, agent, sessionShare, analytics, send, broadcastSidebar, broadcastChatAndSidebar, pushTerminalSnapshot, listWorktrees, getOriginHost } = deps
-
-  switch (command.type) {
-    case "message.enqueue": {
-      const result = await agent.enqueue(command)
-      send(ackResult(id, command, result))
-      await broadcastChatAndSidebar(command.chatId)
-      return true
+export const handleMiscCommand = commandHandler<MiscCommandDeps>({
+  "message.enqueue": async ({ agent, send, broadcastChatAndSidebar }, command, id) => {
+    const result = await agent.enqueue(command)
+    send(ackResult(id, command, result))
+    await broadcastChatAndSidebar(command.chatId)
+  },
+  "message.steer": async ({ agent, send, broadcastChatAndSidebar }, command, id) => {
+    await agent.steer(command)
+    send(ackResult(id, command))
+    await broadcastChatAndSidebar(command.chatId)
+  },
+  "message.dequeue": async ({ agent, send, broadcastChatAndSidebar }, command, id) => {
+    await agent.dequeue(command)
+    send(ackResult(id, command))
+    await broadcastChatAndSidebar(command.chatId)
+  },
+  "terminal.create": ({ store, terminals, send }, command, id) => {
+    const project = store.getProject(command.projectId)
+    if (!project) {
+      throw projectNotFound()
     }
-    case "message.steer": {
-      await agent.steer(command)
-      send(ackResult(id, command))
-      await broadcastChatAndSidebar(command.chatId)
-      return true
+    const snapshot = terminals.createTerminal({
+      projectPath: project.localPath,
+      terminalId: command.terminalId,
+      cols: command.cols,
+      rows: command.rows,
+      scrollback: command.scrollback,
+    })
+    send(ackResult(id, command, snapshot))
+  },
+  "terminal.input": ({ terminals, send }, command, id) => {
+    terminals.write(command.terminalId, command.data)
+    send(ackResult(id, command))
+  },
+  "terminal.resize": ({ terminals, send }, command, id) => {
+    terminals.resize(command.terminalId, command.cols, command.rows)
+    send(ackResult(id, command))
+  },
+  "terminal.close": ({ terminals, send, pushTerminalSnapshot }, command, id) => {
+    terminals.close(command.terminalId)
+    send(ackResult(id, command))
+    pushTerminalSnapshot(command.terminalId)
+  },
+  "stack.create": async ({ store, analytics, send, broadcastSidebar }, command, id) => {
+    const stack = await store.createStack(command.title, command.projectIds)
+    if (command.instructions?.trim()) {
+      await store.setStackInstructions(stack.id, command.instructions)
     }
-    case "message.dequeue": {
-      await agent.dequeue(command)
-      send(ackResult(id, command))
-      await broadcastChatAndSidebar(command.chatId)
-      return true
+    send(ackResult(id, command, { stackId: stack.id }))
+    analytics.track("stack_created")
+    await broadcastSidebar()
+  },
+  "stack.rename": async ({ store, send, broadcastSidebar }, command, id) => {
+    await store.renameStack(command.stackId, command.title)
+    send(ackResult(id, command))
+    await broadcastSidebar()
+  },
+  "stack.setInstructions": async ({ store, analytics, send, broadcastSidebar }, command, id) => {
+    await store.setStackInstructions(command.stackId, command.instructions)
+    send(ackResult(id, command))
+    analytics.track("stack_instructions_set")
+    await broadcastSidebar()
+  },
+  "stack.update": async ({ store, send, broadcastSidebar }, command, id) => {
+    await store.updateStack(command.stackId, {
+      title: command.title,
+      instructions: command.instructions,
+      baseTitle: command.baseTitle,
+      baseInstructions: command.baseInstructions,
+      baseProjectIds: command.baseProjectIds,
+      projectIds: command.projectIds,
+    })
+    send(ackResult(id, command))
+    await broadcastSidebar()
+  },
+  "stack.remove": async ({ store, send, broadcastSidebar }, command, id) => {
+    await store.removeStack(command.stackId)
+    send(ackResult(id, command))
+    await broadcastSidebar()
+  },
+  "stack.addProject": async ({ store, send, broadcastSidebar }, command, id) => {
+    await store.addProjectToStack(command.stackId, command.projectId)
+    send(ackResult(id, command))
+    await broadcastSidebar()
+  },
+  "stack.removeProject": async ({ store, send, broadcastSidebar }, command, id) => {
+    await store.removeProjectFromStack(command.stackId, command.projectId)
+    send(ackResult(id, command))
+    await broadcastSidebar()
+  },
+  "stack.listWorktrees": async ({ store, send, listWorktrees }, command, id) => {
+    const project = store.getProject(command.projectId)
+    if (!project) {
+      throw projectNotFound()
     }
-
-    case "terminal.create": {
-      const project = store.getProject(command.projectId)
-      if (!project) {
-        throw projectNotFound()
-      }
-      const snapshot = terminals.createTerminal({
-        projectPath: project.localPath,
-        terminalId: command.terminalId,
-        cols: command.cols,
-        rows: command.rows,
-        scrollback: command.scrollback,
-      })
-      send(ackResult(id, command, snapshot))
-      return true
+    const worktrees = await listWorktrees(project.localPath)
+    send(ackResult(id, command, { worktrees }))
+  },
+  "share.mint": async ({ sessionShare, send, getOriginHost }, command, id) => {
+    if (!sessionShare) {
+      send(ackResult(id, command, { ok: false, error: { kind: "snapshot_write_failed", message: "session-share service unavailable" } }))
+      return
     }
-    case "terminal.input": {
-      terminals.write(command.terminalId, command.data)
-      send(ackResult(id, command))
-      return true
+    const r = await sessionShare.mintToken(command.payload, getOriginHost())
+    send(ackResult(id, command, r.ok ? { ok: true, kind: "mint", data: r.data } : { ok: false, error: r.error }))
+  },
+  "share.revoke": async ({ sessionShare, send }, command, id) => {
+    if (!sessionShare) {
+      send(ackResult(id, command, { ok: false, error: { kind: "not_found" } }))
+      return
     }
-    case "terminal.resize": {
-      terminals.resize(command.terminalId, command.cols, command.rows)
-      send(ackResult(id, command))
-      return true
-    }
-    case "terminal.close": {
-      terminals.close(command.terminalId)
-      send(ackResult(id, command))
-      pushTerminalSnapshot(command.terminalId)
-      return true
-    }
-
-    case "stack.create": {
-      const stack = await store.createStack(command.title, command.projectIds)
-      if (command.instructions?.trim()) {
-        await store.setStackInstructions(stack.id, command.instructions)
-      }
-      send(ackResult(id, command, { stackId: stack.id }))
-      analytics.track("stack_created")
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.rename": {
-      await store.renameStack(command.stackId, command.title)
-      send(ackResult(id, command))
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.setInstructions": {
-      await store.setStackInstructions(command.stackId, command.instructions)
-      send(ackResult(id, command))
-      analytics.track("stack_instructions_set")
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.update": {
-      await store.updateStack(command.stackId, {
-        title: command.title,
-        instructions: command.instructions,
-        baseTitle: command.baseTitle,
-        baseInstructions: command.baseInstructions,
-        baseProjectIds: command.baseProjectIds,
-        projectIds: command.projectIds,
-      })
-      send(ackResult(id, command))
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.remove": {
-      await store.removeStack(command.stackId)
-      send(ackResult(id, command))
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.addProject": {
-      await store.addProjectToStack(command.stackId, command.projectId)
-      send(ackResult(id, command))
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.removeProject": {
-      await store.removeProjectFromStack(command.stackId, command.projectId)
-      send(ackResult(id, command))
-      await broadcastSidebar()
-      return true
-    }
-    case "stack.listWorktrees": {
-      const project = store.getProject(command.projectId)
-      if (!project) {
-        throw projectNotFound()
-      }
-      const worktrees = await listWorktrees(project.localPath)
-      send(ackResult(id, command, { worktrees }))
-      return true
-    }
-
-    case "share.mint": {
-      if (!sessionShare) {
-        send(ackResult(id, command, { ok: false, error: { kind: "snapshot_write_failed", message: "session-share service unavailable" } }))
-        return true
-      }
-      const r = await sessionShare.mintToken(command.payload, getOriginHost())
-      send(ackResult(id, command, r.ok ? { ok: true, kind: "mint", data: r.data } : { ok: false, error: r.error }))
-      return true
-    }
-    case "share.revoke": {
-      if (!sessionShare) {
-        send(ackResult(id, command, { ok: false, error: { kind: "not_found" } }))
-        return true
-      }
-      const r = await sessionShare.revokeToken(command.payload)
-      send(ackResult(id, command, r.ok ? { ok: true, kind: "revoke", data: r.data } : { ok: false, error: r.error }))
-      return true
-    }
-    case "share.list": {
-      const shares = sessionShare ? sessionShare.listSharesForChat(command.payload.chatId, getOriginHost()) : []
-      send(ackResult(id, command, { ok: true, kind: "list", data: { shares } }))
-      return true
-    }
-
-    default:
-      return false
-  }
-}
+    const r = await sessionShare.revokeToken(command.payload)
+    send(ackResult(id, command, r.ok ? { ok: true, kind: "revoke", data: r.data } : { ok: false, error: r.error }))
+  },
+  "share.list": ({ sessionShare, send, getOriginHost }, command, id) => {
+    const shares = sessionShare ? sessionShare.listSharesForChat(command.payload.chatId, getOriginHost()) : []
+    send(ackResult(id, command, { ok: true, kind: "list", data: { shares } }))
+  },
+})
