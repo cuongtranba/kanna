@@ -38,9 +38,8 @@ Kanna runs on your machine and puts a browser UI in front of the coding agents y
 ## Quickstart
 
 ```bash
-curl -fsSL https://bun.sh/install | bash   # if you don't have Bun 1.3.11+
-bun install -g @cuongtran001/kanna
-kanna                                       # opens http://localhost:3210
+npm install -g @cuongtran001/kanna   # or: bun install -g @cuongtran001/kanna
+kanna                                # opens http://localhost:3210
 ```
 
 Add a Claude OAuth token or an OpenRouter key in **Settings → Providers**, or use the login of your `codex` or `agy` CLI, then open a project folder and start a chat. The [install guide](https://kanna-wiki.lowbit.link/getting-started/install/) covers requirements and flags.
@@ -54,7 +53,7 @@ Add a Claude OAuth token or an OpenRouter key in **Settings → Providers**, or 
   </picture>
 </p>
 
-One Bun process owns everything. The browser sends commands over a WebSocket, the agent coordinator runs each turn on a provider, and every change lands in an append-only event log under `~/.kanna/data`. Refresh the page or restart the server and the chat comes back exactly as it was.
+One process owns everything: a native executable, compiled ahead of time with Bun. The browser sends commands over a WebSocket, the agent coordinator runs each turn on a provider, and every change lands in an append-only event log under `~/.kanna/data`. Refresh the page or restart the server and the chat comes back exactly as it was.
 
 ## Features
 
@@ -135,7 +134,7 @@ git clone https://github.com/cuongtranba/kanna.git && cd kanna
 bun install
 bun run setup:hooks   # gitleaks + commit-message hooks, once per clone
 bun run dev           # Vite client on :5174, server on :5175
-bun run check         # lint + types, comments, build
+bun run check         # lint + types, comments, client build
 bun run test          # Vitest via vp test, run under Bun
 ```
 
