@@ -78,7 +78,7 @@ function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
   const runInFlight = hasActiveRun(job)
 
   return (
-    <div className={cn("flex items-center gap-3 bg-background px-4 py-2.5", divider && "border-b border-border")}>
+    <div className={cn("flex items-center gap-3 bg-background px-4 py-2.5 max-gallery:flex-col max-gallery:items-stretch max-gallery:gap-1", divider && "border-b border-border")}>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm text-foreground">{job.instruction}</span>
@@ -107,7 +107,7 @@ function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
           {trailing}
         </div>
       </div>
-      <span className="flex shrink-0 items-center gap-1">
+      <span className="flex shrink-0 items-center gap-1 max-gallery:justify-end">
         <HoverHint label={runInFlight ? EDIT_HINT_RUN_IN_FLIGHT : EDIT_HINT} side="top">
           <button
             type="button"

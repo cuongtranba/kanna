@@ -307,7 +307,7 @@ function RowMenu({
           disabled={pending}
           aria-busy={pending || undefined}
           className={cn(
-            "rounded-md px-1.5 py-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100",
+            "grid size-8 shrink-0 place-items-center rounded-[9px] text-muted-foreground opacity-0 transition-opacity hover:bg-hover hover:text-foreground focus:opacity-100 focus-visible:outline-2 focus-visible:outline-brand group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100",
             pending && "opacity-100",
           )}
         >

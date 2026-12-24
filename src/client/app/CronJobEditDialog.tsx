@@ -101,7 +101,7 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
               value={instruction}
               onChange={(event) => setInstruction(event.target.value)}
             />
-            {instructionEmpty ? <p className="text-xs text-destructive">An instruction is required.</p> : null}
+            {instructionEmpty ? <p className="text-xs text-destructive-text">An instruction is required.</p> : null}
           </div>
 
           <div className="space-y-1.5">
@@ -118,7 +118,7 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
             {parsed.ok ? (
               <p className="text-xs text-muted-foreground">{humanizeSchedule(parsed.schedule, scheduleText.trim())}</p>
             ) : (
-              <p className="text-xs text-destructive">{parsed.message}</p>
+              <p className="text-xs text-destructive-text">{parsed.message}</p>
             )}
             {!parsed.ok && parsed.correctedSchedule !== undefined ? (
               <Button variant="secondary" size="sm" onClick={applySuggestion}>
@@ -150,7 +150,7 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
                 Each run is told its budget and is cancelled when it is spent. Leave empty for no limit.
               </p>
             ) : (
-              <p className="text-xs text-destructive">{timeBudget.message}</p>
+              <p className="text-xs text-destructive-text">{timeBudget.message}</p>
             )}
           </div>
 

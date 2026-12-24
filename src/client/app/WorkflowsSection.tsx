@@ -347,7 +347,7 @@ export function WorkflowRunDetail({ run, onSelectAgent, title }: WorkflowRunDeta
           <h4 className={cn("text-xs font-medium tracking-wide", statusToneClass(tone))}>
             Error
           </h4>
-          <p className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive whitespace-pre-wrap">
+          <p className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive-text whitespace-pre-wrap">
             {run.error}
           </p>
         </section>
