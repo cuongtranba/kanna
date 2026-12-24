@@ -10,7 +10,8 @@ import { ClaudeLimitDetector } from "#server/auto-continue/limit-detector.ts"
 import { CodexAppServerManager } from "#server/codex-app-server.ts"
 import { readLlmProviderSnapshot } from "#server/llm-provider.ts"
 import type { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
-import { configuredClaudeExecutable, withPoolCredential } from "#server/claude-spawn-helpers.ts"
+import { leaseOneShotCredential } from "#server/claude-one-shot-credential.ts"
+import { configuredClaudeExecutable } from "#server/claude-spawn-helpers.ts"
 import { isRecord, toError } from "#shared/errors.ts"
 import { safeJsonParse, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { toJsonValue } from "#server/json-boundary.ts"
@@ -26,23 +27,6 @@ const CLAUDE_RATE_LIMIT_PATTERNS = [
 
 function isClaudeRateLimitMessage(message: string): boolean {
   return CLAUDE_RATE_LIMIT_PATTERNS.some((pattern) => pattern.test(message))
-}
-
-const NESTED_CLAUDE_CODE_ENV_KEYS = [
-  "CLAUDECODE",
-  "CLAUDE_CODE_ENTRYPOINT",
-  "CLAUDE_CODE_EXECPATH",
-  "CLAUDE_CODE_SUBAGENT_MODEL",
-  "CLAUDE_AGENT_SDK_VERSION",
-  "AI_AGENT",
-] as const
-
-export function envWithoutParentClaudeCode(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  const cleaned: NodeJS.ProcessEnv = { ...env }
-  for (const key of NESTED_CLAUDE_CODE_ENV_KEYS) {
-    delete cleaned[key]
-  }
-  return cleaned
 }
 
 type JsonSchema = {
@@ -152,6 +136,7 @@ export function claudeStructuredOptions(args: { cwd: string; schema: JsonSchema;
     strictMcpConfig: true,
     mcpServers: {},
     persistSession: false,
+    settingsDelivery: "initialize",
     settings: { disableAllHooks: true, disableClaudeAiConnectors: true },
   }
 }
@@ -161,17 +146,13 @@ export async function runClaudeStructured(
   args: Omit<StructuredQuickResponseArgs<JsonValue>, "parse">,
   processEnv: NodeJS.ProcessEnv = process.env,
 ): Promise<JsonValue | null> {
-  const lease = pool?.pickEphemeral() ?? null
-  const picked = lease?.token ?? null
-  if (pool && pool.hasAnyToken() && !picked) {
-    lease?.release()
+  const credential = leaseOneShotCredential(pool, processEnv)
+  if (credential === null) {
     log.warn("[quick-response] no usable OAuth token in pool; skipping claude provider")
     return null
   }
+  const { env, token: picked } = credential
   if (picked && pool) pool.markUsed(picked.id)
-  const parentEnv = envWithoutParentClaudeCode(processEnv)
-  const env = picked ? withPoolCredential(parentEnv, picked.token) : parentEnv
-  if (picked?.baseUrl) env.ANTHROPIC_BASE_URL = picked.baseUrl
 
   const detector = new ClaudeLimitDetector()
   let detectedLimit: { resetAt: number; tz: string } | null = null
@@ -231,7 +212,7 @@ export async function runClaudeStructured(
     }
     return null
   } finally {
-    lease?.release()
+    credential.release()
     try {
       q.close()
     } catch {

@@ -31,7 +31,7 @@ export function mergeWebhookModel(existing: WebhookModelFields, patch: WebhookMo
   if (patch.provider === null || patch.model === null) return {}
   return {
     provider: patch.provider ?? existing.provider,
-    model: patch.model ?? existing.model,
+    model: patch.model?.trim() || existing.model,
   }
 }
 

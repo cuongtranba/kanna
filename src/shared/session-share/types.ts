@@ -1,3 +1,5 @@
+import type { z } from "zod"
+import type { mintRequestSchema, revokeRequestSchema } from "#shared/session-share/types.schema.ts"
 import type { JsonObject, JsonValue } from "#shared/json.ts"
 import type { TranscriptEntry } from "#shared/transcript-types.ts"
 
@@ -65,15 +67,10 @@ export interface ShareSummary {
   revoked: boolean
 }
 
-export interface MintRequest {
-  chatId: string
-  ttlHours?: number
-}
+export type MintRequest = z.output<typeof mintRequestSchema>
 
 export interface MintResponse {
   summary: ShareSummary
 }
 
-export interface RevokeRequest {
-  tokenId: string
-}
+export type RevokeRequest = z.output<typeof revokeRequestSchema>

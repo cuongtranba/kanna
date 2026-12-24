@@ -6,6 +6,7 @@ code:
   - src/server/generate-title.ts
   - src/server/llm-provider.test.ts
   - src/server/llm-provider.ts
+  - src/server/claude-one-shot-credential.ts
   - src/server/quick-response.test.ts
   - src/server/quick-response.ts
   - src/server/project-relevance.ts

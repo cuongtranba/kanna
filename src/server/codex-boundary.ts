@@ -1,6 +1,7 @@
 import type { HarnessBoundary } from "#server/harness-boundary.ts"
 import type {
   CodexApprovalPolicy,
+  CodexApprovalsReviewer,
   CodexSandboxMode,
   CodexSandboxPolicy,
   CommandExecutionApprovalDecision,
@@ -17,21 +18,24 @@ export const CODEX_APPROVAL_DENY = "Deny"
 
 export interface CodexThreadPolicy {
   approvalPolicy: CodexApprovalPolicy
+  approvalsReviewer?: CodexApprovalsReviewer
   sandbox: CodexSandboxMode
 }
 
 export function codexThreadPolicy(boundary: HarnessBoundary | undefined): CodexThreadPolicy {
   if (boundary === undefined) return { approvalPolicy: "never", sandbox: "danger-full-access" }
-  return { approvalPolicy: "on-request", sandbox: "workspace-write" }
+  return { approvalPolicy: "on-request", approvalsReviewer: "user", sandbox: "workspace-write" }
 }
 
 export function codexTurnPolicy(boundary: HarnessBoundary | undefined): {
   approvalPolicy: CodexApprovalPolicy
+  approvalsReviewer?: CodexApprovalsReviewer
   sandboxPolicy?: CodexSandboxPolicy
 } {
   if (boundary === undefined) return { approvalPolicy: "never" }
   return {
     approvalPolicy: "on-request",
+    approvalsReviewer: "user",
     sandboxPolicy: {
       type: "workspaceWrite",
       writableRoots: [...boundary.writeRoots],

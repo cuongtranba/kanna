@@ -41,6 +41,8 @@ c3-110:
   - src/client/lib/beaconMentionChips.ts
   - src/client/app/useAppGlobalState.test.ts
   - src/client/app/useAppGlobalState.ts
+  - src/client/app/useWorkspaceTopics.test.tsx
+  - src/client/app/useWorkspaceTopics.ts
   - src/client/app/useKannaState.scrollback.test.tsx
   - src/client/app/useKannaState.test.ts
   - src/client/app/useKannaState.ts
@@ -194,6 +196,16 @@ c3-201:
   - src/server/cli-runtime.ts
   - src/server/cli-supervisor.adapter.ts
   - src/server/cli.ts
+  - src/server/executable.adapter.ts
+  - src/server/executable.adapter.test.ts
+  - src/server/main.adapter.ts
+  - scripts/aot-build.ts
+  - scripts/build-server.ts
+  - scripts/npm-packages.ts
+  - scripts/publish-npm.ts
+  - scripts/npm-registry-fixture.ts
+  - scripts/verify-server-executable.ts
+  - .github/workflows/server-build.yml
   - src/types/bun-process-signals.d.ts
 c3-202:
   - src/server/app-settings.ts
@@ -457,6 +469,9 @@ c3-211:
   - src/server/codex-models.ts
   - src/server/codex-models.test.ts
 c3-212:
+  - src/server/claude-models.ts
+  - src/server/claude-models.test.ts
+  - src/server/live-model-list.ts
   - src/server/provider-catalog.test.ts
   - src/server/provider-catalog.ts
   - src/server/sdk-endpoint.ts
@@ -471,6 +486,7 @@ c3-213:
   - src/server/generate-title.ts
   - src/server/llm-provider.test.ts
   - src/server/llm-provider.ts
+  - src/server/claude-one-shot-credential.ts
   - src/server/quick-response.test.ts
   - src/server/quick-response.ts
   - src/server/project-relevance.ts
@@ -965,7 +981,6 @@ c3-243:
   - src/shared/webhooks/validate.ts
   - src/shared/webhooks/validate.test.ts
   - src/server/secret-json-store.adapter.ts
-  - src/server/webhooks/webhook-response.ts
 c3-125:
   - src/client/app/WebhooksPage.tsx
   - src/client/app/WebhookRow.tsx

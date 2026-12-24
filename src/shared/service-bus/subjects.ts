@@ -55,18 +55,9 @@ export const BUS_SUBJECT_SUFFIX = {
   taskCreated: "task.created",
   taskUpdated: "task.updated",
   taskDeleted: "task.deleted",
-  taskClaimed: "task.claimed",
-  taskRunBound: "task.runBound",
-  taskSettled: "task.settled",
-  taskIntegrated: "task.integrated",
-  taskNote: "task.note",
-  taskEpochAdvanced: "task.epochAdvanced",
-  taskListCleared: "task.listCleared",
-  taskNativeSynced: "task.nativeSynced",
   taskListed: "task.listed",
   taskFetched: "task.fetched",
   taskListReset: "task.listReset",
-  taskLegacyDismissed: "task.legacyDismissed",
 } as const
 
 export type BusSubjectName = keyof typeof BUS_SUBJECT_SUFFIX

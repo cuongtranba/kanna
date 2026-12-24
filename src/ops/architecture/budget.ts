@@ -6,7 +6,7 @@ export const MODULE_ALLOWANCES: Readonly<Record<string, number>> = {
   "src/client/components/chat-ui/ChatInput.tsx": 871,
   "src/client/components/chat-ui/RightSidebar.tsx": 1975,
   "src/server/agent-coordinator.ts": 849,
-  "src/server/app-settings.ts": 1458,
+  "src/server/app-settings.ts": 1441,
   "src/server/board-store.adapter.ts": 1294,
   "src/server/codex-app-server.ts": 957,
   "src/server/kanna-mcp.ts": 966,
@@ -102,10 +102,10 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "settings-bound-throws",
     include: ["src/server/app-settings.ts"],
     pattern: "throw new Error\\(",
-    max: 2,
+    max: 1,
     issue: 898,
     rationale:
-      "The numeric bounds now live once in src/shared/settings/bounds.ts, which owns each bound's message and gives the write path its single throw (assertWithinBound) while the file path keeps its clamp or fall-back policy. A patch's type checks belong to the command's zod schema, which rejects a bad cloudflare mode before the manager runs. The throws left here are an identity check (unknown subagent id) that needs the current state, and the claudeAuth.tokens array check.",
+      "The numeric bounds now live once in src/shared/settings/bounds.ts, which owns each bound's message and gives the write path its single throw (assertWithinBound) while the file path keeps its clamp or fall-back policy. Type checks on a patch belong to the command's zod schema, which rejects a bad cloudflare mode or a non-array claudeAuth.tokens before the manager runs. The one throw left here is an identity check (unknown subagent id) that needs the current state.",
   },
   {
     id: "store-event-discriminator-probes",
@@ -226,7 +226,7 @@ export const COUNT_BUDGETS: readonly CountBudget[] = [
   },
   {
     id: "code-clones",
-    max: 53,
+    max: 47,
     issue: 1379,
     rationale:
       "Maximal runs of duplicated 8-line windows (whitespace-normalized, structural lines skipped) across production modules. A copied block is a rule with several owners: a fix lands in one copy and the others drift. Give the rule one home and call it.",

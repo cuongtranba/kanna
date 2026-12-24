@@ -1,3 +1,4 @@
+import type { queryResultSchema } from "#shared/genui/protocol.ts"
 import { z } from "zod"
 import type { JsonObject, JsonValue } from "#shared/json.ts"
 import {
@@ -64,25 +65,11 @@ export type DatasetFilter = z.output<typeof datasetFilterSchema>
 export type DatasetQuery = z.output<typeof datasetQuerySchema>
 export type Scenario = (typeof SCENARIOS)[number]
 
-export type MetricValues = Record<string, number | null>
+export type MetricValues = QueryRow["values"]
 
-export interface QueryRow {
-  key: string
-  dimensions: Record<string, string>
-  values: MetricValues
-  compare?: MetricValues
-}
+export type QueryRow = QueryResult["rows"][number]
 
-export interface QueryResult {
-  rows: QueryRow[]
-  totals: { values: MetricValues; compare?: MetricValues }
-  period: { label: string; window: PeriodWindow | null }
-  comparison?: { mode: CompareMode; label: string }
-  timeDimension: string | null
-  grain: TimeGrain | null
-  truncated: boolean
-  sourceRowCount: number
-}
+export type QueryResult = z.output<typeof queryResultSchema>
 
 export type QueryErrorCode = "invalid_query" | "no_data"
 

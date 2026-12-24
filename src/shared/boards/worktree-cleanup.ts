@@ -1,5 +1,4 @@
-
-import { newestLinkTarget } from "#shared/boards/start-work.ts"
+import { newestLinkTarget, type CardDetailView } from "#shared/boards/start-work.ts"
 import type { CardLink, ColumnSemantic } from "#shared/boards/types.ts"
 
 export const CLEANUP_DECISIONS = ["merge", "discard", "leave"] as const
@@ -27,13 +26,7 @@ export function pendingCleanupWorktree(facts: CleanupFacts): string | null {
   )
 }
 
-export interface WorktreeCleanupView {
-  worktreePath: string
-  branch: string
-  dirtyFileCount: number
-  unmergedCommitCount: number
-  hasConflicts: boolean
-}
+export type WorktreeCleanupView = NonNullable<CardDetailView["cleanup"]>
 
 export function discardBlockedReason(view: WorktreeCleanupView): string | null {
   const reasons: string[] = []

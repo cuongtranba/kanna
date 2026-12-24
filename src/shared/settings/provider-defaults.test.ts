@@ -46,6 +46,18 @@ describe("normalizeProviderDefaults", () => {
     expect(normalizeCodexPreference({ model: "gpt-5.3-codex" }).model).toBe("gpt-5.3-codex")
   })
 
+  test("a Claude preference follows the account when it is unset or a bare alias, and keeps an explicit id", () => {
+    expect(normalizeProviderDefaults(undefined).claude.model).toBe("")
+    expect(normalizeClaudePreference({ model: "opus" }).model).toBe("opus")
+    expect(normalizeClaudePreference({ model: "claude-opus-5-5" }).model).toBe("claude-opus-5-5")
+    expect(normalizeClaudePreference({ model: "claude-opus-5-7" }).model).toBe("claude-opus-5-7")
+  })
+
+  test("a Claude preference for a built-in model the user deleted moves to a listed one", () => {
+    const customModels: CustomModelEntry[] = [{ provider: "claude", id: "claude-opus-5-5", label: "Opus 5.5", createdAt: 1, updatedAt: 1 }]
+    expect(normalizeClaudePreference({ model: "claude-opus-4-8" }, customModels).model).toBe("claude-opus-5-5")
+  })
+
   test("a Codex preference with no model takes the first custom Codex model when the user lists their own", () => {
     const customModels: CustomModelEntry[] = [{ provider: "codex", id: "my-codex", label: "Mine", createdAt: 1, updatedAt: 1 }]
     expect(normalizeCodexPreference({}, customModels).model).toBe("my-codex")

@@ -29,9 +29,13 @@ dev run.
 Two other shapes worth knowing:
 
 ```bash
-bun run start        # single process on :3210, production shape
+bun run build        # the client, then the native executable dist/server/kanna
+bun run start        # run that executable as a single process on :3210
 bun run install:dev  # build, then install this tree globally as the `kanna` CLI
 ```
+
+Only `bun run dev` and the tests run the server from source. `bin/kanna` is a shell
+launcher that starts `dist/server/kanna`, so build again after changing server code.
 
 ## Work in a git worktree
 

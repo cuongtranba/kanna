@@ -10,7 +10,7 @@ import {
   shouldMarkActiveChatRead,
 } from "#client/app/useKannaState.ts"
 import type { ChatAttachment, ChatSnapshot, UserPromptEntry } from "#shared/types.ts"
-import { applyProjectCommandsSnapshot } from "#client/app/useAppGlobalState.ts"
+import { applyProjectCommandsSnapshot } from "#client/app/useWorkspaceTopics.ts"
 import { useSlashCommandsStore } from "#client/stores/slashCommandsStore.ts"
 
 describe("shouldMarkActiveChatRead", () => {
@@ -75,7 +75,7 @@ describe("getActiveChatSnapshot", () => {
       tunnels: {},
       liveTunnelId: null,
       subagentRuns: {},
-      loopProgress: { chatId: "c", armed: false, rows: [], rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 },
+      loopProgress: { chatId: "c", armed: false, rows: [], rateLimit: null, completed: 0, total: 0 },
     cronJobs: [],
     }
 
@@ -112,7 +112,7 @@ describe("getActiveChatSnapshot", () => {
       tunnels: {},
       liveTunnelId: null,
       subagentRuns: {},
-      loopProgress: { chatId: "c", armed: false, rows: [], rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 },
+      loopProgress: { chatId: "c", armed: false, rows: [], rateLimit: null, completed: 0, total: 0 },
     cronJobs: [],
     }
 

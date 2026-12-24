@@ -25,6 +25,9 @@ the image's own `$HOME` and loses them when it is replaced. Set `HOME` instead,
 as above; see [Self-host basics](/guides/ops/self-host/#persistence).
 :::
 
+Use a glibc image such as the Debian-based `oven/bun:1`. Kanna has no executable for
+musl, so `oven/bun:alpine` does not work.
+
 ## Build + run
 
 ```bash

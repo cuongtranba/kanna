@@ -1,6 +1,6 @@
 ---
 id: c3-238
-c3-seal: d7ab203afe8b428847b3588b2220039a44e8ee1633e598ea18e91e8b8e7df472
+c3-seal: 957e48825e03775e68eb17f0aae52f1889e1d95294289a1e3b0e35a86549ed7d
 title: plugin-system
 type: component
 category: feature
@@ -50,6 +50,7 @@ A plugin is untrusted third-party code, so the design keeps it at arm's length i
 | MCP authoring tools | OUT | plugin_list / plugin_validate / plugin_logs / plugin_scaffold / plugin_install / plugin_reload; the three mutating tools are withheld at depth > 0 | c3-226 | src/server/kanna-mcp-plugins.ts |
 | CLI | OUT | kanna plugin install / ls / reload / logs, dispatched into the same service | c3-202 | src/server/plugin-cli-dispatch.ts |
 | Child RPC | OUT | Newline-delimited JSON over a unix socket; the host listens before the child spawns, so the child never races a not-yet-bound socket | c3-313 | src/server/plugins/plugin-rpc-protocol.ts |
+| Child processes | OUT | The plugin compiler and each plugin's server half are this same executable started in another role through roleCommand; only installing a plugin's own npm packages runs Bun from PATH | c3-201 | src/server/plugins/plugin-build.adapter.ts, src/server/plugins/plugin-service-io.adapter.ts |
 
 ## Derived Materials
 

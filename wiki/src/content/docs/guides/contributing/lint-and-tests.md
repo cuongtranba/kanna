@@ -36,7 +36,7 @@ something the others do not:
 | `bun run check:arch` | The architecture budget ratchet, and a CommonJS import that would break in the client bundle |
 | `bun run lint:limits` | Proves the complexity ceilings are still *tight* |
 | `bun run typecheck` | tsgolint through `vp check --no-lint`, over the whole `tsconfig.json` program |
-| `bun run build` | The client build |
+| `bun run build:client` | The client build |
 | `bun run check:bundle` | First-load JavaScript over 700,000 bytes gzipped |
 | `bun run test` | The suite |
 
@@ -46,7 +46,8 @@ lint:flex-overflow → build:client → check:bundle, which is the fastest singl
 `bun run scan:secrets` runs gitleaks over the working tree — wire the pre-commit
 hook once with `bun run setup:hooks`.
 
-The `test` job then does a dry-run `npm pack`. Beside it, a PR gets its commit
+Beside the `test` job, a PR gets the server compiled, packed, installed and driven on every
+platform it ships on (`server`, see [Releasing](/guides/contributing/releasing/#the-server-executables)), its commit
 messages checked (`commit-messages`), its command-line beacon built and verified on
 five platforms, the Windows 7 beacon tested, and the **gitleaks** and **semgrep**
 workflows. The branch ruleset requires two checks: `test`, and `ksep-guard`, which

@@ -1,5 +1,6 @@
-
-import type { ProviderId, RemoteSourceRef, SyncBinding, SyncConflict } from "#shared/boards/types.ts"
+import type { z } from "zod"
+import type { boardSyncStatusSchema } from "#shared/commands/results/board.ts"
+import type { ProviderId, RemoteSourceRef } from "#shared/boards/types.ts"
 
 export interface RemoteItem {
   externalId: string
@@ -64,32 +65,12 @@ export interface BoardSyncProvider {
   push(input: PushInput): Promise<readonly PushOutcome[]>
 }
 
-export interface SyncColumnRef {
-  id: string
-  title: string
-}
+export type SyncColumnRef = NonNullable<SyncColumnRouting["open"]>
 
-export interface SyncColumnRouting {
-  open: SyncColumnRef | null
-  closed: SyncColumnRef | null
-}
+export type SyncColumnRouting = BoardSyncStatus["routing"]
 
-export interface RepoSuggestion {
-  projectId: string
-  projectName: string
-  repo: { owner: string; repo: string } | null
-  boundTo: RepoBoardOwner | null
-}
+export type RepoSuggestion = BoardSyncStatus["suggestedRepos"][number]
 
-export interface RepoBoardOwner {
-  boardId: string
-  boardTitle: string
-  cardCount: number
-}
+export type RepoBoardOwner = NonNullable<RepoSuggestion["boundTo"]>
 
-export interface BoardSyncStatus {
-  bindings: SyncBinding[]
-  conflicts: readonly SyncConflict[]
-  suggestedRepos: readonly RepoSuggestion[]
-  routing: SyncColumnRouting
-}
+export type BoardSyncStatus = z.output<typeof boardSyncStatusSchema>

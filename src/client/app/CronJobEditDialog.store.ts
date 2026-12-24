@@ -55,7 +55,7 @@ function initialModelDraft({ job, defaults, providers }: CronJobEditInit): CronM
       const split = job.model === undefined ? null : splitClaudeApiModelId(job.model)
       return {
         provider,
-        model: split?.modelId ?? defaults.claude.model,
+        model: resolvePreferredModel("claude", split?.modelId ?? defaults.claude.model, providers),
         modelOptions: {
           ...defaults.claude.modelOptions,
           ...job.modelOptions?.claude,

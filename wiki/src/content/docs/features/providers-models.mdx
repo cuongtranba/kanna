@@ -43,6 +43,21 @@ when one hits a rate limit — see [OAuth Pool Setup](/getting-started/oauth-poo
 | Haiku 5.5 | low / medium / high / xhigh / max | 1M |
 | Haiku 4.5 | low / medium / high | 200k |
 
+**Which model you get when you do not name a version.** Kanna asks Claude Code which
+models your account has, and what `opus`, `sonnet`, `haiku`, `fable` and the default
+mean for it. It asks when it starts, and again when a browser connects and the answer is
+over an hour old. A new chat with no saved
+default, and any subagent, cron job or project default that says just `opus`, runs
+that model; for example Opus 5.6 where your plan has it and Opus 5.5 where an
+admin has not enabled it yet. A full id such as `claude-opus-5-5` always stays on the
+model it names, including a default you saved earlier. A model your account has that
+is missing from the table above also appears in the picker.
+
+With several Claude tokens, the answer comes from one usable account in the pool and
+applies to every chat, so name the full id when your accounts do not have the same models.
+If Claude Code cannot answer, the table above applies: Opus 5.5, Sonnet 5.5, Haiku 5.5
+and Fable 5.2.
+
 **Every 5.x model and Opus 4.8 and 4.7 run a 1M window natively**, so they show
 no window toggle and the composer's context meter counts against 1M (or against
 the Auto-compact window when you set one). **Sonnet 4.6 keeps a per-chat toggle**:
@@ -200,7 +215,8 @@ model that ships before Kanna knows about it is one form away from usable.
 - An entry whose id matches a built-in **merges** over it field by field —
   fields you did not set keep their built-in values.
 - Adding a new id **appends** it to that provider's list.
-- Deleting an entry, built-in or custom, **removes it from the picker**. Adding a
+- Deleting an entry, built-in or custom, **removes it from the picker**. The exception is a
+  Claude model Kanna does not ship but your account offers, which stays in the picker. Adding a
   built-in's id again brings its fields back.
 - A provider with no entries left falls back to its built-in models (for Codex, to
   the CLI's own list), so its picker is never empty.

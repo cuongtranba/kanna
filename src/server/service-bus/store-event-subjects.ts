@@ -64,24 +64,12 @@ export const STORE_EVENT_SUBJECT = {
   cron_run_started: BUS_SUBJECT_SUFFIX.cronRunStarted,
   cron_run_outcome: BUS_SUBJECT_SUFFIX.cronRunOutcome,
   cron_run_skipped: BUS_SUBJECT_SUFFIX.cronRunSkipped,
-  chat_task_created: BUS_SUBJECT_SUFFIX.taskCreated,
-  chat_task_updated: BUS_SUBJECT_SUFFIX.taskUpdated,
-  chat_task_deleted: BUS_SUBJECT_SUFFIX.taskDeleted,
-  chat_task_claimed: BUS_SUBJECT_SUFFIX.taskClaimed,
-  chat_task_run_bound: BUS_SUBJECT_SUFFIX.taskRunBound,
-  chat_task_settled: BUS_SUBJECT_SUFFIX.taskSettled,
-  chat_task_integrated: BUS_SUBJECT_SUFFIX.taskIntegrated,
-  chat_task_note: BUS_SUBJECT_SUFFIX.taskNote,
-  chat_task_epoch_advanced: BUS_SUBJECT_SUFFIX.taskEpochAdvanced,
-  chat_task_list_cleared: BUS_SUBJECT_SUFFIX.taskListCleared,
-  chat_task_native_synced: BUS_SUBJECT_SUFFIX.taskNativeSynced,
   native_task_created: BUS_SUBJECT_SUFFIX.taskCreated,
   native_task_updated: BUS_SUBJECT_SUFFIX.taskUpdated,
   native_task_deleted: BUS_SUBJECT_SUFFIX.taskDeleted,
   native_task_listed: BUS_SUBJECT_SUFFIX.taskListed,
   native_task_fetched: BUS_SUBJECT_SUFFIX.taskFetched,
   native_task_list_reset: BUS_SUBJECT_SUFFIX.taskListReset,
-  legacy_tasks_dismissed: BUS_SUBJECT_SUFFIX.taskLegacyDismissed,
 } satisfies Record<StoreEventKind, string | null>
 
 export const TRANSCRIPT_BUS_KINDS: ReadonlySet<TranscriptEntry["kind"]> = new Set<TranscriptEntry["kind"]>([
@@ -135,16 +123,6 @@ export function storeEventEntityId(event: StoreEvent): string {
     case "chat_tool_pending":
     case "chat_tool_resolved":
       return event.toolUseId
-    case "chat_task_created":
-    case "chat_task_updated":
-    case "chat_task_deleted":
-    case "chat_task_claimed":
-    case "chat_task_run_bound":
-    case "chat_task_settled":
-    case "chat_task_integrated":
-      return event.taskId
-    case "chat_task_note":
-      return event.noteId
     case "native_task_created":
     case "native_task_updated":
     case "native_task_deleted":

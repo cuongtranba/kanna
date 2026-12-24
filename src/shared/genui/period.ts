@@ -1,3 +1,4 @@
+import type { QueryResult } from "#shared/genui/query.ts"
 import type { JsonValue } from "#shared/json.ts"
 import type { TimeGrain } from "#shared/genui/datasets.ts"
 import { oneOf } from "#shared/vocab.ts"
@@ -10,11 +11,7 @@ export interface TimePoint {
 
 export type PeriodSpec = string | { from: string; to: string }
 
-export interface PeriodWindow {
-  unit: "month" | "day"
-  from: number
-  to: number
-}
+export type PeriodWindow = NonNullable<QueryResult["period"]["window"]>
 
 export const COMPARE_MODES = ["previous-period", "previous-year", "budget", "forecast"] as const
 export type CompareMode = (typeof COMPARE_MODES)[number]

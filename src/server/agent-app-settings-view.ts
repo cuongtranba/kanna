@@ -1,4 +1,4 @@
-import type { AppSettingsSnapshot, CodexModelCatalog } from "#shared/types.ts"
+import { NO_LIVE_MODELS, type AppSettingsSnapshot, type LiveModelCatalogs } from "#shared/types.ts"
 
 export interface AgentAppSettingsView {
   claudeDriver: AppSettingsSnapshot["claudeDriver"]
@@ -11,12 +11,12 @@ export interface AgentAppSettingsView {
   customProviders: AppSettingsSnapshot["customProviders"]
   providerDefaults: AppSettingsSnapshot["providerDefaults"]
   subagentRuntime: AppSettingsSnapshot["subagentRuntime"]
-  liveCodexModels: CodexModelCatalog | null
+  liveModels: LiveModelCatalogs
 }
 
 export function buildAgentAppSettingsView(
   snapshot: AppSettingsSnapshot,
-  liveCodexModels: CodexModelCatalog | null = null,
+  liveModels: LiveModelCatalogs = NO_LIVE_MODELS,
 ): AgentAppSettingsView {
   return {
     claudeDriver: snapshot.claudeDriver,
@@ -29,7 +29,7 @@ export function buildAgentAppSettingsView(
     customProviders: snapshot.customProviders,
     providerDefaults: snapshot.providerDefaults,
     subagentRuntime: snapshot.subagentRuntime,
-    liveCodexModels,
+    liveModels,
   }
 }
 

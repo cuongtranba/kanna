@@ -1,6 +1,4 @@
 import { z } from "zod"
-import type { CommandOrigin, PeerChatOrigin, RemoteMcpOrigin } from "#shared/command-origin.ts"
-import { assertParity } from "#shared/type-parity.ts"
 
 export const remoteMcpOriginSchema = z.object({
   kind: z.literal("remote_mcp"),
@@ -25,6 +23,3 @@ export const peerChatOriginSchema = z.object({
 
 export const commandOriginSchema = z.discriminatedUnion("kind", [remoteMcpOriginSchema, peerChatOriginSchema])
 
-assertParity<z.output<typeof remoteMcpOriginSchema>, RemoteMcpOrigin>()
-assertParity<z.output<typeof peerChatOriginSchema>, PeerChatOrigin>()
-assertParity<z.output<typeof commandOriginSchema>, CommandOrigin>()

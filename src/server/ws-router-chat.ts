@@ -29,7 +29,7 @@ export interface ChatToolCallbackServiceDep {
 
 export type ChatAgentDep = Pick<
   AgentCoordinator,
-  | "send" | "forkChat" | "recreateLegacyTasks" | "dismissLegacyTasks" | "cancel" | "cancelAutoContinue" | "listLiveSchedules"
+  | "send" | "forkChat" | "cancel" | "cancelAutoContinue" | "listLiveSchedules"
   | "disarmCronJobsForChat" | "closeChat" | "stopDraining" | "respondTool" | "respondSubagentTool" | "cancelSubagentRun"
 > & {
   getActiveTurnProfile(
@@ -78,16 +78,6 @@ export const handleChatCommand = commandHandler<ChatCommandDeps>({
     const result = await agent.forkChat(command.chatId)
     send(ackResult(id, command, result))
     await broadcastSidebar()
-  },
-  "chat.recreateLegacyTasks": async ({ agent, send, broadcastChatAndSidebar }, command, id) => {
-    await agent.recreateLegacyTasks(command.chatId)
-    send(ackResult(id, command))
-    await broadcastChatAndSidebar(command.chatId)
-  },
-  "chat.dismissLegacyTasks": async ({ agent, send, broadcastChatAndSidebar }, command, id) => {
-    await agent.dismissLegacyTasks(command.chatId)
-    send(ackResult(id, command))
-    await broadcastChatAndSidebar(command.chatId)
   },
   "chat.rename": async ({ store, send, broadcastChatAndSidebar }, command, id) => {
     await store.renameChat(command.chatId, command.title)

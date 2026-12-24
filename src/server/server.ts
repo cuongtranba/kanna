@@ -3,7 +3,7 @@ import path from "node:path"
 import type { Server } from "bun"
 import { isErrnoException } from "#shared/errors.ts"
 import { serveHttp } from "#server/server-io.adapter.ts"
-import { bin as cloudflaredBin } from "cloudflared"
+import { defaultCloudflaredBin } from "#server/share-defaults.adapter.ts"
 import { getKeybindingsFilePath, getLlmProviderFilePath, getRuntimeProfile } from "#shared/branding.ts"
 import { CLOUDFLARE_TUNNEL_DEFAULTS, type McpOAuthState } from "#shared/types.ts"
 import type { ShareMode } from "#shared/share.ts"
@@ -34,7 +34,9 @@ import { readIntEnv } from "#server/env-int.ts"
 import { llmProviderFileAt } from "#server/llm-provider.ts"
 import { OpenRouterModelCache } from "#server/openrouter-models.ts"
 import { fetchOpenRouterModelsRaw } from "#server/openrouter-models-io.adapter.ts"
+import { createClaudeModelCache } from "#server/claude-models.ts"
 import { createCodexModelCache } from "#server/codex-models.ts"
+import { withResolvedClaudeModel } from "#server/provider-catalog.ts"
 import { getMachineDisplayName } from "#server/machine-name.adapter.ts"
 import { TerminalManager } from "#server/terminal-manager.ts"
 import { TerminalPidRegistry } from "#server/terminal-pid-registry.adapter.ts"
@@ -116,7 +118,7 @@ export { buildAgentAppSettingsView }
 
 function resolveCloudflaredPath(settingsPath: string): string {
   if (settingsPath !== CLOUDFLARE_TUNNEL_DEFAULTS.cloudflaredPath) return settingsPath
-  return cloudflaredBin
+  return defaultCloudflaredBin
 }
 
 const IMPORT_FOLLOW_POLL_MS = 2000
@@ -135,6 +137,7 @@ export interface StartKannaServerOptions {
   strictPort?: boolean
   trustProxy?: boolean
   onMigrationProgress?: (message: string) => void
+  readClaudeModelsAtStartup?: boolean
   discoverProjects?: () => DiscoveredProject[]
   homeDir?: string
   update?: {
@@ -358,6 +361,8 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     Date.now,
     () => appSettings.getSnapshot().claudeAuth.concurrencyDefault,
   )
+  const claudeModelCache = createClaudeModelCache({ pool: oauthPool, cwd: store.dataDir, processEnv: process.env })
+  if (options.readClaudeModelsAtStartup) void claudeModelCache.list()
   const diffStore = new DiffStore(undefined, oauthPool)
   const { localCatalog, cliCommands } = await createSlashCommandSources(store.dataDir, () => router.scheduleBroadcast(), homeDir)
 
@@ -374,7 +379,8 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   })
   let cronDrain: Promise<void> = Promise.resolve()
   lifetime.defer("quiesce", () => { cronDrain = cronScheduler.shutdown() })
-  const getAppSettingsSnapshot = () => buildAgentAppSettingsView(appSettings.getSnapshot(), codexModelCache.current())
+  const liveModels = () => ({ claude: claudeModelCache.current(), codex: codexModelCache.current() })
+  const getAppSettingsSnapshot = () => buildAgentAppSettingsView(appSettings.getSnapshot(), liveModels())
   const persistOAuthState = async (id: string, oauth: McpOAuthState) => {
     await appSettings.writePatch({ customMcpServers: { setOAuthState: { id, oauth } } })
   }
@@ -423,7 +429,10 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     genuiDatasets,
     onTurnOutcome: (chatId, outcome) => pushManager.noteTurnOutcome(chatId, outcome),
     chatPolicy: { ...POLICY_DEFAULT, defaultAction: "auto-allow" },
-    getSubagents: () => appSettings.getSnapshot().subagents,
+    getSubagents: () => {
+      const { subagents, customModels } = appSettings.getSnapshot()
+      return subagents.map((subagent) => withResolvedClaudeModel(subagent, customModels, liveModels()))
+    },
     getAppSettingsSnapshot,
     persistOAuthState,
     readLlmProvider: llmProvider.read,
@@ -536,6 +545,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     readPackageInventory,
     listOpenRouterModels: () => openrouterModelCache.list(),
     listCodexModels: () => codexModelCache.list(),
+    listClaudeModels: () => claudeModelCache.list(),
     refreshDiscovery,
     getDiscoveredProjects: () => discoveredProjects,
     machineDisplayName,

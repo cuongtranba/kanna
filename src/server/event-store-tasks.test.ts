@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from "vite-plus/test"
-import { appendFile, mkdtemp, rm } from "node:fs/promises"
+import { appendFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { tmpdir } from "node:os"
-import { currentNativeTasks, unmigratedLegacyTasks } from "#shared/chat-tasks/read-model.ts"
+import { currentNativeTasks } from "#shared/chat-tasks/read-model.ts"
 import { normalizeToolCall } from "#shared/tools.ts"
 import type { JsonObject } from "#shared/json.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
@@ -240,59 +240,40 @@ test("a chat reset on every cron run keeps one reset in its task log, not one pe
   expect(store.getChatTaskEvents(chat.id).filter((event) => event.type === "native_task_list_reset")).toHaveLength(1)
 })
 
-test("tasks from Kanna's retired list stay readable and flagged until the agent recreates them natively", async () => {
+test("a data directory holding retired chat_task events boots, compacts and keeps its native tasks", async () => {
   const { store, dir } = await openStore()
   const chat = await newChat(store)
-  const legacy = [
-    { v: 3, timestamp: 1, chatId: chat.id, type: "chat_task_created", taskId: "k:done", subject: "Already done", source: "kanna" },
-    { v: 3, timestamp: 2, chatId: chat.id, type: "chat_task_created", taskId: "k:open", subject: "Still open", source: "kanna" },
-    { v: 3, timestamp: 3, chatId: chat.id, type: "chat_task_settled", taskId: "k:done", claimId: "c", outcome: "done" },
-    { v: 3, timestamp: 4, chatId: chat.id, type: "chat_task_note", noteId: "n1", taskId: "k:open", noteKind: "failed_approach", text: "regex parser" },
+  await createTask(store, chat.id, "t1", "1", "Keep me")
+  const base = { v: 3, chatId: chat.id }
+  const retired = [
+    { ...base, timestamp: 1, type: "chat_task_created", taskId: "k:open", subject: "Still open", source: "kanna" },
+    { ...base, timestamp: 2, type: "chat_task_updated", taskId: "k:open", patch: { subject: "Renamed" } },
+    { ...base, timestamp: 3, type: "chat_task_claimed", taskId: "k:open", claimId: "c" },
+    { ...base, timestamp: 4, type: "chat_task_run_bound", taskId: "k:open", claimId: "c", runId: "r" },
+    { ...base, timestamp: 5, type: "chat_task_settled", taskId: "k:open", claimId: "c", outcome: "release" },
+    { ...base, timestamp: 6, type: "chat_task_integrated", taskId: "k:open" },
+    { ...base, timestamp: 7, type: "chat_task_note", noteId: "n1", taskId: "k:open", noteKind: "failed_approach", text: "regex parser" },
+    { ...base, timestamp: 8, type: "chat_task_epoch_advanced", epoch: 2 },
+    { ...base, timestamp: 9, type: "chat_task_native_synced", rows: [{ nativeId: "8", subject: "probe", status: "pending" }] },
+    { ...base, timestamp: 10, type: "chat_task_deleted", taskId: "k:gone" },
+    { ...base, timestamp: 11, type: "chat_task_list_cleared" },
+    { ...base, timestamp: 12, type: "legacy_tasks_dismissed", taskIds: ["k:open"] },
   ]
-  await appendFile(join(dir, "chat-tasks.jsonl"), `${legacy.map((event) => JSON.stringify(event)).join("\n")}\n`)
-  const reloaded = (await openStore(dir)).store
+  await appendFile(join(dir, "chat-tasks.jsonl"), `${retired.map((event) => JSON.stringify(event)).join("\n")}\n`)
 
-  const before = reloaded.getChatTasks(chat.id)
-  expect(before.tasks).toEqual([])
-  expect(before.legacy.tasks.map((task) => [task.id, task.status])).toEqual([["k:done", "completed"], ["k:open", "pending"]])
-  expect(unmigratedLegacyTasks(before).map((task) => task.id)).toEqual(["k:open"])
-  expect(before.legacy.notes.map((note) => note.text)).toEqual(["regex parser"])
+  const replayed = (await openStore(dir)).store
+  expect(replayed.getChat(chat.id)?.id).toBe(chat.id)
+  expect(replayed.getChatTasks(chat.id).tasks.map((task) => task.subject)).toEqual(["Keep me"])
+  expect(replayed.getChatTaskEvents(chat.id).map((event) => event.type)).toEqual(["native_task_created"])
 
-  await createTask(reloaded, chat.id, "t1", "1", "Still open", { metadata: { kannaLegacyTaskId: "k:open" } })
+  await replayed.snapshotAndTruncateLogs()
+  const snapshotPath = join(dir, "snapshot.json")
+  const snapshot: { chatTasks: { events: JsonObject[] }[] } = JSON.parse(await readFile(snapshotPath, "utf8"))
+  snapshot.chatTasks[0]?.events.push(...retired)
+  await writeFile(snapshotPath, JSON.stringify(snapshot))
 
-  const after = reloaded.getChatTasks(chat.id)
-  expect(unmigratedLegacyTasks(after)).toEqual([])
-  expect(after.legacy.tasks.find((task) => task.id === "k:open")?.migratedTo).toBe("1")
-})
-
-test("a retired copy of an old native task is history, not unfinished Kanna work", async () => {
-  const { store, dir } = await openStore()
-  const chat = await newChat(store)
-  const oldMirror = [
-    { v: 3, timestamp: 1, chatId: chat.id, type: "chat_task_created", taskId: "n:toolu_parent:8", subject: "probe", source: "native" },
-    { v: 3, timestamp: 2, chatId: chat.id, type: "chat_task_created", taskId: "k:open", subject: "Still open", source: "kanna" },
-  ]
-  await appendFile(join(dir, "chat-tasks.jsonl"), `${oldMirror.map((event) => JSON.stringify(event)).join("\n")}\n`)
-  const reloaded = (await openStore(dir)).store
-
-  const projection = reloaded.getChatTasks(chat.id)
-  expect(projection.legacy.tasks.map((task) => task.id)).toEqual(["n:toolu_parent:8", "k:open"])
-  expect(unmigratedLegacyTasks(projection).map((task) => task.id)).toEqual(["k:open"])
-})
-
-test("dismissing the retired tasks clears them from the count, keeps them as history, and survives a restart", async () => {
-  const { store, dir } = await openStore()
-  const chat = await newChat(store)
-  const legacy = [
-    { v: 3, timestamp: 1, chatId: chat.id, type: "chat_task_created", taskId: "k:skip", subject: "Already done elsewhere", source: "kanna" },
-  ]
-  await appendFile(join(dir, "chat-tasks.jsonl"), `${legacy.map((event) => JSON.stringify(event)).join("\n")}\n`)
-  const reloaded = (await openStore(dir)).store
-
-  expect(await reloaded.dismissLegacyTasks(chat.id)).toEqual(["k:skip"])
-  const restarted = (await openStore(dir)).store
-
-  const projection = restarted.getChatTasks(chat.id)
-  expect(unmigratedLegacyTasks(projection)).toEqual([])
-  expect(projection.legacy.tasks.map((task) => [task.id, task.dismissed])).toEqual([["k:skip", true]])
+  const fromSnapshot = (await openStore(dir)).store
+  expect(fromSnapshot.getChat(chat.id)?.id).toBe(chat.id)
+  expect(fromSnapshot.getChatTasks(chat.id).tasks.map((task) => task.subject)).toEqual(["Keep me"])
+  expect(fromSnapshot.getChatTaskEvents(chat.id).map((event) => event.type)).toEqual(["native_task_created"])
 })

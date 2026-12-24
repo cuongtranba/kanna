@@ -1,13 +1,11 @@
+import type { z } from "zod"
+import type { cloudflareTunnelSettingsSchema } from "#shared/settings/settings.schema.ts"
 import { readSettingsSection } from "#shared/settings/read-fields.ts"
 
 export const CLOUDFLARE_TUNNEL_MODES = ["always-ask", "auto-expose"] as const
 export type CloudflareTunnelMode = (typeof CLOUDFLARE_TUNNEL_MODES)[number]
 
-export interface CloudflareTunnelSettings {
-  enabled: boolean
-  cloudflaredPath: string
-  mode: CloudflareTunnelMode
-}
+export type CloudflareTunnelSettings = z.output<typeof cloudflareTunnelSettingsSchema>
 
 export const CLOUDFLARE_TUNNEL_DEFAULTS: CloudflareTunnelSettings = {
   enabled: false,

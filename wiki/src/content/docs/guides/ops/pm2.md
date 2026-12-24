@@ -148,7 +148,7 @@ curl -sI http://127.0.0.1:3210/assets/does-not-exist.js | head -2
    under `env -i` as above.
 2. In **Settings → Providers → "Claude tokens"**, check that at least one token is
    **Active**, and press **Test** on it.
-3. Test a token against the `claude` binary Kanna ships with. For a `bun install -g`
+3. Test a token against the `claude` binary installed with Kanna. For a `bun install -g`
    install it is in
    `~/.bun/install/global/node_modules/@anthropic-ai/claude-agent-sdk-<platform>/`,
    where `<platform>` is for example `linux-x64` or `darwin-arm64`:

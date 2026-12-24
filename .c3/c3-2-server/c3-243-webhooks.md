@@ -1,6 +1,6 @@
 ---
 id: c3-243
-c3-seal: ff411460f17c2ecfecec67713153d7fc8101dfbe4a4eaf98b532b68736479e44
+c3-seal: b8cf4dbb814cf507ae8999e9f56b85ca1be9a9915523e539356ed3b878f97a8c
 title: webhooks
 type: component
 category: feature
@@ -34,7 +34,7 @@ Owns the inbound webhook feature: the hook registry with its 0600 secret file, b
 | Reference | Type | Governs | Precedence | Notes |
 | --- | --- | --- | --- | --- |
 | ref-side-effect-adapter | ref | The one filesystem write path, webhook-store.adapter.ts, which writes through secret-json-store.adapter.ts, the only file in the feature that touches node:fs | Mandatory | The registry depends on the WebhookStorePort interface so tests use an in-memory port. |
-| ref-strong-typing | ref | Parsed webhook bodies are JsonValue and are narrowed with isJsonObject, never cast | Mandatory | webhooks.json is parsed field by field in parseStoredWebhook. |
+| ref-strong-typing | ref | Parsed webhook bodies are JsonValue and are narrowed with isJsonObject, never cast | Mandatory | webhooks.json is parsed by the zod schemas in webhook-store.adapter.ts. |
 | ref-local-first-data | ref | Secrets stay on the machine in a file readable only by the owner | Mandatory | Raw secrets are required for HMAC, so they cannot be stored hashed. |
 
 ## Contract

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { useChatStateStore, selectChatSlice, EMPTY_CHAT_SLICE } from "#client/stores/chatStateStore.ts"
+import { act, createElement } from "react"
+import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { useChatSlice, useChatStateStore, selectChatSlice, EMPTY_CHAT_SLICE } from "#client/stores/chatStateStore.ts"
 import type { ChatOpsEvent } from "#shared/chat-ops.ts"
 import type { ChatRuntime, ChatSnapshot, TranscriptEntry } from "#shared/types.ts"
 
@@ -44,7 +46,7 @@ function makeSnapshot(chatId: string, seq: number): ChatSnapshot {
     tunnels: {},
     liveTunnelId: null,
     subagentRuns: {},
-    loopProgress: { chatId, armed: false, rows: [], rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 },
+    loopProgress: { chatId, armed: false, rows: [], rateLimit: null, completed: 0, total: 0 },
     cronJobs: [],
     seq,
   }
@@ -206,5 +208,36 @@ describe("chatStateStore", () => {
 
       expect(selectChatSlice(useChatStateStore.getState(), "chat-1")).toBe(before)
     })
+  })
+
+  test("a background session leaves its view alone while messages stream in, then shows all of them when it is opened", async () => {
+    function MessageIds({ isShown }: { isShown: boolean }) {
+      const { chatSnapshot } = useChatSlice("chat-1", isShown)
+      return createElement("p", null, chatSnapshot?.messages.map((entry) => entry._id).join(" ") ?? "loading")
+    }
+    function Tabs() {
+      const isShown = useChatStateStore((state) => state.chats["chat-2"] === undefined)
+      return createElement(MessageIds, { isShown })
+    }
+    const store = useChatStateStore.getState()
+    store.setChatReady("chat-2", true)
+    const view = await renderClientMarkup(createElement(Tabs))
+    const beforeLoad = view.container.textContent
+
+    await act(async () => { store.setChatSnapshot("chat-1", makeSnapshot("chat-1", 1)) })
+    const loadedInBackground = view.container.textContent
+
+    await act(async () => { store.applyChatOpsEvent("chat-1", opsEvent("chat-1", 2, 2)) })
+    await act(async () => { store.applyChatOpsEvent("chat-1", opsEvent("chat-1", 3, 3)) })
+    const whileHidden = view.container.textContent
+
+    await act(async () => { store.releaseChat("chat-2") })
+    const opened = view.container.textContent
+    await view.cleanup()
+
+    expect(beforeLoad).toBe("loading")
+    expect(loadedInBackground).toBe("a")
+    expect(whileHidden).toBe("a")
+    expect(opened).toBe("a e-2 e-3")
   })
 })
