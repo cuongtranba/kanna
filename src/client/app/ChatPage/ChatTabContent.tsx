@@ -211,7 +211,7 @@ export function ChatTabContent({
 
   const detailHeader = useMemo(() => <SessionDetailHeader />, [])
   const handleViewChanges = useCallback(() => showDetailView("changes"), [showDetailView])
-  const assistantLabel = state.availableProviders.find((provider) => provider.id === state.runtime?.provider)?.label ?? null
+  const assistant = state.availableProviders.find((provider) => provider.id === state.runtime?.provider) ?? null
 
   const runtimeTitle = state.runtime?.title
   const showEmptyState = state.messages.length === 0 && runtimeTitle !== undefined && isUntitledChat(runtimeTitle)
@@ -609,7 +609,7 @@ export function ChatTabContent({
             isPageFileDragActive={isPageFileDragActive}
             showEmptyState={showEmptyState}
             detailHeader={detailHeader}
-            assistantLabel={assistantLabel}
+            assistant={assistant}
           />
           </div>
           {showingDetail ? (

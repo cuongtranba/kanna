@@ -27,7 +27,7 @@ import type { LatestToolIds } from "#client/app/derived.ts"
 import { CronJobsSection } from "#client/app/CronJobsSection.tsx"
 import { buildTranscriptGapClassMap, transcriptRowTone, type TranscriptRowTone } from "#client/app/transcriptSpacing.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
-import type { SubagentRunSummary, HydratedToolCall } from "#shared/types.ts"
+import type { SubagentRunSummary, HydratedToolCall, ProviderCatalogEntry } from "#shared/types.ts"
 import { SubagentMessage } from "#client/components/messages/SubagentMessage.tsx"
 import { SubagentPendingToolCard } from "#client/components/messages/SubagentPendingToolCard.tsx"
 import { AskUserQuestionMessage } from "#client/components/messages/AskUserQuestionMessage.tsx"
@@ -131,7 +131,7 @@ interface ChatTranscriptViewportProps {
   onOpenLocalLink: KannaState["handleOpenLocalLink"]
   headerOffsetPx?: number
   detailHeader?: React.ReactNode
-  assistantLabel?: string | null
+  assistant?: ProviderCatalogEntry | null
   ports?: ChatTranscriptViewportPorts
 }
 
@@ -170,7 +170,7 @@ export const ChatTranscriptViewport = memo(({
   onOpenLocalLink,
   headerOffsetPx = CHAT_NAVBAR_OFFSET_PX,
   detailHeader = null,
-  assistantLabel = null,
+  assistant = null,
   ports,
 }: ChatTranscriptViewportProps) => {
   const {
@@ -388,11 +388,11 @@ export const ChatTranscriptViewport = memo(({
         arriveIndex={arrivingRows.indexOf(item.id)}
         toolGroupExpanded={toolGroupExpanded[item.id] ?? false}
         runTree={run ? renderRunTree(run, 0) : null}
-        authorLabel={assistantLabel !== null && turnStartRowIds.has(item.id) ? assistantLabel : null}
+        author={turnStartRowIds.has(item.id) ? assistant : null}
         authorUnderChrome={turnStartRowIds.get(item.id) ?? false}
       />
     )
-  }, [toolGroupExpanded, runsByDelegateToolId, renderRunTree, gapClassByRowId, arrivingRows, assistantLabel, turnStartRowIds])
+  }, [toolGroupExpanded, runsByDelegateToolId, renderRunTree, gapClassByRowId, arrivingRows, assistant, turnStartRowIds])
 
   const listScrollStyle = useMemo(() => ({ scrollPaddingTop: headerOffsetPx }), [headerOffsetPx])
 

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, type FocusEvent, type KeyboardEvent } from "react"
-import { PROVIDER_ICON_NAME } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
+import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import type { ProjectOption } from "#client/lib/sessionIndex.ts"
 import { isCommandOutcomeUnknown, isProjectFolderUnavailable, toError } from "#shared/errors.ts"
@@ -80,7 +80,7 @@ function AgentPicker({ projectId }: { projectId: string | null }) {
 
   return (
     <label className={AGENT_LABEL}>
-      {provider === null ? null : <WorkspaceIcon name={PROVIDER_ICON_NAME[provider]} className="text-claude max-roomy:hidden" />}
+      {provider === null ? null : <ProviderIcon provider={provider} className="max-roomy:hidden" />}
       <select
         aria-label="Agent"
         aria-describedby={provider === null ? reasonId : undefined}

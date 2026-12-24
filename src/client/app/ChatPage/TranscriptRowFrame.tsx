@@ -2,7 +2,8 @@ import { type ReactNode, memo, useId } from "react"
 import { ChevronRight } from "lucide-react"
 import { KannaTranscriptRow, provenanceToolOf, type ResolvedTranscriptRow } from "#client/app/KannaTranscript.tsx"
 import { cn } from "#client/lib/utils.ts"
-import { KannaMark } from "#client/components/workspace/WorkspaceIcon.tsx"
+import type { ProviderCatalogEntry } from "#shared/types.ts"
+import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
 import { toolActionsLabel } from "#client/components/messages/CollapsedToolGroup.tsx"
 import { TRANSCRIPT_DISCLOSURE_CLASS } from "#client/components/messages/shared.tsx"
 import { useTranscriptActions } from "#client/app/transcriptActionsContext.tsx"
@@ -25,7 +26,7 @@ interface TranscriptRowFrameProps {
   arriveIndex: number | undefined
   toolGroupExpanded: boolean | undefined
   runTree: ReactNode
-  authorLabel?: string | null
+  author?: ProviderCatalogEntry | null
   authorUnderChrome?: boolean
 }
 
@@ -53,10 +54,10 @@ function TranscriptRowFrameImpl({
   arriveIndex,
   toolGroupExpanded,
   runTree,
-  authorLabel = null,
+  author = null,
   authorUnderChrome = false,
 }: TranscriptRowFrameProps) {
-  const foldsProvenance = authorLabel !== null && provenanceToolOf(row) !== null
+  const foldsProvenance = author !== null && provenanceToolOf(row) !== null
   const showsRow = !foldsProvenance || (toolGroupExpanded ?? false)
   const provenanceId = useId()
   return (
@@ -71,10 +72,10 @@ function TranscriptRowFrameImpl({
         : { animationDelay: `calc(${arriveIndex} * var(--motion-stagger-loose))` }}
       data-transcript-row-id={row.id}
     >
-      {authorLabel ? (
+      {author ? (
         <div className={cn("flex items-center gap-[9px]", showsRow ? "mb-4" : "mb-3")}>
-          <KannaMark />
-          <strong className="min-w-0 truncate text-sm leading-[1.45] font-semibold text-foreground">{authorLabel}</strong>
+          <ProviderIcon provider={author.id} className="size-[31px]" />
+          <strong className="min-w-0 truncate text-sm leading-[1.45] font-semibold text-foreground">{author.label}</strong>
           {foldsProvenance ? <ProvenanceDisclosure row={row} expanded={toolGroupExpanded ?? false} controls={provenanceId} tapRoomBelow={authorUnderChrome} /> : null}
         </div>
       ) : null}
