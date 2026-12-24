@@ -331,7 +331,7 @@ Content is flat. Inside a surface, depth comes from spacing, a 1px border and a 
 
 ### The transcript
 
-One centered column, at most 750px wide (`TRANSCRIPT_COLUMN_CLASS`). Space separates entries; only an entry the reader has to act on, or a failure, gets a box.
+One centered column, at most 750px wide (`TRANSCRIPT_COLUMN_CLASS`), whose edges line up with the composer's. It is sized from the chat pane (`TRANSCRIPT_COLUMN_CONTAINER_CLASS`), and its scroller reserves an equal gutter on both sides, so a visible scrollbar never shifts it. Space separates entries; only an entry the reader has to act on, or a failure, gets a box.
 
 - **The user's prompt is a bubble**, right-aligned, at most 92% of the column, `--bubble` fill, 17px corners. Its author is announced to screen readers and not drawn.
 - **The agent's answer is plain text** under the Kanna mark and the agent's name, with no box. Tool rows and tool groups are disclosures with no box.

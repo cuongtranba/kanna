@@ -44,6 +44,7 @@ import {
   isTranscriptPinnedToEnd,
   scrollTranscriptListToEnd,
   TRANSCRIPT_COLUMN_CLASS,
+  TRANSCRIPT_SCROLLER_GUTTER_CLASS,
   TRANSCRIPT_TOUCH_HOLD_LIMIT_PX,
 } from "#client/app/ChatPage/transcriptViewport.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
@@ -544,7 +545,7 @@ export const ChatTranscriptViewport = memo(({
           onScroll={handleScroll}
           onStartReached={handleStartReached}
           onStartReachedThreshold={0.1}
-          className="min-h-0 flex-initial overflow-x-hidden touch-pan-y [scrollbar-gutter:auto]"
+          className={`min-h-0 flex-initial overflow-x-hidden touch-pan-y ${TRANSCRIPT_SCROLLER_GUTTER_CLASS}`}
           style={listScrollStyle}
           contentContainerStyle={TRANSCRIPT_END_SPACING}
           ListHeaderComponent={listHeader}
