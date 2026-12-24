@@ -8,7 +8,7 @@ import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { formatUnreadBadge } from "#client/lib/inboxPresentation.ts"
 import { formatBindingKeys, getBindingsForAction, pickPlatformBinding } from "#client/lib/keybindings.ts"
 import { isMacUserAgent } from "#client/lib/quickSwitcher.ts"
-import { AUTOMATION_PATH_PREFIXES, HOME_PATH, PROJECTS_PATH, STACKS_PATH, pluginPagePath } from "#client/lib/paneTree/index.ts"
+import { AUTOMATION_PATH_PREFIXES, HOME_PATH, PROJECTS_PATH, pluginPagePath } from "#client/lib/paneTree/index.ts"
 import { cn } from "#client/lib/utils.ts"
 import { selectInboxUnreadCount, useInboxStore } from "#client/stores/inboxStore.ts"
 import { useQuickSwitcherStore } from "#client/stores/quickSwitcherStore.ts"
@@ -138,7 +138,7 @@ export function RailPrimaryNav({ keybindings, pluginItems, currentProject, onCre
           </button>
         </HoverHint>
       </div>
-      <RailNavButton icon={<WorkspaceIcon name="folder" />} label="Projects" active={pathname.startsWith(PROJECTS_PATH) || pathname.startsWith(STACKS_PATH)} onClick={go(PROJECTS_PATH)} />
+      <RailNavButton icon={<WorkspaceIcon name="folder" />} label="Projects" active={pathname.startsWith(PROJECTS_PATH)} onClick={go(PROJECTS_PATH)} />
       <RailAutomationsButton
         active={AUTOMATION_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))}
         onCloseDrawer={onClose}

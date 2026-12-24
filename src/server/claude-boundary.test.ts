@@ -10,7 +10,7 @@ const PROJECT = "/work/app"
 const PROJECT_REAL = "/data/app"
 const WORKTREES = "/work/.kanna-worktrees/app"
 const CARD = "/work/.kanna-worktrees/app/card-1"
-const STACK = "/work/lib"
+const PEER = "/work/lib"
 
 const projectLinkedElsewhereFs: BoundaryFs = {
   realpath: (p) => {
@@ -41,27 +41,27 @@ async function decisionFor(boundary: HarnessBoundary, toolName: string, toolInpu
 }
 
 function cardWorkspace(): HarnessBoundary {
-  const boundary = workspaceBoundary(WORKSPACE_HARNESS, { projectRoot: PROJECT, cwd: CARD, additionalDirectories: [STACK] })
+  const boundary = workspaceBoundary(WORKSPACE_HARNESS, { projectRoot: PROJECT, cwd: CARD, additionalDirectories: [PEER] })
   if (boundary === null) throw new Error("a workspace harness has a boundary")
   return boundary
 }
 
 describe("claudeWorkingDirectories", () => {
   test("a workspace boundary makes every write root a working directory and turns on Claude Code's own write block", () => {
-    const dirs = claudeWorkingDirectories(cardWorkspace(), CARD, [STACK], projectLinkedElsewhereFs)
+    const dirs = claudeWorkingDirectories(cardWorkspace(), CARD, [PEER], projectLinkedElsewhereFs)
 
-    expect([...dirs.additionalDirectories].sort()).toEqual([PROJECT, WORKTREES, STACK].sort())
+    expect([...dirs.additionalDirectories].sort()).toEqual([PROJECT, WORKTREES, PEER].sort())
     expect(dirs.settings?.permissions?.blockWritesOutsideWorkingDirectories).toBe(true)
     expect([...(dirs.settings?.permissions?.workingDirectoriesAsGiven ?? [])].sort()).toEqual(
-      [PROJECT_REAL, WORKTREES, CARD, STACK].sort(),
+      [PROJECT_REAL, WORKTREES, CARD, PEER].sort(),
     )
   })
 
   test("an unbounded or path-confined session keeps its own directories and gets no write setting", () => {
-    const unbounded = claudeWorkingDirectories(undefined, PROJECT, [STACK], projectLinkedElsewhereFs)
-    const confined = claudeWorkingDirectories(confinedBoundary(FULL_ACCESS_HARNESS, [STACK]), PROJECT, [], projectLinkedElsewhereFs)
+    const unbounded = claudeWorkingDirectories(undefined, PROJECT, [PEER], projectLinkedElsewhereFs)
+    const confined = claudeWorkingDirectories(confinedBoundary(FULL_ACCESS_HARNESS, [PEER]), PROJECT, [], projectLinkedElsewhereFs)
 
-    expect(unbounded).toEqual({ additionalDirectories: [STACK], settings: null })
+    expect(unbounded).toEqual({ additionalDirectories: [PEER], settings: null })
     expect(confined).toEqual({ additionalDirectories: [], settings: null })
   })
 })
@@ -80,9 +80,9 @@ describe("buildBoundaryGuardMatcher", () => {
   })
 
   test("a path-confined session is still refused a write outside its allowed paths", async () => {
-    const boundary = confinedBoundary(FULL_ACCESS_HARNESS, [STACK])
+    const boundary = confinedBoundary(FULL_ACCESS_HARNESS, [PEER])
 
-    expect(await decisionFor(boundary, "Write", { file_path: join(STACK, "ok.ts") }, PROJECT)).toBeUndefined()
+    expect(await decisionFor(boundary, "Write", { file_path: join(PEER, "ok.ts") }, PROJECT)).toBeUndefined()
     expect(await decisionFor(boundary, "Write", { file_path: join(homedir(), ".claude", "plans", "x.md") }, PROJECT)).toBe("deny")
   })
 })

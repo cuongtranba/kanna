@@ -783,12 +783,12 @@ describe("startClaudeSession boundary", () => {
     expect(await decide("Bash", { command: "ls" }, project)).toBeUndefined()
   })
 
-  test("a stack root next to the project is writable", async () => {
+  test("a bound project next to the chat's own is writable", async () => {
     const { project, outside } = await makeWorkspace()
     const boundary = workspaceBoundary(WORKSPACE_HARNESS, { projectRoot: project, cwd: project, additionalDirectories: [outside] })
     await startClaudeSession({ ...BASE_ARGS, localPath: project, boundary: boundary ?? undefined }, makeFakeDeps())
 
-    expect(await decide("Write", { file_path: join(outside, "from-stack.txt") }, project)).toBeUndefined()
+    expect(await decide("Write", { file_path: join(outside, "from-chat.txt") }, project)).toBeUndefined()
     expect(sessionOptions().sandbox?.filesystem?.allowWrite).toContain(outside)
     expect(sessionOptions().additionalDirectories).toContain(outside)
     expect(sessionOptions().settings?.permissions?.workingDirectoriesAsGiven).toContain(await realpath(outside))

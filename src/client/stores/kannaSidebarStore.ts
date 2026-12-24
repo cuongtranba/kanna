@@ -1,5 +1,5 @@
 import { create } from "zustand"
-import type { GitWorktree, SidebarProjectGroup } from "#shared/types.ts"
+import type { SidebarProjectGroup } from "#shared/types.ts"
 import { clampRounded } from "#shared/numeric.ts"
 import { localStorageAdapter } from "#client/adapters/storage.adapter.ts"
 import type { StoragePort } from "#client/ports/storagePort.ts"
@@ -75,8 +75,6 @@ function persistRailView(view: RailView, ports: KannaSidebarStorePorts = {}) {
   storage.setItem(RAIL_VIEW_STORAGE_KEY, view)
 }
 
-const EMPTY_STACK_CHAT_WORKTREES = new Map<string, GitWorktree[]>()
-
 function toggleInSet(previous: Set<string>, key: string): Set<string> {
   const next = new Set(previous)
   if (next.has(key)) next.delete(key)
@@ -121,15 +119,8 @@ interface KannaSidebarState {
   sidebarWidth: number | null
   isResizingSidebar: boolean
   archivedProjectId: string | null
-  expandedStackIds: Set<string>
-  stackCreatePanelOpen: boolean
-  stackEditId: string | null
-  stackDeleteConfirmId: string | null
   instructionsProjectId: string | null
   harnessProjectId: string | null
-  stackChatCreateId: string | null
-  stackChatWorktrees: Map<string, GitWorktree[]>
-  stackChatLoading: boolean
   isImporting: boolean
   importDialogOpen: boolean
 
@@ -146,19 +137,8 @@ interface KannaSidebarState {
   resetSidebarWidth: () => void
   setIsResizingSidebar: (resizing: boolean) => void
 
-  toggleStackExpanded: (stackId: string) => void
-  openStackCreatePanel: () => void
-  openStackEditPanel: (stackId: string) => void
-  closeStackPanel: () => void
-  closeStackPanelFor: (stackId: string | null) => void
-  setStackDeleteConfirmId: (id: string | null) => void
   setInstructionsProjectId: (projectId: string | null) => void
   setHarnessProjectId: (projectId: string | null) => void
-
-  beginStackChatCreate: (stackId: string) => void
-  finishStackChatCreate: (worktrees: Map<string, GitWorktree[]>) => void
-  endStackChatCreateLoading: () => void
-  closeStackChatCreate: () => void
 
   setNowMs: (nowMs: number) => void
   setShowNumberJumpHints: (show: boolean) => void
@@ -185,15 +165,8 @@ export const useKannaSidebarStore = create<KannaSidebarState>()((set) => ({
   sidebarWidth: readStoredSidebarWidth(),
   isResizingSidebar: false,
   archivedProjectId: null,
-  expandedStackIds: new Set<string>(),
-  stackCreatePanelOpen: false,
-  stackEditId: null,
-  stackDeleteConfirmId: null,
   instructionsProjectId: null,
   harnessProjectId: null,
-  stackChatCreateId: null,
-  stackChatWorktrees: EMPTY_STACK_CHAT_WORKTREES,
-  stackChatLoading: false,
   isImporting: false,
   importDialogOpen: false,
 
@@ -255,9 +228,6 @@ export const useKannaSidebarStore = create<KannaSidebarState>()((set) => ({
       for (const group of groups) {
         const chat = group.chats.find((row) => row.chatId === chatId)
         if (!chat) continue
-        if (chat.stackId) {
-          return { revealedChatId: chatId, expandedStackIds: withKey(state.expandedStackIds, chat.stackId) }
-        }
         const inOlderChats = group.olderChats.some((row) => row.chatId === chatId)
         return {
           revealedChatId: chatId,
@@ -300,41 +270,8 @@ export const useKannaSidebarStore = create<KannaSidebarState>()((set) => ({
 
   setIsResizingSidebar: (resizing) => set({ isResizingSidebar: resizing }),
 
-  toggleStackExpanded: (stackId) =>
-    set((state) => ({ expandedStackIds: toggleInSet(state.expandedStackIds, stackId) })),
-
-  openStackCreatePanel: () => set({ stackCreatePanelOpen: true, stackEditId: null }),
-
-  openStackEditPanel: (stackId) => set({ stackCreatePanelOpen: true, stackEditId: stackId }),
-
-  closeStackPanelFor: (stackId) =>
-    set((state) =>
-      state.stackCreatePanelOpen && state.stackEditId === stackId
-        ? { stackCreatePanelOpen: false, stackEditId: null }
-        : state),
-
-  closeStackPanel: () =>
-    set((state) =>
-      state.stackCreatePanelOpen || state.stackEditId !== null
-        ? { stackCreatePanelOpen: false, stackEditId: null }
-        : state,
-    ),
-
-  setStackDeleteConfirmId: (id) => set({ stackDeleteConfirmId: id }),
-
   setInstructionsProjectId: (projectId) => set({ instructionsProjectId: projectId }),
   setHarnessProjectId: (projectId) => set({ harnessProjectId: projectId }),
-
-  beginStackChatCreate: (stackId) =>
-    set({ stackChatCreateId: stackId, stackChatLoading: true }),
-
-  finishStackChatCreate: (worktrees) =>
-    set({ stackChatWorktrees: worktrees, stackChatLoading: false }),
-
-  endStackChatCreateLoading: () => set({ stackChatLoading: false }),
-
-  closeStackChatCreate: () =>
-    set({ stackChatCreateId: null, stackChatWorktrees: EMPTY_STACK_CHAT_WORKTREES }),
 
   setNowMs: (nowMs) => set({ nowMs }),
 

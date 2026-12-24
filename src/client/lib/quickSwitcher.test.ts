@@ -57,12 +57,10 @@ function sidebarData(): SidebarData {
       chats: [
         chat({ chatId: "c2", title: "Older work", lastMessageAt: 100 }),
         chat({ chatId: "c3", title: "Newest work", lastMessageAt: 900 }),
-        chat({ chatId: "c4", title: "Stack worker", lastMessageAt: 950, stackId: "s1" }),
       ],
       previewChats: [],
       olderChats: [],
     }],
-    stacks: [],
   }
 }
 
@@ -110,12 +108,6 @@ describe("scoreMatch", () => {
 })
 
 describe("toQuickSwitcherProjects", () => {
-  test("excludes chats that belong to a stack from the session count", () => {
-    const projects = toQuickSwitcherProjects(sidebarData())
-    const alpha = projects.find((project) => project.projectId === "p-alpha")
-    expect(alpha?.sessionCount).toBe(2)
-  })
-
   test("marks a starred group and names a project by its path basename", () => {
     const projects = toQuickSwitcherProjects(sidebarData())
     const starred = projects.find((project) => project.projectId === "p-starred")
@@ -149,7 +141,7 @@ describe("toQuickSwitcherProjects", () => {
 })
 
 describe("toQuickSwitcherSessions", () => {
-  test("omits stack sessions and returns the newest first", () => {
+  test("returns the newest first", () => {
     const sessions = toQuickSwitcherSessions(sidebarData(), "p-alpha")
     expect(sessions.map((session) => session.chatId)).toEqual(["c3", "c2"])
   })
@@ -179,7 +171,6 @@ describe("filterProjects", () => {
         previewChats: [],
         olderChats: [],
       }],
-      stacks: [],
     })
     expect(filterProjects(projects, "app")[0]?.projectId).toBe("p-b")
   })

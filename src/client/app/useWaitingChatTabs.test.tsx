@@ -27,7 +27,6 @@ function workspace(statusB: KannaStatus, typedInA: number): SidebarData {
       olderChats: [],
       defaultCollapsed: false,
     }],
-    stacks: [],
   }
 }
 

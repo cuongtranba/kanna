@@ -221,31 +221,28 @@ describe("composeSubagentSystemPrompt", () => {
     expect(out).toBe("## Workspace instructions\n\nAlways TDD.")
   })
 
-  test("appends a Stack projects block after the instruction blocks", () => {
+  test("appends a bound projects block after the instruction blocks", () => {
     const out = composeSubagentSystemPrompt("You are alpha.", {
       globalPromptAppend: "Always TDD.",
-      stackProjects: [
+      boundProjects: [
         { projectId: "p1", projectTitle: "Backend API", worktreePath: "/be", role: "primary", projectStatus: "active" },
         { projectId: "p2", projectTitle: "Web Client", worktreePath: "/fe", role: "additional", projectStatus: "active" },
       ],
     })
     const instrIdx = out.indexOf("## Workspace instructions")
-    const stackIdx = out.indexOf("## Stack projects")
+    const boundIdx = out.indexOf("## Projects in this chat")
     expect(out.startsWith("You are alpha.")).toBe(true)
-    expect(stackIdx).toBeGreaterThan(instrIdx)
+    expect(boundIdx).toBeGreaterThan(instrIdx)
     expect(out).toContain("- Backend API [primary]: /be")
     expect(out).toContain("- Web Client [additional]: /fe")
   })
 
-  test("carries the stack and per-project instruction blocks", () => {
+  test("carries the per-project instruction blocks", () => {
     const out = composeSubagentSystemPrompt("You are alpha.", {
-      stackInstructions: "api is upstream of web",
       projectInstructions: [
         { projectId: "p1", projectTitle: "Backend API", instructions: "never edit generated/" },
       ],
     })
-    expect(out).toContain("## Stack instructions")
-    expect(out).toContain("api is upstream of web")
     expect(out).toContain("## Project instructions \u2014 Backend API")
     expect(out).toContain("never edit generated/")
   })

@@ -15,7 +15,7 @@ import {
 } from "#shared/boards/start-work.ts"
 import { describeBlockedReason } from "#shared/boards/dependencies.ts"
 import { findActiveColumn, type BoardColumn, type Card, type CardActor } from "#shared/boards/types.ts"
-import type { GitWorktree, StackBinding } from "#shared/types.ts"
+import type { GitWorktree, ProjectBinding } from "#shared/types.ts"
 import { resolveDefaultWorktreePath, type AddWorktreeOpts } from "#server/worktree-store.adapter.ts"
 
 const USER: CardActor = { kind: "user" }
@@ -32,7 +32,7 @@ export interface StartWorkDeps {
   listWorktrees(repoRoot: string): Promise<GitWorktree[]>
   localBranchExists(repoRoot: string, branch: string): Promise<boolean>
   addWorktree(repoRoot: string, opts: AddWorktreeOpts): Promise<GitWorktree>
-  createChat(projectId: string, options: { stackBindings: StackBinding[] }): Promise<{ id: string }>
+  createChat(projectId: string, options: { stackBindings: ProjectBinding[] }): Promise<{ id: string }>
   sendPrompt(chatId: string, content: string): Promise<void>
 }
 
@@ -80,9 +80,7 @@ async function resolve(deps: StartWorkDeps, cardId: string): Promise<ResolvedSta
     ready: false,
   })
 
-  const projectId = resolveStartWorkProjectId(card, board)
-  if (!projectId) return blocked("This card has no project, so there is no checkout to work in.")
-  const project = deps.getProject(projectId)
+  const project = deps.getProject(resolveStartWorkProjectId(card, board))
   if (!project) return blocked("That card's project is no longer open.")
 
   const worktrees = await deps.listWorktrees(project.localPath).catch(toError)

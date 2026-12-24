@@ -103,7 +103,7 @@ test("an Inspector pane beside a page that is not a session says there is no ses
   await expect(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible()
   await expect(page.getByRole("status").filter({ hasText: "Open a session to review its changes" })).toBeVisible()
   await expect(page.getByText("Loading this session's checkout")).toHaveCount(0)
-  const search = page.getByRole("searchbox", { name: "Search projects, stacks and folders" })
+  const search = page.getByRole("searchbox", { name: "Search projects and folders" })
   const box = await search.boundingBox()
   if (!box) throw new Error("project search has no box")
   expect(box.width).toBeGreaterThan(200)

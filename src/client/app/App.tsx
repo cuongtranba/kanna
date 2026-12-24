@@ -32,8 +32,6 @@ import { QuickSwitcher } from "#client/components/quick-switcher/QuickSwitcher.t
 import { AutomationsDialog } from "#client/app/rail/RailAutomationsDialog.tsx"
 import { displayedProject, workspaceCommands } from "#client/app/workspaceCommands.ts"
 import { useQuickSwitcherHotkey } from "#client/hooks/useQuickSwitcherHotkey.ts"
-import { useJumpToStacksHotkey } from "#client/hooks/useJumpToStacksHotkey.ts"
-import { useProjectsDirectoryStore } from "#client/stores/projectsDirectoryStore.ts"
 import { AppBootstrap } from "#client/app/AppBootstrap.tsx"
 import { SharePage } from "#client/app/share-view/SharePage.tsx"
 import { useKannaState } from "#client/app/useKannaState.ts"
@@ -58,7 +56,7 @@ import { fetchAuthStatus, postAuthLogin, type AuthLoginOutcome, type AuthStatusR
 import { runDetached } from "#client/lib/runDetached.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { createChatKey, openProjectKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
-import { chatPath, CHAT_ROUTE_PATTERN, PLUGIN_PAGE_ROUTE_PATTERN, PROJECTS_PATH } from "#client/lib/paneTree/index.ts"
+import { chatPath, CHAT_ROUTE_PATTERN, PLUGIN_PAGE_ROUTE_PATTERN } from "#client/lib/paneTree/index.ts"
 import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 const drawerVisual = createDrawerVisual()
@@ -75,7 +73,6 @@ const WORKSPACE_PATHS = [
   "/projects",
   "/projects/:projectId",
   "/projects/:projectId/:section",
-  "/stacks/:stackId",
   "/automations",
   "/settings/:sectionId",
   CHAT_ROUTE_PATTERN,
@@ -86,8 +83,6 @@ const WORKSPACE_PATHS = [
   "/inbox/:threadId",
   "/boards/:projectId",
   "/boards/:projectId/:boardId",
-  "/boards/stack/:stackId",
-  "/boards/stack/:stackId/:boardId",
   PLUGIN_PAGE_ROUTE_PATTERN,
 ] as const
 const WorkspacePage = lazy(() => import("#client/app/ChatPage/index.tsx").then((module) => ({ default: module.WorkspacePage })))
@@ -364,11 +359,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const permissionsCurrentOverride = state.chatSnapshot?.runtime.policyOverride ?? null
 
   useQuickSwitcherHotkey(state.keybindings, dom)
-  const handleJumpToStacks = useCallback(() => {
-    useProjectsDirectoryStore.getState().revealStacks()
-    navigate(PROJECTS_PATH)
-  }, [navigate])
-  useJumpToStacksHotkey(state.keybindings, handleJumpToStacks, dom)
   const handleQuickSwitcherOpenChat = useCallback((chatId: string) => {
     navigate(chatPath(chatId))
   }, [navigate])

@@ -4,7 +4,6 @@ import type {
   LocalProjectSummary,
   SidebarChatRow,
   SidebarData,
-  SidebarProjectGroup,
 } from "#shared/types.ts"
 import { actionMatchesEvent } from "#client/lib/keybindings.ts"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
@@ -81,7 +80,7 @@ export function toQuickSwitcherProjects(
     if (seenIds.has(group.groupKey)) continue
     seenIds.add(group.groupKey)
     seenPaths.add(group.localPath)
-    const sessions = selectableChats(group)
+    const sessions = group.chats
     projects.push({
       projectId: group.groupKey,
       name: fileNameOfPath(group.localPath),
@@ -113,7 +112,7 @@ export function toQuickSwitcherSessions(data: SidebarData, projectId: string): Q
   const group = groups.find((candidate) => candidate.groupKey === projectId)
   if (!group) return []
 
-  return selectableChats(group)
+  return group.chats
     .map((chat) => ({
       chatId: chat.chatId,
       title: chat.title,
@@ -122,10 +121,6 @@ export function toQuickSwitcherSessions(data: SidebarData, projectId: string): Q
       lastMessageAt: chat.lastMessageAt,
     }))
     .sort((left, right) => (right.lastMessageAt ?? 0) - (left.lastMessageAt ?? 0))
-}
-
-function selectableChats(group: SidebarProjectGroup): SidebarChatRow[] {
-  return group.chats.filter((chat) => chat.stackId === undefined)
 }
 
 function mostRecentActivity(chats: readonly SidebarChatRow[]): number {
@@ -229,12 +224,6 @@ export function clampHighlight(index: number, length: number): number {
 export const SWITCHER_RECENT_SESSION_LIMIT = 8
 export const SWITCHER_SESSION_RESULT_LIMIT = 40
 
-export interface QuickSwitcherStack {
-  stackId: string
-  title: string
-  memberCount: number
-}
-
 export type QuickSwitcherCommandTarget =
   | { kind: "path"; path: string }
   | { kind: "new-session"; projectId: string }
@@ -251,13 +240,11 @@ export interface QuickSwitcherCommand {
 export type QuickSwitcherResult =
   | { kind: "session"; key: string; entry: SessionEntry }
   | { kind: "project"; key: string; project: QuickSwitcherProject }
-  | { kind: "stack"; key: string; stack: QuickSwitcherStack }
   | { kind: "command"; key: string; command: QuickSwitcherCommand }
 
 export interface SwitcherResultInput {
   sessions: readonly SessionEntry[]
   projects: readonly QuickSwitcherProject[]
-  stacks: readonly QuickSwitcherStack[]
   commands: readonly QuickSwitcherCommand[]
   query: string
 }
@@ -300,19 +287,6 @@ function projectSection(projects: readonly QuickSwitcherProject[], query: string
   }
 }
 
-function stackSection(stacks: readonly QuickSwitcherStack[], query: string): Section {
-  const scored: Array<{ stack: QuickSwitcherStack; score: number }> = []
-  for (const stack of stacks) {
-    const score = scoreMatch(stack.title, query)
-    if (score !== null) scored.push({ stack, score })
-  }
-  scored.sort((left, right) => right.score - left.score || left.stack.title.localeCompare(right.stack.title))
-  return {
-    best: scored[0]?.score ?? Number.NEGATIVE_INFINITY,
-    results: scored.map(({ stack }) => ({ kind: "stack", key: `stack:${stack.stackId}`, stack })),
-  }
-}
-
 function commandSection(commands: readonly QuickSwitcherCommand[], query: string): Section {
   const scored: Array<{ command: QuickSwitcherCommand; score: number }> = []
   for (const command of commands) {
@@ -330,7 +304,6 @@ export function buildSwitcherResults(input: SwitcherResultInput): QuickSwitcherR
   const sections = [
     sessionSection(input.sessions, input.query),
     projectSection(input.projects, input.query),
-    stackSection(input.stacks, input.query),
     commandSection(input.commands, input.query),
   ]
   const ordered = input.query === ""

@@ -18,7 +18,7 @@ import type {
 import { oneOf } from "#shared/vocab.ts"
 
 
-export const BOARD_OWNER_KINDS = ["project", "stack"] as const
+export const BOARD_OWNER_KINDS = ["project"] as const
 export type BoardOwnerKind = (typeof BOARD_OWNER_KINDS)[number]
 
 export const COLUMN_SEMANTICS = ["start", "active", "review", "done"] as const

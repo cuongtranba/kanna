@@ -95,7 +95,6 @@ test(
     expect(result.branch).toBe(`card/${card.id.slice(0, 8)}-fix-login-redirect-loop`)
 
     const chat = store.getChat(result.chatId)!
-    expect(chat.stackId).toBeUndefined()
     expect(resolveSpawnPaths(chat, project.localPath).cwd).toBe(created!.path)
 
     expect(git(repo.dir, "status", "--porcelain")).toBe("")

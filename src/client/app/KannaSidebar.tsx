@@ -15,23 +15,16 @@ import { SessionRailSections, useSessionRail } from "#client/components/chat-ui/
 import { projectOwnerLabels, sessionIndexOf } from "#client/lib/sessionIndex.ts"
 import { usePluginContributionsStore, selectPluginSidebarItems } from "#client/stores/pluginContributionsStore.ts"
 import { ImportSessionsDialog } from "#client/components/ImportSessionsDialog.tsx"
-import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { cn } from "#client/lib/utils.ts"
 import { RAIL_DRAWER_WIDTH_PX } from "#client/lib/shellChrome.ts"
 import { ChatRow, type SelectionGesture } from "#client/components/chat-ui/sidebar/ChatRow.tsx"
 import { SidebarBulkActionBar } from "#client/components/chat-ui/sidebar/SidebarBulkActionBar.tsx"
 import { LocalProjectsSection } from "#client/components/chat-ui/sidebar/LocalProjectsSection.tsx"
-import { StacksSection } from "#client/components/chat-ui/sidebar/StacksSection.tsx"
-import { StackEditPanels } from "#client/components/chat-ui/sidebar/StackEditPanels.tsx"
-import type { StackDraft } from "#client/components/chat-ui/sidebar/StackCreatePanel.tsx"
-import { reportCommandFailure } from "#client/lib/commandFeedback.ts"
-import { toError } from "#shared/errors.ts"
-import { StackChatCreateSlot } from "#client/components/chat-ui/sidebar/StackChatCreateSlot.tsx"
 import { ArchivedChatsDialog } from "#client/components/chat-ui/sidebar/ArchivedChatsDialog.tsx"
 import { createChatKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 import { runPendingAction } from "#client/stores/pendingActionsStore.ts"
 import { getResolvedKeybindings } from "#client/lib/keybindings.ts"
-import type { KeybindingsSnapshot, SidebarData, SidebarChatRow, SidebarProjectGroup, UpdateSnapshot } from "#shared/types.ts"
+import type { KeybindingsSnapshot, SidebarData, SidebarChatRow, UpdateSnapshot } from "#shared/types.ts"
 import type { SocketStatus } from "#client/app/socket.ts"
 import type { SidebarActions } from "#client/app/useSidebarActions.ts"
 import {
@@ -127,11 +120,6 @@ function KannaSidebarImpl({
     onTogglePinChat,
     onSetProjectInstructions,
     onReorderProjectGroups,
-    onCreateStack,
-    onEditStack,
-    onRemoveStack,
-    onCreateStackChat,
-    onListStackWorktrees,
   } = actions
   const dom = ports.dom ?? domAdapter
   const timer = ports.timer ?? timerAdapter
@@ -143,12 +131,6 @@ function KannaSidebarImpl({
   const handleOpenBoards = useCallback(
     (projectId: string) => {
       navigate(`/boards/${projectId}`)
-    },
-    [navigate],
-  )
-  const handleOpenStackBoards = useCallback(
-    (stackId: string) => {
-      navigate(`/boards/stack/${stackId}`)
     },
     [navigate],
   )
@@ -176,7 +158,6 @@ function KannaSidebarImpl({
   })
   const isResizingSidebar = useKannaSidebarStore((s) => s.isResizingSidebar)
   const archivedProjectId = useKannaSidebarStore((s) => s.archivedProjectId)
-  const expandedStackIds = useKannaSidebarStore((s) => s.expandedStackIds)
 
   useEffect(() => dom.addDocumentListener("focusin", (event) => {
     if (!mobileModalOpen && event.target instanceof HTMLElement) {
@@ -193,9 +174,6 @@ function KannaSidebarImpl({
     }
     wasMobileModalOpenRef.current = mobileModalOpen
   }, [dom, mobileModalOpen])
-  const stackCreatePanelOpen = useKannaSidebarStore((s) => s.stackCreatePanelOpen)
-  const stackEditId = useKannaSidebarStore((s) => s.stackEditId)
-  const stackDeleteConfirmId = useKannaSidebarStore((s) => s.stackDeleteConfirmId)
   const isImporting = useKannaSidebarStore((s) => s.isImporting)
   const mutedChatIds = useKannaStateStore((s) => s.pushConfig?.preferences.mutedChatIds ?? EMPTY_MUTED_CHAT_IDS)
   const importDialogOpen = useKannaSidebarStore((s) => s.importDialogOpen)
@@ -214,15 +192,6 @@ function KannaSidebarImpl({
   const setSidebarWidthAndPersist = useKannaSidebarStore((s) => s.setSidebarWidthAndPersist)
   const setIsResizingSidebar = useKannaSidebarStore((s) => s.setIsResizingSidebar)
   const setArchivedProjectId = useKannaSidebarStore((s) => s.setArchivedProjectId)
-  const toggleStackExpanded = useKannaSidebarStore((s) => s.toggleStackExpanded)
-  const openStackCreatePanel = useKannaSidebarStore((s) => s.openStackCreatePanel)
-  const openStackEditPanel = useKannaSidebarStore((s) => s.openStackEditPanel)
-  const closeStackPanel = useKannaSidebarStore((s) => s.closeStackPanel)
-  const closeStackPanelFor = useKannaSidebarStore((s) => s.closeStackPanelFor)
-  const setStackDeleteConfirmId = useKannaSidebarStore((s) => s.setStackDeleteConfirmId)
-  const beginStackChatCreate = useKannaSidebarStore((s) => s.beginStackChatCreate)
-  const finishStackChatCreate = useKannaSidebarStore((s) => s.finishStackChatCreate)
-  const endStackChatCreateLoading = useKannaSidebarStore((s) => s.endStackChatCreateLoading)
   const setIsImporting = useKannaSidebarStore((s) => s.setIsImporting)
   const setImportDialogOpen = useKannaSidebarStore((s) => s.setImportDialogOpen)
 
@@ -233,36 +202,6 @@ function KannaSidebarImpl({
     [data.starredProjectGroups, data.projectGroups],
   )
 
-  const stackChats = useMemo(() => {
-    const out: SidebarChatRow[] = []
-    for (const group of allGroups) {
-      for (const chat of group.chats) {
-        if (chat.stackId) out.push(chat)
-      }
-    }
-    return out
-  }, [allGroups])
-
-  const stripStackChats = useCallback((groups: SidebarProjectGroup[]) => {
-    return groups.map((group) => {
-      const chats = group.chats.filter((c) => !c.stackId)
-      if (chats.length === group.chats.length) return group
-      const previewChats = group.previewChats.filter((c) => !c.stackId)
-      const olderChats = group.olderChats.filter((c) => !c.stackId)
-      return { ...group, chats, previewChats, olderChats }
-    })
-  }, [])
-
-  const starredProjectGroupsWithoutStackChats = useMemo(
-    () => stripStackChats(data.starredProjectGroups),
-    [data.starredProjectGroups, stripStackChats]
-  )
-
-  const projectGroupsWithoutStackChats = useMemo(
-    () => stripStackChats(data.projectGroups),
-    [data.projectGroups, stripStackChats]
-  )
-
   const { lists: railLists, archivedCount } = useSessionRail(data)
   const sessionIndex = sessionIndexOf(data)
   const projectLabels = useMemo(() => projectOwnerLabels(allGroups), [allGroups])
@@ -270,55 +209,17 @@ function KannaSidebarImpl({
     () => railView === "sessions"
       ? [...railLists.pinned, ...railLists.recent].map((entry, index) => ({ chat: entry.row, visibleIndex: index + 1 }))
       : getVisibleSidebarChats(
-        [...starredProjectGroupsWithoutStackChats, ...projectGroupsWithoutStackChats],
+        [...data.starredProjectGroups, ...data.projectGroups],
         collapsedSections,
         expandedGroups
       ),
-    [collapsedSections, starredProjectGroupsWithoutStackChats, projectGroupsWithoutStackChats, expandedGroups, railLists, railView]
+    [collapsedSections, data.starredProjectGroups, data.projectGroups, expandedGroups, railLists, railView]
   )
   const visibleChatsRef = useRef(visibleChats)
   const visibleIndexByChatId = useMemo(
     () => new Map(visibleChats.map((entry) => [entry.chat.chatId, entry.visibleIndex])),
     [visibleChats]
   )
-
-  const stackProjects = useMemo(
-    () => allGroups.map((group) => ({ id: group.groupKey, title: projectLabels.get(group.groupKey) ?? fileNameOfPath(group.localPath) })),
-    [allGroups, projectLabels]
-  )
-
-  const handleStartStackChat = useCallback(async (stackId: string) => {
-    const stack = data.stacks.find((s) => s.id === stackId)
-    if (!stack) return
-    beginStackChatCreate(stackId)
-    try {
-      const entries = await Promise.all(
-        stack.projectIds.map(async (projectId) => [projectId, await onListStackWorktrees(projectId)] as const)
-      )
-      finishStackChatCreate(new Map(entries))
-    } finally {
-      endStackChatCreateLoading()
-    }
-  }, [data.stacks, onListStackWorktrees, beginStackChatCreate, finishStackChatCreate, endStackChatCreateLoading])
-
-  const handleStackPanelSubmit = useCallback(async (draft: StackDraft) => {
-    try {
-      await (draft.stackId === null ? onCreateStack(draft) : onEditStack(draft.stackId, draft))
-    } catch (failure) {
-      const panel = useKannaSidebarStore.getState()
-      if (panel.stackCreatePanelOpen && panel.stackEditId === draft.stackId) throw failure
-      reportCommandFailure(toError(failure))
-      return
-    }
-    closeStackPanelFor(draft.stackId)
-  }, [onEditStack, onCreateStack, closeStackPanelFor])
-
-  const clearStackDeleteConfirm = useCallback(() => setStackDeleteConfirmId(null), [setStackDeleteConfirmId])
-
-  const handleConfirmDeleteStack = useCallback(async (stackId: string) => {
-    await onRemoveStack(stackId)
-    setStackDeleteConfirmId(null)
-  }, [onRemoveStack, setStackDeleteConfirmId])
 
   const handleOpenArchivedChat = useCallback(async (chatId: string) => {
     await onOpenArchivedChat(chatId)
@@ -482,17 +383,6 @@ function KannaSidebarImpl({
         return
       }
 
-      if (isSidebarModifierShortcut(resolvedKeybindings, "newStack", event)) {
-        event.preventDefault()
-        openStackCreatePanel()
-        return
-      }
-
-      if (isSidebarModifierShortcut(resolvedKeybindings, "newStackChat", event)) {
-        event.preventDefault()
-        return
-      }
-
       const targetIndex = getSidebarJumpTargetIndex(resolvedKeybindings, event)
       if (targetIndex === null) {
         return
@@ -526,7 +416,7 @@ function KannaSidebarImpl({
       removeKeyUp()
       removeBlur()
     }
-  }, [currentProjectId, dom, mobileModalOpen, navigate, onClose, onCreateChat, onOpenAddProjectModal, resolvedKeybindings, setShowNumberJumpHints, openStackCreatePanel])
+  }, [currentProjectId, dom, mobileModalOpen, navigate, onClose, onCreateChat, onOpenAddProjectModal, resolvedKeybindings, setShowNumberJumpHints])
 
   useEffect(() => {
     if (!activeChatId || !scrollContainerRef.current) return
@@ -680,47 +570,17 @@ function KannaSidebarImpl({
             ) : null}
 
             {railView === "projects" ? <>
-            <StacksSection
-              stacks={data.stacks}
-              projects={stackProjects}
-              expandedStackIds={expandedStackIds}
-              onToggleExpanded={toggleStackExpanded}
-              onOpenCreatePanel={openStackCreatePanel}
-              onOpenStackMenu={openStackEditPanel}
-              onOpenBoards={handleOpenStackBoards}
-              onDeleteStack={(stackId) => setStackDeleteConfirmId(stackId)}
-              onStartChat={handleStartStackChat}
-              renderChatCreate={(stack) => <StackChatCreateSlot stack={stack} projects={stackProjects} onCreateStackChat={onCreateStackChat} />}
-              renderChatRow={renderChatRow}
-              chats={stackChats}
-            />
-            </> : null}
-
-            <StackEditPanels
-              stacks={data.stacks}
-              projects={stackProjects}
-              createPanelOpen={stackCreatePanelOpen}
-              editId={stackEditId}
-              deleteConfirmId={stackDeleteConfirmId}
-              onSubmit={handleStackPanelSubmit}
-              onCancel={closeStackPanel}
-              onConfirmDelete={handleConfirmDeleteStack}
-              onCancelDelete={clearStackDeleteConfirm}
-            />
-
-            {railView === "projects" ? <>
-
-            {starredProjectGroupsWithoutStackChats.length > 0 && (
+            {data.starredProjectGroups.length > 0 && (
               <LocalProjectsSection
                 {...projectSectionProps}
-                projectGroups={starredProjectGroupsWithoutStackChats}
+                projectGroups={data.starredProjectGroups}
                 heading="Starred"
               />
             )}
 
             <LocalProjectsSection
               {...projectSectionProps}
-              projectGroups={projectGroupsWithoutStackChats}
+              projectGroups={data.projectGroups}
               heading="Projects"
               onReorderGroups={onReorderProjectGroups}
             />

@@ -28,7 +28,6 @@ export {
   PLUGIN_PAGE_ROUTE_PATTERN,
   PROJECT_SECTIONS,
   PROJECTS_PATH,
-  STACKS_PATH,
   chatPath,
   fallbackPathAfterClose,
   isProjectSection,
@@ -36,7 +35,6 @@ export {
   pluginPagePath,
   projectPath,
   resolvePageRoute,
-  stackPath,
   type PageRoute,
   type ProjectSection,
 } from "#client/lib/paneTree/pageTabs.ts"

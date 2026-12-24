@@ -1,10 +1,10 @@
 import { useMemo } from "react"
-import type { GitWorktree, SidebarChatRow, SidebarData } from "#shared/types.ts"
+import type { SidebarChatRow, SidebarData } from "#shared/types.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 import { reportCommandFailure, surfaceCommandError, withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { useAppDialog } from "#client/components/ui/app-dialog.tsx"
-import { NEW_CHAT_COMPOSER_ID, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
+import { useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { useRightSidebarStore } from "#client/stores/rightSidebarStore.ts"
 import { useTerminalLayoutStore } from "#client/stores/terminalLayoutStore.ts"
@@ -12,7 +12,6 @@ import { adoptNewChat, leaveRemovedChats } from "#client/app/chatLifecycle.ts"
 import { forgetDeletedLocally } from "#client/app/forgetDeletedLocally.ts"
 import type { KannaSocket } from "#client/app/socket.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
-import { useStackCommands, type StackCommands } from "#client/app/useStackCommands.ts"
 
 export async function toggleChatPin(socket: KannaSocket, chatId: string, pinned: boolean): Promise<void> {
   await surfaceCommandError(() => socket.command({ type: "chat.setPin", chatId, pinned }))
@@ -155,40 +154,20 @@ function sidebarActions({ socket, chatNavigator, dialog, activeChatId, runtimePr
       }
     },
 
-    onCreateStackChat: async (
-      primaryProjectId: string,
-      stackId: string,
-      stackBindings: Array<{ projectId: string; worktreePath: string; role: "primary" | "additional" }>,
-    ) => {
-      await surfaceCommandError(async () => {
-        const chatPreferences = useChatPreferencesStore.getState()
-        const sourceState = activeChatId
-          ? chatPreferences.getComposerState(activeChatId)
-          : chatPreferences.getComposerState(NEW_CHAT_COMPOSER_ID)
-        const result = await socket.command({ type: "chat.create", projectId: primaryProjectId, stackId, stackBindings })
-        adoptNewChat(chatNavigator, { chatId: result.chatId, projectId: primaryProjectId, sourceState, project: projectGroups.find((group) => group.groupKey === primaryProjectId) })
-      })
-    },
-
-    onListStackWorktrees: async (projectId: string): Promise<GitWorktree[]> => {
-      const result = await surfaceCommandError(() => socket.command({ type: "stack.listWorktrees", projectId }))
-      return result?.worktrees ?? []
+    onSetProjectInstructions: async (projectId: string, instructions: string) => {
+      await surfaceCommandError(() => socket.command({ type: "project.setInstructions", projectId, instructions }))
     },
   }
 }
 
-export type SidebarActions = ReturnType<typeof sidebarActions> & StackCommands
+export type SidebarActions = ReturnType<typeof sidebarActions>
 
 export function useSidebarActions(state: KannaState): SidebarActions {
   const dialog = useAppDialog()
   const { socket, chatNavigator, routeChatId, sidebarData, handleCreateChat, handleCopyPath, handleOpenExternalPath } = state
   const runtimeProjectId = state.runtime?.projectId ?? null
-  const stackCommands = useStackCommands(socket)
   return useMemo(
-    () => ({
-      ...sidebarActions({ socket, chatNavigator, dialog, activeChatId: routeChatId, runtimeProjectId, projectGroups: allProjectGroups(sidebarData), handleCreateChat, handleCopyPath, handleOpenExternalPath }),
-      ...stackCommands,
-    }),
-    [chatNavigator, dialog, handleCopyPath, handleCreateChat, handleOpenExternalPath, routeChatId, runtimeProjectId, sidebarData, socket, stackCommands],
+    () => sidebarActions({ socket, chatNavigator, dialog, activeChatId: routeChatId, runtimeProjectId, projectGroups: allProjectGroups(sidebarData), handleCreateChat, handleCopyPath, handleOpenExternalPath }),
+    [chatNavigator, dialog, handleCopyPath, handleCreateChat, handleOpenExternalPath, routeChatId, runtimeProjectId, sidebarData, socket],
   )
 }
