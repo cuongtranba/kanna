@@ -7,8 +7,8 @@ import { realFolderPath } from "#server/project-paths-io.adapter.ts"
 import type { AgentProvider, ChatHistoryPage, ModelOptions, QueuedChatMessage, ProjectBinding, SubagentRunSnapshot, TranscriptEntry } from "#shared/types.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import * as ChatTasks from "#server/event-store-tasks.ts"
-import { CHAT_TASK_EVENT_VERSION, claudeTaskListId, type ChatTaskEvent, type NativeTaskEvent } from "#shared/chat-tasks/types.ts"
-import { currentNativeTasks, unmigratedLegacyTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
+import { CHAT_TASK_EVENT_VERSION, claudeTaskListId, type NativeTaskEvent } from "#shared/chat-tasks/types.ts"
+import { currentNativeTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
 import {
   type ChatToolEvent,
   type PendingChatTool,
@@ -518,14 +518,7 @@ export class EventStore implements PushEventStore {
     await this.commit({ v: CHAT_TASK_EVENT_VERSION, type: "native_task_list_reset", timestamp: Date.now(), chatId, listId: claudeTaskListId(chatId) })
   }
 
-  async dismissLegacyTasks(chatId: string): Promise<readonly string[]> {
-    const taskIds = unmigratedLegacyTasks(this.getChatTasks(chatId)).map((task) => task.id)
-    if (taskIds.length === 0) return []
-    await this.commit({ v: CHAT_TASK_EVENT_VERSION, type: "legacy_tasks_dismissed", timestamp: Date.now(), chatId, taskIds })
-    return taskIds
-  }
-
-  getChatTaskEvents(chatId: string): ChatTaskEvent[] {
+  getChatTaskEvents(chatId: string): NativeTaskEvent[] {
     const list = this.state.chatTasksByChatId.get(chatId)
     return list ? [...list] : []
   }

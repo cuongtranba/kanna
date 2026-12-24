@@ -1,6 +1,4 @@
 import type { SetupLoopHandlerResult } from "#server/kanna-mcp.ts"
-import { unmigratedLegacyTasks } from "#shared/chat-tasks/read-model.ts"
-import { renderLegacyTaskMigrationPrompt } from "#shared/chat-tasks/legacy-migration.ts"
 import { claudeTaskListId } from "#shared/chat-tasks/types.ts"
 import { chatToolEventObserver, PendingToolSlots } from "#server/pending-tool-slot.ts"
 import type { LoopSetupInput } from "#server/loop-template.ts"
@@ -712,25 +710,6 @@ export class AgentCoordinator {
 
   async forkChat(chatId: string) {
     return forkChatFn(this.chatManagement(), chatId)
-  }
-
-  async recreateLegacyTasks(chatId: string): Promise<void> {
-    const chat = this.store.getChat(chatId)
-    if (!chat) throw new Error(`chat ${chatId} not found`)
-    if (chat.provider !== null && chat.provider !== "claude") {
-      throw new Error("Recreating retired tasks needs a Claude chat: the native task tools belong to Claude sessions.")
-    }
-    const projection = this.store.getChatTasks(chatId)
-    const tasks = unmigratedLegacyTasks(projection)
-    if (tasks.length === 0) return
-    await this.enqueueMessage(chatId, renderLegacyTaskMigrationPrompt(tasks, projection.legacy.notes), [])
-    await this.maybeStartNextQueuedMessage(chatId)
-  }
-
-  async dismissLegacyTasks(chatId: string): Promise<void> {
-    if (!this.store.getChat(chatId)) throw new Error(`chat ${chatId} not found`)
-    const dismissed = await this.store.dismissLegacyTasks(chatId)
-    if (dismissed.length > 0) this.emitStateChange(chatId)
   }
 
   async fireAutoContinue(chatId: string, scheduleId: string) {

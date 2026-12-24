@@ -9,7 +9,7 @@ const DESCRIPTION_CHAR_LIMIT = 1024
 const REFERENCE_TOC_THRESHOLD = 100
 
 const LEGACY_BODY_ALLOWANCES: Readonly<Record<string, number>> = {
-  "kanna-loop": 564,
+  "kanna-loop": 558,
   "kanna-sessions": 857,
 }
 

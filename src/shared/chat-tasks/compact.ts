@@ -1,20 +1,12 @@
 import { deriveChatTasks } from "#shared/chat-tasks/read-model.ts"
-import {
-  MAX_LEGACY_CHAT_TASK_NOTES,
-  MAX_NATIVE_TASKS_PER_CHAT,
-  isNativeTaskEvent,
-  type ChatTaskEvent,
-  type LegacyChatTaskEvent,
-  type LegacyTasksDismissedEvent,
-  type NativeTaskEvent,
-} from "#shared/chat-tasks/types.ts"
+import { MAX_NATIVE_TASKS_PER_CHAT, type NativeTaskEvent } from "#shared/chat-tasks/types.ts"
 
 function nativeIdsOf(event: NativeTaskEvent): readonly string[] {
   if (event.type === "native_task_list_reset") return []
   return event.type === "native_task_listed" ? event.rows.map((row) => row.nativeId) : [event.nativeId]
 }
 
-function evictableNativeIds(chatId: string, events: readonly ChatTaskEvent[]): ReadonlySet<string> {
+function evictableNativeIds(chatId: string, events: readonly NativeTaskEvent[]): ReadonlySet<string> {
   const projection = deriveChatTasks(chatId, events)
   const overflow = projection.tasks.length - MAX_NATIVE_TASKS_PER_CHAT
   if (overflow <= 0) return new Set<string>()
@@ -31,21 +23,7 @@ function withoutEvicted(event: NativeTaskEvent, evicted: ReadonlySet<string>): N
   return rows.length === event.rows.length ? event : { ...event, rows }
 }
 
-function compactLegacyNotes(events: readonly ChatTaskEvent[]): ChatTaskEvent[] {
-  const noteIndexes: number[] = []
-  events.forEach((event, index) => {
-    if (event.type === "chat_task_note") noteIndexes.push(index)
-  })
-  if (noteIndexes.length <= MAX_LEGACY_CHAT_TASK_NOTES) return [...events]
-  const drop = new Set(noteIndexes.slice(0, noteIndexes.length - MAX_LEGACY_CHAT_TASK_NOTES))
-  return events.filter((_, index) => !drop.has(index))
-}
-
-function isLegacy(event: ChatTaskEvent): event is LegacyChatTaskEvent | LegacyTasksDismissedEvent {
-  return !isNativeTaskEvent(event)
-}
-
-function lastResetOf(events: readonly ChatTaskEvent[]): ChatTaskEvent | null {
+function lastResetOf(events: readonly NativeTaskEvent[]): NativeTaskEvent | null {
   for (let index = events.length - 1; index >= 0; index -= 1) {
     const event = events[index]
     if (event?.type === "native_task_list_reset") return event
@@ -53,16 +31,12 @@ function lastResetOf(events: readonly ChatTaskEvent[]): ChatTaskEvent | null {
   return null
 }
 
-export function compactChatTaskEvents(chatId: string, events: readonly ChatTaskEvent[]): ChatTaskEvent[] {
+export function compactChatTaskEvents(chatId: string, events: readonly NativeTaskEvent[]): NativeTaskEvent[] {
   const deleted = new Set(events.flatMap((event) => (event.type === "native_task_deleted" ? [event.nativeId] : [])))
   const evicted = new Set([...deleted, ...evictableNativeIds(chatId, events)])
   const lastReset = lastResetOf(events)
-  const kept: ChatTaskEvent[] = []
+  const kept: NativeTaskEvent[] = []
   for (const event of events) {
-    if (isLegacy(event)) {
-      kept.push(event)
-      continue
-    }
     if (event.type === "native_task_list_reset") {
       if (event === lastReset) kept.push(event)
       continue
@@ -74,5 +48,5 @@ export function compactChatTaskEvents(chatId: string, events: readonly ChatTaskE
     const next = withoutEvicted(event, evicted)
     if (next !== null) kept.push(next)
   }
-  return compactLegacyNotes(kept)
+  return kept
 }

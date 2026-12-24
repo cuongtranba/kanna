@@ -21,7 +21,7 @@ import { mergeCustomModels, SUBAGENT_RECENT_ENTRY_LIMIT } from "#shared/types.ts
 import type { ProviderCatalogEntry } from "#shared/provider-model-types.ts"
 import { withCustomProviders, type CustomProviderPublic } from "#shared/custom-providers.ts"
 import { buildLoopProgress } from "#shared/loop-progress.ts"
-import { currentNativeTasks, deriveChatTasks, unmigratedLegacyTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
+import { currentNativeTasks, deriveChatTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
 import type { ChatRecord, ChatTimingState, StoreState } from "#server/events.ts"
 import { resolveLocalPath } from "#server/paths.ts"
 import { resolveSpawnPaths, resolveBoundProjects } from "#server/claude-session-config.ts"
@@ -551,7 +551,6 @@ export function deriveChatSnapshot(
     runs: subagentRunsMap ? [...subagentRunsMap.values()] : [],
     rateLimit,
     tasks: currentNativeTasks(chatTasks),
-    legacyUnfinished: unmigratedLegacyTasks(chatTasks).length,
   })
   const derivedCronJobs = deriveCronJobs(autoContinueEvents, chat.id, nowMs).map((job) => ({
     ...job,

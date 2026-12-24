@@ -297,8 +297,6 @@ export function ChatTabContent({
   )
   const handleAutoContinueResumeNow = useCallback((scheduleId: string) => sendChatCommand({ type: "autoContinue.resumeNow", scheduleId }), [sendChatCommand])
   const handleAutoContinueCancel = useCallback((scheduleId: string) => sendChatCommand({ type: "autoContinue.cancel", scheduleId }), [sendChatCommand])
-  const handleRecreateLegacyTasks = useCallback(() => sendChatCommand({ type: "chat.recreateLegacyTasks" }), [sendChatCommand])
-  const handleDismissLegacyTasks = useCallback(() => sendChatCommand({ type: "chat.dismissLegacyTasks" }), [sendChatCommand])
 
   const handleCronRemove = useCallback((jobId: string) => {
     if (!activeChatId) return
@@ -347,8 +345,6 @@ export function ChatTabContent({
     onAutoContinueAccept: handleAutoContinueAccept,
     onAutoContinueReschedule: handleAutoContinueReschedule,
     onAutoContinueResumeNow: handleAutoContinueResumeNow,
-    onRecreateLegacyTasks: handleRecreateLegacyTasks,
-    onDismissLegacyTasks: handleDismissLegacyTasks,
     onAutoContinueCancel: handleAutoContinueCancel,
     onRetryFailedTurn: handleRetryFailedTurn,
     onViewChanges: handleViewChanges,
@@ -392,8 +388,6 @@ export function ChatTabContent({
     handleAutoContinueAccept,
     handleAutoContinueReschedule,
     handleAutoContinueResumeNow,
-    handleRecreateLegacyTasks,
-    handleDismissLegacyTasks,
     handleAutoContinueCancel,
     handleRetryFailedTurn,
     handleViewChanges,

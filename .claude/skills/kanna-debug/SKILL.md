@@ -105,7 +105,7 @@ The transcript is the model-facing view. Server-side events (chat lifecycle, too
 - `~/.kanna/data/queued-messages.jsonl` — queued messages, added and removed
 - `~/.kanna/data/tool-requests.jsonl` — durable approval requests from beacon tools
 - `~/.kanna/data/chats.jsonl` — chat create/rename/archive
-- `~/.kanna/data/chat-tasks.jsonl` — `native_task_*` events (Kanna's read-only observations of the chat's native Claude task list) and frozen legacy `chat_task_*` events, since the last snapshot. The native list itself is `~/.claude/tasks/kanna-<chatId>/<id>.json`
+- `~/.kanna/data/chat-tasks.jsonl` — `native_task_*` events (Kanna's read-only observations of the chat's native Claude task list) since the last snapshot; retired `chat_task_*` lines in an old log are skipped on replay. The native list itself is `~/.claude/tasks/kanna-<chatId>/<id>.json`
 - `~/.kanna/data/snapshot.json` — periodic full state
 
 Filter any of these by `chatId`:

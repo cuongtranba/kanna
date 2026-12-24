@@ -120,7 +120,6 @@ export interface LoopProgressSnapshot {
   rateLimit: LoopRateLimitInfo | null
   completed: number
   total: number
-  legacyUnfinished: number
 }
 
 

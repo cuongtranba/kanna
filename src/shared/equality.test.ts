@@ -28,7 +28,7 @@ function createMinimalChatSnapshot(overrides: Partial<ChatSnapshot> = {}): ChatS
     tunnels: {},
     liveTunnelId: null,
     subagentRuns: {},
-    loopProgress: { chatId: "c", armed: false, rows: [], rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 },
+    loopProgress: { chatId: "c", armed: false, rows: [], rateLimit: null, completed: 0, total: 0 },
     cronJobs: [],
     ...overrides,
   }
@@ -205,7 +205,7 @@ describe("sameChatSnapshotCore subagent fields", () => {
 describe("sameChatSnapshotCore loop progress rows", () => {
   function progress(rows: import("#shared/types.ts").LoopRow[]) {
     return createMinimalChatSnapshot({
-      loopProgress: { chatId: "c", armed: true, rows, rateLimit: null, completed: 0, total: 0, legacyUnfinished: 0 },
+      loopProgress: { chatId: "c", armed: true, rows, rateLimit: null, completed: 0, total: 0 },
     })
   }
 
@@ -257,7 +257,7 @@ const SECTION_CHANGES: BeforeAndAfter<Omit<ChatSnapshot, "runtime" | "seq">> = {
   liveTunnelId: [null, "t1"],
   resolvedBindings: [[BINDING], [{ ...BINDING, projectStatus: "missing" }]],
   subagentRuns: [{ "run-1": createMinimalSubagentRun() }, { "run-1": createMinimalSubagentRun({ label: "review" }) }],
-  loopProgress: [LOOP_PROGRESS, { ...LOOP_PROGRESS, legacyUnfinished: 2 }],
+  loopProgress: [LOOP_PROGRESS, { ...LOOP_PROGRESS, total: 2 }],
   cronJobs: [[CRON_JOB], [{ ...CRON_JOB, paused: true }]],
 }
 

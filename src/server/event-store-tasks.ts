@@ -1,7 +1,7 @@
 import { compactChatTaskEvents } from "#shared/chat-tasks/compact.ts"
 import { OBSERVED_NATIVE_TOOL_KINDS, observeNativeTaskCall } from "#shared/chat-tasks/native-mirror.ts"
 import { deriveChatTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
-import { claudeTaskListId, type ChatTaskEvent, type NativeTaskEvent } from "#shared/chat-tasks/types.ts"
+import { claudeTaskListId, type NativeTaskEvent } from "#shared/chat-tasks/types.ts"
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import type { NormalizedToolCall } from "#shared/tool-call-types.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
@@ -9,8 +9,8 @@ import type { TranscriptEntry } from "#shared/types.ts"
 const MAX_PENDING_NATIVE_TASK_CALLS = 64
 
 export function applyChatTaskEvent(
-  chatTasksByChatId: Map<string, ChatTaskEvent[]>,
-  event: ChatTaskEvent,
+  chatTasksByChatId: Map<string, NativeTaskEvent[]>,
+  event: NativeTaskEvent,
 ): void {
   const existing = chatTasksByChatId.get(event.chatId) ?? []
   existing.push(event)
@@ -18,7 +18,7 @@ export function applyChatTaskEvent(
 }
 
 export function projectChatTasks(
-  chatTasksByChatId: ReadonlyMap<string, readonly ChatTaskEvent[]>,
+  chatTasksByChatId: ReadonlyMap<string, readonly NativeTaskEvent[]>,
   chatId: string,
 ): ChatTaskProjection {
   return deriveChatTasks(chatId, chatTasksByChatId.get(chatId) ?? [])

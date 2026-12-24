@@ -13,7 +13,7 @@ import type {
   TranscriptEntry,
 } from "#shared/types.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
-import type { ChatTaskEvent } from "#shared/chat-tasks/types.ts"
+import type { NativeTaskEvent } from "#shared/chat-tasks/types.ts"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "#shared/permission-policy.ts"
 import type { JsonArray, JsonObject } from "#shared/json.ts"
 import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
@@ -86,7 +86,7 @@ export interface StoreState {
   autoContinueEventsByChatId: Map<string, ChatAutomationEvent[]>
   chatTimingsByChatId: Map<string, ChatTimingState>
   subagentRunsByChatId: Map<string, Map<string, SubagentRunSnapshot>>
-  chatTasksByChatId: Map<string, ChatTaskEvent[]>
+  chatTasksByChatId: Map<string, NativeTaskEvent[]>
   toolRequestsById: Map<string, ToolRequest>
   pendingChatToolsByChatId: Map<string, Map<string, PendingChatTool>>
 }
@@ -100,7 +100,7 @@ export interface SnapshotFile {
   queuedMessages?: Array<{ chatId: string; entries: QueuedChatMessage[] }>
   messages?: Array<{ chatId: string; entries: TranscriptEntry[] }>
   autoContinueEvents?: Array<{ chatId: string; events: ChatAutomationEvent[] }>
-  chatTasks?: Array<{ chatId: string; events: ChatTaskEvent[] }>
+  chatTasks?: Array<{ chatId: string; events: NativeTaskEvent[] }>
 }
 
 export type ProjectEvent = {
@@ -466,7 +466,7 @@ export type ChatToolEvent =
       resolution: PendingToolResolution
     }
 
-export type StoreEvent = ProjectEvent | ChatEvent | MessageEvent | QueuedMessageEvent | TurnEvent | ChatAutomationEvent | SubagentRunEvent | ToolRequestEvent | ChatTaskEvent | ChatToolEvent
+export type StoreEvent = ProjectEvent | ChatEvent | MessageEvent | QueuedMessageEvent | TurnEvent | ChatAutomationEvent | SubagentRunEvent | ToolRequestEvent | NativeTaskEvent | ChatToolEvent
 
 export type StoreEventKind =
   | Exclude<StoreEvent, ChatAutomationEvent>["type"]
@@ -490,7 +490,7 @@ export function createEmptyState(): StoreState {
     autoContinueEventsByChatId: new Map(),
     chatTimingsByChatId: new Map(),
     subagentRunsByChatId: new Map(),
-    chatTasksByChatId: new Map<string, ChatTaskEvent[]>(),
+    chatTasksByChatId: new Map<string, NativeTaskEvent[]>(),
     toolRequestsById: new Map<string, ToolRequest>(),
     pendingChatToolsByChatId: new Map<string, Map<string, PendingChatTool>>(),
   }

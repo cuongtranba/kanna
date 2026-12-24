@@ -81,24 +81,12 @@ export const EVENT_ROUTES = {
   cron_run_started: { log: "schedules", family: "autoContinue", replayPriority: 11 },
   cron_run_outcome: { log: "schedules", family: "autoContinue", replayPriority: 11 },
   cron_run_skipped: { log: "schedules", family: "autoContinue", replayPriority: 11 },
-  chat_task_created: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
-  chat_task_updated: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
-  chat_task_deleted: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
-  chat_task_claimed: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
-  chat_task_run_bound: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
-  chat_task_settled: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
-  chat_task_integrated: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
-  chat_task_note: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
-  chat_task_epoch_advanced: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
-  chat_task_list_cleared: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
-  chat_task_native_synced: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
   native_task_created: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
   native_task_updated: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
   native_task_deleted: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
   native_task_listed: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
   native_task_fetched: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
   native_task_list_reset: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
-  legacy_tasks_dismissed: { log: "chat-tasks", family: "chatTask", replayPriority: 5 },
 } satisfies Record<StoreEventKind, EventRoute>
 
 type KindsOfFamily<F extends EventFamily> = {
@@ -118,7 +106,21 @@ export function isEventOf<F extends EventFamily>(family: F, event: StoreEvent): 
   return Object.hasOwn(EVENT_ROUTES, kind) && EVENT_ROUTES[kind].family === family
 }
 
-const RETIRED_EVENT_REPLAY_PRIORITY = new Map<string, number>([["session_commands_loaded", 6]])
+const RETIRED_EVENT_REPLAY_PRIORITY = new Map<string, number>([
+  ["session_commands_loaded", 6],
+  ["legacy_tasks_dismissed", 5],
+  ["chat_task_created", 5],
+  ["chat_task_updated", 5],
+  ["chat_task_deleted", 5],
+  ["chat_task_claimed", 5],
+  ["chat_task_run_bound", 5],
+  ["chat_task_settled", 5],
+  ["chat_task_integrated", 5],
+  ["chat_task_note", 5],
+  ["chat_task_epoch_advanced", 5],
+  ["chat_task_list_cleared", 5],
+  ["chat_task_native_synced", 5],
+])
 
 export const UNKNOWN_EVENT_PRIORITY = 99
 

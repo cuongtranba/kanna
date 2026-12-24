@@ -109,7 +109,7 @@ function task(overrides: Partial<NativeTaskRecord>): NativeTaskRecord {
   }
 }
 
-const BASE = { chatId: "c1", rateLimit: null, legacyUnfinished: 0 } as const
+const BASE = { chatId: "c1", rateLimit: null } as const
 
 describe("buildLoopProgress", () => {
   test("each native task becomes a row with its status, and completed/total are counted", () => {
@@ -199,7 +199,7 @@ describe("buildLoopProgress", () => {
     expect(rows.map((r) => r.runId)).toEqual(["task:1"])
   })
 
-  test("passes rate-limit and the retired-task count through", () => {
+  test("passes rate-limit through", () => {
     const snapshot = buildLoopProgress({
       chatId: "c1",
       armed: false,
@@ -207,9 +207,8 @@ describe("buildLoopProgress", () => {
       rateLimit: { scheduleId: "s1", resetAt: 123, tz: "Asia/Saigon", scheduled: false },
       runs: [],
       tasks: [],
-      legacyUnfinished: 4,
     })
-    expect([snapshot.armed, snapshot.rows, snapshot.rateLimit?.scheduleId, snapshot.legacyUnfinished]).toEqual([false, [], "s1", 4])
+    expect([snapshot.armed, snapshot.rows, snapshot.rateLimit?.scheduleId]).toEqual([false, [], "s1"])
   })
 })
 
