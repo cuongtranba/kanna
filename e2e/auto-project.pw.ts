@@ -24,7 +24,7 @@ test("a message sent from Home without a project starts in the project it names,
     const field = composer(page).getByRole("textbox", { name: "What should the session do?" })
     await expect(composer(page).getByRole("combobox", { name: "Project for the new session" })).toHaveValue("")
     await field.fill(message)
-    await field.press("ControlOrMeta+Enter")
+    await field.press("Enter")
     await expect(page).toHaveURL(/\/chat\//)
     const wrongUrl = page.url()
     const foldersPrompted = async () => (await fixtureAgentLog(kanna.kannaHome)).flatMap((entry) => (entry.kind === "prompt" && entry.prompt?.includes("flaky assembly contact") ? entry.cwd?.split("/work/")[1] ?? [] : []))

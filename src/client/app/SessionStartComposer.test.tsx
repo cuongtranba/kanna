@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
 import "#client/lib/testing/setupHappyDom.ts"
+import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
 import { newSessionComposerId, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
@@ -94,10 +95,14 @@ function newSessionProvider(projectId: string): string {
   return useChatPreferencesStore.getState().getComposerState(newSessionComposerId(projectId)).provider
 }
 
-async function pressSubmitKeys(field: HTMLTextAreaElement, isComposing = false): Promise<void> {
+async function pressEnter(field: HTMLTextAreaElement, init: KeyboardEventInit = {}): Promise<void> {
   await act(async () => {
-    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true, isComposing, bubbles: true, cancelable: true }))
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ...init }))
   })
+}
+
+function pressSubmitKeys(field: HTMLTextAreaElement, isComposing = false): Promise<void> {
+  return pressEnter(field, { metaKey: true, isComposing })
 }
 
 test("pressing Start and send twice while the first start is in flight starts one session", async () => {
@@ -182,6 +187,44 @@ test("Cmd+Enter starts the session but Enter during an IME composition does not"
   expect(starts).toEqual([])
   await pressSubmitKeys(field)
   expect(starts).toEqual(["Xin chào"])
+})
+
+test("Enter sends the message typed on Home, but Shift+Enter and an Enter that ends an IME composition do not", async () => {
+  const starts: string[] = []
+  view = await mountView(createElement(SessionStartComposer, homeProps({
+    onRoute: async () => ({ projectIds: ["p-beta"], sure: true }),
+    onStart: async (projectId, content) => {
+      starts.push(`${projectId}:${content}`)
+      return "chat-1"
+    },
+  })))
+  const field = draftField(view.container)
+  await typeInto(field, "Xin chào")
+  await pressEnter(field, { shiftKey: true })
+  await pressEnter(field, { isComposing: true })
+  await pressEnter(field, { keyCode: 229 })
+  expect(starts).toEqual([])
+  await pressEnter(field)
+  expect(starts).toEqual(["p-beta:Xin chào"])
+})
+
+test("Enter on a touch keyboard does not send, so a phone can type a newline", async () => {
+  const starts: string[] = []
+  view = await mountView(createElement(SessionStartComposer, props({
+    dom: makeFakeDomPort({ touchDevice: true }),
+    onStart: async (_projectId, content) => { starts.push(content); return "chat-1" },
+  })))
+  const field = draftField(view.container)
+  await typeInto(field, "First line")
+  await pressEnter(field)
+  expect(starts).toEqual([])
+})
+
+test("Enter in a blank field does not create an empty session", async () => {
+  const starts: string[] = []
+  view = await mountView(createElement(SessionStartComposer, props({ onStart: async (projectId) => { starts.push(projectId); return "chat-1" } })))
+  await pressEnter(draftField(view.container))
+  expect(starts).toEqual([])
 })
 
 test("text typed for one project stays with it when Home switches to a same-named project", async () => {
