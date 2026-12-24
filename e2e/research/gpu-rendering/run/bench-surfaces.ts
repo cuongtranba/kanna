@@ -4,7 +4,8 @@ import { parseArgs } from "node:util"
 import { createRandom } from "#e2e/research/gpu-rendering/core/random.ts"
 import type { LogLabBackend, Scenario } from "#e2e/research/gpu-rendering/lab/log/mountLogLab.ts"
 import type { Place, Policy, Task } from "#e2e/research/gpu-rendering/lab/worker/mountWorkerLab.ts"
-import { openLab, type EngineName, type Lab } from "#e2e/research/gpu-rendering/run/lab.ts"
+import { waitForQuietHost } from "#e2e/research/gpu-rendering/run/host.ts"
+import { openLab, runUncontended, type EngineName, type Lab } from "#e2e/research/gpu-rendering/run/lab.ts"
 
 const RESULTS = join(import.meta.dirname, "..", "results")
 const VIEWPORT = { width: 1440, height: 900 }
@@ -32,14 +33,15 @@ async function logs(lab: Lab, save: Save, repeats: number): Promise<void> {
   for (let repeat = 0; repeat < repeats; repeat += 1) {
     for (const condition of shuffled(conditions, random)) {
       const { backend, scenario, mirror } = condition
-      const { recording, trace, ...rest } = await lab.run({
+      await runUncontended(lab, {
         query: { surface: "log", backend, mirror, lines: 10_000 },
         recordsItself: true,
         warm: (page) => page.waitForTimeout(500),
         act: (page) => page.evaluate(([name, durationMs]) => window.kannaLab.run(name, { durationMs }), [scenario, DURATION_MS] as const),
         check: (page) => page.evaluate(() => ({ backend: window.kannaLab.backend(), bytes: window.kannaLab.bytes(), elements: document.querySelectorAll("*").length })),
+      }, ({ recording, trace, ...rest }) => {
+        save({ repeat, condition, ...rest, recording: { ...recording, frameIntervals: rounded(recording.frameIntervals) }, trace: trace && { ...trace, frameIntervals: rounded(trace.frameIntervals), frameCpu: rounded(trace.frameCpu) } })
       })
-      save({ repeat, condition, ...rest, recording: { ...recording, frameIntervals: rounded(recording.frameIntervals) }, trace: trace && { ...trace, frameIntervals: rounded(trace.frameIntervals), frameCpu: rounded(trace.frameCpu) } })
     }
     console.log(new Date().toISOString(), "logs repeat", repeat + 1, "of", repeats)
   }
@@ -52,6 +54,7 @@ async function worker(lab: Lab, save: Save, repeats: number): Promise<void> {
     .filter(({ task, place }) => place !== "worker-transfer" || task === "log")
   for (let repeat = 0; repeat < repeats; repeat += 1) {
     for (const condition of shuffled(samples, random)) {
+      await waitForQuietHost()
       const result = await lab.page.evaluate(({ task, place, chars }) => window.kannaLab.sample(task, place, chars, 10), condition)
       save({ repeat, condition, samples: result.map(({ mainMs, roundTripMs, workMs }) => rounded([mainMs, roundTripMs, workMs])) })
     }

@@ -6,7 +6,7 @@ import type { Recording } from "#e2e/research/gpu-rendering/lab/recorder.ts"
 
 interface Header { block: string; engine: string; version: string; display?: string; refreshMs?: number }
 interface Condition { variant?: string; backend?: string; mirror?: string }
-interface Row { condition: Condition; failed?: string; recording: Recording; trace: TraceSummary | null; heapMb: number | null; loadAverage: number; errors: string[]; checks: Record<string, number | string | boolean | null> }
+interface Row { condition: Condition; failed?: string; recording: Recording; trace: TraceSummary | null; heapMb: number | null; loadAverage: number; idleShare: number; contended: boolean; errors: string[]; checks: Record<string, number | string | boolean | null> }
 type Metric = (row: Row) => number | null
 
 const RESULTS = join(import.meta.dirname, "..", "results")
@@ -20,6 +20,7 @@ const overBudget = (budget: number) => traced(({ frameCpu }) => (frameCpu.length
 const COMPARED: Record<string, Metric> = {
   "CPU/frame p95 ms": traced(({ frameCpu }) => percentile(frameCpu, 95)),
   "main ms/s": traced(({ mainTotal }, row) => perSecond(mainTotal, row)),
+  "GPU main ms/s": traced(({ threads }, row) => perSecond(threads.gpu, row)),
 }
 const SHOWN: Record<string, Metric> = {
   "CPU/frame p50": traced(({ frameCpu }) => percentile(frameCpu, 50)),
@@ -35,7 +36,7 @@ const SHOWN: Record<string, Metric> = {
   "forced ms/s": traced(({ forced }, row) => perSecond(forced.ms, row)),
   "worker": traced(({ threads }, row) => perSecond(threads.worker, row)),
   "raster": traced(({ threads }, row) => perSecond(threads.pool, row)),
-  "GPU main": traced(({ threads }, row) => perSecond(threads.gpu, row)),
+  "GPU main": COMPARED["GPU main ms/s"] ?? (() => null),
   "commits/s": (row) => perSecond(row.recording.commits, row),
   "interval p50": (row) => percentile(row.recording.frameIntervals, 50),
   "i p95": (row) => percentile(row.recording.frameIntervals, 95),
@@ -58,13 +59,14 @@ async function analyze(name: string): Promise<string> {
   const [head = "", ...lines] = (await Bun.file(join(RESULTS, name)).text()).trim().split("\n")
   const header: Header = JSON.parse(head)
   const all: Row[] = lines.map((text) => JSON.parse(text))
-  const good = all.filter((row) => !row.failed)
+  const measured = all.filter((row) => !row.failed)
+  const good = measured.filter((row) => !row.contended)
   const groups = Map.groupBy(good, nameOf)
   const refreshMs = header.refreshMs ?? DISPLAY_REFRESH_MS
-  const loads = good.map((row) => row.loadAverage)
+  const idle = good.map((row) => row.idleShare * 100)
   const out = [
     `## ${name.replace(".jsonl", "")}`, "",
-    `${header.engine} ${header.version}, ${header.display ?? "built_in_120hz"}, ${good.length} trials, ${all.length - good.length} failed, page errors ${good.reduce((sum, row) => sum + row.errors.length, 0)}, load average ${shown(percentile(loads, 0))}–${shown(percentile(loads, 100))}.`, "",
+    `${header.engine} ${header.version}, ${header.display ?? "built_in_120hz"}, ${good.length} trials, ${all.length - good.length} failed, page errors ${good.reduce((sum, row) => sum + row.errors.length, 0)}, ${measured.length - good.length} contended trials set aside, host idle ${shown(percentile(idle, 0))}–${shown(percentile(idle, 100))} %.`, "",
     line(["condition", "n", ...Object.keys(SHOWN), "dropped %", "drift px"]), line(Array.from({ length: Object.keys(SHOWN).length + 4 }, () => "---")),
   ]
   for (const [group, rows] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {

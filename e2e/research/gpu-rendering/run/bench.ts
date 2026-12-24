@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test"
 import { createRandom } from "#e2e/research/gpu-rendering/core/random.ts"
 import type { StreamKind } from "#e2e/research/gpu-rendering/core/workload.ts"
 import type { ChatVariantName } from "#e2e/research/gpu-rendering/lab/chat/variant.ts"
-import { openLab, type EngineName, type Trial } from "#e2e/research/gpu-rendering/run/lab.ts"
+import { openLab, runUncontended, type EngineName, type Trial } from "#e2e/research/gpu-rendering/run/lab.ts"
 
 type Scenario = "idle" | "stream" | "type" | "wheel" | "sweep" | "anchored" | "prepend" | "append" | "switch" | "resize"
 
@@ -162,13 +162,14 @@ async function runBlock(name: string, { engine, display, conditions, repeats }: 
       const label = Object.values(condition).join("-")
       const keepTrace = !quick && repeat === 0 && SETS.includes(condition.variant) && name === "factors" ? join(RESULTS, "traces", `${name}-${label}.json.gz`) : undefined
       try {
-        const { recording, trace, ...rest } = await lab.run(trialOf(condition, keepTrace))
-        const row = {
-          repeat, condition, ...rest,
-          recording: { ...recording, frameIntervals: rounded(recording.frameIntervals), inputDelays: rounded(recording.inputDelays), inputToPaint: rounded(recording.inputToPaint) },
-          trace: trace && { ...trace, frameIntervals: rounded(trace.frameIntervals), frameCpu: rounded(trace.frameCpu) },
-        }
-        appendFileSync(path, `${JSON.stringify(row)}\n`)
+        await runUncontended(lab, trialOf(condition, keepTrace), ({ recording, trace, ...rest }) => {
+          const row = {
+            repeat, condition, ...rest,
+            recording: { ...recording, frameIntervals: rounded(recording.frameIntervals), inputDelays: rounded(recording.inputDelays), inputToPaint: rounded(recording.inputToPaint) },
+            trace: trace && { ...trace, frameIntervals: rounded(trace.frameIntervals), frameCpu: rounded(trace.frameCpu) },
+          }
+          appendFileSync(path, `${JSON.stringify(row)}\n`)
+        })
       } catch (error) {
         appendFileSync(path, `${JSON.stringify({ repeat, condition, failed: String(error) })}\n`)
       }

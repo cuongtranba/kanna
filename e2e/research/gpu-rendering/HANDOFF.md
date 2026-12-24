@@ -70,8 +70,19 @@ flowchart LR
   54 on 18 cores when the work started), so wall-clock frame intervals measure the neighbours as much as
   the page. Chrome traces carry `tdur`, the CPU time of the thread, which preemption does not inflate.
   Frame intervals are still recorded, with the load average beside every trial.
-- **Trials are interleaved.** Each repeat runs every variant once in a rotated order, so drift in host load
-  spreads over the variants instead of landing on one.
+- **Trials are interleaved.** Each repeat runs every variant once in a seeded random order, so drift in host
+  load spreads over the variants instead of landing on one.
+- **A trial needs a quiet host.** It waits until the host has been at least 45% idle for a second (at most
+  three minutes), and records the idle share while it measures. Below 30% the trial counts as contended: it is
+  repeated, at most twice, and the tables set it aside. The raw files keep every row. The rule was fixed after
+  a one-repeat pilot (`quick-*` files, not used for results) and before any result was collected, because
+  stalls merge several updates into one frame and so distort even CPU per frame.
+- **Frame claims come from headed windows only.** Headless Chrome on this Mac draws at 60 Hz at best and an
+  empty page already misses frames there; a headed window on the built-in panel reaches 120 Hz. Every block has
+  an idle control, and a frame-interval target can only be judged where that control meets it. Headless runs
+  are used for functional and picture tests.
+- **180 Hz is a CPU budget here, not a measurement.** The share of frames above 5.56 ms of main-thread CPU says
+  what could not reach 180 Hz; nothing here says what would.
 - **Variants replace modules at build time inside the lab.** The lab bundles the real transcript and swaps
   one module for a variant, so production source stays untouched and the baseline is the shipped code.
 - **Host:** Apple M5 Pro (18 CPU cores, 20 GPU cores), 48 GB, macOS 26.5; a 60 Hz 2560x1440 display and a

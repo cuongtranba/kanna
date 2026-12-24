@@ -4,6 +4,7 @@ import { join, normalize } from "node:path"
 import { chromium, firefox, webkit, type CDPSession, type Page } from "@playwright/test"
 import type { TraceSummary } from "#e2e/research/gpu-rendering/core/trace.ts"
 import type { Recording } from "#e2e/research/gpu-rendering/lab/recorder.ts"
+import { waitForQuietHost, watchHost } from "#e2e/research/gpu-rendering/run/host.ts"
 import { traceWhile, usedHeapMb } from "#e2e/research/gpu-rendering/run/tracing.ts"
 
 export type EngineName = "chromium" | "firefox" | "webkit"
@@ -32,6 +33,8 @@ export interface TrialResult {
   trace: TraceSummary | null
   heapMb: number | null
   loadAverage: number
+  idleShare: number
+  contended: boolean
   errors: string[]
   checks: Checks
 }
@@ -79,6 +82,16 @@ function readGpu(page: Page): Promise<string> {
   })
 }
 
+const ATTEMPTS = 3
+
+export async function runUncontended(lab: Lab, trial: Trial, save: (result: TrialResult) => void): Promise<void> {
+  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+    const result = await lab.run(trial)
+    save(result)
+    if (!result.contended) return
+  }
+}
+
 export async function openLab({ engine, headed, viewport, dpr, windowPosition }: LabOptions): Promise<Lab> {
   const server = serveLab()
   const isChromium = engine === "chromium"
@@ -113,14 +126,18 @@ export async function openLab({ engine, headed, viewport, dpr, windowPosition }:
       let recording: Recording | null = null
       const measured = async () => {
         if (!recordsItself) await page.evaluate(() => window.kannaLab.recorder.begin())
+        const readHost = watchHost()
         const own = await act(page)
         recording = own ?? await page.evaluate(() => window.kannaLab.recorder.end())
+        host = readHost()
       }
+      await waitForQuietHost()
       const loadAverage = loadavg()[0] ?? 0
+      let host = { idleShare: 0, contended: true }
       const traced = isChromium ? await traceWhile(browser, measured, keepTrace) : await measured().then(() => null)
       if (recording === null) throw new Error("the trial recorded nothing")
       const checks = (await check?.(page)) ?? {}
-      return { recording, trace: traced?.summary ?? null, heapMb: isChromium ? await usedHeapMb(page) : null, loadAverage, errors, checks }
+      return { recording, trace: traced?.summary ?? null, heapMb: isChromium ? await usedHeapMb(page) : null, loadAverage, ...host, errors, checks }
     },
     async close() {
       await browser.close()
