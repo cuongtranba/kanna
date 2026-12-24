@@ -515,11 +515,7 @@ export class BroadcastManager {
     this.pushTopic("mcp-sources")
   }
 
-  pushServiceBus(): void {
-    this.pushTopic("service-bus")
-  }
-
-  private pushTopic(topicType: "followed-sessions" | "cron-jobs" | "webhooks" | "inbox" | "mcp-sources" | "service-bus"): void {
+  private pushTopic(topicType: "followed-sessions" | "cron-jobs" | "webhooks" | "inbox" | "mcp-sources"): void {
     this.pushMatching((topic) => topic.type === topicType)
   }
 

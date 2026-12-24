@@ -78,7 +78,6 @@ import {
 import { assertSafeSkillAgents } from "#shared/skill-agents.ts"
 import { createSerialQueue } from "#server/serial-lane.ts"
 import type { CustomProviderCredential, CustomProviderEntry, CustomProviderInput, CustomProviderPatch } from "#shared/custom-providers.ts"
-import { applyServiceBusPatch, normalizeServiceBusSettings, toPublicServiceBus, type ServiceBusSettingsStored } from "#server/service-bus-settings.ts"
 import { createCustomProvider, credentialOfCustomProvider, customProviderNotFound, normalizeCustomProviders, toPublicCustomProvider, updateCustomProvider } from "#server/custom-providers-settings.ts"
 import { isRecord } from "#shared/errors.ts"
 import {
@@ -158,7 +157,6 @@ interface AppSettingsFile extends ClaudeSessionSettingsFile {
   plugins?: JsonObject
   installedPlugins?: JsonArray
   remoteMcp?: JsonObject
-  serviceBus?: JsonObject
 }
 
 function isAppSettingsFile<T>(value: T): value is T & AppSettingsFile {
@@ -171,10 +169,9 @@ function isMcpOAuthState<T>(value: T): value is T & McpOAuthState {
 
 const isMcpTransport = oneOf(MCP_SERVER_TRANSPORTS)
 
-interface AppSettingsState extends Omit<AppSettingsSnapshot, "customProviders" | "serviceBus"> {
+interface AppSettingsState extends Omit<AppSettingsSnapshot, "customProviders"> {
   analyticsUserId: string
   customProviders: CustomProviderEntry[]
-  serviceBus: ServiceBusSettingsStored
   seededBuiltinModels: string[]
 }
 
@@ -616,10 +613,9 @@ function toSnapshot({
   analyticsUserId: _analyticsUserId,
   seededBuiltinModels: _seededBuiltinModels,
   customProviders,
-  serviceBus,
   ...snapshot
 }: AppSettingsState): AppSettingsSnapshot {
-  return { ...snapshot, customProviders: customProviders.map(toPublicCustomProvider), serviceBus: toPublicServiceBus(serviceBus) }
+  return { ...snapshot, customProviders: customProviders.map(toPublicCustomProvider) }
 }
 
 function normalizeAppSettings<T>(
@@ -708,7 +704,6 @@ function normalizeAppSettings<T>(
     packageUpdates,
     ...pluginState,
     remoteMcp,
-    serviceBus: normalizeServiceBusSettings(source?.serviceBus, warnings),
   }
 
   const filePayload = toFilePayload(state)
@@ -1278,7 +1273,6 @@ function applyPatch(state: AppSettingsState, patch: BeaconPairingPatch): AppSett
     customProviders: nextCustomProviders,
     textSnippets: nextTextSnippets,
     installedPlugins: mergeInstalledPluginsPatch(state, patch),
-    serviceBus: applyServiceBusPatch(state.serviceBus, patch.serviceBus),
   }, state.filePathDisplay).payload
 }
 
@@ -1345,8 +1339,6 @@ export class AppSettingsManager {
   getCustomProviderCredential(id: string): CustomProviderCredential | null {
     return credentialOfCustomProvider(this.state.customProviders, id)
   }
-
-  getServiceBusCredential(): string | null { return this.state.serviceBus.token }
 
   onChange(listener: (snapshot: AppSettingsSnapshot) => void) {
     this.listeners.add(listener)

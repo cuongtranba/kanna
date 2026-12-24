@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:b95bbc95a7b696af4bad3818f3c3b9d671334961811110df213dfc4e1a0eabab -->
+<!-- hash: sha256:0c4d0e97b1fe9a96ad3da68ca8717922056cbc1e2b4bfd8d831f4d5a06040a99 -->
 
 ## c3-0 — Kanna (system)
 
@@ -314,7 +314,7 @@ files: src/server/genui/*.ts, src/server/turn-end-guard.ts, src/server/ws-router
 ## c3-241 — beacon-daemon (component)
 container: c3-2 | context: c3-0
 refs: ref-side-effect-adapter
-files: .github/workflows/beacon-build.yml, apps/beacon-desktop/**/*, apps/beacon-win7/**/*, scripts/beacon-desktop-icons.ts, scripts/beacon-host.ts, scripts/build-beacon-desktop.ts, scripts/build-beacon.test.ts, scripts/build-beacon.ts, scripts/perf/beacon-bench.ts, scripts/perf/samples.ts, scripts/verify-beacon-executable.ts, src/beacon/activity.test.ts, src/beacon/activity.ts, src/beacon/desktop/**/*.ts, src/beacon/desktop/**/*.tsx, src/beacon/desktop/view/beacon-desktop.css, src/beacon/entry.adapter.ts, src/beacon/fs.adapter.test.ts, src/beacon/fs.adapter.ts, src/beacon/host-os.ts, src/beacon/http.ts, src/beacon/key-store.adapter.test.ts, src/beacon/key-store.adapter.ts, src/beacon/main.test.ts, src/beacon/main.ts, src/beacon/pair-client.adapter.ts, src/beacon/pairing.ts, src/beacon/paths.test.ts, src/beacon/paths.ts, src/beacon/ports.ts, src/beacon/runner.test.ts, src/beacon/runner.ts, src/beacon/self-update.adapter.test.ts, src/beacon/self-update.adapter.ts, src/beacon/self-update.test.ts, src/beacon/self-update.ts, src/beacon/session.test.ts, src/beacon/session.ts, src/beacon/shell.adapter.test.ts, src/beacon/shell.adapter.ts, src/beacon/state-store.adapter.ts, src/beacon/supervisor.test.ts, src/beacon/supervisor.ts, src/beacon/transfer.adapter.ts, src/beacon/transport.adapter.ts, src/beacon/version.test.ts, src/beacon/version.ts
+files: .github/workflows/beacon-build.yml, apps/beacon-desktop/**/*, apps/beacon-win7/**/*, scripts/beacon-desktop-icons.ts, scripts/beacon-host.ts, scripts/build-beacon-desktop.ts, scripts/build-beacon.test.ts, scripts/build-beacon.ts, scripts/perf/beacon-bench.ts, scripts/perf/samples.ts, scripts/verify-beacon-executable.ts, src/beacon/activity.test.ts, src/beacon/activity.ts, src/beacon/desktop/**/*.ts, src/beacon/desktop/**/*.tsx, src/beacon/desktop/view/beacon-desktop.css, src/beacon/entry.adapter.ts, src/beacon/fs.adapter.test.ts, src/beacon/fs.adapter.ts, src/beacon/host-os.ts, src/beacon/http.ts, src/beacon/key-store.adapter.test.ts, src/beacon/key-store.adapter.ts, src/beacon/main.test.ts, src/beacon/main.ts, src/beacon/pair-client.adapter.ts, src/beacon/pairing.ts, src/beacon/paths.test.ts, src/beacon/paths.ts, src/beacon/ports.ts, src/beacon/runner.test.ts, src/beacon/runner.ts, src/beacon/self-update.adapter.test.ts, src/beacon/self-update.adapter.ts, src/beacon/self-update.test.ts, src/beacon/self-update.ts, src/beacon/session.test.ts, src/beacon/session.ts, src/beacon/shell.adapter.test.ts, src/beacon/shell.adapter.ts, src/beacon/state-store.adapter.ts, src/beacon/supervisor.test.ts, src/beacon/supervisor.ts, src/beacon/transfer.adapter.ts, src/beacon/transport.adapter.ts, src/beacon/version.test.ts, src/beacon/version.ts, src/shared/release-sums.ts
 
 ## c3-242 — remote-mcp (component)
 container: c3-2 | context: c3-0
@@ -338,7 +338,7 @@ files: .github/workflows/wiki-deploy.yml, wiki/astro.config.mjs, wiki/package.js
 ## c3-246 — service-bus (component)
 container: c3-2 | context: c3-0
 refs: ref-event-sourcing, ref-side-effect-adapter, ref-strong-typing
-files: src/client/app/ServiceBusConsumersGroup.tsx, src/client/app/ServiceBusEmbeddedGroup.tsx, src/client/app/ServiceBusFields.tsx, src/client/app/ServiceBusSection.test.tsx, src/client/app/ServiceBusSection.tsx, src/client/app/ServiceBusStreamGroup.tsx, src/server/service-bus-settings.ts, src/server/service-bus/event-store-tap.test.ts, src/server/service-bus/event-store-tap.ts, src/server/service-bus/in-memory-service-bus.test.ts, src/server/service-bus/in-memory-service-bus.ts, src/server/service-bus/jetstream-reconcile.test.ts, src/server/service-bus/jetstream-reconcile.ts, src/server/service-bus/nats-mirror-queue.test.ts, src/server/service-bus/nats-mirror-queue.ts, src/server/service-bus/nats-mirror.test.ts, src/server/service-bus/nats-mirror.ts, src/server/service-bus/nats-server-install.adapter.test.ts, src/server/service-bus/nats-server-install.adapter.ts, src/server/service-bus/nats-server-process.adapter.test.ts, src/server/service-bus/nats-server-process.adapter.ts, src/server/service-bus/nats-server-release.ts, src/server/service-bus/nats-service-bus.adapter.ts, src/server/service-bus/scheduler.ts, src/server/service-bus/service-bus-boot.test.ts, src/server/service-bus/service-bus-boot.ts, src/server/service-bus/service-bus.ts, src/server/service-bus/store-event-subjects.test.ts, src/server/service-bus/store-event-subjects.ts, src/server/service-bus/tar-gz.ts, src/server/ws-router-service-bus.ts, src/shared/release-sums.ts, src/shared/service-bus/envelope.test.ts, src/shared/service-bus/envelope.ts, src/shared/service-bus/jetstream-config.test.ts, src/shared/service-bus/jetstream-config.ts, src/shared/service-bus/subjects.ts
+files: src/server/service-bus/event-store-tap.test.ts, src/server/service-bus/event-store-tap.ts, src/server/service-bus/in-memory-service-bus.test.ts, src/server/service-bus/in-memory-service-bus.ts, src/server/service-bus/scheduler.ts, src/server/service-bus/service-bus-boot.ts, src/server/service-bus/service-bus.ts, src/server/service-bus/store-event-subjects.test.ts, src/server/service-bus/store-event-subjects.ts, src/shared/service-bus/envelope.test.ts, src/shared/service-bus/envelope.ts, src/shared/service-bus/subjects.ts
 
 ## c3-247 — inbox (component)
 container: c3-2 | context: c3-0
@@ -371,7 +371,7 @@ files: src/shared/analytics.ts, src/shared/app-settings-types.ts, src/shared/bui
 ## c3-302 — protocol (component)
 container: c3-3 | context: c3-0
 refs: ref-strong-typing, ref-ws-subscription, rule-strong-typing
-files: src/ops/parity/http-route-inventory.test.ts, src/shared/app-settings-types.schema.ts, src/shared/beacon-alias.test.ts, src/shared/beacon-alias.ts, src/shared/beacon-config.schema.ts, src/shared/beacon-config.ts, src/shared/beacon-pair-link.test.ts, src/shared/beacon-pair-link.ts, src/shared/beacon-protocol.test.ts, src/shared/beacon-protocol.ts, src/shared/beacon-scope.test.ts, src/shared/beacon-scope.ts, src/shared/beacon-status.test.ts, src/shared/beacon-status.ts, src/shared/beacon-tool-request.ts, src/shared/beacon-tools.ts, src/shared/beacon-transfer.ts, src/shared/boards/types.schema.ts, src/shared/chat-ops.test.ts, src/shared/chat-ops.ts, src/shared/command-origin.schema.ts, src/shared/commands/**/*.ts, src/shared/core-types.schema.ts, src/shared/cron/types.schema.ts, src/shared/custom-providers.schema.ts, src/shared/git-diff-types.schema.ts, src/shared/http-routes.test.ts, src/shared/http-routes.ts, src/shared/inbound/handler.schema.ts, src/shared/inbox/types.schema.ts, src/shared/live-block.ts, src/shared/mcp-sources/types.schema.ts, src/shared/mcp-types.schema.ts, src/shared/permission-policy.schema.ts, src/shared/protocol.schema.test.ts, src/shared/protocol.schema.ts, src/shared/protocol.ts, src/shared/provider-model-types.schema.ts, src/shared/service-bus/jetstream-config.schema.ts, src/shared/session-share/types.schema.ts, src/shared/settings/settings.schema.ts, src/shared/subagent-types.schema.ts, src/shared/tool-call-types.schema.ts, src/shared/transcript-types.schema.ts, src/shared/type-parity.ts, src/shared/types.schema.ts, src/shared/webhooks/types.schema.ts, src/shared/workflow-types.schema.ts
+files: src/ops/parity/http-route-inventory.test.ts, src/shared/app-settings-types.schema.ts, src/shared/beacon-alias.test.ts, src/shared/beacon-alias.ts, src/shared/beacon-config.schema.ts, src/shared/beacon-config.ts, src/shared/beacon-pair-link.test.ts, src/shared/beacon-pair-link.ts, src/shared/beacon-protocol.test.ts, src/shared/beacon-protocol.ts, src/shared/beacon-scope.test.ts, src/shared/beacon-scope.ts, src/shared/beacon-status.test.ts, src/shared/beacon-status.ts, src/shared/beacon-tool-request.ts, src/shared/beacon-tools.ts, src/shared/beacon-transfer.ts, src/shared/boards/types.schema.ts, src/shared/chat-ops.test.ts, src/shared/chat-ops.ts, src/shared/command-origin.schema.ts, src/shared/commands/**/*.ts, src/shared/core-types.schema.ts, src/shared/cron/types.schema.ts, src/shared/custom-providers.schema.ts, src/shared/git-diff-types.schema.ts, src/shared/http-routes.test.ts, src/shared/http-routes.ts, src/shared/inbound/handler.schema.ts, src/shared/inbox/types.schema.ts, src/shared/live-block.ts, src/shared/mcp-sources/types.schema.ts, src/shared/mcp-types.schema.ts, src/shared/permission-policy.schema.ts, src/shared/protocol.schema.test.ts, src/shared/protocol.schema.ts, src/shared/protocol.ts, src/shared/provider-model-types.schema.ts, src/shared/session-share/types.schema.ts, src/shared/settings/settings.schema.ts, src/shared/subagent-types.schema.ts, src/shared/tool-call-types.schema.ts, src/shared/transcript-types.schema.ts, src/shared/type-parity.ts, src/shared/types.schema.ts, src/shared/webhooks/types.schema.ts, src/shared/workflow-types.schema.ts
 
 ## c3-303 — tools (component)
 container: c3-3 | context: c3-0
@@ -1305,6 +1305,7 @@ src/beacon/transfer.adapter.ts → c3-241
 src/beacon/transport.adapter.ts → c3-241
 src/beacon/version.test.ts → c3-241
 src/beacon/version.ts → c3-241
+src/shared/release-sums.ts → c3-241
 src/ops/parity/remote-mcp-docs.test.ts → c3-242
 src/server/better-auth-oauth.adapter.ts → c3-242
 src/server/command-origin-stamp.ts → c3-242
@@ -1345,42 +1346,17 @@ wiki/scripts/**/*.ts → c3-245
 wiki/src/components/*.astro → c3-245
 wiki/src/content.config.ts → c3-245
 wiki/src/sidebar.mjs → c3-245
-src/client/app/ServiceBusConsumersGroup.tsx → c3-246
-src/client/app/ServiceBusEmbeddedGroup.tsx → c3-246
-src/client/app/ServiceBusFields.tsx → c3-246
-src/client/app/ServiceBusSection.test.tsx → c3-246
-src/client/app/ServiceBusSection.tsx → c3-246
-src/client/app/ServiceBusStreamGroup.tsx → c3-246
-src/server/service-bus-settings.ts → c3-246
 src/server/service-bus/event-store-tap.test.ts → c3-246
 src/server/service-bus/event-store-tap.ts → c3-246
 src/server/service-bus/in-memory-service-bus.test.ts → c3-246
 src/server/service-bus/in-memory-service-bus.ts → c3-246
-src/server/service-bus/jetstream-reconcile.test.ts → c3-246
-src/server/service-bus/jetstream-reconcile.ts → c3-246
-src/server/service-bus/nats-mirror-queue.test.ts → c3-246
-src/server/service-bus/nats-mirror-queue.ts → c3-246
-src/server/service-bus/nats-mirror.test.ts → c3-246
-src/server/service-bus/nats-mirror.ts → c3-246
-src/server/service-bus/nats-server-install.adapter.test.ts → c3-246
-src/server/service-bus/nats-server-install.adapter.ts → c3-246
-src/server/service-bus/nats-server-process.adapter.test.ts → c3-246
-src/server/service-bus/nats-server-process.adapter.ts → c3-246
-src/server/service-bus/nats-server-release.ts → c3-246
-src/server/service-bus/nats-service-bus.adapter.ts → c3-246
 src/server/service-bus/scheduler.ts → c3-246
-src/server/service-bus/service-bus-boot.test.ts → c3-246
 src/server/service-bus/service-bus-boot.ts → c3-246
 src/server/service-bus/service-bus.ts → c3-246
 src/server/service-bus/store-event-subjects.test.ts → c3-246
 src/server/service-bus/store-event-subjects.ts → c3-246
-src/server/service-bus/tar-gz.ts → c3-246
-src/server/ws-router-service-bus.ts → c3-246
-src/shared/release-sums.ts → c3-246
 src/shared/service-bus/envelope.test.ts → c3-246
 src/shared/service-bus/envelope.ts → c3-246
-src/shared/service-bus/jetstream-config.test.ts → c3-246
-src/shared/service-bus/jetstream-config.ts → c3-246
 src/shared/service-bus/subjects.ts → c3-246
 src/server/inbound/deliver-inbound.test.ts → c3-247
 src/server/inbound/deliver-inbound.ts → c3-247
@@ -1580,7 +1556,6 @@ src/shared/protocol.schema.test.ts → c3-302
 src/shared/protocol.schema.ts → c3-302
 src/shared/protocol.ts → c3-302
 src/shared/provider-model-types.schema.ts → c3-302
-src/shared/service-bus/jetstream-config.schema.ts → c3-302
 src/shared/session-share/types.schema.ts → c3-302
 src/shared/settings/settings.schema.ts → c3-302
 src/shared/subagent-types.schema.ts → c3-302
