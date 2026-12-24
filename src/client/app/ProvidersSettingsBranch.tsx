@@ -45,7 +45,7 @@ function ClaudeCodeModeRow({ state }: { state: Pick<KannaState, "handleWriteAppS
   const claudeCodeMode = useAppSettingsStore((s) => s.settings?.claudeCodeMode)
   return (
     <SettingsRow
-      title="Code Mode (experimental)"
+      title="Code mode (experimental)"
       description="Let Claude batch many tool calls into one script. Applies to new Claude sessions; existing sessions keep the mode they started in."
     >
       <PendingSegmentedControl
@@ -239,7 +239,7 @@ function ProviderDefaultRows({ state }: { state: Pick<KannaState, "handleWriteAp
   return (
     <>
       <SettingsRow
-        title="Default Provider"
+        title="Default provider"
         description="The default harness used for new chats before a provider is locked by an existing session."
       >
         <Select
@@ -252,7 +252,7 @@ function ProviderDefaultRows({ state }: { state: Pick<KannaState, "handleWriteAp
           <SelectContent>
             <SelectGroup>
               <SelectItem value="last_used">
-                Last Used
+                Last used
               </SelectItem>
               {mergedProviders.map((provider) => (
                 <SelectItem key={provider.id} value={provider.id}>
@@ -267,7 +267,7 @@ function ProviderDefaultRows({ state }: { state: Pick<KannaState, "handleWriteAp
       <CustomProvidersSettingsBranch state={state} />
 
       <SettingsRow
-        title="Claude Code Defaults"
+        title="Claude Code defaults"
         description="Saved defaults when using Claude Code."
         alignStart
       >
@@ -297,7 +297,7 @@ function ProviderDefaultRows({ state }: { state: Pick<KannaState, "handleWriteAp
       </SettingsRow>
 
       <SettingsRow
-        title="Codex Defaults"
+        title="Codex defaults"
         description="Saved defaults when using Codex."
         alignStart
       >
@@ -327,7 +327,7 @@ function ProviderDefaultRows({ state }: { state: Pick<KannaState, "handleWriteAp
       </SettingsRow>
 
       <SettingsRow
-        title="Antigravity Defaults"
+        title="Antigravity defaults"
         description="Saved defaults when using Antigravity."
         alignStart
       >

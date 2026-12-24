@@ -81,7 +81,7 @@ beyond the recipes below.
 ## Kanna side: how an install reports
 
 - Settings group `telemetry: {enabled, endpoint}` in `~/.kanna/data/settings.json`
-  (Settings → General → "Telemetry Tracing" row). Defaults: `enabled: true`,
+  (Settings → General → "Telemetry tracing" row). Defaults: `enabled: true`,
   `endpoint: https://kanna-otel.lowbit.link`. The toggle applies at runtime —
   no server restart.
 - Service name: `kanna-<sanitized machine display name>` (macOS `scutil --get
@@ -194,7 +194,7 @@ password only reaches the container because the compose file declares
 | Symptom | Likely cause → check |
 |---|---|
 | 526 on either host | Missing Traefik router/cert, not a dead panel — first deploy's Let's Encrypt takes ~20 s; check a known-good lowbit host, then `domain.byComposeId` |
-| Ingest 200 but no data in Grafana | The POST `{}` probe proves routing only. Check the INSTALL: Settings → General → Telemetry Tracing on? `KANNA_OTEL=disabled` set? Server log should show `[kanna/otel] tracing + metrics enabled` with the serviceName |
+| Ingest 200 but no data in Grafana | The POST `{}` probe proves routing only. Check the INSTALL: Settings → General → Telemetry tracing on? `KANNA_OTEL=disabled` set? Server log should show `[kanna/otel] tracing + metrics enabled` with the serviceName |
 | One machine missing from service list | That install toggled off, or its machine name changed (new service name). `[kanna/mem]` lines in its server log confirm the process; the enabled line confirms export |
 | Container restart loop | `compose.readLogs`; volumes persist Grafana/Prometheus/Loki state across restarts, so a wipe means volumes were removed, not restarted |
 | All data gone after redeploy | Named volumes survive redeploys. If truly gone, someone removed the volumes — check `docker volume ls` on the host, and say so rather than guessing |

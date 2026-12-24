@@ -44,13 +44,13 @@ const typographyScaleOptions: { value: FontScaleStep; label: string }[] = [
   { value: "sm", label: "Small" },
   { value: "md", label: "Default" },
   { value: "lg", label: "Large" },
-  { value: "xl", label: "Extra Large" },
-  { value: "xxl", label: "XX-Large" },
+  { value: "xl", label: "Extra large" },
+  { value: "xxl", label: "XX-large" },
 ]
 
 const chatSoundPreferenceOptions: { value: ChatSoundPreference; label: string }[] = [
   { value: "never", label: "Never" },
-  { value: "unfocused", label: "When Unfocused" },
+  { value: "unfocused", label: "When unfocused" },
   { value: "always", label: "Always" },
 ]
 
@@ -79,7 +79,7 @@ function updateStatusLabel(snapshot: UpdateSnapshot | null): string {
 function ApplicationUpdateRow({ updateSnapshot }: { updateSnapshot: UpdateSnapshot | null }) {
   return (
     <SettingsRow
-      title="Application Update"
+      title="Application update"
       description={(
         <>
           <span>{updateStatusLabel(updateSnapshot)}.</span>
@@ -140,7 +140,7 @@ function ChatSoundRows({ state }: { state: Pick<KannaState, "handleWriteAppSetti
   return (
     <>
       <SettingsRow
-        title="Chat Sounds"
+        title="Chat sounds"
         description="Play a pop when a chat starts waiting on you or the unread chat count increases"
       >
         <Select
@@ -164,7 +164,7 @@ function ChatSoundRows({ state }: { state: Pick<KannaState, "handleWriteAppSetti
       </SettingsRow>
 
       <SettingsRow
-        title="Chat Sound"
+        title="Chat sound"
         description="The bundled sound used for chat notification playback and previews"
       >
         <Select
@@ -227,7 +227,7 @@ function DefaultEditorRows({ state }: { state: Pick<KannaState, "handleWriteAppS
   return (
     <>
       <SettingsRow
-        title="Default Editor"
+        title="Default editor"
         description="Used when opening transcript links or files from the git diff menu"
         alignStart
       >
@@ -257,7 +257,7 @@ function DefaultEditorRows({ state }: { state: Pick<KannaState, "handleWriteAppS
         <div className="border-t border-border">
           <div className="flex justify-between gap-8 py-5 pl-6">
             <div className="min-w-0 max-w-xl">
-              <div className="text-sm font-medium text-foreground">Command Template</div>
+              <div className="text-sm font-medium text-foreground">Command template</div>
               <div className="mt-1 text-13 text-muted-foreground">
                 Include {"{path}"} and optionally {"{line}"} and {"{column}"} in your command.
               </div>
@@ -312,7 +312,7 @@ export function GeneralAppearanceRows({ state }: { state: Pick<KannaState, "hand
       </SettingsRow>
 
       <SettingsRow
-        title="Typography Scale"
+        title="Typography scale"
         description={
           typographyOverride
             ? "This device uses its own text size instead of the account default."

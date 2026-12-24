@@ -731,21 +731,21 @@ function MergeBranchModal({
           />
           <div className="max-h-[375px] space-y-3 overflow-y-auto pr-1">
             <BranchListSection
-              title="Default Branch"
+              title="Default branch"
               entries={visible.defaultBranch ? [visible.defaultBranch] : []}
               emptyLabel="No default branch available."
               selectedName={selectedName}
               onSelect={(entry) => setSelectedName(entry.name)}
             />
             <BranchListSection
-              title="Recent Branches"
+              title="Recent branches"
               entries={visible.recent}
               emptyLabel="No recent branches."
               selectedName={selectedName}
               onSelect={(entry) => setSelectedName(entry.name)}
             />
             <BranchListSection
-              title="Other Branches"
+              title="Other branches"
               entries={visible.other}
               emptyLabel="No other branches match this search."
               selectedName={selectedName}
@@ -1287,7 +1287,7 @@ function DiffFileCard({
           className="text-destructive hover:bg-destructive/10 focus:bg-destructive/10"
         >
           <Trash2 className="h-3.5 w-3.5" />
-          <span className="text-xs font-medium">Discard Changes</span>
+          <span className="text-xs font-medium">Discard changes</span>
         </ContextMenuItem>
         <ContextMenuItem
           disabled={!canIgnore}
@@ -1298,7 +1298,7 @@ function DiffFileCard({
           }}
         >
           <Ban className="h-3.5 w-3.5" />
-          <span className="text-xs font-medium">Ignore File</span>
+          <span className="text-xs font-medium">Ignore file</span>
         </ContextMenuItem>
         <ContextMenuItem
           disabled={!canIgnoreFolder}
@@ -1319,7 +1319,7 @@ function DiffFileCard({
           }}
         >
           <Copy className="h-3.5 w-3.5" />
-          <span className="text-xs font-medium">Copy File Path</span>
+          <span className="text-xs font-medium">Copy file path</span>
         </ContextMenuItem>
         <ContextMenuItem
           onSelect={(event) => {
@@ -1328,7 +1328,7 @@ function DiffFileCard({
           }}
         >
           <Copy className="h-3.5 w-3.5" />
-          <span className="text-xs font-medium">Copy Relative Path</span>
+          <span className="text-xs font-medium">Copy relative path</span>
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
@@ -1669,7 +1669,7 @@ function CheckoutPanel({
           className="h-7 gap-1.5 px-2 text-13"
         >
           {isSyncing ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-          <span>Publish Branch</span>
+          <span>Publish branch</span>
         </Button>
       )
     } else {
@@ -1797,7 +1797,7 @@ function CheckoutPanel({
   let commitButtonLabel: ReactNode
   if (hasSummary) {
     if (isCommitting) {
-      commitButtonLabel = commitModeInFlight === "commit_only" ? "Committing..." : "Committing & Pushing..."
+      commitButtonLabel = commitModeInFlight === "commit_only" ? "Committing..." : "Committing & pushing..."
     } else if (primaryCommitMode === "commit_only") {
       commitButtonLabel = <>Commit to <GitBranch strokeWidth={2.5} className="mr-[4.5px] ml-0.5 inline size-3 " />{resolvedBranchName}</>
     } else if (diffs.hasUpstream) {
@@ -1943,7 +1943,7 @@ function CheckoutPanel({
                                 launchCommit("commit_only")
                               }}
                             >
-                              Commit Only
+                              Commit only
                             </ContextMenuItem>
                           </ContextMenuContent>
                         ) : null}

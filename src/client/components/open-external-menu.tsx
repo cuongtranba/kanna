@@ -94,7 +94,7 @@ export function getOpenAppLabel(target: OpenAppTarget, isMac: boolean) {
     case "preview":
       return "Preview"
     case "default":
-      return "Default App"
+      return "Default app"
     case "editor":
       return getEditorPresetLabel(target.preset)
   }

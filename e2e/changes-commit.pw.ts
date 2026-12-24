@@ -76,7 +76,7 @@ async function openChanges(page: Page, title: string) {
   return inspector
 }
 
-test("staging two of three files and choosing Commit Only commits exactly those files locally and pushes nothing", async ({ page }) => {
+test("staging two of three files and choosing Commit only commits exactly those files locally and pushes nothing", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
   const repo = join(boot.kannaHome, "work/alpha/kanna-app")
@@ -90,7 +90,7 @@ test("staging two of three files and choosing Commit Only commits exactly those 
 
   await page.getByPlaceholder("Commit message (override)").fill(SUMMARY)
   await page.getByRole("button", { name: /^Commit & push to/ }).click({ button: "right" })
-  await page.getByRole("menuitem", { name: "Commit Only" }).click()
+  await page.getByRole("menuitem", { name: "Commit only" }).click()
 
   await expect.poll(() => git(repo, ["log", "-1", "--format=%s"])).toBe(SUMMARY)
   expect(git(repo, ["show", "--name-only", "--format=", "HEAD"]).split("\n").sort()).toEqual(["helper.ts", "rail.ts"])

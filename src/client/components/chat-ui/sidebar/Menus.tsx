@@ -62,8 +62,8 @@ export function ProjectSectionMenu({
     ...(onEditHarness
       ? [{ id: "harness", label: "Harness", icon: ShieldCheck, run: onEditHarness }]
       : []),
-    { id: "copy-path", label: "Copy Path", icon: Copy, run: onCopyPath },
-    { id: "show-archived", label: "Show Archived", icon: Archive, run: onShowArchived },
+    { id: "copy-path", label: "Copy path", icon: Copy, run: onCopyPath },
+    { id: "show-archived", label: "Show archived", icon: Archive, run: onShowArchived },
     { id: "open-finder", label: "Show in Finder", icon: FolderOpen, run: onOpenInFinder },
     { id: "open-editor", label: `Open in ${editorLabel}`, icon: Code, run: onOpenInEditor },
     { id: "hide", label: "Hide", icon: EyeOff, run: onHide, destructive: true },

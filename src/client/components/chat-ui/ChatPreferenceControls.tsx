@@ -463,7 +463,7 @@ export function ChatPreferenceControls({
               {codexModelOptions?.fastMode
                 ? <Gauge strokeWidth={1.7} className={TRIGGER_ICON_CLASS} />
                 : <Gauge strokeWidth={1.7} className={cn(TRIGGER_ICON_CLASS, "-scale-x-100")} />}
-              <span>{codexModelOptions?.fastMode ? "Fast Mode" : "Standard"}</span>
+              <span>{codexModelOptions?.fastMode ? "Fast mode" : "Standard"}</span>
             </>
           )}
           triggerClassName={codexModelOptions?.fastMode ? "text-success-text" : undefined}
@@ -486,7 +486,7 @@ export function ChatPreferenceControls({
                 }}
                 selected={Boolean(codexModelOptions?.fastMode)}
                 icon={<Gauge className="h-4 w-4 text-muted-foreground" />}
-                label="Fast Mode"
+                label="Fast mode"
               />
             </>
           )}
@@ -498,7 +498,7 @@ export function ChatPreferenceControls({
           trigger={(
             <>
               {planMode ? <ListTodo strokeWidth={1.7} className={TRIGGER_ICON_CLASS} /> : <LockOpen strokeWidth={1.7} className={TRIGGER_ICON_CLASS} />}
-              <span className="@max-[46rem]/composer:sr-only">{planMode ? "Plan Mode" : "Full Access"}</span>
+              <span className="@max-[46rem]/composer:sr-only">{planMode ? "Plan mode" : "Full access"}</span>
             </>
           )}
           triggerClassName={planMode ? "text-info-text" : undefined}
@@ -512,7 +512,7 @@ export function ChatPreferenceControls({
                 }}
                 selected={!planMode}
                 icon={<LockOpen className="h-4 w-4 text-muted-foreground" />}
-                label="Full Access"
+                label="Full access"
                 description="Execution without approval"
               />
               <PopoverMenuItem
@@ -522,7 +522,7 @@ export function ChatPreferenceControls({
                 }}
                 selected={planMode}
                 icon={<ListTodo className="h-4 w-4 text-muted-foreground" />}
-                label="Plan Mode"
+                label="Plan mode"
                 description="Review a plan before execution"
               />
             </>
