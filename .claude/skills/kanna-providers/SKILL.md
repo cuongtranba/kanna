@@ -63,6 +63,19 @@ effective catalog at read time.
   `mergedProviderCatalog(live, customModels)` is the one composition; an empty Codex
   preference means "follow the catalog default" (`resolvePreferredModel`). ADRs
   `adr-20261213-codex-live-model-list`, `adr-20261220-codex-default-follows-live`.
+- **Claude aliases and the default come from the account.** `claude-models.ts` runs a one-shot
+  `query()` whose prompt never yields, reads `supportedModels()`, and caches it for 1 h
+  (`LiveModelCache`, shared with Codex; read at CLI startup and through
+  `settings.listClaudeModels`, which answers `null` when the probe failed).
+  `withClaudeModels` lays it over the ALREADY MERGED catalog, unlike the Codex list, because
+  every settings file holds seeded Claude rows whose aliases came from an older table. It moves
+  the bare aliases and `defaultModel`, adds a model Kanna does not ship, and never brings back a
+  built-in the user deleted. An empty preference or a bare alias (`isClaudeFamilyAlias`) is
+  stored as written and resolved at use (`resolvePreferredModel`, `normalizeServerModel`,
+  `withResolvedClaudeModel` for subagents); an explicit id never moves. The probe leases one
+  usable pooled account (`leaseOneShotCredential`) and its answer serves every chat. With no
+  answer the static table applies, so do not move its aliases to a model some plans lack. ADR
+  `adr-20261224-claude-models-follow-account`.
 - **CRUD.** `AppSettingsPatch.customModels` carries `create | update | delete`,
   handled by the settings reducer (mirrors `customMcpServers`), validated by
   `validateCustomModelShape` (id regex, non-empty label, provider ∈
@@ -71,8 +84,8 @@ effective catalog at read time.
 - **Transport.** `deriveChatSnapshot` (`read-models.ts`) emits
   `availableProviders: mergeCustomModels([...SERVER_PROVIDERS], customModels)`
   (customModels threaded from `AppSettingsManager` at the `ws-router.ts` call
-  site); `useLiveProviderCatalog` then lays the live Codex and OpenRouter lists over
-  it. `normalizeServerModel(provider, model, customModels, liveCodexModels)` accepts
+  site); `useLiveProviderCatalog` then lays the live Claude, Codex and OpenRouter lists over
+  it. `normalizeServerModel(provider, model, customModels, liveModels)` accepts
   custom ids at turn time, and passes an unknown Codex id through when no live list is
   cached, so app-server rejects a bad model visibly. Client: `selectCustomModels` selector (stable `EMPTY` ref) +
   `ModelsSection.tsx` CRUD UI; the Settings-page default-model pickers use

@@ -62,7 +62,7 @@ describe("createDefaultSubagentDraft", () => {
 
   test("falls back to provider catalog defaults when preferences absent", () => {
     const draft = createDefaultSubagentDraft("claude", undefined)
-    expect(draft.model).toBe("claude-sonnet-5-5")
+    expect(draft.model).toBe("claude-opus-5-5")
     expect(draft.modelOptions).toEqual(DEFAULT_CLAUDE_MODEL_OPTIONS)
   })
 
@@ -215,7 +215,7 @@ describe("createDefaultSubagentDraft model fallback", () => {
       openrouter: { model: "", modelOptions: {}, planMode: false },
       custom: { model: "", modelOptions: {}, planMode: false },
     }
-    expect(createDefaultSubagentDraft("claude", prefs).model).toBe("claude-sonnet-5-5")
+    expect(createDefaultSubagentDraft("claude", prefs).model).toBe("claude-opus-5-5")
     expect(createDefaultSubagentDraft("codex", prefs).model).toBe("gpt-5.5")
     expect(createDefaultSubagentDraft("openrouter", prefs).model).toBe(DEFAULT_OPENROUTER_SDK_MODEL)
   })

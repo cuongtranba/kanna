@@ -1,6 +1,9 @@
 fact: c3-212
 claim: "provider catalog is at src/server/provider-catalog.ts"
 code:
+  - src/server/claude-models.ts
+  - src/server/claude-models.test.ts
+  - src/server/live-model-list.ts
   - src/server/provider-catalog.test.ts
   - src/server/provider-catalog.ts
   - src/server/sdk-endpoint.ts

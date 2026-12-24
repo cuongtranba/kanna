@@ -24,6 +24,7 @@ import {
   isAgentProvider,
   isSubagentContextScope,
   isSubagentTriggerMode,
+  resolvePreferredModel,
   type AgentProvider,
   type ChatProviderPreferences,
   type ClaudeContextWindow,
@@ -388,7 +389,7 @@ function SubagentForm(props: SubagentFormProps) {
 
       <FormRow label="Model">
         <Select
-          value={draft.model}
+          value={resolvePreferredModel(draft.provider, draft.model, props.availableProviders)}
           onValueChange={(value) => patchDraft({ model: value })}
         >
           <SelectTrigger data-testid="subagent-form-model" className="w-full md:w-72">

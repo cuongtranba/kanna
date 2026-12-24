@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:50aa8b897a252f41c6a83463113dc38489ad9b58466541cd00021a35e8ee0822 -->
+<!-- hash: sha256:5c2ef96dcb32d8cf97b7afa266a958a75b65f870975844823ce3e3d32ec49c77 -->
 
 ## c3-0 — Kanna (system)
 
@@ -168,12 +168,12 @@ files: src/server/async-queue.ts, src/server/codex-app-server-decode.ts, src/ser
 ## c3-212 — provider-catalog (component)
 container: c3-2 | context: c3-0
 refs: ref-provider-adapter
-files: src/server/provider-catalog.test.ts, src/server/provider-catalog.ts, src/server/sdk-endpoint.ts, src/shared/anthropic-base-url.test.ts, src/shared/anthropic-base-url.ts, src/shared/custom-provider-presets.ts, src/shared/custom-providers.test.ts, src/shared/custom-providers.ts
+files: src/server/claude-models.test.ts, src/server/claude-models.ts, src/server/live-model-list.ts, src/server/provider-catalog.test.ts, src/server/provider-catalog.ts, src/server/sdk-endpoint.ts, src/shared/anthropic-base-url.test.ts, src/shared/anthropic-base-url.ts, src/shared/custom-provider-presets.ts, src/shared/custom-providers.test.ts, src/shared/custom-providers.ts
 
 ## c3-213 — quick-response (component)
 container: c3-2 | context: c3-0
 refs: ref-provider-adapter
-files: src/server/generate-commit-message.test.ts, src/server/generate-commit-message.ts, src/server/generate-title.ts, src/server/llm-provider.test.ts, src/server/llm-provider.ts, src/server/project-relevance.ts, src/server/project-router-boot.ts, src/server/project-router.test.ts, src/server/project-router.ts, src/server/quick-response.test.ts, src/server/quick-response.ts, src/server/title-generation.live.test.ts
+files: src/server/claude-one-shot-credential.ts, src/server/generate-commit-message.test.ts, src/server/generate-commit-message.ts, src/server/generate-title.ts, src/server/llm-provider.test.ts, src/server/llm-provider.ts, src/server/project-relevance.ts, src/server/project-router-boot.ts, src/server/project-router.test.ts, src/server/project-router.ts, src/server/quick-response.test.ts, src/server/quick-response.ts, src/server/title-generation.live.test.ts
 
 ## c3-214 — discovery (component)
 container: c3-2 | context: c3-0
@@ -1032,6 +1032,9 @@ src/server/codex-session-types.ts → c3-211
 src/server/codex-spawn.adapter.ts → c3-211
 src/server/codex-tool-payloads.ts → c3-211
 src/server/codex-transcript-translator.ts → c3-211
+src/server/claude-models.test.ts → c3-212
+src/server/claude-models.ts → c3-212
+src/server/live-model-list.ts → c3-212
 src/server/provider-catalog.test.ts → c3-212
 src/server/provider-catalog.ts → c3-212
 src/server/sdk-endpoint.ts → c3-212
@@ -1040,6 +1043,7 @@ src/shared/anthropic-base-url.ts → c3-212
 src/shared/custom-provider-presets.ts → c3-212
 src/shared/custom-providers.test.ts → c3-212
 src/shared/custom-providers.ts → c3-212
+src/server/claude-one-shot-credential.ts → c3-213
 src/server/generate-commit-message.test.ts → c3-213
 src/server/generate-commit-message.ts → c3-213
 src/server/generate-title.ts → c3-213

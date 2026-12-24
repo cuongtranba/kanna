@@ -1,7 +1,7 @@
 ---
 id: c3-212
 c3-version: 4
-c3-seal: 13bbf2a205c3392afb21b82ab08075b722ac8953c46a89ef150fd400b7786272
+c3-seal: f5fa8071278b68ca2f40be8ea921a8b147da2285c80e2689071f63a36ef15f3e
 title: provider-catalog
 type: component
 category: feature
@@ -29,7 +29,7 @@ Normalize providers, models, reasoning effort levels, and Codex fast-mode flags 
 
 ## Purpose
 
-Serves the shared provider catalog (`PROVIDERS` in `src/shared/provider-model-types.ts`) to the server and normalizes a requested model, reasoning effort and provider-specific flag against it, merged with custom models and the live Codex list. Non-goals: actual model invocation, transport.
+Serves the shared provider catalog (`PROVIDERS` in `src/shared/provider-model-types.ts`) to the server and normalizes a requested model, reasoning effort and provider-specific flag against it, merged with custom models, the live Codex list and the models the Claude account reports. Non-goals: actual model invocation, transport.
 
 ## Foundational Flow
 
@@ -59,7 +59,7 @@ Serves the shared provider catalog (`PROVIDERS` in `src/shared/provider-model-ty
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| Catalog lookup | OUT | getServerProviderCatalog and normalizeServerModel resolve a provider entry and a model id; an unknown model falls back to the default, except a Codex id while no live list is loaded | c3-210 | src/server/provider-catalog.ts |
+| Catalog lookup | OUT | getServerProviderCatalog and normalizeServerModel resolve a provider entry and a model id; an unknown model falls back to the default, except a Codex id while no live list is loaded; a bare Claude alias and an unset Claude model resolve to what the account's live list says, and to the static table while none is loaded | c3-210 | src/server/provider-catalog.ts |
 | Catalog types | IN | ProviderCatalogEntry and the option types are declared in shared code; nothing is re-exported to the client | c3-301 | src/shared/provider-model-types.ts |
 | Custom Anthropic-compatible endpoints | IN/OUT | A model id provider-id/vendor-model resolves to an SdkEndpoint carrying its own base URL, API key, alias model and context window, and the session is respawned when that fingerprint changes | Credentials come from the settings custom providers list; a snapshot carries only a short API key hint, never the key | src/server/sdk-endpoint.ts |
 

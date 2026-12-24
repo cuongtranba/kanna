@@ -27,7 +27,7 @@ import { useMcpSourcesStore } from "#client/stores/mcpSourcesStore.ts"
 import { useBeaconsStore } from "#client/stores/beaconsStore.ts"
 import { usePackageInventoryStore } from "#client/stores/packageInventoryStore.ts"
 import { useOpenRouterModelsStore } from "#client/stores/openrouterModelsStore.ts"
-import { useCodexModelsStore } from "#client/stores/codexModelsStore.ts"
+import { useLiveModelsStore } from "#client/stores/liveModelsStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { onRejected } from "#shared/errors.ts"
 import { clearCommandError, reportCommandFailure, surfaceCommandError, withCommandFeedback } from "#client/lib/commandFeedback.ts"
@@ -416,7 +416,10 @@ export function useAppGlobalState(
       .catch(onRejected((error) => useOpenRouterModelsStore.getState().setError(error.message)))
     runDetached("list codex models", socket
       .command({ type: "settings.listCodexModels" })
-      .then((catalog) => useCodexModelsStore.getState().setCatalog(catalog)))
+      .then((catalog) => useLiveModelsStore.getState().setCatalog("codex", catalog)))
+    runDetached("list claude models", socket
+      .command({ type: "settings.listClaudeModels" })
+      .then((catalog) => useLiveModelsStore.getState().setCatalog("claude", catalog)))
   }, [connectionStatus, socket])
 
   const handleWriteAppSettings = useCallback(

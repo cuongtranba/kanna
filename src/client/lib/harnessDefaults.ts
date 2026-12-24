@@ -1,7 +1,6 @@
 import { isHarnessDefaultProvider, type HarnessProfile } from "#shared/harness-profile.ts"
-import { normalizeProviderModelId } from "#shared/provider-model-types.ts"
 import type { AgentProvider } from "#shared/types.ts"
-import { useChatPreferencesStore, withComposerReasoningEffort, type ComposerState } from "#client/stores/chatPreferencesStore.ts"
+import { currentModelFor, useChatPreferencesStore, withComposerReasoningEffort, type ComposerState } from "#client/stores/chatPreferencesStore.ts"
 
 export function composerWithHarnessDefaults(state: ComposerState, harness: HarnessProfile): ComposerState {
   if (!isHarnessDefaultProvider(state.provider)) return state
@@ -9,7 +8,7 @@ export function composerWithHarnessDefaults(state: ComposerState, harness: Harne
   if (preferred === undefined) return state
   const withModel = preferred.model === undefined
     ? state
-    : { ...state, model: normalizeProviderModelId(state.provider, preferred.model, preferred.model) }
+    : { ...state, model: currentModelFor(state.provider, preferred.model) }
   return preferred.effort === undefined ? withModel : withComposerReasoningEffort(withModel, preferred.effort)
 }
 

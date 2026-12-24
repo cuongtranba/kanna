@@ -2,18 +2,20 @@ import type {
   AgentProvider,
   AntigravityModelOptions,
   ClaudeModelOptions,
-  CodexModelCatalog,
+  LiveModelCatalogs,
   CodexModelOptions,
   ModelOptions,
   ProviderCatalogEntry,
   ServiceTier,
   LlmProviderSnapshot,
   CustomModelEntry,
+  Subagent,
 } from "#shared/types.ts"
 import {
   DEFAULT_ANTIGRAVITY_MODEL_OPTIONS,
   DEFAULT_CLAUDE_MODEL_OPTIONS,
   DEFAULT_CODEX_MODEL_OPTIONS,
+  NO_LIVE_MODELS,
   PROVIDERS,
   normalizeClaudeContextWindow,
   normalizeProviderModelId,
@@ -21,8 +23,7 @@ import {
   isClaudeReasoningEffort,
   isCodexReasoningEffort,
   isEndpointProvider,
-  mergeCustomModels,
-  withCodexModels,
+  mergedProviderCatalog,
 } from "#shared/types.ts"
 import { log } from "#shared/log.ts"
 
@@ -40,22 +41,31 @@ export function normalizeServerModel(
   provider: AgentProvider,
   model?: string,
   customModels: readonly CustomModelEntry[] = [],
-  liveCodexModels: CodexModelCatalog | null = null,
+  live: LiveModelCatalogs = NO_LIVE_MODELS,
 ): string {
-  const merged = mergeCustomModels(withCodexModels([...SERVER_PROVIDERS], liveCodexModels, customModels), customModels)
+  const merged = mergedProviderCatalog(live, customModels)
   const catalog = merged.find((candidate) => candidate.id === provider) ?? getServerProviderCatalog(provider)
   const requested = model?.trim()
   const match = requested
     ? catalog.models.find((candidate) => candidate.id === requested || candidate.aliases?.includes(requested))
     : undefined
   if (match) return match.id
-  if (provider === "codex" && requested && liveCodexModels === null) return requested
+  if (provider === "codex" && requested && live.codex === null) return requested
   if (provider === "codex") return catalog.defaultModel
   const normalizedModel = normalizeProviderModelId(provider, model, catalog.defaultModel)
   if (catalog.models.some((candidate) => candidate.id === normalizedModel)) {
     return normalizedModel
   }
   return catalog.defaultModel
+}
+
+export function withResolvedClaudeModel(
+  subagent: Subagent,
+  customModels: readonly CustomModelEntry[],
+  live: LiveModelCatalogs,
+): Subagent {
+  if (subagent.provider !== "claude") return subagent
+  return { ...subagent, model: normalizeServerModel("claude", subagent.model, customModels, live) }
 }
 
 export function normalizeClaudeModelOptions(

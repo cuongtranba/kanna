@@ -469,6 +469,9 @@ c3-211:
   - src/server/codex-models.ts
   - src/server/codex-models.test.ts
 c3-212:
+  - src/server/claude-models.ts
+  - src/server/claude-models.test.ts
+  - src/server/live-model-list.ts
   - src/server/provider-catalog.test.ts
   - src/server/provider-catalog.ts
   - src/server/sdk-endpoint.ts
@@ -483,6 +486,7 @@ c3-213:
   - src/server/generate-title.ts
   - src/server/llm-provider.test.ts
   - src/server/llm-provider.ts
+  - src/server/claude-one-shot-credential.ts
   - src/server/quick-response.test.ts
   - src/server/quick-response.ts
   - src/server/project-relevance.ts

@@ -13,8 +13,9 @@ export function providerDefaultSelection(
   if (!preferences) return {}
   if (provider === "claude") {
     const preference = preferences.claude
-    if (!preference?.model) return {}
-    return { model: preference.model, modelOptions: { claude: preference.modelOptions } }
+    if (!preference) return {}
+    const modelOptions = { claude: preference.modelOptions }
+    return preference.model ? { model: preference.model, modelOptions } : { modelOptions }
   }
   if (provider === "codex") {
     const preference = preferences.codex
