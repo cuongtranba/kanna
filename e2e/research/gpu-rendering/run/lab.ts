@@ -79,8 +79,6 @@ function readGpu(page: Page): Promise<string> {
   })
 }
 
-const ATTEMPTS = 2
-
 export async function resumeRows(path: string, header: object, isFilling: boolean): Promise<(repeat: number, condition: object) => boolean> {
   if (!existsSync(path)) await Bun.write(path, `${JSON.stringify(header)}\n`)
   const text = await Bun.file(path).text()
@@ -88,15 +86,7 @@ export async function resumeRows(path: string, header: object, isFilling: boolea
   const same = JSON.stringify
   return (repeat, condition) => {
     const tried = rows.filter((row) => !row.failed && row.repeat === repeat && same(row.condition) === same(condition))
-    return tried.some((row) => !row.contended) || (!isFilling && tried.length >= ATTEMPTS)
-  }
-}
-
-export async function runUncontended(lab: Lab, trial: Trial, save: (result: TrialResult) => void): Promise<void> {
-  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
-    const result = await lab.run(trial)
-    save(result)
-    if (!result.contended) return
+    return isFilling ? tried.some((row) => !row.contended) : tried.length > 0
   }
 }
 

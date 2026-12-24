@@ -76,8 +76,9 @@ flowchart LR
   2.5 ms forty times a second and compares wall time with its own CPU time. A trial waits until the probe gets
   95% of a processor and the host is 45% idle for a second; only then does the page's workload start, so every
   trial measures the same stretch of the same replay. It counts as contended when the probe got under 90% or the
-  host was under 30% idle while it measured. A contended trial is repeated once; a later `--fill` pass
-  replaces the ones that stayed contended. Raw files keep every row and the tables give the count per condition.
+  host was under 30% idle while it measured. A first pass waits up to
+  20 seconds and tries every condition once; `--fill` passes wait as long as it takes and measure again the ones
+  that were contended. Raw files keep every row and the tables give the count per condition.
 - **Contended trials support CPU ratios only.** On this host contention raised CPU per frame by 20 to 30%, the
   same way for every variant. Their tables are separate and say nothing about frame intervals.
 - **What was collected before the first Codex review does not count.** The review found that the replay kept

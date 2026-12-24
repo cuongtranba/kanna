@@ -6,7 +6,7 @@ import { createRandom } from "#e2e/research/gpu-rendering/core/random.ts"
 import type { StreamKind } from "#e2e/research/gpu-rendering/core/workload.ts"
 import type { ChatVariantName } from "#e2e/research/gpu-rendering/lab/chat/variant.ts"
 import { HASTY, PATIENT } from "#e2e/research/gpu-rendering/run/host.ts"
-import { openLab, resumeRows, runUncontended, type EngineName, type Trial } from "#e2e/research/gpu-rendering/run/lab.ts"
+import { openLab, resumeRows, type EngineName, type Trial } from "#e2e/research/gpu-rendering/run/lab.ts"
 
 type Scenario = "idle" | "stream" | "key" | "wheel" | "sweep" | "anchored" | "prepend" | "append" | "switch" | "resize"
 
@@ -155,7 +155,7 @@ const rounded = (values: readonly number[]) => values.map((value) => Math.round(
 async function runBlock(name: string, { engine, display, conditions, repeats }: Block, { quick, fill }: { quick: boolean; fill: boolean }): Promise<void> {
   const { refreshMs, position, dpr } = DISPLAYS[display]
   const path = join(RESULTS, quick ? `quick-${name}.jsonl` : `bench-${name}.jsonl`)
-  const lab = await openLab({ engine, headed: true, viewport: VIEWPORT, dpr, windowPosition: position, patienceMs: fill ? PATIENT : HASTY })
+  const lab = await openLab({ engine, headed: true, viewport: VIEWPORT, dpr, windowPosition: position, patienceMs: quick ? 0 : fill ? PATIENT : HASTY })
   const isDone = await resumeRows(path, { block: name, engine, version: lab.version, gpu: lab.gpu, display, refreshMs, dpr, viewport: VIEWPORT, repeats, actMs: ACT_MS }, fill)
   const random = createRandom(name.length)
   for (let repeat = 0; repeat < (quick ? 1 : repeats); repeat += 1) {
@@ -165,14 +165,13 @@ async function runBlock(name: string, { engine, display, conditions, repeats }: 
       const label = Object.values(condition).join("-")
       const keepTrace = !quick && repeat === 0 && SETS.includes(condition.variant) && name === "factors" ? join(RESULTS, "traces", `${name}-${label}.json.gz`) : undefined
       try {
-        await runUncontended(lab, trialOf(condition, keepTrace), ({ recording, trace, ...rest }) => {
-          const row = {
-            repeat, condition, ...rest,
-            recording: { ...recording, frameIntervals: rounded(recording.frameIntervals), inputDelays: rounded(recording.inputDelays), inputToPaint: rounded(recording.inputToPaint) },
-            trace: trace && { ...trace, frameIntervals: rounded(trace.frameIntervals), frameCpu: rounded(trace.frameCpu) },
-          }
-          appendFileSync(path, `${JSON.stringify(row)}\n`)
-        })
+        const { recording, trace, ...rest } = await lab.run(trialOf(condition, keepTrace))
+        const row = {
+          repeat, condition, ...rest,
+          recording: { ...recording, frameIntervals: rounded(recording.frameIntervals), inputDelays: rounded(recording.inputDelays), inputToPaint: rounded(recording.inputToPaint) },
+          trace: trace && { ...trace, frameIntervals: rounded(trace.frameIntervals), frameCpu: rounded(trace.frameCpu) },
+        }
+        appendFileSync(path, `${JSON.stringify(row)}\n`)
       } catch (error) {
         if (lab.page.isClosed()) throw error
         appendFileSync(path, `${JSON.stringify({ repeat, condition, failed: String(error) })}\n`)

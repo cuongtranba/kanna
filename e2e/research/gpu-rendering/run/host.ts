@@ -1,7 +1,7 @@
 import { cpus } from "node:os"
 
 export const PATIENT = Number.POSITIVE_INFINITY
-export const HASTY = 60_000
+export const HASTY = 20_000
 
 const QUIET_IDLE_SHARE = 0.45
 const VALID_IDLE_SHARE = 0.3
