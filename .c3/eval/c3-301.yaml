@@ -60,3 +60,5 @@ code:
   - src/shared/transcript-entry.ts
   - src/shared/transcript-retraction.ts
   - src/shared/vocab.ts
+  - src/shared/harness-problem.ts
+  - src/shared/run-time.ts

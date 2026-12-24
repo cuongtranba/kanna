@@ -1,7 +1,7 @@
 ---
 id: c3-305
 c3-version: 4
-c3-seal: 6a2fde93f6ad55c885826dd8a4821fdfbbad295839823d2f16d7364b8bf21e14
+c3-seal: a6167663666f95ed41edb16edf6937772958484917dbee574f045967e084e09c
 title: branding
 type: component
 category: foundation
@@ -24,30 +24,30 @@ Publish the product name and data-dir constants (kanna, ~/.kanna/data/...).
 | Container | c3-3 (shared) |
 | Parent Goal Slice | "Publish app name + data-dir constants used by both containers" |
 | Category | foundation |
-| Lifecycle | Static constants module |
+| Lifecycle | Constants and pure path helpers |
 | Replaceability | Replaceable provided constant names preserved |
 
 ## Purpose
 
-Exposes the product name and the data-dir prefix as typed constants imported wherever app-name or `~/.kanna/data` would otherwise be hard-coded. Non-goals: filesystem I/O, theming.
+Exposes the product name and the data-dir path helpers, imported wherever app-name or `~/.kanna/data` would otherwise be hard-coded. Non-goals: filesystem I/O, theming.
 
 ## Foundational Flow
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Precondition | TypeScript strict mode | c3-3 |
-| Input — none | Module is self-contained | c3-305 |
+| Input — package and profile | package.json gives APP_VERSION; KANNA_RUNTIME_PROFILE=dev selects ~/.kanna-dev | c3-305 |
 | Internal state | None | c3-305 |
-| Initialization | Imported by paths, app-shell, branding strings | c3-204 |
+| Initialization | Imported by event store, settings, CLI and app shell | c3-206 |
 
 ## Business Flow
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Outcome | Renaming the app touches one file | c3-3 |
-| Primary path | Consumer imports APP_NAME/DATA_DIR | c3-204 |
+| Primary path | Consumer imports APP_NAME or calls getDataDir | c3-206 |
 | Alternate — UI title | Client reads constant for window title | c3-110 |
-| Alternate — env var prefix | CLI uses constant for env-var keys | c3-201 |
+| Alternate — CLI output | CLI prints APP_NAME, CLI_COMMAND and LOG_PREFIX | c3-201 |
 
 ## Governance
 
@@ -59,15 +59,15 @@ Exposes the product name and the data-dir prefix as typed constants imported whe
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| APP_NAME constant | OUT | String used in titles + env keys | c3-110 | src/shared/branding.ts |
-| DATA_DIR constant | OUT | Path prefix for paths-config | c3-204 | src/shared/branding.ts |
+| APP_NAME constant | OUT | String used in window titles and UI text | c3-110 | src/shared/branding.ts |
+| getDataRootDir and getDataDir | OUT | Data root ~/.kanna (~/.kanna-dev under the dev profile) and its data dir | c3-206 | src/shared/branding.ts |
 
 ## Change Safety
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
 | Hard-coded literal regression | New consumer hard-codes string | grep finds raw kanna literals | bun run check against src/shared/branding.ts |
-| Path migration miss | Constant changed without paths update | Existing data inaccessible | Manual upgrade smoke pairing src/shared/branding.ts and src/server/paths.ts |
+| Path migration miss | Constant changed without a data move | Existing data inaccessible | Manual upgrade smoke pairing src/shared/branding.ts and src/server/event-store.ts |
 
 ## Derived Materials
 

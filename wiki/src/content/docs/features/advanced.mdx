@@ -1,6 +1,6 @@
 ---
 title: Advanced
-description: Custom MCP servers, the LSP tool, workflow panel, agent chat re-entry, snippets, global instructions, token cost, self-update, expose_port, mermaid, transcript export, keybindings, password gate, PWA.
+description: Self-update, expose_port, custom MCP servers and the skills they serve, the LSP tool, workflow panel, agent chat re-entry, snippets, global instructions, session token cost, mermaid, keybindings, password gate, PWA.
 ---
 
 import Screenshot from '../../../components/Screenshot.astro'
@@ -17,7 +17,7 @@ One click installs the new version and restarts Kanna on it. Works under pm2, sy
 
 ## Expose port (Cloudflare tunnel)
 
-The agent can call `mcp__kanna__expose_port` right after it starts a dev server, to surface that localhost port through a Cloudflare quick tunnel. Enable it under **Settings → Cloudflare Tunnel** (off by default) and pick a mode: **Always ask** shows a card in the chat that you accept, **Auto-expose** starts `cloudflared` immediately. After you accept, the card shows **Exposing** until the Cloudflare URL actually answers, then shows the link. Tunnels stop when the chat closes or the server restarts. Requires `cloudflared` on your `PATH`; see [Cloudflare tunnel](/guides/ops/cloudflare-tunnel/).
+The agent can call `mcp__kanna__expose_port` right after it starts a dev server, to surface that localhost port through a Cloudflare quick tunnel. Enable it under **Settings → General → Cloudflare Tunnel** (off by default) and pick a **Tool mode**: **Always ask** shows a card in the chat that you accept, **Auto-expose** starts `cloudflared` immediately. After you accept, the card shows **Exposing** until the Cloudflare URL actually answers, then shows the link. A tunnel runs until you stop it from the card or the server restarts. It runs the copy of `cloudflared` inside Kanna's own package, which `--share` and `--cloudflared` download; if you have used neither, set **cloudflared path** under the same setting to a binary you installed. See [Cloudflare tunnel](/guides/ops/cloudflare-tunnel/).
 
 <Screenshot
   light="/screenshots/light/settings-general.png"
@@ -47,23 +47,15 @@ Claude chats can call the `LSP` tool for go-to-definition, find-references and g
 
 ## Workflow status panel
 
-Kanna surfaces Claude Code's native **Workflow** tool (dynamic multi-agent orchestration) in a read-only per-chat panel: every run with live status, drill-in progress, token totals, and an inline transcript card on the launch. It works by watching the `wf_<runId>.json` sidecars Claude writes to disk, so the panel stays accurate without touching the event stream. Stopping or relaunching runs from the panel is out of scope.
+Kanna surfaces Claude Code's native **Workflow** tool (dynamic multi-agent orchestration) in a read-only per-chat page: every run with live status, drill-in progress, token totals, and an inline transcript card on the launch. With the chat open, choose **Automations** in the sidebar, then **Manage → Workflows**. It works by watching the `wf_*.json` sidecars and run folders Claude writes to disk. You cannot stop or relaunch a run from the page.
 
 ## Agent chat re-entry
 
-The agent can hand work off and have the chat pick it up again later, without polling on a timer.
-
-Call `mcp__kanna__delegate_subagent({ run_in_background: true, … })` and the tool returns immediately with a run id while the subagent works. When it finishes, Kanna re-enters the chat as a new turn carrying the result — so a long job costs one wake, not a polling loop. In a chat that is not running a loop the agent keeps its conversation; an armed loop clears the main agent's context on every wake, because the task list is the plan. Delivery is event-driven and provider-agnostic, and it survives a server restart via event replay.
-
-For work that should recur on a **clock** rather than on completion, use [cron jobs](/features/cron-jobs/).
-
-:::note[Removed]
-The timer-based `mcp__kanna__schedule_wakeup` tool and its `KANNA_MAX_AGENT_WAKES` cap no longer exist — they were removed when re-entry became notification-driven. A self-polling agent lost momentum across context compaction, which is what the background-delegation path above fixes.
-:::
+The agent can hand work to a background subagent and have the chat pick it up again when the result is ready, without polling on a timer. See [Subagents](/guides/user/subagents/#delegation-modes). For work that should recur on a **clock**, use [cron jobs](/features/cron-jobs/).
 
 ## Local skills & slash commands
 
-The composer's `/` picker lists local Claude Code skills and slash commands discovered on disk alongside Kanna's built-ins, so installed plugin skills are one keystroke away, on every provider including Codex. `/clear`, `/compact` and `/cron` are Kanna's own — see [Slash commands](/features/slash-commands/).
+The composer's `/` picker lists local Claude Code skills and slash commands beside the built-in ones, on every provider. [Slash commands](/features/slash-commands/) covers how they are found, merged and run.
 
 ### Skills served by MCP servers
 
@@ -84,9 +76,9 @@ The model sees each skill's name, description, server and URI under **MCP skills
 
 **Settings → Instructions** appends text to the system prompt of every agent spawn, on every provider. This is the place for house rules that are not repo-specific — repo-specific ones belong in that repo's `CLAUDE.md` or `AGENTS.md`, which the agent already reads.
 
-## Per-turn token cost
+## Session token cost
 
-Each turn shows its token usage and estimated USD cost in the transcript, computed from the provider's model pricing — so you can see what a session is spending as it runs.
+The composer shows how many tokens the session has used. Click it for input, output, cache use and the estimated USD cost, when a price for the model is known.
 
 ## Mermaid rendering, checked before you see it
 
@@ -108,10 +100,6 @@ before answering, and fixes them in the same turn — so you never see the bad
 version. If one slips through anyway, an end-of-turn check asks the agent to
 correct it, **once** per diagram. Set `KANNA_MERMAID_GUARD=disabled` to turn off
 that second pass; the tool itself stays.
-
-## Standalone HTML transcript export
-
-Export any chat to a self-contained HTML file. Inline CSS + screenshots, no external dependencies, sharable.
 
 ## Customizable keybindings
 

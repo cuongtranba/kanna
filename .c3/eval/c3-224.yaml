@@ -3,3 +3,4 @@ claim: "OAuth token pool is under src/server/oauth-pool/"
 code:
   - src/server/oauth-pool/**/*.ts
   - src/server/claude-oauth-probe.adapter.ts
+  - src/shared/claude-credential.ts

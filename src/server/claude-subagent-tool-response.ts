@@ -4,22 +4,16 @@ import type { JsonObject, JsonValue } from "#shared/json.ts"
 import type { SubagentRunEvent } from "#server/events.ts"
 
 
-export interface SubagentToolResponseOrchestratorDeps {
-  notifySubagentToolResolved(runId: string): void
-  cancelRun(chatId: string, runId: string): void
-}
-
-export interface SubagentToolResponseStoreDeps {
-  appendSubagentEvent(event: SubagentRunEvent): Promise<void>
-}
-
 export interface SubagentToolResponseDeps {
   subagentPendingResolvers: Map<
     string,
     { resolve: (v: JsonValue) => void; reject: (e: Error) => void }
   >
-  store: SubagentToolResponseStoreDeps
-  subagentOrchestrator: SubagentToolResponseOrchestratorDeps
+  store: { appendSubagentEvent(event: SubagentRunEvent): Promise<void> }
+  subagentOrchestrator: {
+    notifySubagentToolResolved(runId: string): void
+    cancelRun(chatId: string, runId: string): void
+  }
   emitStateChange: (chatId: string) => void
 }
 

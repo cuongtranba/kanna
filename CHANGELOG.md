@@ -8,6 +8,25 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.136.0](https://github.com/cuongtranba/kanna/compare/v1.135.0...v1.136.0) (2026-12-24)
+
+
+### Features
+
+* **sessions:** animate the status icon of a live session ([#1804](https://github.com/cuongtranba/kanna/issues/1804)) ([d13aaf6](https://github.com/cuongtranba/kanna/commit/d13aaf63a1e66c3d86cf5b8a1dc4c2019c8f2ccd))
+
+## [1.135.0](https://github.com/cuongtranba/kanna/compare/v1.134.5...v1.135.0) (2026-12-24)
+
+
+### Features
+
+* **chatgpt:** remove the ChatGPT advisor ([#1792](https://github.com/cuongtranba/kanna/issues/1792)) ([41f9494](https://github.com/cuongtranba/kanna/commit/41f9494fa89b2746af48d55e45f1493f24017e29))
+
+
+### Bug Fixes
+
+* bound leftover agent processes, survive vanishing Codex sessions, hide startup secrets ([#1791](https://github.com/cuongtranba/kanna/issues/1791)) ([00fdc07](https://github.com/cuongtranba/kanna/commit/00fdc0797a61e6fbedc0aec886ca579bc824d6e9))
+
 ## [1.134.5](https://github.com/cuongtranba/kanna/compare/v1.134.4...v1.134.5) (2026-12-24)
 
 

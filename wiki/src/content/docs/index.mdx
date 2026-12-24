@@ -1,6 +1,6 @@
 ---
 title: Kanna
-description: A web UI for the Claude Code and Codex CLIs. Long sessions, many projects, no chrome.
+description: A web UI for the Claude Code, Codex and Antigravity CLIs. Long sessions, many projects, no chrome.
 template: splash
 pagefind: false
 ---
@@ -11,7 +11,7 @@ import HomeOutro from '../../components/HomeOutro.astro'
 
 <HomeHero
   title="Run agents like documents, not log files."
-  lede="A web UI for the Claude Code and Codex CLIs, built for long sessions across many projects. OAuth pool rotation, kanban-driven worktrees, subagent orchestration, durable approvals. No dashboard chrome."
+  lede="A web UI for the Claude Code, Codex and Antigravity CLIs, built for long sessions across many projects. OAuth pool rotation, kanban-driven worktrees, subagent orchestration. No dashboard chrome."
   install="bun install -g @cuongtran001/kanna"
   primaryHref="/getting-started/install/"
   secondaryHref="https://github.com/cuongtranba/kanna"
@@ -43,8 +43,8 @@ import HomeOutro from '../../components/HomeOutro.astro'
   screenshotLight="/screenshots/light/chat-subagent.png"
   screenshotAlt="Live subagent delegation inside a Kanna chat"
 >
-  Configure named subagents with their own system prompts and tool
-  surfaces. The main agent decides when to delegate, calls
+  Configure named subagents with their own system prompt, provider and
+  model. The main agent decides when to delegate, calls
   `mcp__kanna__delegate_subagent`, and synthesizes the reply back into
   its own turn. Cycle detection and depth limits run on every
   delegation. Live progress bubbles up to the transcript without a
@@ -59,9 +59,8 @@ import HomeOutro from '../../components/HomeOutro.astro'
   screenshotAlt="Kanna chat transcript with tool calls and inline diffs"
 >
   Tool calls render hydrated with collapsible groups. File diffs show
-  inline. Plan-mode and `AskUserQuestion` prompts route through a
-  durable approval protocol, so pending requests survive server
-  restarts and replay on reconnect. Thinking, text and tool input stream
+  inline. Plan-mode and `AskUserQuestion` prompts wait in the chat until you
+  answer, and are still there after a page reload. Thinking, text and tool input stream
   in live while the model writes them, so a long turn never looks hung.
 </Narrative>
 

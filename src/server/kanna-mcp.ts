@@ -7,8 +7,6 @@ import type { HarnessProblemInput } from "#shared/harness-problem.ts"
 import { buildMcpSkillToolList, type McpSkillTools } from "#server/kanna-mcp-skills.ts"
 import { buildBeaconToolList } from "#server/kanna-mcp-beacon.ts"
 import { buildPeerToolList } from "#server/kanna-mcp-peer.ts"
-import type { ChatGptAdvisor } from "#server/chatgpt/chatgpt-advisor.ts"
-import { buildChatGptToolList } from "#server/chatgpt/chatgpt-tools.ts"
 import type { PeerMessenger } from "#server/peer-messaging/peer-messenger.ts"
 import type { BeaconRegistry } from "#server/beacon-registry.ts"
 import type { BeaconConfig } from "#shared/beacon-config.ts"
@@ -82,7 +80,6 @@ export interface KannaMcpArgs extends OfferDownloadArgs {
   getBeacons?: () => readonly BeaconConfig[]
   beaconToolsAllowed?: boolean
   peerMessenger?: PeerMessenger
-  chatgpt?: ChatGptAdvisor
   mcpSkills?: McpSkillTools
   sessionId?: string
   tunnelGateway?: TunnelGateway | null
@@ -885,7 +882,6 @@ export function buildKannaMcpTools(args: KannaMcpArgs): KannaSdkToolList {
         : undefined,
     }, tool),
     ...buildPeerToolList<KannaSdkTool>(args.peerMessenger, chatId, args.delegationContext, tool),
-    ...buildChatGptToolList<KannaSdkTool>(args.chatgpt, tool),
     ...buildMcpSkillToolList<KannaSdkTool>(args.mcpSkills, tool),
     ...buildPluginToolList<KannaSdkTool>(getPluginService(), chatId, args.delegationContext?.depth ?? 0, tool),
     ...buildLoopIntegrateToolList({ chatId, loopTasks: args.loopTasks, getArmedLoop: args.getArmedLoop }),

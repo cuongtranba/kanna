@@ -13,8 +13,9 @@ description: The /cron feature — parser and refusal path, validate_cron / arm_
 
 `CronJobSnapshot.timeBudgetMinutes` is optional, set only through `/cron update <id>
 time_budget <minutes|off>`, the edit dialog or `update_cron` (arming lines carry no
-job fields). `cron_updated` carries the full job state, so an absent field means no
-budget. `fireCronJob` states the budget in the unattended framing and starts a
+job fields). `cron_updated` carries the full job state, so an absent field means the
+job has no budget of its own; `fireCronJob` then takes the project harness's
+`unattendedTimeBudgetMinutes`, if set. It states the budget in the unattended framing and starts a
 watch (`cron/budget-watch.ts`); when it fires it cancels the run's turn only if that
 run is still the chat's active turn, and `recordCronTurnOutcome` then records
 `errorCode: "time_budget"` instead of `cancelled`. Timers are injected, and a
@@ -44,23 +45,27 @@ parser as the deterministic layer.
   work behind. `AgentCoordinator.armCron` REFUSES a non-armable line instead of
   dispatching it; dispatching would card the failure and re-offer it to the
   model, so a model answering its own repair prompt would loop.
-- **`createCronRepair`** (`cron/repair.ts`) is the escalation, shaped like
-  `createMermaidGuard`. **Its bounds are load-bearing:** it stands down when the
-  parser produced a `suggestion` (the card already offers a free fix — the
-  analog of mermaid standing down on a repairable diagram); it covers
-  arm-shaped `part`s only, never management-subcommand typos; it asks about a
-  given line **once per chat** (32-entry bounded memory), because a model that
-  cannot repair a line must not be asked every time the user retypes it; and it
-  swallows its own failures. Unlike the mermaid guard it also **drains the
-  queue** — `/cron` starts no turn, so nothing else ever would.
+- **`createCronRepair`** (`cron/repair.ts`) decides what to escalate: it stands
+  down when the parser produced a `suggestion` (the card already offers a free
+  fix) and covers only the `REPAIRABLE_PARTS`, never a management-subcommand
+  typo. **`"multiline"` is its own `part` and is repairable:** a wrapped or
+  multi-sentence instruction is still arm-shaped, with no mechanical way to
+  collapse it. Reported as `"subcommand"` it never reached the model at all
+  (chat `061b8856`, rejected twice).
+- **The escalation bounds live in `createModelEscalation`** (`model-escalation.ts`),
+  shared with the arm confirmation, and are load-bearing: one ask per key **once
+  per chat** (32-entry bounded memory), because a model that cannot repair a line
+  must not be asked every time the user retypes it; it stands aside when the chat
+  already has a queued message; it swallows its own failures; and it **drains the
+  queue**, because `/cron` starts no turn, so nothing else ever would.
 - **One refusal path.** `refuseCronCommand` (`cron/commands.ts`) appends the
   card and offers the line together, so a new refusal cannot record one without
   the other. A schedule that parses but never fires (Feb 30) escalates too, on
   a reconstructed canonical line.
-- **Deterministic coverage widened** so escalation stays rare: `parseCronFields`
-  pads a 2–4 field cron with wildcards (`0 3` → `0 3 * * *`), but only when the
-  padded form actually parses — English like `9am every day` yields nothing and
-  goes to the model.
+- **Deterministic coverage** keeps escalation rare: `reshapeToCron`
+  (`parse-schedule.ts`) pads a 2–4 field cron with wildcards (`0 3` → `0 3 * * *`)
+  and trims a 7-field one to 6, but only when the result actually parses — English
+  like `9am every day` yields nothing and goes to the model.
 
 `KANNA_CRON_REPAIR=disabled` turns the escalation off; the tools stay. See
 `adr-20260816-cron-llm-repair`.
@@ -69,26 +74,18 @@ parser as the deterministic layer.
 
 After a user types a `/cron` command that arms successfully, `createCronConfirm`
 escalates the result to a model review turn so the user can confirm, adjust, or
-disarm the job before it runs unchecked. This mirrors `createCronRepair`'s shape
-exactly — same four bounds:
+disarm the job before it runs unchecked. The key is the `jobId`, so a job is
+confirmed once and a re-arm is a new job; every other bound is the shared
+`createModelEscalation` one above.
 
-| `createCronRepair` bound | Confirm equivalent |
-| --- | --- |
-| Stands down when a suggestion exists | Arm-shaped failures only (this path never sees failures) |
-| One ask per line | One confirmation per `jobId` — a re-arm is a new job |
-| Stands aside for queued user message | Identical |
-| Never throws into the send path | Identical |
-
-**Only on the typed path.** `createCronConfirm` is wired into `cronCommandDeps()`
+**Only on the typed path.** `createCronConfirm` is wired into the coordinator's session registry
 but `armCron` (the `arm_cron` MCP tool) overrides `cronConfirm: undefined` — the
 model path already instructs the model to call `AskUserQuestion` after arming
 (see `arm_cron` post-arm review below), so double-confirming is worse than not
 confirming.
 
 The escalation enqueues a `formatCronConfirmRequest` prompt with
-`autoContinue: { scheduleId: 'cron-confirm-<jobId>' }` and drains the queue
-(`/cron` starts no turn, so nothing else would ever pick it up — same as the
-repair path).
+`autoContinue: { scheduleId: 'cron-confirm-<jobId>' }`.
 
 `KANNA_CRON_CONFIRM=disabled` turns the escalation off. See
 `adr-20260818-cron-arm-confirmation`.
@@ -99,35 +96,20 @@ After a successful `arm_cron` call the tool result carries:
 
 1. `Armed as <jobId>.` — the durable id the model can pass to `/cron remove`
    if the user wants to disarm.
-2. `formatCronArmSummary` — the same structured summary the `cron_armed` card
-   renders: schedule (human + raw), mode + consequence, next 3 fires, model, cwd.
-3. An explicit instruction to present the config and confirm via
-   `AskUserQuestion` — options: Confirm / Change schedule / Change mode /
-   Change instruction / Disarm.
+2. `formatCronArmSummary` — the humanized schedule, the instruction, the mode with
+   its consequence, and the next fire times in ISO.
+3. `formatCronConfirmChoices` (`confirm-report.ts`), shared with the typed path: an
+   `AskUserQuestion` with exactly Confirm / Change schedule / Change instruction /
+   Disarm. `AskUserQuestion` accepts four options, so a change to any other field
+   comes as free text, mapped to `update_cron`.
 
 **This is a prompt contract, not an env-var gate.** The arming happens before
 the review instruction is returned, so a timed-out or unanswered question
-leaves the job armed — the correct direction to fail. The instruction covers
-the change path: `update_cron` with the jobId and the field to change; a disarm
-removes the job with `/cron remove <jobId>`.
+leaves the job armed — the correct direction to fail.
 
 `armCron` returns `Promise<{ jobId: string }>` so the tool result can name the
-job. See `adr-20260818-cron-arm-confirm-tool-result`.
-
-**A multiline `/cron` message is its own `part` (`"multiline"`), not
-`"subcommand"`.** Chat `061b8856` reproduced 39b0d210's dead end even with
-`input` recorded: the user's message wrapped onto a second line, the guard in
-`parseCronCommand` rejected it with `part: "subcommand"` and no `suggestion`,
-and `REPAIRABLE_PARTS` excluded `"subcommand"` — so `createCronRepair.offer`
-returned before ever asking the model, twice, with nothing else happening.
-The exclusion was meant for genuine management-subcommand typos
-(`/cron list extra`, `/cron remove` with no id), which always carry a
-mechanical `suggestion` and so never actually reach that check — the
-multiline guard was the only live path hitting it, and it isn't a subcommand
-typo at all: a wrapped or multi-sentence instruction is still arm-shaped,
-just with no mechanical way to collapse it to one line. `"multiline"` is
-listed in `REPAIRABLE_PARTS` so it escalates to the model like any other
-unfixable arm.
+job. It passes no model selection, so unlike a typed `/cron` the job stores no
+provider or model. See `adr-20260818-cron-arm-confirm-tool-result`.
 
 ## `/cron` sub-minute schedules
 
@@ -150,7 +132,7 @@ nowhere else; `every 1s` arms.
 - **Consecutive skips collapse into one counted record** (`cron/skip-coalescer.ts`),
   because skip-and-record assumed ticks are rare relative to run duration — true
   at minute cadence, false at `every 5s` against a 20 s task (3 cards per cycle,
-  ~2 000/hour, into a JSONL log that is never compacted). It is a per-job
+  ~2 000/hour, into a transcript log that is never compacted). It is a per-job
   **leading-edge** throttle: the first skip after a quiet stretch writes
   immediately — a `@daily` job skipped at 09:00 must say so at 09:00, and a
   window can only be noticed by a LATER tick, so holding it would delay that
@@ -181,7 +163,7 @@ unrelated UI update grew with the number of fires.
 
 `src/server/cron/compact.ts` keeps each job's newest `MAX_RECENT_CRON_RUNS`
 **settled** runs plus **every run still in flight**, and reclaims everything
-before a job's most recent `cron_armed`. Re-measured on the same data after the
+before a job's most recent `cron_armed` or `cron_disarmed`. Re-measured on the same data after the
 change: 8,860 → 353 events (−96%), 2.16 MB → 677 KB (−69%), worst chat
 2,603 → 11, with **zero** read-model difference across all 21 chats.
 

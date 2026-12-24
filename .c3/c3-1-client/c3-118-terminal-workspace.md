@@ -1,7 +1,7 @@
 ---
 id: c3-118
 c3-version: 4
-c3-seal: 21a9b702381f740fa2aece90a97150cbe5fd60f45612443dc66a318d42101e2b
+c3-seal: dc861d7c90e709f852be72388fcaa9e6d07b1dd41ffe3253455c13965f2864b7
 title: terminal-workspace
 type: component
 category: feature
@@ -51,7 +51,7 @@ Hosts the embedded xterm.js panel inside chat-page: bidirectional PTY streaming,
 | Primary path | Toggle on → request PTY → stream stdin/stdout via WS | ref-ws-subscription |
 | Alternate — resize | User drags splitter → resize PTY rows/cols | c3-216 |
 | Alternate — persist layout | Layout sizes persisted via store | ref-zustand-store |
-| Failure — PTY drop | Show "terminal disconnected"; offer retry | c3-216 |
+| Failure — PTY drop | An empty snapshot while connected creates the session again; a failed command shows "Terminal error" with its message | c3-216 |
 
 ## Governance
 
@@ -73,8 +73,8 @@ Hosts the embedded xterm.js panel inside chat-page: bidirectional PTY streaming,
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| Resize drift | Resize observer + xterm fit mismatch | Wrapping or ghost cursor | bun run test src/client/components/chat-ui/TerminalPane.test.ts |
-| Pane minimum width drift | Padding or column-width edit | Terminal columns clipped or the splitter locks early | bun run test src/client/components/chat-ui/TerminalPane.test.ts |
+| Resize drift | Resize observer + xterm fit mismatch | Wrapping or ghost cursor | bun run check + manual resize smoke of src/client/components/chat-ui/TerminalPane.tsx |
+| Pane minimum width drift | Padding or column-width edit | Terminal columns clipped or the splitter locks early | bun run check + manual resize smoke of src/client/components/chat-ui/TerminalWorkspaceLayout.ts |
 
 ## Derived Materials
 

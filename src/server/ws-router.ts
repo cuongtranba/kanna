@@ -11,7 +11,6 @@ import { parseClientEnvelope } from "#shared/protocol.schema.ts"
 import type { AgentCoordinator } from "#server/agent-coordinator.ts"
 import type { AnalyticsReporter } from "#server/analytics.ts"
 import { NoopAnalyticsReporter } from "#server/analytics.ts"
-import type { AppSettingsManager } from "#server/app-settings.ts"
 import type { DiscoveredProject } from "#server/discovery.adapter.ts"
 import { stampCommandOrigin } from "#server/command-origin-stamp.ts"
 import { toJsonValue } from "#server/json-boundary.ts"
@@ -26,12 +25,7 @@ import { realFolderPath } from "#server/project-paths-io.adapter.ts"
 import { requireStartableProject } from "#server/project-start-guard.ts"
 import { TerminalManager } from "#server/terminal-manager.ts"
 import type { UpdateManager } from "#server/update-manager.ts"
-import type {
-  LlmProviderSnapshot,
-  LlmProviderValidationResult,
-  OpenRouterModel,
-  CodexModelCatalog,
-} from "#shared/types.ts"
+import type { OpenRouterModel, CodexModelCatalog } from "#shared/types.ts"
 import { importClaudeSessions, importSessionsByIds } from "#server/claude-session-importer.adapter.ts"
 import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
 import type { PushManager } from "#server/push/push-manager.ts"
@@ -49,7 +43,6 @@ import type { BeaconRegistry } from "#server/beacon-registry.ts"
 import type { BoardSync } from "#server/board-sync.ts"
 import type { SubagentTranscriptRegistry } from "#server/subagent-transcript-registry.ts"
 import type { FollowedSessionRegistry } from "#server/followed-session-registry.ts"
-import { buildFallbackDiffStore, buildFallbackLlmProvider, buildResolvedAppSettings } from "#server/ws-router-defaults.ts"
 import { catchMcpOAuthCallback, handleSettingsCommand, type SettingsCommandDeps } from "#server/ws-router-settings.ts"
 import { createMcpOAuthCallbackCatcher, type McpOAuthCallbackCatcher } from "#server/mcp-oauth-callback.adapter.ts"
 import { handleDiffCommand } from "#server/ws-router-diff.ts"
@@ -73,9 +66,6 @@ import { handleWebhooksCommand } from "#server/ws-router-webhooks.ts"
 import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 import type { McpSourcesTopic } from "#server/mcp-sources/mcp-sources-boot.ts"
 import { handleServiceBusCommand } from "#server/ws-router-service-bus.ts"
-import { handleChatGptCommand } from "#server/ws-router-chatgpt.ts"
-import { createChatGptCallbackCatcher } from "#server/chatgpt/chatgpt-callback.adapter.ts"
-import { CHATGPT_DEFAULT_PORT } from "#server/chatgpt/chatgpt-endpoints.ts"
 import type { ServiceBusController } from "#server/service-bus/service-bus-boot.ts"
 import type { WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
 import type { GenUIDatasetService } from "#server/genui/dataset-service.ts"
@@ -103,19 +93,14 @@ type RouteOutcome = "unclaimed" | "answered" | "silent"
 
 interface CreateWsRouterArgs {
   store: EventStore
-  diffStore?: Pick<DiffStore, "getSnapshot" | "refreshSnapshot" | "initializeGit" | "getGitHubPublishInfo" | "checkGitHubRepoAvailability" | "publishToGitHub" | "listBranches" | "previewMergeBranch" | "mergeBranch" | "syncBranch" | "checkoutBranch" | "createBranch" | "generateCommitMessage" | "commitFiles" | "discardFile" | "ignoreFile" | "readPatch">
+  diffStore: Pick<DiffStore, "getSnapshot" | "refreshSnapshot" | "initializeGit" | "getGitHubPublishInfo" | "checkGitHubRepoAvailability" | "publishToGitHub" | "listBranches" | "previewMergeBranch" | "mergeBranch" | "syncBranch" | "checkoutBranch" | "createBranch" | "generateCommitMessage" | "commitFiles" | "discardFile" | "ignoreFile" | "readPatch">
   agent: AgentCoordinator
   terminals: TerminalManager
   keybindings: KeybindingsManager
-  appSettings?: Pick<AppSettingsManager, "getSnapshot" | "write">
-    & Partial<Pick<AppSettingsManager, "setCloudflareTunnel" | "setClaudeAuth" | "writePatch" | "onChange" | "createSubagent" | "updateSubagent" | "deleteSubagent">>
+  appSettings: SettingsCommandDeps["resolvedAppSettings"] & BroadcastManagerDeps["resolvedAppSettings"]
   analytics?: AnalyticsReporter
   tunnelGateway?: TunnelGateway
-  llmProvider?: {
-    read: () => Promise<LlmProviderSnapshot>
-    write: (value: Pick<LlmProviderSnapshot, "provider" | "apiKey" | "model" | "baseUrl">) => Promise<LlmProviderSnapshot>
-    validate: (value: Pick<LlmProviderSnapshot, "provider" | "apiKey" | "model" | "baseUrl">) => Promise<LlmProviderValidationResult>
-  }
+  llmProvider: SettingsCommandDeps["resolvedLlmProvider"]
   listOpenRouterModels?: () => Promise<OpenRouterModel[]>
   listCodexModels?: () => Promise<CodexModelCatalog>
   refreshDiscovery: () => Promise<DiscoveredProject[]>
@@ -149,7 +134,6 @@ interface CreateWsRouterArgs {
   mcpOAuthCallback?: McpOAuthCallbackCatcher
   readPackageInventory?: SettingsCommandDeps["readPackageInventory"]
   skillLockPath?: string
-  chatgptLoginPort?: number
   plugins?: PluginsHostDep
   scheduleChatCheck?: BroadcastManagerDeps["scheduleChatCheck"]
   referencedChatIds?: BroadcastManagerDeps["referencedChatIds"]
@@ -198,35 +182,24 @@ export function createWsRouter({
   mcpOAuthCallback,
   readPackageInventory,
   skillLockPath,
-  chatgptLoginPort = CHATGPT_DEFAULT_PORT,
   plugins,
   scheduleChatCheck,
   referencedChatIds,
 }: CreateWsRouterArgs) {
-  const resolvedDiffStore = diffStore ?? buildFallbackDiffStore()
-  const resolvedLlmProvider = llmProvider ?? buildFallbackLlmProvider()
-  const resolvedAppSettings = buildResolvedAppSettings(appSettings)
-  const resolvedPlugins = plugins ?? createPluginsHost(resolvedAppSettings)
+  const resolvedPlugins = plugins ?? createPluginsHost(appSettings)
   const resolvedAnalytics = analytics ?? NoopAnalyticsReporter
   const resolvedMcpOAuthCallback = mcpOAuthCallback ?? createMcpOAuthCallbackCatcher(
-    (callbackUrl) => catchMcpOAuthCallback(resolvedAppSettings, callbackUrl),
+    (callbackUrl) => catchMcpOAuthCallback(appSettings, callbackUrl),
   )
-
-  const chatgpt = agent.chatgpt ?? undefined
-  const chatgptCallback = createChatGptCallbackCatcher(async (callbackUrl) => {
-    if (chatgpt === undefined) return { kind: "expired" }
-    return chatgpt.completeLogin(callbackUrl)
-  })
 
   let lastProblemChats = ""
 
   const envelopeBuilder = createEnvelopeBuilder({
-    chatgpt,
     store,
     agent,
-    resolvedAppSettings,
+    resolvedAppSettings: appSettings,
     keybindings,
-    resolvedDiffStore,
+    resolvedDiffStore: diffStore,
     workflowRegistry,
     boardRegistry,
     beaconRegistry,
@@ -249,7 +222,7 @@ export function createWsRouter({
     store,
     terminals,
     keybindings,
-    resolvedAppSettings,
+    resolvedAppSettings: appSettings,
     updateManager,
     packageUpdateManager,
     workflowRegistry,
@@ -262,7 +235,6 @@ export function createWsRouter({
     referencedChatIds,
   })
   const unsubscribeMcpSources = mcpSources?.onStatus(() => { broadcast.pushMcpSources() })
-  const unsubscribeChatGpt = chatgpt?.subscribe(() => { broadcast.pushChatGpt() })
 
   function resolveChatRepoPath(chatId: string): string {
     const cwd = resolveChatCwd(store, chatId)
@@ -358,7 +330,7 @@ export function createWsRouter({
       () => handleMiscCommand(buildMiscDeps(ws), command, id),
       () => handleDiffCommand(
         {
-          resolvedDiffStore,
+          resolvedDiffStore: diffStore,
           resolveChatRepoPath,
           send: sendToClient,
           broadcastSnapshots: () => broadcast.broadcastSnapshots(),
@@ -370,9 +342,9 @@ export function createWsRouter({
       () => handleSettingsCommand(
         {
           keybindings,
-          resolvedAppSettings,
+          resolvedAppSettings: appSettings,
           resolvedAnalytics,
-          resolvedLlmProvider,
+          resolvedLlmProvider: llmProvider,
           listOpenRouterModels,
           listCodexModels,
           packageUpdateManager,
@@ -386,7 +358,6 @@ export function createWsRouter({
         command,
         id,
       ),
-      () => handleChatGptCommand({ chatgpt, callback: chatgptCallback, port: chatgptLoginPort, send: sendToClient }, command, id),
       () => handleBoardCommand(
         {
           boardRegistry,
@@ -406,7 +377,7 @@ export function createWsRouter({
         {
           store,
           updateManager,
-          diffStore: resolvedDiffStore,
+          diffStore,
           analytics: resolvedAnalytics,
           refreshDiscovery,
           ensureProjectDirectory,
@@ -459,7 +430,7 @@ export function createWsRouter({
         sendToClient,
         command,
         id,
-        () => providerCatalogOf(catalogSourcesOf(resolvedAppSettings.getSnapshot())),
+        () => providerCatalogOf(catalogSourcesOf(appSettings.getSnapshot())),
       ),
     ]
     for (const runHandler of handlers) {
@@ -627,9 +598,7 @@ export function createWsRouter({
     dispose() {
       broadcast.dispose()
       unsubscribeMcpSources?.()
-      unsubscribeChatGpt?.()
       resolvedMcpOAuthCallback.dispose()
-      chatgptCallback.dispose()
     },
   }
 }

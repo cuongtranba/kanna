@@ -1,21 +1,21 @@
 ---
 id: ref-tool-hydration
 c3-version: 4
-c3-seal: d55e81af5f34870fd9065aaca26c98695602b83763729a8f111b95efc72a577c
+c3-seal: b9c3f0d856bc656f5880b295b393c866d4300d70cc01312ee09f1269759f1728
 title: Tool Call Hydration
 type: ref
-goal: Provider tool calls (Read, Edit, Bash, plan, diff, ...) are normalized into unified transcript entries by src/shared/tools.ts before rendering.
+goal: 'Provider tool calls (Read, Edit, Bash, plan, diff, ...) are normalized into unified transcript entries before rendering: Claude calls by src/shared/tools.ts, Codex and Antigravity calls by their own translators.'
 ---
 
 # tool-hydration
 
 ## Goal
 
-Provider tool calls (Read, Edit, Bash, plan, diff, ...) are normalized into unified transcript entries by src/shared/tools.ts before rendering.
+Provider tool calls (Read, Edit, Bash, plan, diff, ...) are normalized into unified transcript entries before rendering: Claude calls by src/shared/tools.ts, Codex and Antigravity calls by their own translators.
 
 ## Choice
 
-One hydration function per tool kind in shared/tools.ts; messages-renderer selects renderer by kind; agent-coordinator emits normalized entries before persisting.
+normalizeToolCall maps a call input and hydrateToolResult its result, both in shared/tools.ts; messages-renderer selects renderer by kind; each provider adapter emits normalized entries before they are persisted.
 
 ## Why
 
@@ -27,32 +27,4 @@ Renderers stay simple and exhaustive; adding a tool is one shared normalization 
 | --- | --- |
 | Hydration never throws — unknown tools map to generic entry | fallback branch in tools.ts |
 | No provider branching in renderers | messages-renderer dispatches on kind only |
-| Icons/labels live with hydration, not renderer | keeps hydration self-contained |
-
-## Not This
-
-| Alternative | Rejected Because |
-| --- | --- |
-| ... | ... |
-
-## Scope
-
-**Applies to:**
-
-- <!-- containers/components where this ref governs behavior -->
-
-**Does NOT apply to:**
-
-- <!-- explicit exclusions -->
-
-## Override
-
-To override this ref:
-
-1. Document justification in an ADR under "Pattern Overrides"
-2. Cite this ref and explain why the override is necessary
-3. Specify the scope of the override (which components deviate)
-
-## Cited By
-
-- c3-{N}{NN} ({component name})
+| Icons and labels live in one client module, not in each renderer | src/client/lib/toolPresentation.ts |

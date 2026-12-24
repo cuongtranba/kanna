@@ -1,13 +1,11 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { StrictMode, act, createElement } from "react"
-import { createRoot, type Root } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
 import type { ChatDiffSnapshot, SidebarProjectGroup } from "#shared/types.ts"
 import { RightSidebar } from "#client/components/chat-ui/RightSidebar.tsx"
 import { AppDialogProvider } from "#client/components/ui/app-dialog.tsx"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
-import { makeFakeDomPort, makeFakeTimerPort } from "#client/lib/testing/fakePorts.ts"
-import { typeInto } from "#client/lib/testing/workspaceFixture.ts"
+import { makeFakeDomPort, makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
+import { clickOn, mountElement, typeInto } from "#client/lib/testing/mountView.tsx"
 import type { WebSocketLike, WebSocketPort } from "#client/ports/webSocketPort.ts"
 import { useDiffCommitStore } from "#client/stores/diffCommitStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
@@ -45,7 +43,7 @@ function sentMutations(sent: string[]): Array<{ type: string; chatId?: string; p
 }
 
 interface Mounted {
-  root: Root
+  unmount: () => void
   container: HTMLElement
   socket: KannaSocket
   sent: string[]
@@ -61,13 +59,9 @@ interface ShowOptions {
 
 let mounted: Mounted | null = null
 
-afterEach(async () => {
-  if (mounted) {
-    const { root, container, socket } = mounted
-    await act(async () => root.unmount())
-    container.remove()
-    socket.dispose()
-  }
+afterEach(() => {
+  mounted?.unmount()
+  mounted?.socket.dispose()
   mounted = null
   useDiffCommitStore.setState({ checkedPathsByProjectId: {} })
   useRightSidebarStore.setState({ projectUi: {}, projects: {} })
@@ -77,9 +71,8 @@ afterEach(async () => {
 async function mount(): Promise<Mounted> {
   useKannaStateStore.setState({ sidebarData: { starredProjectGroups: [], projectGroups: [APP_GROUP] } })
   const { socket, sent } = recordingSocket()
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
+  const emptyPane = createElement(AppDialogProvider, null, createElement(TooltipProvider, null))
+  const { container, render, unmount } = await mountElement(emptyPane)
   const latest: { props: ReturnType<typeof useRightSidebarProps>["props"] } = { props: null }
   const ports = { dom: makeFakeDomPort(), timer: makeFakeTimerPort() }
 
@@ -105,24 +98,16 @@ async function mount(): Promise<Mounted> {
   const show = async (chatId: string, localPath: string, options: ShowOptions = {}) => {
     const harness = createElement(Harness, { state: stateFor(chatId, localPath), visible: options.visible ?? true })
     const pane = options.strict ? createElement(StrictMode, null, harness) : harness
-    await act(async () => {
-      root.render(createElement(AppDialogProvider, null, createElement(TooltipProvider, null, pane)))
-    })
-  }
-
-  const removePane = async () => {
-    await act(async () => {
-      root.render(createElement(AppDialogProvider, null, createElement(TooltipProvider, null)))
-    })
+    await render(createElement(AppDialogProvider, null, createElement(TooltipProvider, null, pane)))
   }
 
   mounted = {
-    root,
+    unmount,
     container,
     socket,
     sent,
     show,
-    removePane,
+    removePane: () => render(emptyPane),
     props: () => {
       if (!latest.props) throw new Error("no sidebar props")
       return latest.props
@@ -137,10 +122,7 @@ function openDialogTitles(): string[] {
 
 async function showChangesView(container: HTMLElement) {
   const changesTab = [...container.querySelectorAll("button")].find((node) => node.textContent === "Changes")
-  if (!changesTab) return
-  await act(async () => {
-    changesTab.dispatchEvent(new MouseEvent("click", { bubbles: true }))
-  })
+  if (changesTab) await clickOn(changesTab)
 }
 
 function commitMessage(container: HTMLElement): HTMLInputElement {
@@ -149,12 +131,10 @@ function commitMessage(container: HTMLElement): HTMLInputElement {
   return field
 }
 
-async function confirmOpenDialog(label: string) {
+function dialogButton(label: string): HTMLButtonElement {
   const button = [...document.body.querySelectorAll('[role="dialog"] button, [role="alertdialog"] button')].find((node) => node.textContent?.trim() === label)
-  if (!button) throw new Error(`no dialog button ${label}`)
-  await act(async () => {
-    button.dispatchEvent(new MouseEvent("click", { bubbles: true }))
-  })
+  if (!(button instanceof HTMLButtonElement)) throw new Error(`no dialog button ${label}`)
+  return button
 }
 
 test("confirming a discard while the panel still shows checkout A sends one discard for A", async () => {
@@ -162,7 +142,7 @@ test("confirming a discard while the panel still shows checkout A sends one disc
   await view.show("chat-a", MAIN_PATH)
   await act(async () => { void view.props().fileActions.onDiscardFile("src/app.ts") })
   expect(openDialogTitles()).toEqual(["Discard Changes"])
-  await confirmOpenDialog("Discard")
+  await clickOn(dialogButton("Discard"))
   expect(sentMutations(view.sent)).toEqual([expect.objectContaining({ type: "chat.discardDiffFile", chatId: "chat-a", path: "src/app.ts" })])
 })
 
@@ -214,25 +194,13 @@ test("a merge dialog opened for A closes when the panel moves to B, so its Merge
   expect(sentMutations(view.sent)).toEqual([])
 })
 
-function dialogButton(label: string): HTMLButtonElement {
-  const button = [...document.body.querySelectorAll('[role="dialog"] button, [role="alertdialog"] button')].find((node) => node.textContent?.trim() === label)
-  if (!(button instanceof HTMLButtonElement)) throw new Error(`no dialog button ${label}`)
-  return button
-}
-
-async function pressLate(button: HTMLButtonElement) {
-  await act(async () => {
-    button.dispatchEvent(new MouseEvent("click", { bubbles: true }))
-  })
-}
-
 test("under StrictMode a confirmed discard still sends exactly one discard for the checkout on screen", async () => {
   const view = await mount()
   await view.show("chat-a", MAIN_PATH, { strict: true })
   await act(async () => { void view.props().fileActions.onDiscardFile("src/app.ts") })
   await view.show("chat-a", MAIN_PATH, { strict: true })
   expect(openDialogTitles()).toEqual(["Discard Changes"])
-  await confirmOpenDialog("Discard")
+  await clickOn(dialogButton("Discard"))
   expect(sentMutations(view.sent)).toEqual([expect.objectContaining({ type: "chat.discardDiffFile", chatId: "chat-a", path: "src/app.ts" })])
 })
 
@@ -243,7 +211,7 @@ test("removing the pane dismisses a pending discard, and pressing its stale Disc
   const staleDiscard = dialogButton("Discard")
   await view.removePane()
   expect(openDialogTitles()).toEqual([])
-  await pressLate(staleDiscard)
+  await clickOn(staleDiscard)
   expect(sentMutations(view.sent)).toEqual([])
 })
 
@@ -253,19 +221,19 @@ test("removing the pane dismisses pending ignore-file, ignore-folder and bring-c
   await act(async () => { void view.props().fileActions.onIgnoreFile("src/app.ts") })
   const staleIgnore = dialogButton("Ignore")
   await view.removePane()
-  await pressLate(staleIgnore)
+  await clickOn(staleIgnore)
   await view.show("chat-a", MAIN_PATH)
   await act(async () => { void view.props().fileActions.onIgnoreFolder("src/nested/app.ts") })
   const staleFolder = dialogButton("Ignore")
   await view.removePane()
-  await pressLate(staleFolder)
+  await clickOn(staleFolder)
   await view.show("chat-a", MAIN_PATH)
   await act(async () => {
     void view.props().onCheckoutBranch({ id: "local:feature-y", kind: "local", name: "feature-y", displayName: "feature-y" })
   })
   const staleBring = dialogButton("Bring Changes")
   await view.removePane()
-  await pressLate(staleBring)
+  await clickOn(staleBring)
   expect(openDialogTitles()).toEqual([])
   expect(sentMutations(view.sent)).toEqual([])
 })
@@ -281,7 +249,7 @@ test("closing the Changes panel dismisses a pending discard and a merge dialog; 
   const staleDiscard = dialogButton("Discard")
   await view.show("chat-a", MAIN_PATH, { visible: false })
   expect(openDialogTitles()).toEqual([])
-  await pressLate(staleDiscard)
+  await clickOn(staleDiscard)
   await view.show("chat-a", MAIN_PATH)
   await act(async () => { useRightSidebarUiStore.getState().setMergeModalOpen(true) })
   await view.show("chat-a", MAIN_PATH, { visible: false })

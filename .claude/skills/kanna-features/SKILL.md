@@ -105,14 +105,15 @@ improvising a destination.
 
 **Agent-origin writes are held back from the tracker.** Every board write
 carries a `CardActor`; the MCP tools attribute `{kind:"agent", chatId}`, and
-`board-sync.ts` holds such a change with `heldReason: "agent_push_disabled"`
-unless that binding set `allowAgentPush`. An agent advancing a card must not
-silently close a real issue.
+`board-sync.ts` holds such a change, and a `remote_mcp` one, with
+`heldReason: "agent_push_disabled"` unless that binding set `allowAgentPush`. An agent
+advancing a card must not silently close a real issue. The outbox is filled by
+`board.sync.pull` and sent only by `board.sync.push`, which no client code calls.
 
 **Agent tools** (`kanna-mcp-boards.ts`, registered only with a `boardRegistry`
 + `chatId` + `projectId`): `board_list`, `board_get`, `card_move`,
 `card_create`, `card_comment`. Two disciplines carried over from the
-tracking-doc tools: `board_get` returns COUNTS plus a 20-card window and never
+tracking-doc tools: `board_get` returns COUNTS plus at most 20 cards per column and never
 a whole board (a 5k-issue import would otherwise blow up one turn), and every
 id is resolved against the chat's project before any write, so an agent cannot
 reach another project's board by guessing an id.
@@ -132,7 +133,7 @@ changing this feature. Three **component** facts carry the map —
 Uploads speak the **tus 1.0.0 protocol** at `/api/projects/<id>/uploads/tus`
 (`src/server/tus-uploads.adapter.ts`, `@tus/server` + `@tus/file-store`; browser side
 `tus-js-client`, lazy-imported by `src/client/lib/uploadFile.adapter.ts`, whose public
-API did not change). The multipart route is gone. The reason is a Cloudflare tunnel:
+API hides it). The reason is a Cloudflare tunnel:
 it refuses any request body over 100 MB with a non-JSON page, so one request can never
 carry a big file. ADR `adr-20261008-tus-resumable-uploads`, component `c3-217`.
 
@@ -177,9 +178,8 @@ carry a big file. ADR `adr-20261008-tus-resumable-uploads`, component `c3-217`.
   must stay strong: RFC 9110 forbids a weak tag from satisfying `If-Range`, so a browser
   download manager would restart from byte 0 instead of resuming.
 - **The bare `/uploads/tus` path is tus only for `POST` and `OPTIONS`**
-  (`isTusRequest`, `http-dispatcher.ts`). Every other tus verb carries an upload id, so a
-  `DELETE` of an attachment stored under the name `tus` still reaches the attachment
-  delete route, and `/uploads/tus/content` still serves it.
+  (`isTusRequest`, `http-dispatcher.ts`). Every other tus verb carries an upload id, and
+  `/uploads/tus/content` serves an attachment stored under the name `tus`.
 - **Tests** speak tus with plain `fetch` against the real server
   (`src/server/uploads.test.ts`) and drive the client with a fake `Upload` class passed
   as `loadTus`; no module mock. After a cut PATCH the offset is whatever the server had
@@ -196,22 +196,26 @@ c3-116 (CliPluginPackagesSection UI). ADR: `adr-20260902-package-auto-update`.
 **Six load-bearing invariants — do not violate silently:**
 
 1. **Applies are serialized.** `applyUpdates()` throws if `status === "applying"`.
-   The UI must disable the Apply button while applying. Concurrent CLI invocations
+   The UI must disable a package's Update button while it is applying. Concurrent CLI invocations
    could corrupt lock files.
 
 2. **`unknown` is NOT `up_to_date`.** `UpdateAvailability` has four values:
    `up_to_date`, `outdated`, `partial`, `unknown`. `unknown` means the check
    failed (network error, GitHub rate-limit). Do not coerce it to `up_to_date`
    or suppress it in the UI — render a distinct state so the user knows to retry.
+   No checker emits `partial` today; only the type and its pill exist.
 
 3. **Auto-apply defers when any chat is busy.** The `hasAnyChatBusy()` dep is
    injected into `PackageUpdateManagerDeps`. Never remove it or bypass the check
    in `maybeAutoApply` — a running CLI during an active turn can interfere with
    conversation tools.
 
-4. **All state is in-memory; the upstream lock files are the source of truth.**
-   Kanna writes no sidecar. `PackageUpdateSnapshot` and `autoApplyHistory` (capped
-   at 50) are rebuilt from scratch on every check and lost on server restart.
+4. **All state is in-memory; the upstream tools are the source of truth.**
+   Kanna writes no sidecar: skills come from the skills lock file, plugins from
+   `claude plugin list --json` and `codex plugin list --json`
+   (`package-inventory-io.adapter.ts`). `PackageUpdateSnapshot` is rebuilt on every
+   check; `autoApplyHistory` (capped at 50, shown nowhere in the client) and the
+   auto-apply backoff last until the server restarts.
    Never introduce a Kanna-owned `~/.kanna/packages/` file without an ADR.
 
 5. **A skill is located upstream by its `skillPath`, never by folder base name.**
@@ -252,11 +256,12 @@ nothing on an ordinary check.
 - UI changes in `CliPluginPackagesSection.tsx`
 - Entries in `.c3/eval/c3-237.yaml`, `.c3/eval/c3-312.yaml`, and `.c3/code-map.yaml`
 
-**`CODEX_BINARY_PATH`** is the only env var for this feature. Defaults to
-`~/.local/bin/codex`. No other behavior is env-var gated — all configuration
-lives in Settings → Plugins (`PackageUpdateSettings` in `settings.json`).
+**Configuration.** `CODEX_BINARY_PATH` (default `~/.local/bin/codex`) names the binary
+the Codex checker and applier run, and `XDG_STATE_HOME` moves the skills lock file.
+Everything else is `PackageUpdateSettings` (`packageUpdates` in `settings.json`); no
+client screen edits it.
 
-## Plugin System (Paseo-parity)
+## Plugin System
 
 Third-party plugins that compile to two bundles (a browser one and a server
 one), run their server half as a **subprocess** speaking typed RPC over a unix
@@ -265,19 +270,21 @@ Component fact: `c3-238`.
 
 **Plugins are OFF by default** (`plugins.enabled`, `PLUGIN_SETTINGS_DEFAULTS`).
 Every surface — HTTP routes, MCP tools, client host registry — stays dark until
-a user opts in.
+a user opts in. A new install is also disabled on its own (`enabled: false`), and only
+an edit to `installedPlugins` in `settings.json` plus a restart enables it: no UI, CLI
+verb or tool calls `setEnabled`.
 
 **One `PluginService` per process, via `plugins/plugin-service-host.ts`.** The
 CLI, the HTTP routes and the MCP tools all drive `getPluginService()`. A second
-instance would keep a second registry, so a plugin installed over HTTP would be
-invisible to `plugin_list` and `reload` would restart a child no other surface
-could see. Tests swap it with `setPluginServiceForTest` and MUST restore `null`.
+instance in the server would keep a second registry, so a plugin installed over HTTP
+would be invisible to `plugin_list` and `reload` would restart a child no other surface
+could see. The CLI is its own process, so `kanna plugin reload` and `logs` never reach
+the running server's children. Tests swap it with `setPluginServiceForTest` and MUST restore `null`.
 
-**`install` writes BOTH bundles.** It used to build `built.client` and discard
-it, which made `GET /api/plugins/:id/client.js` unserveable no matter what the
-route did. `client.js` is served `no-store`: the bundle is rebuilt in place at
-the same url, so a cached copy silently defeats `plugin reload` — which is the
-entire point of that command.
+**`install` writes BOTH bundles**; the client one backs
+`GET /api/plugins/:id/client.js`. That route answers `no-store`: a reinstall rebuilds
+the bundle in place at the same url, so a cached copy would keep running the old code.
+`reload` is stop plus start and compiles nothing.
 
 **The compile runs in its OWN bun process, never in-process.**
 `buildPluginBundles` spawns `plugin-build-child.adapter.ts` (same
@@ -286,16 +293,11 @@ entire point of that command.
 stdout; `buildPluginBundlesInProcess` stays exported ONLY for the child.
 In-process `Bun.build` with JS plugin callbacks can wedge the whole process:
 builds serialize behind a single bundle thread that parks inside the in-flight
-build's MiniEventLoop (upstream oven-sh/bun#35060 / #42680; seen on
-Bun 1.3.11 and not retested since). That wedge is what killed the v1.58.1 publish —
-`plugin_validate > accepts the hello fixture` sat at its 60 s test timeout
-with zero child processes and bun idle in `ep_poll`, every later compile
-queued behind the parked thread, and the CI hang watchdog SIGKILLed the run
-at 170 s (exit 137). In production the same wedge would have hung a real
-install/validate/reload RPC forever. Isolation converts it into a clean
-`{ok:false}` after the deadline, and is not a tax: a child compile of the
-hello fixture measures ~100–200 ms, faster than the 60 s budgets the tests
-used to need. The deadline path is pinned by the `stalling-build-child`
+build's MiniEventLoop, so every later compile hangs too (upstream
+oven-sh/bun#35060 / #42680; seen on Bun 1.3.11 and not retested since). It once
+hung a release's CI run. Isolation converts it into a clean `{ok:false}` after the
+deadline and costs little: a child compile of the hello fixture measures
+~100–200 ms. The deadline path is pinned by the `stalling-build-child`
 fixture test in `plugin-build.adapter.test.ts`; do not move the compile back
 in-process.
 
@@ -316,7 +318,7 @@ The stub is per import, never per file: real plugins import their `.server.ts`
 files from `index.ts`, so stubbing whole files would turn exported values into
 stubs and blind `findServerLiteralLeaks`. `sourceDir` is canonicalised with
 `realpath` first because Bun reports importers by real path (`/private/var/…`
-on macOS). Pinned by the P13 cases and the `with-deps` fixture
+on macOS). Pinned by the `with-deps` fixture tests in `plugin-system-acceptance.test.tsx`
 (`adr-20261117-plugin-npm-dependencies`).
 
 **A failed RPC is `200 {ok:false}`, not a 4xx.** The transport succeeded and the
@@ -327,15 +329,14 @@ well-formed id that is not installed is `404`, and a **disabled** surface is
 **The id is validated before any path join.** It becomes a directory name
 downstream, so a traversal-shaped id is rejected at the routing layer.
 
-**Where plugin UI mounts.** Plugin nav entries live in `SidebarUtilityNav.tsx`,
-beside the other navigation destinations (Workflows/Cron/Settings), and the chat
+**Where plugin UI mounts.** Plugin nav entries live in `RailPrimaryNav.tsx`, after
+the Automations entry, and the chat
 footer panel mounts through `PluginsFooterSlot`, so `ChatTranscriptViewport.tsx`
 carries one import and one element for it.
 
 **`usePluginContributions` is the whole wiring.** It turns the global switch into
 loaded contributions in `pluginContributionsStore`. Without it every mounted
-surface renders permanently empty — which is precisely the state the feature was
-in for a whole phase: components written, mounted nowhere, nothing feeding them.
+surface renders permanently empty.
 
 **Testing a component that reads a zustand store needs `renderClientMarkup`,
 not `renderToStaticMarkup`.** zustand v5 serves `getInitialState()` as the
@@ -354,12 +355,11 @@ reported nothing after a reboot, while the bundles sat on disk the whole time.
 
 **Two boot points configure it, and both are deliberate.** The server wires it
 in `createHttpDispatcher` — that factory runs once, already holds `appSettings`,
-and using it avoids growing `server.ts`, which then sat exactly on its line-budget
-ceiling (it has since dropped under the 700-line threshold and been delisted). The CLI wires it in its own `plugin` arm, because it is a
-separate process. That CLI boot step is **injectable** (`preparePluginService`):
+and using it avoids growing `server.ts`. The CLI wires it in its own `plugin` arm,
+because it is a separate process. That CLI boot step is **injectable** (`preparePluginService`):
 the default constructs a real `AppSettingsManager`, so a test driving
 `setPluginServiceForTest` must pass a no-op or the real wiring silently replaces
-its fake — which is exactly the regression that caught it.
+its fake.
 
 ### `addCommandCenterItem` — a plugin entry in the `/` picker
 
@@ -394,10 +394,10 @@ so it works on every provider exactly as a builtin does.
 **Every client `add*` needs a no-op twin in
 `src/server/plugins/plugin-child-entry.adapter.ts`.** Both bundles compile from
 the same entry and the server child runs it whole, so a method missing from that
-mirror is not an inert call — it is a TypeError inside `contribute`, after which
-the child never reports ready and the plugin dies at startup on a timeout that
-names nothing. Adding `addCommandCenterItem` to the `hello` fixture is what
-surfaced it.
+mirror is a TypeError inside `contribute`, and the child never reports ready.
+`PluginContext` there is typed from `PluginClientContributionMethod`
+(`src/shared/plugins/host-modules.ts`), so list the method there and the compiler
+names a missing twin.
 
 **Deferred by the plan, so not gaps:** `addTheme`,
 `addTimelineTransformer/Renderer`, `addComposerPill`, `addAttachmentSource` —

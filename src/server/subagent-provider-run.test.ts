@@ -10,6 +10,7 @@ import { CodexAppServerManager, type StartCodexTurnArgs } from "#server/codex-ap
 import { AntigravityAcpManager } from "#server/antigravity-acp.ts"
 import { FakeAcpAgent } from "#server/test-helpers/fake-acp-process.ts"
 import { REPORT_PROBLEM_TOOL_NAME } from "#shared/harness-problem.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 
 function makeSubagent(over: Partial<Subagent> = {}): Subagent {
@@ -117,16 +118,9 @@ async function modelPassedToSession(args: BuildSubagentProviderRunArgs): Promise
     ...args,
     startClaudeSession: async (sessionArgs) => {
       model = sessionArgs.model
-      return {
-        provider: "claude" as const,
+      return makeFakeHandle({
         stream: makeHarnessTurn([]).stream,
-        interrupt: async () => {},
-        close: () => {},
-        closed: Promise.resolve(),
-        sendPrompt: async () => {},
-        setModel: async () => {},
-        setPermissionMode: async () => {},
-      }
+      })
     },
   })
   await run.start(() => {}, () => {})
@@ -170,16 +164,9 @@ describe("background subagent runs", () => {
       ...args,
       startClaudeSession: async (sessionArgs) => {
         prompt = sessionArgs.initialPrompt
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: makeHarnessTurn([]).stream,
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
     await run.start(() => {}, () => {}, opts)
@@ -275,15 +262,9 @@ describe("buildSubagentProviderRun – Claude", () => {
 
     let sessionClosed = false
     const args = makeArgs({
-      startClaudeSession: async () => ({
-        provider: "claude" as const,
+      startClaudeSession: async () => makeFakeHandle({
         stream: makeHarnessTurn(events).stream,
-        interrupt: async () => {},
         close: () => { sessionClosed = true },
-        sendPrompt: async () => {},
-        closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
       }),
     })
 
@@ -308,16 +289,9 @@ describe("buildSubagentProviderRun – Claude", () => {
       globalPromptAppend: "Always TDD.",
       startClaudeSession: async (sessionArgs) => {
         captured = sessionArgs
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: makeHarnessTurn([]).stream,
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
     const run = buildSubagentProviderRun(args)
@@ -346,16 +320,9 @@ describe("buildSubagentProviderRun – Claude", () => {
     const args = makeArgs({
       startClaudeSession: async (sessionArgs) => {
         captured = sessionArgs
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: makeHarnessTurn([]).stream,
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
     const run = buildSubagentProviderRun(args)
@@ -377,18 +344,12 @@ describe("buildSubagentProviderRun – Claude", () => {
     let sessionClosed = false
 
     const args = makeArgs({
-      startClaudeSession: async () => ({
-        provider: "claude" as const,
+      startClaudeSession: async () => makeFakeHandle({
         stream: (async function* () {
           yield makeTextEvent("partial")
           throw new Error("stream exploded")
         })(),
-        interrupt: async () => {},
         close: () => { sessionClosed = true },
-        sendPrompt: async () => {},
-        closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
       }),
     })
 
@@ -423,16 +384,9 @@ describe("buildSubagentProviderRun – Claude", () => {
       },
       startClaudeSession: async (sessionArgs) => {
         capturedOnToolRequest = sessionArgs.onToolRequest
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: makeHarnessTurn([]).stream,
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
-        }
+        })
       },
     })
 
@@ -614,15 +568,9 @@ describe("buildSubagentProviderRun – keep-alive Claude", () => {
     let closed = false
 
     const args = makeArgs({
-      startClaudeSession: async () => ({
-        provider: "claude" as const,
+      startClaudeSession: async () => makeFakeHandle({
         stream: feedableStream,
-        interrupt: async () => {},
         close: () => { closed = true },
-        sendPrompt: async () => {},
-        closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
         pushChannelPrompt: async (text: string) => {
           pushed.push(text)
           pushEvent(makeTextEvent(`r:${text}`))
@@ -654,17 +602,10 @@ describe("buildSubagentProviderRun – keep-alive Claude", () => {
     const args = makeArgs({
       startClaudeSession: async (sessionArgs) => {
         capturedKeepAlive.push(sessionArgs.keepAlive)
-        return {
-          provider: "claude" as const,
+        return makeFakeHandle({
           stream: makeHarnessTurn([makeTextEvent("t1"), makeResultEvent()]).stream,
-          interrupt: async () => {},
-          close: () => {},
-          closed: Promise.resolve(),
-          sendPrompt: async () => {},
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           pushChannelPrompt: async (_text: string) => {},
-        }
+        })
       },
     })
 
@@ -677,15 +618,9 @@ describe("buildSubagentProviderRun – keep-alive Claude", () => {
     let sessionClosed = false
 
     const args = makeArgs({
-      startClaudeSession: async () => ({
-        provider: "claude" as const,
+      startClaudeSession: async () => makeFakeHandle({
         stream: makeHarnessTurn([makeTextEvent("t1"), makeResultEvent()]).stream,
-        interrupt: async () => {},
         close: () => { sessionClosed = true },
-        sendPrompt: async () => {},
-        closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
       }),
     })
 
@@ -704,15 +639,9 @@ describe("buildSubagentProviderRun – keep-alive Claude", () => {
     let sessionClosed = false
 
     const args = makeArgs({
-      startClaudeSession: async () => ({
-        provider: "claude" as const,
+      startClaudeSession: async () => makeFakeHandle({
         stream: makeHarnessTurn([makeTextEvent("one-shot"), makeResultEvent()]).stream,
-        interrupt: async () => {},
         close: () => { sessionClosed = true },
-        sendPrompt: async () => {},
-        closed: Promise.resolve(),
-        setModel: async () => {},
-        setPermissionMode: async () => {},
       }),
     })
 
@@ -874,8 +803,7 @@ describe("peer messages pushed into a running subagent run", () => {
     const waiting: { wake: (() => void) | null } = { wake: null }
     const pushed: { promptId: string; text: string }[] = []
     const state = { closed: false }
-    const session = {
-      provider: "claude" as const,
+    const session = makeFakeHandle({
       stream: (async function* () {
         while (true) {
           const next = queue.shift()
@@ -883,15 +811,10 @@ describe("peer messages pushed into a running subagent run", () => {
           await new Promise<void>((resolve) => { waiting.wake = resolve })
         }
       })(),
-      interrupt: async () => {},
       close: () => { state.closed = true },
-      closed: Promise.resolve(),
-      sendPrompt: async () => {},
       pushChannelPrompt: async () => {},
       injectPrompt: (promptId: string, text: string) => { pushed.push({ promptId, text }); return true },
-      setModel: async () => {},
-      setPermissionMode: async () => {},
-    }
+    })
     const emit = (...events: HarnessEvent[]) => { queue.push(...events); waiting.wake?.() }
     return { session, emit, pushed, state }
   }

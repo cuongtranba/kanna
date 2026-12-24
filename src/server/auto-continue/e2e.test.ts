@@ -10,6 +10,7 @@ import { waitFor } from "#server/test-helpers/wait-for.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import { ClaudeLimitDetector } from "#server/auto-continue/limit-detector.ts"
 import { ScheduleManager, type Clock } from "#server/auto-continue/schedule-manager.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 
 class FakeClock implements Clock {
@@ -91,15 +92,10 @@ describe("auto-continue end-to-end", () => {
         claudeLimitDetector: new ClaudeLimitDetector(),
         scheduleManager,
         getAutoResumePreference: () => false,
-        startClaudeSession: async () => ({
-          provider: "claude" as const,
+        startClaudeSession: async () => makeFakeHandle({
           stream: events,
           getAccountInfo: async () => null,
-          interrupt: async () => {},
           close: () => events.close(),
-          closed: Promise.resolve(),
-          setModel: async () => {},
-          setPermissionMode: async () => {},
           sendPrompt: async () => {
             events.throw(makeRateLimitError(resetAtMs))
           },

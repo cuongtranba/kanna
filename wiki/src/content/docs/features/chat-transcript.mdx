@@ -72,8 +72,9 @@ Two ways to rearrange:
 - **Use the keyboard.** Focus a pane in any direction, split it, cycle its tabs,
   or close the active one — see [Keybindings](/reference/keybindings/).
 
-The app's own pages open as tabs too: **Projects**, **Settings**, **Cron**,
-**Workflows**, **Boards** and **Webhooks**. That lets you keep, say, a board or the
+The app's own pages open as tabs too: **Home**, **Projects** and each project's
+page, **Automations**, **Cron**, **Workflows**, **Webhooks**, **Boards**, **Inbox**,
+**Settings** and plugin pages. That lets you keep, say, a board or the
 cron list in one pane while a chat runs in the next. Each page tab keeps its own
 address, so a particular board or settings section is still showing when you switch
 back to it.
@@ -107,9 +108,9 @@ time in the current status, so the same duration never appears twice.
 The Inspector opens beside the session it inspects, in the pane next to it, and
 follows that session: switch sessions and it shows the new one; close it with
 **Close inspector** and focus goes back to the button that opened it. On a phone
-it opens as its own tab. At its narrowest the section names wrap rather than
-scroll out of sight, and the commit fields sit below the file list instead of
-over it. It has five sections:
+it opens as its own tab. At its narrowest the row of section names scrolls
+sideways, and the commit fields sit below the file list instead of over it. It has
+five sections:
 
 - **Changes** — the checkout's diff, staging and commit, with the repository,
   worktree and branch it belongs to.
@@ -139,7 +140,9 @@ The composer offers in-place pickers for slash commands, file mentions, project 
 
 ## Plan mode
 
-The agent proposes a plan, and Kanna shows a structured approval dialog before any tool runs. Routes through Kanna's durable approval protocol — see [Security & Sandboxing](/features/security-sandboxing/).
+The agent proposes a plan, and Kanna shows it as a card to **Approve**, **Approve & Clear** (start the work with a cleared context) or send back with **Suggest Edits**.
+
+A plan or question waiting for your answer is still there when the browser reconnects. A server restart does not keep it; ask the agent again after a restart. You can also answer a question by typing in the composer: on chats that run on the Claude Agent SDK, a plain text message closes the question card and the agent reads it as your reply. This needs a Claude Code version that supports it; otherwise the message waits in the queue.
 
 <Screenshot
   light="/screenshots/light/composer.png"
@@ -163,9 +166,7 @@ See [Subagent Delegation](/guides/user/subagents/) for the full pattern.
 
 A task the agent launches in the background — a dev server, a long build, an async agent run — appears in the chat footer with its type, description, id, and live elapsed time.
 
-They are more than a display. A chat with a live background task is held open: Kanna will not reap the session out from under a task that is still running, which is what used to kill long jobs silently a few minutes after they went quiet. The chat also keeps showing as running while the agent works after its turn, rather than looking idle.
-
-A question or plan waiting for your answer is still there when the browser reconnects. A server restart does not keep it; ask the agent again after a restart.
+They are more than a display. A chat with a live background task is held open: Kanna will not reap the session out from under a task that is still running, even when it has been quiet for a long time. The chat also keeps showing as running while the agent works after its turn, rather than looking idle.
 
 ## Auto-resume on rate limit
 
@@ -193,11 +194,12 @@ that message right away instead of waiting.
 
 ## Context window and compaction
 
-The composer shows how much of the model's context window the chat is using.
-When it fills, the Claude agent compacts the conversation on its own and keeps
-working; Kanna saves the summary into the transcript so a later restart resumes
-with the full history. Type `/compact` to compact earlier, optionally saying
-what to keep. See [Slash commands](/features/slash-commands/#compact).
+The composer shows how full the chat's context is. What the meter counts, and when
+Claude compacts, follows the
+[auto-compact window](/features/providers-models/#auto-compact-window). When the
+Claude agent compacts on its own, Kanna saves the summary into the transcript, so a
+later restart resumes with it. Type [`/compact`](/features/slash-commands/#compact)
+to compact earlier.
 
 ## File & image uploads
 
@@ -209,5 +211,5 @@ sends it again without making you pick the file a second time.
 Uploads are **resumable**. A file is sent in 8 MiB pieces, so a multi-gigabyte
 upload works behind a Cloudflare tunnel (which refuses any single request over
 100 MB) and picks up where it stopped after a dropped connection. The size limit
-is a setting (default 2 GB, up to 50 GB). Downloads support byte
+is **Settings → General → "Max upload file size"** (default 2 GB, up to 50 GB). Downloads support byte
 ranges, so a download manager can resume them too.

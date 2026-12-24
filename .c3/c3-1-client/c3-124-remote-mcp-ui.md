@@ -1,6 +1,6 @@
 ---
 id: c3-124
-c3-seal: caed9559d818c126de8ec1548ae4dba2b9e082ff731e8e2679e6884932013fcf
+c3-seal: f177b500e1bb80bb6fd19e19b9cb6bbdfd70fd9ebcf6572fec742947721172bd
 title: remote-mcp-ui
 type: component
 category: feature
@@ -35,7 +35,7 @@ Renders the Remote MCP page registered in the settings sidebar: a notice when Ka
 
 | Aspect | Detail | Reference |
 | --- | --- | --- |
-| Precondition | The settings page is open and has fetched /auth/status into the settings page store | c3-116 |
+| Precondition | The settings page is open and has fetched /auth/status into authStatusStore | c3-116 |
 | Input — settings | The app settings store supplies remoteMcp through a stable selector | c3-116 |
 | Output — writes | state.handleWriteAppSettings sends settings.writeAppSettingsPatch through runPendingAction | c3-101 |
 | Shared dep — normalizer | normalizeRemoteMcpPublicUrl keeps the Save button honest before the server normalizes | c3-242 |
@@ -69,7 +69,7 @@ Renders the Remote MCP page registered in the settings sidebar: a notice when Ka
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| Password embedded in a snippet | A snippet builder interpolates a real credential | The snippets test asserts the placeholder is the only credential text | bun run test src/shared/remote-mcp/setup-snippets.test.ts |
+| Password embedded in a snippet | A snippet builder interpolates a real credential | The snippets test pins the Claude Code Authorization header to the placeholder | bun run test src/shared/remote-mcp/setup-snippets.test.ts |
 | Render loop from an unstable selector | The section reads a fresh object from the store each render | The loop-check mount reports no update-depth warning | bun run test src/client/components/settings/RemoteMcpSection.test.tsx |
 
 ## Derived Materials

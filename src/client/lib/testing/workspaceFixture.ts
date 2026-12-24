@@ -1,7 +1,3 @@
-import { act, createElement, type ReactElement } from "react"
-import { createRoot } from "react-dom/client"
-import { MemoryRouter } from "react-router-dom"
-import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { EMPTY_CHAT_ACTIVITY, type KannaStatus, type SidebarChatRow, type SidebarData } from "#shared/types.ts"
 
 export function fixtureChat(chatId: string, title: string, status: KannaStatus, localPath: string, lastMessageAt: number): SidebarChatRow {
@@ -39,53 +35,6 @@ export const WORKSPACE_DATA: SidebarData = {
   ],
 }
 
-export interface MountedView {
-  container: HTMLElement
-  render: (element: ReactElement) => Promise<void>
-  unmount: () => void
-}
-
-export async function mountView(element: ReactElement): Promise<MountedView> {
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  const render = async (next: ReactElement) => {
-    await act(async () => {
-      root.render(createElement(MemoryRouter, null, createElement(TooltipProvider, null, next)))
-    })
-  }
-  await render(element)
-  return {
-    container,
-    render,
-    unmount: () => {
-      act(() => root.unmount())
-      container.remove()
-    },
-  }
-}
-
-export function buttonNamed(container: HTMLElement, text: string): HTMLButtonElement {
-  const match = [...container.querySelectorAll("button")].find((node) => node.textContent?.trim() === text || node.getAttribute("aria-label") === text)
-    ?? [...container.querySelectorAll("button")].find((node) => node.textContent?.includes(text))
-  if (!(match instanceof HTMLButtonElement)) throw new Error(`no button named ${text}`)
-  return match
-}
-
-export async function clickOn(element: HTMLElement): Promise<void> {
-  await act(async () => {
-    element.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
-  })
-}
-
 export function sessionRowIds(container: HTMLElement): string[] {
   return [...container.querySelectorAll("[data-session-row]")].map((node) => node.getAttribute("data-session-row") ?? "")
-}
-
-export async function typeInto(field: HTMLTextAreaElement | HTMLInputElement, value: string): Promise<void> {
-  await act(async () => {
-    const prototype = field instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype
-    Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(field, value)
-    field.dispatchEvent(new Event("input", { bubbles: true }))
-  })
 }

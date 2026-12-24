@@ -145,7 +145,7 @@ export function ProjectView({ project, section, sessions, nowMs, onNavigate, onO
                   onClick={() => showSessions(filter)}
                   className="flex flex-1 items-center justify-between gap-[9px] rounded-[9px] border border-border p-[14px] text-left text-sm leading-[1.45] text-foreground transition-colors hover:bg-hover hover:status-on-hover focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none max-gallery:gap-1.5 max-gallery:p-[9px]"
                 >
-                  <SessionStatus status={status} label={sessionFilterLabel(filter)} iconClassName="max-gallery:hidden" />
+                  <SessionStatus status={status} label={sessionFilterLabel(filter)} iconClassName="max-gallery:hidden" live={counts[filter] > 0} />
                   <strong className="shrink-0 text-20 font-semibold leading-[1.45] tabular-nums">{counts[filter]}</strong>
                 </button>
               ))}

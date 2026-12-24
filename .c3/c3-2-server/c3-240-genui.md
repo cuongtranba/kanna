@@ -1,6 +1,6 @@
 ---
 id: c3-240
-c3-seal: 95a43edbe9fdd3ecd8027f477d0cdbf4f75660bcf0b7a2502b7caf2bd5ce6de5
+c3-seal: 7bdb8e52573e950a61eaa7dd8231d1c3b78c4951412cda41ef64003d9be5785a
 title: genui
 type: component
 category: feature
@@ -59,4 +59,4 @@ Owns the server half of generative UI: resolving file and MCP datasets with a by
 | --- | --- | --- | --- |
 | A denied file is read through a symlink or a macOS private path | Only one of the lexical and real path is checked | A denied path returns rows | bun run test src/server/genui/dataset-service.test.ts |
 | Inline financial data reaches logs | The escalation key is the spec instead of its hash | Spec text in the escalation log | bun run test src/server/genui/genui-guard.test.ts |
-| runClaudeSession breaches its complexity ceiling | A second guard call is added in the runner | bun run lint fails on complexity | bun run lint |
+| runClaudeSession breaches its complexity ceiling | A second guard call is added in the runner | bun run lint fails on complexity | bun run lint against the ceilings in lint.config.ts |

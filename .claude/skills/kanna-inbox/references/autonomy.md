@@ -25,9 +25,9 @@ Decision: `adr-20261105-inbox-autonomy-and-guardrails` (supersedes `adr-20261020
   every scheduled proposal becomes an open card with
   `INBOX_PROPOSAL_RESTART_BLOCKED_BY`; the timer is never rebuilt, so a restart
   can never auto-send. A new inbound message or proposal expires the old one. A
-  direct send by you, or `inbox.approveProposal`, calls `autopilot.takeOver`:
-  the proposal resolves and the agent is paused for `INBOX_TAKEOVER_PAUSE_MS`
-  (30 min); `inbox.resumeAgent` clears it; typing never pauses. Outbound rows
+  direct send by you (`autopilot.takeOver`) or `inbox.approveProposal`
+  (`autopilot.approve`) resolves the proposal and pauses the agent for
+  `INBOX_TAKEOVER_PAUSE_MS` (30 min); `inbox.resumeAgent` clears it; typing never pauses. Outbound rows
   carry `by` you|approved|agent and an optional `proposal` provenance;
   `InboxFilter.sentByAgent` uses `threadSentByAgent`, and the thread and item
   matchers live once in `src/shared/inbox/policy.ts`.
@@ -36,11 +36,14 @@ Decision: `adr-20261105-inbox-autonomy-and-guardrails` (supersedes `adr-20261020
   one owner of the prefixes) is triage (`webhook-`, `mcp-`), ask (`inbox-instruct-`)
   or agent-reply (`inbox-reply-`). `buildInboxGuardMatcher`
   (`src/server/claude-inbox-guard.ts`), a PreToolUse hook next to the loop guard
-  in `buildSessionHooks`, denies Bash and every tool of a custom MCP server that
+  in `buildSessionHooks`, denies Bash, `send_chat_message`,
+  `wait_for_chat_message` and every tool of a custom MCP server that
   backs a reply-target source (raw and underscore-normalised name) while the
-  chat's ActiveTurn is a triage or ask turn. It must stay per turn because a chat's
+  chat's ActiveTurn is a triage or ask turn. A webhook with `task` handling has the
+  same `webhook-` id, so it is guarded as triage. It must stay per turn because a chat's
   session is reused: a spawn-time `disallowedTools` would also bind the user's own
   turns. agent-reply turns (sources without a reply target) are unrestricted.
-  **Auto is Claude-only (`providerAllowsAuto`).** Codex has no per-turn gate and
-  may reach global MCP servers, so its ceiling is approve; that gap is real,
+  **Auto needs an Agent SDK provider: Claude or a custom endpoint
+  (`providerAllowsAuto`).** Codex and Antigravity have no per-turn gate and may
+  reach global MCP servers, so their ceiling is approve; that gap is real,
   keep saying so in the UI and docs.

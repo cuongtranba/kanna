@@ -1,8 +1,6 @@
 import { MCP_SOURCE_AUTONOMY_DEFAULTS } from "#shared/inbox/autonomy.ts"
-import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
-import { act } from "react"
-import { createRoot, type Root } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { beforeEach, describe, expect, test } from "vite-plus/test"
+import { buttonNamed, clickOn, mountElement } from "#client/lib/testing/mountView.tsx"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import type { McpPollSource, McpSourceStatus } from "#shared/mcp-sources/types.ts"
 import type { McpServerConfig } from "#shared/types.ts"
@@ -47,20 +45,8 @@ const SOURCE: McpPollSource = {
 const STATUS: McpSourceStatus = { id: "s1", state: "polling", lastError: null, lastItemAt: null, itemCount: 4 }
 const SIDEBAR = { starredProjectGroups: [], projectGroups: [] }
 
-let root: Root | null = null
-let container: HTMLElement | null = null
-
 beforeEach(() => {
   useMcpSourcesSectionStore.setState({ editing: { kind: "list" }, confirmingDeleteId: null, error: null })
-})
-
-afterEach(async () => {
-  await act(async () => {
-    root?.unmount()
-  })
-  container?.remove()
-  root = null
-  container = null
 })
 
 function createHandlers() {
@@ -75,21 +61,10 @@ function createHandlers() {
 }
 
 async function mount(statuses: readonly McpSourceStatus[], handlers: McpSourcesSectionHandlers): Promise<HTMLElement> {
-  container = document.createElement("div")
-  document.body.appendChild(container)
-  root = createRoot(container)
-  await act(async () => {
-    root!.render(<McpSourcesSection sources={[SOURCE]} statuses={statuses} servers={[SERVER]} sidebarData={SIDEBAR} handlers={handlers} />)
-  })
-  return container
-}
-
-async function click(host: HTMLElement, label: string): Promise<void> {
-  const button = [...host.querySelectorAll("button")].find((candidate) => candidate.textContent?.includes(label))
-  expect(button, label).toBeDefined()
-  await act(async () => {
-    button!.click()
-  })
+  const view = await mountElement(
+    <McpSourcesSection sources={[SOURCE]} statuses={statuses} servers={[SERVER]} sidebarData={SIDEBAR} handlers={handlers} />,
+  )
+  return view.container
 }
 
 describe("McpSourcesSection", () => {
@@ -107,7 +82,7 @@ describe("McpSourcesSection", () => {
     const { handlers, calls } = createHandlers()
     const host = await mount([STATUS], handlers)
 
-    await click(host, "Disable")
+    await clickOn(buttonNamed(host, "Disable"))
 
     expect(calls).toEqual(["enabled:s1:false"])
   })
@@ -116,9 +91,9 @@ describe("McpSourcesSection", () => {
     const { handlers, calls } = createHandlers()
     const host = await mount([STATUS], handlers)
 
-    await click(host, "Delete")
+    await clickOn(buttonNamed(host, "Delete"))
     expect(calls).toEqual([])
-    await click(host, "Delete Zalo?")
+    await clickOn(buttonNamed(host, "Delete Zalo?"))
 
     expect(calls).toEqual(["delete:s1"])
   })
@@ -127,8 +102,8 @@ describe("McpSourcesSection", () => {
     const { handlers } = createHandlers()
     const host = await mount([STATUS], handlers)
 
-    await click(host, "Add source")
-    await click(host, "Zalo preset")
+    await clickOn(buttonNamed(host, "Add source"))
+    await clickOn(buttonNamed(host, "Zalo preset"))
 
     expect(host.querySelector<HTMLTextAreaElement>("#mcp-source-uris")?.value).toBe("zalo://inbox")
     expect(host.querySelector<HTMLInputElement>("#mcp-source-sub-item-key")?.value).toBe("id")

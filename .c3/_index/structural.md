@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:6004b41d77aad6fa9ce0e15716f6c2cde820f028d8a94f5984e04e0b526b5ebb -->
+<!-- hash: sha256:246555d1d83a17c075d9856e6eef1618292c20061a1c5211d9115ae345cf4968 -->
 
 ## c3-0 — Kanna (system)
 
@@ -24,7 +24,7 @@ files: src/client/components/OpenExternalSelect.store.ts, src/client/components/
 ## c3-104 — pane-layout (component)
 container: c3-1 | context: c3-0
 refs: ref-colocated-bun-test, ref-strong-typing, ref-zustand-store
-files: src/client/components/panes/**/*.ts, src/client/components/panes/**/*.tsx
+files: src/client/components/panes/**/*.ts, src/client/components/panes/**/*.tsx, src/client/lib/paneTree/**/*.ts
 
 ## c3-110 — app-shell (component)
 container: c3-1 | context: c3-0
@@ -34,7 +34,7 @@ files: src/client/adapters/*.ts, src/client/app/App.test.tsx, src/client/app/App
 ## c3-111 — sidebar (component)
 container: c3-1 | context: c3-0
 refs: ref-cqrs-read-models, ref-zustand-store, rule-zustand-store
-files: src/client/app/KannaSidebar.tsx, src/client/app/RailPrimaryNav.tsx, src/client/app/SidebarUtilityNav.tsx, src/client/app/rail/**/*.ts, src/client/app/rail/**/*.tsx, src/client/app/sidebarNumberJump.test.ts, src/client/app/sidebarNumberJump.ts
+files: src/client/app/KannaSidebar.tsx, src/client/app/RailPrimaryNav.tsx, src/client/app/SidebarUtilityNav.tsx, src/client/app/rail/**/*.ts, src/client/app/rail/**/*.tsx, src/client/app/sidebarNumberJump.test.ts, src/client/app/sidebarNumberJump.ts, src/client/app/useSetProjectHarness.ts
 
 ## c3-112 — chat-page (component)
 container: c3-1 | context: c3-0
@@ -59,7 +59,7 @@ files: src/client/components/chat-ui/**/*.ts, src/client/components/chat-ui/**/*
 ## c3-116 — settings-page (component)
 container: c3-1 | context: c3-0
 refs: ref-local-first-data, ref-zustand-store, rule-zustand-store
-files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResumeToggleSection.tsx, src/client/app/BeaconAliasEditor.tsx, src/client/app/BeaconScopeEditor.tsx, src/client/app/BeaconsSection.test.tsx, src/client/app/BeaconsSection.tsx, src/client/app/ChangelogSection.test.tsx, src/client/app/ChangelogSection.tsx, src/client/app/ChangelogSettingsBranch.tsx, src/client/app/ChatGptSection.test.tsx, src/client/app/ChatGptSection.tsx, src/client/app/CustomProvidersSection.test.tsx, src/client/app/CustomProvidersSection.tsx, src/client/app/GeneralAppearanceRows.test.tsx, src/client/app/GeneralAppearanceRows.tsx, src/client/app/GeneralPrivacyRows.tsx, src/client/app/GeneralSettingsBranch.tsx, src/client/app/GeneralShareRow.tsx, src/client/app/GeneralTerminalRows.tsx, src/client/app/GeneralTunnelRows.tsx, src/client/app/GlobalInstructionsSection.tsx, src/client/app/KeybindingsSection.tsx, src/client/app/McpOAuthSignInPanel.tsx, src/client/app/McpServerRow.tsx, src/client/app/McpServersSection.test.tsx, src/client/app/McpServersSection.tsx, src/client/app/ModelsSection.test.tsx, src/client/app/ModelsSection.tsx, src/client/app/PendingSegmentedControl.tsx, src/client/app/ProvidersSettingsBranch.tsx, src/client/app/QuickResponseRow.tsx, src/client/app/SettingsNumberRow.tsx, src/client/app/SettingsPage.tsx, src/client/app/SkillsSection.tsx, src/client/app/SubagentFormRow.tsx, src/client/app/SubagentScopeFields.tsx, src/client/app/SubagentsSection.test.tsx, src/client/app/SubagentsSection.tsx, src/client/app/TextSnippetsSection.test.tsx, src/client/app/TextSnippetsSection.tsx, src/client/app/appSettingsCrud.ts, src/client/app/legacyProviderDefaults.ts, src/client/app/settingsEditorForm.ts, src/client/app/useAppSettingsWriter.ts, src/client/app/useChangelog.ts, src/client/app/useProviderCatalog.ts, src/client/app/usePushDeviceActions.ts, src/client/components/settings/CliPluginPackagesSection.tsx, src/client/components/settings/PackageUpdateBadge.tsx, src/client/components/settings/PushNotificationsSection.tsx, src/client/components/settings/SettingsList.tsx, src/client/components/settings/SkillCard.tsx, src/client/lib/customProviderDraft.ts, src/client/lib/llmProviderDraft.ts, src/client/stores/beaconsStore.test.ts, src/client/stores/beaconsStore.ts, src/client/stores/customProvidersSectionStore.ts
+files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResumeToggleSection.tsx, src/client/app/BeaconAliasEditor.tsx, src/client/app/BeaconScopeEditor.tsx, src/client/app/BeaconsSection.test.tsx, src/client/app/BeaconsSection.tsx, src/client/app/ChangelogSection.test.tsx, src/client/app/ChangelogSection.tsx, src/client/app/ChangelogSettingsBranch.tsx, src/client/app/CustomProvidersSection.test.tsx, src/client/app/CustomProvidersSection.tsx, src/client/app/GeneralAppearanceRows.test.tsx, src/client/app/GeneralAppearanceRows.tsx, src/client/app/GeneralPrivacyRows.tsx, src/client/app/GeneralSettingsBranch.tsx, src/client/app/GeneralShareRow.tsx, src/client/app/GeneralTerminalRows.tsx, src/client/app/GeneralTunnelRows.tsx, src/client/app/GlobalInstructionsSection.tsx, src/client/app/KeybindingsSection.tsx, src/client/app/McpOAuthSignInPanel.tsx, src/client/app/McpServerRow.tsx, src/client/app/McpServersSection.test.tsx, src/client/app/McpServersSection.tsx, src/client/app/ModelsSection.test.tsx, src/client/app/ModelsSection.tsx, src/client/app/PendingSegmentedControl.tsx, src/client/app/ProvidersSettingsBranch.tsx, src/client/app/QuickResponseRow.tsx, src/client/app/SettingsNumberRow.tsx, src/client/app/SettingsPage.tsx, src/client/app/SkillsSection.tsx, src/client/app/SubagentFormRow.tsx, src/client/app/SubagentScopeFields.tsx, src/client/app/SubagentsSection.test.tsx, src/client/app/SubagentsSection.tsx, src/client/app/TextSnippetsSection.test.tsx, src/client/app/TextSnippetsSection.tsx, src/client/app/appSettingsCrud.ts, src/client/app/legacyProviderDefaults.ts, src/client/app/settingsEditorForm.ts, src/client/app/useAppSettingsWriter.ts, src/client/app/useChangelog.ts, src/client/app/useProviderCatalog.ts, src/client/app/usePushDeviceActions.ts, src/client/components/settings/CliPluginPackagesSection.tsx, src/client/components/settings/PackageUpdateBadge.tsx, src/client/components/settings/PushNotificationsSection.tsx, src/client/components/settings/SettingsList.tsx, src/client/components/settings/SkillCard.tsx, src/client/lib/customProviderDraft.ts, src/client/lib/llmProviderDraft.ts, src/client/stores/beaconsStore.test.ts, src/client/stores/beaconsStore.ts, src/client/stores/customProvidersSectionStore.ts
 
 ## c3-117 — local-projects-page (component)
 container: c3-1 | context: c3-0
@@ -104,7 +104,7 @@ files: src/client/app/InboundHandlerFields.tsx, src/client/app/WebhookCopyButton
 ## c3-126 — inbox-ui (component)
 container: c3-1 | context: c3-0
 refs: ref-strong-typing, ref-ws-subscription, ref-zustand-store, rule-zustand-store
-files: src/client/app/InboxActivityRow.tsx, src/client/app/InboxAskControls.tsx, src/client/app/InboxAutonomy.test.tsx, src/client/app/InboxAutonomyControls.tsx, src/client/app/InboxBulkBar.tsx, src/client/app/InboxFilterBar.tsx, src/client/app/InboxKeyboard.test.tsx, src/client/app/InboxOutboundEntry.tsx, src/client/app/InboxPage.test.tsx, src/client/app/InboxPage.tsx, src/client/app/InboxProblemRetry.tsx, src/client/app/InboxProposalCard.tsx, src/client/app/InboxReplyComposer.test.tsx, src/client/app/InboxReplyComposer.tsx, src/client/app/InboxSnoozeMenu.tsx, src/client/app/InboxSnoozedNotice.tsx, src/client/app/InboxThreadDetail.test.tsx, src/client/app/InboxThreadDetail.tsx, src/client/app/InboxThreadRow.tsx, src/client/app/useInboxKeyboard.ts, src/client/app/useInboxToasts.test.tsx, src/client/app/useInboxToasts.ts, src/client/lib/inboxActions.test.ts, src/client/lib/inboxActions.ts, src/client/lib/inboxAutonomy.ts, src/client/lib/inboxFilter.test.ts, src/client/lib/inboxFilter.ts, src/client/lib/inboxKeyboard.ts, src/client/lib/inboxPresentation.test.ts, src/client/lib/inboxPresentation.ts, src/client/lib/inboxSnooze.test.ts, src/client/lib/inboxSnooze.ts, src/client/lib/inboxToast.ts, src/client/stores/inboxStore.test.ts, src/client/stores/inboxStore.ts
+files: src/client/app/InboxActivityRow.tsx, src/client/app/InboxAgentReadCard.tsx, src/client/app/InboxAskControls.tsx, src/client/app/InboxAutonomy.test.tsx, src/client/app/InboxAutonomyControls.tsx, src/client/app/InboxAvatar.tsx, src/client/app/InboxBulkBar.tsx, src/client/app/InboxConversation.tsx, src/client/app/InboxDetailHeader.tsx, src/client/app/InboxFilterBar.tsx, src/client/app/InboxKeyboard.test.tsx, src/client/app/InboxListStates.tsx, src/client/app/InboxOutboundEntry.tsx, src/client/app/InboxPage.test.tsx, src/client/app/InboxPage.tsx, src/client/app/InboxProblemRetry.tsx, src/client/app/InboxProposalCard.tsx, src/client/app/InboxQuickFilters.tsx, src/client/app/InboxReplyComposer.test.tsx, src/client/app/InboxReplyComposer.tsx, src/client/app/InboxRowShell.tsx, src/client/app/InboxSearchBox.tsx, src/client/app/InboxShortcutHint.tsx, src/client/app/InboxShortcutsDialog.tsx, src/client/app/InboxSnoozeMenu.tsx, src/client/app/InboxSnoozedNotice.tsx, src/client/app/InboxThreadDetail.test.tsx, src/client/app/InboxThreadDetail.tsx, src/client/app/InboxThreadRow.tsx, src/client/app/useInboxKeyboard.ts, src/client/app/useInboxShortcutKeys.ts, src/client/app/useInboxToasts.test.tsx, src/client/app/useInboxToasts.ts, src/client/lib/inboxActions.test.ts, src/client/lib/inboxActions.ts, src/client/lib/inboxAutonomy.ts, src/client/lib/inboxFilter.test.ts, src/client/lib/inboxFilter.ts, src/client/lib/inboxKeyboard.ts, src/client/lib/inboxPresentation.test.ts, src/client/lib/inboxPresentation.ts, src/client/lib/inboxSnooze.test.ts, src/client/lib/inboxSnooze.ts, src/client/lib/inboxToast.ts, src/client/stores/inboxStore.test.ts, src/client/stores/inboxStore.ts
 
 ## c3-2 — Server (container)
 context: c3-0
@@ -147,7 +147,7 @@ files: src/server/read-models.test.ts, src/server/read-models.ts
 ## c3-208 — ws-router (component)
 container: c3-2 | context: c3-0
 refs: ref-colocated-bun-test, ref-cqrs-read-models, ref-ws-subscription, rule-colocated-bun-test
-files: src/server/chat-ops-diff.test.ts, src/server/chat-ops-diff.ts, src/server/live-block-throttle.test.ts, src/server/live-block-throttle.ts, src/server/project-kanna-files.adapter.test.ts, src/server/project-kanna-files.adapter.ts, src/server/project-start-guard.ts, src/server/ws-router-ack.ts, src/server/ws-router-agent-ctrl.ts, src/server/ws-router-broadcast.ts, src/server/ws-router-chat.ts, src/server/ws-router-chatgpt.test.ts, src/server/ws-router-chatgpt.ts, src/server/ws-router-command-results.test.ts, src/server/ws-router-coverage.test.ts, src/server/ws-router-defaults.ts, src/server/ws-router-diff.ts, src/server/ws-router-envelope.ts, src/server/ws-router-misc.ts, src/server/ws-router-plugins.test.ts, src/server/ws-router-plugins.ts, src/server/ws-router-project-files.test.ts, src/server/ws-router-project-files.ts, src/server/ws-router-project-route.ts, src/server/ws-router-project.ts, src/server/ws-router-settings.ts, src/server/ws-router-skills.ts, src/server/ws-router-utils.ts, src/server/ws-router.session-start.test.ts, src/server/ws-router.test.ts, src/server/ws-router.ts
+files: src/server/chat-ops-diff.test.ts, src/server/chat-ops-diff.ts, src/server/live-block-throttle.test.ts, src/server/live-block-throttle.ts, src/server/project-kanna-files.adapter.test.ts, src/server/project-kanna-files.adapter.ts, src/server/project-start-guard.ts, src/server/test-helpers/ws-router-harness.ts, src/server/ws-router-ack.ts, src/server/ws-router-agent-ctrl.ts, src/server/ws-router-broadcast.ts, src/server/ws-router-chat.ts, src/server/ws-router-command-results.test.ts, src/server/ws-router-coverage.test.ts, src/server/ws-router-diff.ts, src/server/ws-router-envelope.ts, src/server/ws-router-misc.ts, src/server/ws-router-plugins.test.ts, src/server/ws-router-plugins.ts, src/server/ws-router-project-files.test.ts, src/server/ws-router-project-files.ts, src/server/ws-router-project-route.ts, src/server/ws-router-project.ts, src/server/ws-router-settings.ts, src/server/ws-router-skills.ts, src/server/ws-router-utils.ts, src/server/ws-router.session-start.test.ts, src/server/ws-router.test.ts, src/server/ws-router.ts
 
 ## c3-209 — process-utils (component)
 container: c3-2 | context: c3-0
@@ -158,7 +158,7 @@ files: src/server/process-utils.adapter.ts, src/server/process-utils.test.ts, sr
 container: c3-2 | context: c3-0
 refs: ref-colocated-bun-test, ref-event-sourcing, ref-provider-adapter, ref-tool-hydration, rule-colocated-bun-test
 reverse deps: adr-20260617-subagent-id-or-name-resolution, adr-20260617-subagent-trigger-mode
-files: src/server/agent-app-settings-view.ts, src/server/agent-coordinator-types.ts, src/server/agent-coordinator.ts, src/server/agent-runtime-config.test.ts, src/server/agent-runtime-config.ts, src/server/agent.test.ts, src/server/background-task-output-io.adapter.ts, src/server/background-task-output-registry.ts, src/server/beacon-mention-prompt.test.ts, src/server/beacon-mention-prompt.ts, src/server/chat-teardown.test.ts, src/server/chat-teardown.ts, src/server/chat-tool-events.test.ts, src/server/claude-autocontinue-commands.ts, src/server/claude-boundary-fs.adapter.ts, src/server/claude-boundary.ts, src/server/claude-bypass-permissions.adapter.ts, src/server/claude-cancel-handler.ts, src/server/claude-chat-management.ts, src/server/claude-context-commands.test.ts, src/server/claude-context-commands.ts, src/server/claude-harness-stream.ts, src/server/claude-inbox-guard.test.ts, src/server/claude-inbox-guard.ts, src/server/claude-live-block.ts, src/server/claude-live-publisher.ts, src/server/claude-loop-commands.ts, src/server/claude-message-normalizer.ts, src/server/claude-prompt-helpers.ts, src/server/claude-sandbox-support.adapter.ts, src/server/claude-sdk-queue.ts, src/server/claude-send-command.test.ts, src/server/claude-send-command.ts, src/server/claude-session-config-helpers.ts, src/server/claude-session-error-handler.ts, src/server/claude-session-lifecycle.test.ts, src/server/claude-session-lifecycle.ts, src/server/claude-session-runner.test.ts, src/server/claude-session-runner.ts, src/server/claude-session-spawner.ts, src/server/claude-session-start.ts, src/server/claude-session-state-queries.test.ts, src/server/claude-session-state-queries.ts, src/server/claude-session-state.ts, src/server/claude-spawn-helpers.ts, src/server/claude-steer-log.ts, src/server/claude-subagent-tool-response.ts, src/server/claude-subagent-wiring.ts, src/server/claude-task-list.adapter.ts, src/server/claude-tool-respond.ts, src/server/claude-turn-failure.test.ts, src/server/claude-turn-failure.ts, src/server/claude-turn-outcome.ts, src/server/claude-turn-runner.ts, src/server/claude-turn-starter-types.ts, src/server/claude-turn-starter.ts, src/server/claude-usage-math.ts, src/server/compaction.test.ts, src/server/compaction.ts, src/server/context-usage-snapshot.ts, src/server/detached-work.ts, src/server/harness-boundary.test.ts, src/server/harness-boundary.ts, src/server/history-primer.test.ts, src/server/history-primer.ts, src/server/loop-integrate-io.adapter.ts, src/server/loop-prompt-parallel.ts, src/server/loop-template-io.adapter.ts, src/server/loop-template.ts, src/server/loop-verify-cache.ts, src/server/loop-verify-io.adapter.ts, src/server/loop-wake-prompt.ts, src/server/loop-wake-recovery.test.ts, src/server/loop-wake-recovery.ts, src/server/mention-parser.test.ts, src/server/mention-parser.ts, src/server/mermaid-guard.ts, src/server/mermaid-parse.adapter.ts, src/server/model-escalation.ts, src/server/pending-tool-slot.ts, src/server/proactive-compact.test.ts, src/server/proactive-compact.ts, src/server/project-mention-attach.test.ts, src/server/project-mention-attach.ts, src/server/project-process-env.ts, src/server/queued-message-recovery.ts, src/server/serial-lane.test.ts, src/server/serial-lane.ts, src/server/subagent-entry-cap.adapter.ts, src/server/subagent-entry-cap.test.ts, src/server/subagent-orchestrator.test.ts, src/server/subagent-orchestrator.ts, src/server/subagent-pausable-timeout.ts, src/server/subagent-provider-run.test.ts, src/server/subagent-provider-run.ts, src/server/subagent-run-injection.ts, src/server/subagent-transcript-io.adapter.ts, src/server/subagent-transcript-registry.ts, src/server/test-helpers/failing-claude-session.ts, src/server/test-helpers/offline-coordinator.ts, src/server/test-helpers/parking-claude-session.ts, src/server/test-helpers/sdk-tool.ts, src/server/turn-end-guards.ts, src/server/turn-metrics.ts
+files: src/server/agent-app-settings-view.ts, src/server/agent-coordinator-types.ts, src/server/agent-coordinator.ts, src/server/agent-runtime-config.test.ts, src/server/agent-runtime-config.ts, src/server/agent.test.ts, src/server/background-task-output-io.adapter.ts, src/server/background-task-output-registry.ts, src/server/beacon-mention-prompt.test.ts, src/server/beacon-mention-prompt.ts, src/server/chat-teardown.test.ts, src/server/chat-teardown.ts, src/server/chat-tool-events.test.ts, src/server/claude-autocontinue-commands.ts, src/server/claude-boundary-fs.adapter.ts, src/server/claude-boundary.ts, src/server/claude-bypass-permissions.adapter.ts, src/server/claude-cancel-handler.ts, src/server/claude-chat-management.ts, src/server/claude-context-commands.test.ts, src/server/claude-context-commands.ts, src/server/claude-harness-stream.ts, src/server/claude-inbox-guard.test.ts, src/server/claude-inbox-guard.ts, src/server/claude-live-block.ts, src/server/claude-live-publisher.ts, src/server/claude-loop-commands.ts, src/server/claude-message-normalizer.ts, src/server/claude-prompt-helpers.ts, src/server/claude-sandbox-support.adapter.ts, src/server/claude-sdk-queue.ts, src/server/claude-send-command.test.ts, src/server/claude-send-command.ts, src/server/claude-session-config-helpers.ts, src/server/claude-session-error-handler.ts, src/server/claude-session-lifecycle.test.ts, src/server/claude-session-lifecycle.ts, src/server/claude-session-runner.test.ts, src/server/claude-session-runner.ts, src/server/claude-session-spawner.ts, src/server/claude-session-start.ts, src/server/claude-session-state-queries.test.ts, src/server/claude-session-state-queries.ts, src/server/claude-session-state.ts, src/server/claude-spawn-helpers.ts, src/server/claude-steer-log.ts, src/server/claude-subagent-tool-response.ts, src/server/claude-subagent-wiring.ts, src/server/claude-task-list.adapter.ts, src/server/claude-tool-respond.ts, src/server/claude-turn-failure.test.ts, src/server/claude-turn-failure.ts, src/server/claude-turn-outcome.ts, src/server/claude-turn-runner.ts, src/server/claude-turn-starter-types.ts, src/server/claude-turn-starter.ts, src/server/claude-usage-math.ts, src/server/compaction.test.ts, src/server/compaction.ts, src/server/context-usage-snapshot.ts, src/server/detached-work.ts, src/server/harness-boundary.test.ts, src/server/harness-boundary.ts, src/server/harness-problem-reporter.test.ts, src/server/harness-problem-reporter.ts, src/server/history-primer.test.ts, src/server/history-primer.ts, src/server/loop-integrate-io.adapter.ts, src/server/loop-prompt-parallel.ts, src/server/loop-template-io.adapter.ts, src/server/loop-template.ts, src/server/loop-verify-cache.ts, src/server/loop-verify-io.adapter.ts, src/server/loop-wake-prompt.ts, src/server/loop-wake-recovery.test.ts, src/server/loop-wake-recovery.ts, src/server/mention-parser.test.ts, src/server/mention-parser.ts, src/server/mermaid-guard.ts, src/server/mermaid-parse.adapter.ts, src/server/model-escalation.ts, src/server/pending-tool-slot.ts, src/server/proactive-compact.test.ts, src/server/proactive-compact.ts, src/server/project-mention-attach.test.ts, src/server/project-mention-attach.ts, src/server/project-process-env.ts, src/server/queued-message-recovery.ts, src/server/serial-lane.test.ts, src/server/serial-lane.ts, src/server/subagent-entry-cap.adapter.ts, src/server/subagent-entry-cap.test.ts, src/server/subagent-orchestrator.test.ts, src/server/subagent-orchestrator.ts, src/server/subagent-pausable-timeout.ts, src/server/subagent-provider-run.test.ts, src/server/subagent-provider-run.ts, src/server/subagent-run-injection.ts, src/server/subagent-transcript-io.adapter.ts, src/server/subagent-transcript-registry.ts, src/server/test-helpers/failing-claude-session.ts, src/server/test-helpers/fake-chat-store.ts, src/server/test-helpers/fake-claude-session.ts, src/server/test-helpers/offline-coordinator.ts, src/server/test-helpers/parking-claude-session.ts, src/server/test-helpers/sdk-tool.ts, src/server/turn-end-guards.ts, src/server/turn-metrics.ts
 
 ## c3-211 — codex-app-server (component)
 container: c3-2 | context: c3-0
@@ -198,7 +198,7 @@ files: src/client/lib/uploadFile.adapter.test.ts, src/client/lib/uploadFile.adap
 ## c3-218 — share (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data
-files: src/server/share.test.ts, src/server/share.ts
+files: src/server/share-defaults.adapter.ts, src/server/share.test.ts, src/server/share.ts
 
 ## c3-219 — update-manager (component)
 container: c3-2 | context: c3-0
@@ -228,12 +228,12 @@ files: src/server/cloudflare-tunnel/**/*.ts
 ## c3-224 — oauth-token-pool (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data, ref-strong-typing, rule-colocated-bun-test, rule-strong-typing
-files: src/server/claude-oauth-probe.adapter.ts, src/server/oauth-pool/**/*.ts
+files: src/server/claude-oauth-probe.adapter.ts, src/server/oauth-pool/**/*.ts, src/shared/claude-credential.ts
 
 ## c3-226 — kanna-mcp-host (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data, ref-strong-typing, ref-tool-hydration, rule-colocated-bun-test, rule-strong-typing
-files: src/server/canonical-args.ts, src/server/chatgpt/**/*.ts, src/server/kanna-mcp-beacon-transfer.test.ts, src/server/kanna-mcp-beacon-transfer.ts, src/server/kanna-mcp-beacon.test.ts, src/server/kanna-mcp-beacon.ts, src/server/kanna-mcp-skills.ts, src/server/kanna-mcp-tool.ts, src/server/kanna-mcp-tools/**/*.ts, src/server/kanna-mcp.test.ts, src/server/kanna-mcp.ts, src/server/mcp-bearer.ts, src/server/mcp-oauth-callback-page.ts, src/server/mcp-oauth-callback.adapter.ts, src/server/mcp-oauth-callback.test.ts, src/server/mcp-oauth.adapter.ts, src/server/mcp-server-test.ts, src/server/mcp-skills/**/*.ts, src/server/mcp-validator.ts, src/server/oauth-errors.ts, src/server/permission-gate.test.ts, src/server/permission-gate.ts, src/server/structured-doc-io.adapter.ts, src/server/test-helpers/chatgpt-harness.ts, src/server/test-helpers/fake-openai.ts, src/server/tool-callback.test.ts, src/server/tool-callback.ts, src/shared/chatgpt/**/*.ts, src/shared/mcp-skills/**/*.ts, src/shared/structured-doc/**/*.ts
+files: src/server/canonical-args.ts, src/server/kanna-mcp-beacon-transfer.test.ts, src/server/kanna-mcp-beacon-transfer.ts, src/server/kanna-mcp-beacon.test.ts, src/server/kanna-mcp-beacon.ts, src/server/kanna-mcp-harness.ts, src/server/kanna-mcp-skills.ts, src/server/kanna-mcp-tool.ts, src/server/kanna-mcp-tools/**/*.ts, src/server/kanna-mcp.test.ts, src/server/kanna-mcp.ts, src/server/mcp-bearer.ts, src/server/mcp-oauth-callback-page.ts, src/server/mcp-oauth-callback.adapter.ts, src/server/mcp-oauth-callback.test.ts, src/server/mcp-oauth.adapter.ts, src/server/mcp-server-test.ts, src/server/mcp-skills/**/*.ts, src/server/mcp-validator.ts, src/server/oauth-errors.ts, src/server/permission-gate.test.ts, src/server/permission-gate.ts, src/server/structured-doc-io.adapter.ts, src/server/tool-callback.test.ts, src/server/tool-callback.ts, src/shared/mcp-skills/**/*.ts, src/shared/structured-doc/**/*.ts
 
 ## c3-227 — auto-continue (component)
 container: c3-2 | context: c3-0
@@ -243,7 +243,7 @@ files: src/server/auto-continue/**/*.ts
 ## c3-228 — session-share (component)
 container: c3-2 | context: c3-0
 refs: ref-cqrs-read-models, ref-event-sourcing, ref-local-first-data, ref-side-effect-adapter, ref-strong-typing
-files: src/server/session-share/**/*.ts, src/server/share-defaults.adapter.ts
+files: src/server/session-share/**/*.ts
 
 ## c3-229 — workflow-status (component)
 container: c3-2 | context: c3-0
@@ -274,7 +274,7 @@ files: src/server/cron/**/*.ts
 ## c3-234 — observability (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data, rule-colocated-bun-test
-files: scripts/grafana-alerts.ts, scripts/perf-alert-issue.ts, src/ops/alerting/**/*.ts, src/server/memory-ceiling.test.ts, src/server/memory-ceiling.ts, src/server/observability.ts, src/server/otel-config.ts, src/server/otel.adapter.ts, src/server/process-vitals-sampler.adapter.test.ts, src/server/process-vitals-sampler.adapter.ts, src/server/process-vitals.test.ts, src/server/process-vitals.ts, src/server/test-helpers/metric-recorder.ts, src/server/tool-call-meter.ts, src/server/ws-router-observability.ts
+files: scripts/grafana-alerts.ts, scripts/perf-alert-issue.ts, src/ops/alerting/**/*.ts, src/server/leftover-process-guard.test.ts, src/server/leftover-process-guard.ts, src/server/leftover-process-stopper.adapter.ts, src/server/memory-ceiling.test.ts, src/server/memory-ceiling.ts, src/server/observability.ts, src/server/otel-config.ts, src/server/otel.adapter.ts, src/server/process-footprint.adapter.ts, src/server/process-vitals-sampler.adapter.test.ts, src/server/process-vitals-sampler.adapter.ts, src/server/process-vitals.test.ts, src/server/process-vitals.ts, src/server/test-helpers/metric-recorder.ts, src/server/tool-call-meter.ts, src/server/ws-router-observability.ts
 
 ## c3-235 — secret-scanning (component)
 container: c3-2 | context: c3-0
@@ -333,7 +333,7 @@ files: .github/workflows/wiki-deploy.yml, wiki/astro.config.mjs, wiki/package.js
 ## c3-246 — service-bus (component)
 container: c3-2 | context: c3-0
 refs: ref-event-sourcing, ref-side-effect-adapter, ref-strong-typing
-files: src/client/app/ServiceBusConsumersGroup.tsx, src/client/app/ServiceBusEmbeddedGroup.tsx, src/client/app/ServiceBusFields.tsx, src/client/app/ServiceBusSection.test.tsx, src/client/app/ServiceBusSection.tsx, src/client/app/ServiceBusStreamGroup.tsx, src/server/service-bus-settings.ts, src/server/service-bus/event-store-tap.test.ts, src/server/service-bus/event-store-tap.ts, src/server/service-bus/in-memory-service-bus.test.ts, src/server/service-bus/in-memory-service-bus.ts, src/server/service-bus/jetstream-reconcile.test.ts, src/server/service-bus/jetstream-reconcile.ts, src/server/service-bus/nats-mirror-queue.test.ts, src/server/service-bus/nats-mirror-queue.ts, src/server/service-bus/nats-mirror.test.ts, src/server/service-bus/nats-mirror.ts, src/server/service-bus/nats-server-install.adapter.test.ts, src/server/service-bus/nats-server-install.adapter.ts, src/server/service-bus/nats-server-process.adapter.test.ts, src/server/service-bus/nats-server-process.adapter.ts, src/server/service-bus/nats-server-release.ts, src/server/service-bus/nats-service-bus.adapter.ts, src/server/service-bus/scheduler.ts, src/server/service-bus/service-bus-boot.test.ts, src/server/service-bus/service-bus-boot.ts, src/server/service-bus/service-bus.ts, src/server/service-bus/store-event-subjects.test.ts, src/server/service-bus/store-event-subjects.ts, src/server/ws-router-service-bus.ts, src/shared/release-sums.ts, src/shared/service-bus/envelope.test.ts, src/shared/service-bus/envelope.ts, src/shared/service-bus/jetstream-config.test.ts, src/shared/service-bus/jetstream-config.ts, src/shared/service-bus/subjects.ts
+files: src/client/app/ServiceBusConsumersGroup.tsx, src/client/app/ServiceBusEmbeddedGroup.tsx, src/client/app/ServiceBusFields.tsx, src/client/app/ServiceBusSection.test.tsx, src/client/app/ServiceBusSection.tsx, src/client/app/ServiceBusStreamGroup.tsx, src/server/service-bus-settings.ts, src/server/service-bus/event-store-tap.test.ts, src/server/service-bus/event-store-tap.ts, src/server/service-bus/in-memory-service-bus.test.ts, src/server/service-bus/in-memory-service-bus.ts, src/server/service-bus/jetstream-reconcile.test.ts, src/server/service-bus/jetstream-reconcile.ts, src/server/service-bus/nats-mirror-queue.test.ts, src/server/service-bus/nats-mirror-queue.ts, src/server/service-bus/nats-mirror.test.ts, src/server/service-bus/nats-mirror.ts, src/server/service-bus/nats-server-install.adapter.test.ts, src/server/service-bus/nats-server-install.adapter.ts, src/server/service-bus/nats-server-process.adapter.test.ts, src/server/service-bus/nats-server-process.adapter.ts, src/server/service-bus/nats-server-release.ts, src/server/service-bus/nats-service-bus.adapter.ts, src/server/service-bus/scheduler.ts, src/server/service-bus/service-bus-boot.test.ts, src/server/service-bus/service-bus-boot.ts, src/server/service-bus/service-bus.ts, src/server/service-bus/store-event-subjects.test.ts, src/server/service-bus/store-event-subjects.ts, src/server/service-bus/tar-gz.ts, src/server/ws-router-service-bus.ts, src/shared/release-sums.ts, src/shared/service-bus/envelope.test.ts, src/shared/service-bus/envelope.ts, src/shared/service-bus/jetstream-config.test.ts, src/shared/service-bus/jetstream-config.ts, src/shared/service-bus/subjects.ts
 
 ## c3-247 — inbox (component)
 container: c3-2 | context: c3-0
@@ -361,7 +361,7 @@ context: c3-0
 ## c3-301 — types (component)
 container: c3-3 | context: c3-0
 refs: ref-strong-typing, rule-strong-typing
-files: src/shared/analytics.ts, src/shared/app-settings-types.ts, src/shared/builtin-commands.ts, src/shared/chat-activity.ts, src/shared/chat-status.ts, src/shared/chat-tasks/**/*.ts, src/shared/claude-api-error-classification.ts, src/shared/claude-session-id.ts, src/shared/codex-error-classification.ts, src/shared/core-types.ts, src/shared/design/**/*.ts, src/shared/dynamic-module.ts, src/shared/equality.ts, src/shared/errors.ts, src/shared/git-diff-types.ts, src/shared/harness-profile.schema.ts, src/shared/harness-profile.ts, src/shared/json.test.ts, src/shared/json.ts, src/shared/kanna-system-prompt.test.ts, src/shared/kanna-system-prompt.ts, src/shared/lazyModule.ts, src/shared/log.ts, src/shared/loop-progress.ts, src/shared/markdown-fences.test.ts, src/shared/markdown-fences.ts, src/shared/mask-oauth-key.test.ts, src/shared/mask-oauth-key.ts, src/shared/mcp-types.ts, src/shared/mention-pattern.ts, src/shared/mermaid*.ts, src/shared/numeric.ts, src/shared/pane-tab-width.ts, src/shared/permission-policy.test.ts, src/shared/permission-policy.ts, src/shared/persisted-output.test.ts, src/shared/persisted-output.ts, src/shared/project-mention.test.ts, src/shared/project-mention.ts, src/shared/projectFileUrl.test.ts, src/shared/projectFileUrl.ts, src/shared/provider-model-types.ts, src/shared/settings/**/*.ts, src/shared/sidebar-data.test.ts, src/shared/sidebar-data.ts, src/shared/skill-agents.ts, src/shared/steered-message.test.ts, src/shared/steered-message.ts, src/shared/subagent-types.ts, src/shared/terminal-column-width.ts, src/shared/terminal-scrollback.ts, src/shared/tool-call-types.ts, src/shared/transcript-entry.ts, src/shared/transcript-retraction.ts, src/shared/transcript-types.ts, src/shared/turn-model-selection.ts, src/shared/types.test.ts, src/shared/types.ts, src/shared/vocab.ts
+files: src/shared/analytics.ts, src/shared/app-settings-types.ts, src/shared/builtin-commands.ts, src/shared/chat-activity.ts, src/shared/chat-status.ts, src/shared/chat-tasks/**/*.ts, src/shared/claude-api-error-classification.ts, src/shared/claude-session-id.ts, src/shared/codex-error-classification.ts, src/shared/core-types.ts, src/shared/design/**/*.ts, src/shared/dynamic-module.ts, src/shared/equality.ts, src/shared/errors.ts, src/shared/git-diff-types.ts, src/shared/harness-problem.ts, src/shared/harness-profile.schema.ts, src/shared/harness-profile.ts, src/shared/json.test.ts, src/shared/json.ts, src/shared/kanna-system-prompt.test.ts, src/shared/kanna-system-prompt.ts, src/shared/lazyModule.ts, src/shared/log.ts, src/shared/loop-progress.ts, src/shared/markdown-fences.test.ts, src/shared/markdown-fences.ts, src/shared/mask-oauth-key.test.ts, src/shared/mask-oauth-key.ts, src/shared/mcp-types.ts, src/shared/mention-pattern.ts, src/shared/mermaid*.ts, src/shared/numeric.ts, src/shared/pane-tab-width.ts, src/shared/permission-policy.test.ts, src/shared/permission-policy.ts, src/shared/persisted-output.test.ts, src/shared/persisted-output.ts, src/shared/project-mention.test.ts, src/shared/project-mention.ts, src/shared/projectFileUrl.test.ts, src/shared/projectFileUrl.ts, src/shared/provider-model-types.ts, src/shared/run-time.ts, src/shared/settings/**/*.ts, src/shared/sidebar-data.test.ts, src/shared/sidebar-data.ts, src/shared/skill-agents.ts, src/shared/steered-message.test.ts, src/shared/steered-message.ts, src/shared/subagent-types.ts, src/shared/terminal-column-width.ts, src/shared/terminal-scrollback.ts, src/shared/tool-call-types.ts, src/shared/transcript-entry.ts, src/shared/transcript-retraction.ts, src/shared/transcript-types.ts, src/shared/turn-model-selection.ts, src/shared/types.test.ts, src/shared/types.ts, src/shared/vocab.ts
 
 ## c3-302 — protocol (component)
 container: c3-3 | context: c3-0
@@ -493,6 +493,7 @@ src/client/components/ui/searchable-select.test.ts → c3-103
 src/index.css → c3-103
 src/client/components/panes/**/*.ts → c3-104
 src/client/components/panes/**/*.tsx → c3-104
+src/client/lib/paneTree/**/*.ts → c3-104
 src/client/adapters/*.ts → c3-110
 src/client/app/App.test.tsx → c3-110
 src/client/app/App.tsx → c3-110
@@ -545,6 +546,7 @@ src/client/app/rail/**/*.ts → c3-111
 src/client/app/rail/**/*.tsx → c3-111
 src/client/app/sidebarNumberJump.test.ts → c3-111
 src/client/app/sidebarNumberJump.ts → c3-111
+src/client/app/useSetProjectHarness.ts → c3-111
 src/client/app/BackgroundTasksSection.store.ts → c3-112
 src/client/app/BackgroundTasksSection.test.tsx → c3-112
 src/client/app/BackgroundTasksSection.tsx → c3-112
@@ -588,8 +590,6 @@ src/client/app/BeaconsSection.tsx → c3-116
 src/client/app/ChangelogSection.test.tsx → c3-116
 src/client/app/ChangelogSection.tsx → c3-116
 src/client/app/ChangelogSettingsBranch.tsx → c3-116
-src/client/app/ChatGptSection.test.tsx → c3-116
-src/client/app/ChatGptSection.tsx → c3-116
 src/client/app/CustomProvidersSection.test.tsx → c3-116
 src/client/app/CustomProvidersSection.tsx → c3-116
 src/client/app/GeneralAppearanceRows.test.tsx → c3-116
@@ -718,25 +718,36 @@ src/client/lib/webhookTargets.test.ts → c3-125
 src/client/lib/webhookTargets.ts → c3-125
 src/client/stores/webhooksStore.ts → c3-125
 src/client/app/InboxActivityRow.tsx → c3-126
+src/client/app/InboxAgentReadCard.tsx → c3-126
 src/client/app/InboxAskControls.tsx → c3-126
 src/client/app/InboxAutonomy.test.tsx → c3-126
 src/client/app/InboxAutonomyControls.tsx → c3-126
+src/client/app/InboxAvatar.tsx → c3-126
 src/client/app/InboxBulkBar.tsx → c3-126
+src/client/app/InboxConversation.tsx → c3-126
+src/client/app/InboxDetailHeader.tsx → c3-126
 src/client/app/InboxFilterBar.tsx → c3-126
 src/client/app/InboxKeyboard.test.tsx → c3-126
+src/client/app/InboxListStates.tsx → c3-126
 src/client/app/InboxOutboundEntry.tsx → c3-126
 src/client/app/InboxPage.test.tsx → c3-126
 src/client/app/InboxPage.tsx → c3-126
 src/client/app/InboxProblemRetry.tsx → c3-126
 src/client/app/InboxProposalCard.tsx → c3-126
+src/client/app/InboxQuickFilters.tsx → c3-126
 src/client/app/InboxReplyComposer.test.tsx → c3-126
 src/client/app/InboxReplyComposer.tsx → c3-126
+src/client/app/InboxRowShell.tsx → c3-126
+src/client/app/InboxSearchBox.tsx → c3-126
+src/client/app/InboxShortcutHint.tsx → c3-126
+src/client/app/InboxShortcutsDialog.tsx → c3-126
 src/client/app/InboxSnoozeMenu.tsx → c3-126
 src/client/app/InboxSnoozedNotice.tsx → c3-126
 src/client/app/InboxThreadDetail.test.tsx → c3-126
 src/client/app/InboxThreadDetail.tsx → c3-126
 src/client/app/InboxThreadRow.tsx → c3-126
 src/client/app/useInboxKeyboard.ts → c3-126
+src/client/app/useInboxShortcutKeys.ts → c3-126
 src/client/app/useInboxToasts.test.tsx → c3-126
 src/client/app/useInboxToasts.ts → c3-126
 src/client/lib/inboxActions.test.ts → c3-126
@@ -856,15 +867,13 @@ src/server/live-block-throttle.ts → c3-208
 src/server/project-kanna-files.adapter.test.ts → c3-208
 src/server/project-kanna-files.adapter.ts → c3-208
 src/server/project-start-guard.ts → c3-208
+src/server/test-helpers/ws-router-harness.ts → c3-208
 src/server/ws-router-ack.ts → c3-208
 src/server/ws-router-agent-ctrl.ts → c3-208
 src/server/ws-router-broadcast.ts → c3-208
 src/server/ws-router-chat.ts → c3-208
-src/server/ws-router-chatgpt.test.ts → c3-208
-src/server/ws-router-chatgpt.ts → c3-208
 src/server/ws-router-command-results.test.ts → c3-208
 src/server/ws-router-coverage.test.ts → c3-208
-src/server/ws-router-defaults.ts → c3-208
 src/server/ws-router-diff.ts → c3-208
 src/server/ws-router-envelope.ts → c3-208
 src/server/ws-router-misc.ts → c3-208
@@ -946,6 +955,8 @@ src/server/context-usage-snapshot.ts → c3-210
 src/server/detached-work.ts → c3-210
 src/server/harness-boundary.test.ts → c3-210
 src/server/harness-boundary.ts → c3-210
+src/server/harness-problem-reporter.test.ts → c3-210
+src/server/harness-problem-reporter.ts → c3-210
 src/server/history-primer.test.ts → c3-210
 src/server/history-primer.ts → c3-210
 src/server/loop-integrate-io.adapter.ts → c3-210
@@ -982,6 +993,8 @@ src/server/subagent-run-injection.ts → c3-210
 src/server/subagent-transcript-io.adapter.ts → c3-210
 src/server/subagent-transcript-registry.ts → c3-210
 src/server/test-helpers/failing-claude-session.ts → c3-210
+src/server/test-helpers/fake-chat-store.ts → c3-210
+src/server/test-helpers/fake-claude-session.ts → c3-210
 src/server/test-helpers/offline-coordinator.ts → c3-210
 src/server/test-helpers/parking-claude-session.ts → c3-210
 src/server/test-helpers/sdk-tool.ts → c3-210
@@ -1062,6 +1075,7 @@ src/server/tus-uploads.adapter.ts → c3-217
 src/server/uploads.adapter.ts → c3-217
 src/server/uploads.test.ts → c3-217
 src/server/uploads.ts → c3-217
+src/server/share-defaults.adapter.ts → c3-218
 src/server/share.test.ts → c3-218
 src/server/share.ts → c3-218
 src/server/update-manager.test.ts → c3-219
@@ -1079,12 +1093,13 @@ src/server/keybindings.ts → c3-222
 src/server/cloudflare-tunnel/**/*.ts → c3-223
 src/server/claude-oauth-probe.adapter.ts → c3-224
 src/server/oauth-pool/**/*.ts → c3-224
+src/shared/claude-credential.ts → c3-224
 src/server/canonical-args.ts → c3-226
-src/server/chatgpt/**/*.ts → c3-226
 src/server/kanna-mcp-beacon-transfer.test.ts → c3-226
 src/server/kanna-mcp-beacon-transfer.ts → c3-226
 src/server/kanna-mcp-beacon.test.ts → c3-226
 src/server/kanna-mcp-beacon.ts → c3-226
+src/server/kanna-mcp-harness.ts → c3-226
 src/server/kanna-mcp-skills.ts → c3-226
 src/server/kanna-mcp-tool.ts → c3-226
 src/server/kanna-mcp-tools/**/*.ts → c3-226
@@ -1102,16 +1117,12 @@ src/server/oauth-errors.ts → c3-226
 src/server/permission-gate.test.ts → c3-226
 src/server/permission-gate.ts → c3-226
 src/server/structured-doc-io.adapter.ts → c3-226
-src/server/test-helpers/chatgpt-harness.ts → c3-226
-src/server/test-helpers/fake-openai.ts → c3-226
 src/server/tool-callback.test.ts → c3-226
 src/server/tool-callback.ts → c3-226
-src/shared/chatgpt/**/*.ts → c3-226
 src/shared/mcp-skills/**/*.ts → c3-226
 src/shared/structured-doc/**/*.ts → c3-226
 src/server/auto-continue/**/*.ts → c3-227
 src/server/session-share/**/*.ts → c3-228
-src/server/share-defaults.adapter.ts → c3-228
 src/client/app/WorkflowAgentTranscriptPanel.store.ts → c3-229
 src/client/app/WorkflowAgentTranscriptPanel.test.tsx → c3-229
 src/client/app/WorkflowAgentTranscriptPanel.tsx → c3-229
@@ -1169,11 +1180,15 @@ src/server/cron/**/*.ts → c3-233
 scripts/grafana-alerts.ts → c3-234
 scripts/perf-alert-issue.ts → c3-234
 src/ops/alerting/**/*.ts → c3-234
+src/server/leftover-process-guard.test.ts → c3-234
+src/server/leftover-process-guard.ts → c3-234
+src/server/leftover-process-stopper.adapter.ts → c3-234
 src/server/memory-ceiling.test.ts → c3-234
 src/server/memory-ceiling.ts → c3-234
 src/server/observability.ts → c3-234
 src/server/otel-config.ts → c3-234
 src/server/otel.adapter.ts → c3-234
+src/server/process-footprint.adapter.ts → c3-234
 src/server/process-vitals-sampler.adapter.test.ts → c3-234
 src/server/process-vitals-sampler.adapter.ts → c3-234
 src/server/process-vitals.test.ts → c3-234
@@ -1343,6 +1358,7 @@ src/server/service-bus/service-bus-boot.ts → c3-246
 src/server/service-bus/service-bus.ts → c3-246
 src/server/service-bus/store-event-subjects.test.ts → c3-246
 src/server/service-bus/store-event-subjects.ts → c3-246
+src/server/service-bus/tar-gz.ts → c3-246
 src/server/ws-router-service-bus.ts → c3-246
 src/shared/release-sums.ts → c3-246
 src/shared/service-bus/envelope.test.ts → c3-246
@@ -1464,6 +1480,7 @@ src/shared/dynamic-module.ts → c3-301
 src/shared/equality.ts → c3-301
 src/shared/errors.ts → c3-301
 src/shared/git-diff-types.ts → c3-301
+src/shared/harness-problem.ts → c3-301
 src/shared/harness-profile.schema.ts → c3-301
 src/shared/harness-profile.ts → c3-301
 src/shared/json.test.ts → c3-301
@@ -1491,6 +1508,7 @@ src/shared/project-mention.ts → c3-301
 src/shared/projectFileUrl.test.ts → c3-301
 src/shared/projectFileUrl.ts → c3-301
 src/shared/provider-model-types.ts → c3-301
+src/shared/run-time.ts → c3-301
 src/shared/settings/**/*.ts → c3-301
 src/shared/sidebar-data.test.ts → c3-301
 src/shared/sidebar-data.ts → c3-301

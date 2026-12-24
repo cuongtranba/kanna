@@ -15,49 +15,11 @@ import { DEFAULT_BEACON_SCOPE } from "#shared/beacon-scope.ts"
 import { AntigravityAcpManager } from "#server/antigravity-acp.ts"
 import { FakeAcpAgent } from "#server/test-helpers/fake-acp-process.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
+import { makeFakeHandle, makeSession } from "#server/test-helpers/fake-claude-session.ts"
 
 
 function makeSdkSession(handle: Partial<ClaudeSessionHandle>): ClaudeSessionState {
-  return new ClaudeSessionState({
-    id: "sess-1",
-    chatId: "chat-1",
-    session: {
-      provider: "claude",
-      stream: (async function* () {})(),
-      interrupt: async () => {},
-      close: () => {},
-      closed: Promise.resolve(),
-      sendPrompt: async () => {},
-      setModel: async () => {},
-      setPermissionMode: async () => {},
-      ...handle,
-    },
-    localPath: "/tmp/project",
-    additionalDirectories: [],
-    model: "claude-opus-4-5",
-    planMode: false,
-    sessionToken: null,
-    accountInfoLoaded: false,
-    nextPromptSeq: 0,
-    pendingPromptSeqs: [],
-    activeTokenId: null,
-    oauthKeyMasked: null,
-    oauthLabel: null,
-    endpointKeyMasked: null,
-    endpointModel: null,
-    lastUsedAt: Date.now(),
-    backgroundTasks: new Map(),
-    backgroundTaskDeadlineAt: 0,
-    backgroundTaskWakeCount: 0,
-    backgroundTasksLevelSourced: false,
-    selfWakeActive: false,
-    recentToolDescriptions: new Map(),
-    backgroundLaunchToolIds: new Set(),
-    loopArmedAtSpawn: false,
-    cancelledResultPending: 0,
-    suppressSessionTokenPersist: false,
-    backgroundTaskWakeSuppressed: false,
-  })
+  return makeSession({ session: makeFakeHandle(handle), model: "claude-opus-4-5" })
 }
 
 function makeFakeTurn(): HarnessTurn {

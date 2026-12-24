@@ -1,4 +1,8 @@
 import { EventEmitter } from "node:events"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import { bin as cloudflaredBin, use as useCloudflaredBin } from "cloudflared"
 import { describe, expect, test } from "vite-plus/test"
 import { ensureCloudflaredInstalled, logShareDetails, renderTerminalQr, startShareTunnel } from "#server/share.ts"
 
@@ -166,6 +170,30 @@ test("a quick tunnel that fails to spawn rejects with the spawn error", async ()
       return tunnel
     },
   })).rejects.toThrow("spawn cloudflared ENOENT")
+})
+
+test("a named tunnel gets its token without showing it in the process list or keeping it in Kanna's environment", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "kanna-cloudflared-"))
+  const fakeBin = path.join(dir, "cloudflared")
+  const seenFile = path.join(dir, "seen")
+  writeFileSync(fakeBin, [
+    "#!/bin/sh",
+    `printf '%s\\n%s\\n' "$*" "$TUNNEL_TOKEN" > '${seenFile}'`,
+    "echo 'Registered tunnel connection connIndex=0 connection=11111111-1111-4111-8111-111111111111 ip=127.0.0.1 location=sgn01'",
+    "exec sleep 30",
+  ].join("\n"), { mode: 0o755 })
+  const originalBin = cloudflaredBin
+  useCloudflaredBin(fakeBin)
+  try {
+    const tunnel = await startShareTunnel("http://localhost:3333", { kind: "token", token: "secret-token" }, { cloudflaredBin: fakeBin })
+    tunnel.stop()
+
+    expect(readFileSync(seenFile, "utf8")).toBe("tunnel run --url http://localhost:3333\nsecret-token\n")
+    expect(process.env.TUNNEL_TOKEN).toBeUndefined()
+  } finally {
+    useCloudflaredBin(originalBin)
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 describe("logShareDetails", () => {

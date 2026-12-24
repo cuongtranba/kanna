@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { type ComponentProps, act, createElement } from "react"
 import { createRoot } from "react-dom/client"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
-import "#client/lib/testing/setupHappyDom.ts"
+import { clickOn, mountView } from "#client/lib/testing/mountView.tsx"
 import { MemoryRouter } from "react-router-dom"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { EMPTY_CHAT_ACTIVITY, type SidebarChatRow, type SidebarData, type SidebarProjectGroup } from "#shared/types.ts"
@@ -180,28 +180,15 @@ describe("KannaSidebar modifier multi-select", () => {
       starredProjectGroups: [],
       projectGroups: [groupWithChats(["A", "B", "C", "D"])],
     }
-    const container = document.createElement("div")
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    unmountSidebar = () => {
-      act(() => root.unmount())
-      container.remove()
-    }
-    await act(async () => {
-      root.render(createElement(
-        MemoryRouter,
-        null,
-        createElement(TooltipProvider, null, createElement(KannaSidebar, sidebarProps(data, {
-          activeChatId: "A",
-          actions: {
-            ...sidebarProps(data).actions,
-            onArchiveBulkChats: async (chatIds) => {
-              archived.push(chatIds)
-            },
-          },
-        })))
-      ))
-    })
+    const { container } = await mountView(createElement(KannaSidebar, sidebarProps(data, {
+      activeChatId: "A",
+      actions: {
+        ...sidebarProps(data).actions,
+        onArchiveBulkChats: async (chatIds) => {
+          archived.push(chatIds)
+        },
+      },
+    })))
 
     clickRow(container, "C", { shiftKey: true })
     expect(container.textContent).toContain("3 selected")
@@ -211,9 +198,7 @@ describe("KannaSidebar modifier multi-select", () => {
 
     const archive = [...container.querySelectorAll("button")].find((node) => node.textContent?.includes("Archive") && !node.closest("[data-chat-id]"))
     if (!archive) throw new Error("no bulk Archive button")
-    await act(async () => {
-      archive.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
-    })
+    await clickOn(archive)
 
     expect(archived).toEqual([["A", "B", "C", "D"]])
   })

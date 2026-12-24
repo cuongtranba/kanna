@@ -1,7 +1,7 @@
 ---
 id: ref-ws-subscription
 c3-version: 4
-c3-seal: 5134ee6411de502e9a8ea47f69eaee09bd06ce28a7fc89a5684b7ea2371a4d06
+c3-seal: 90bde1a380e79b55e48e5102786115359d62a51bf527040c6432ba0f144dbfdb
 title: WebSocket Subscription
 type: ref
 goal: A single typed WebSocket handles both subscriptions (push) and commands (pull), with a shared envelope defined in src/shared/protocol.ts.
@@ -25,34 +25,6 @@ Keeps the wire count flat, reuses the auth cookie, pairs naturally with the reac
 
 | Guideline | Example |
 | --- | --- |
-| All message shapes live in src/shared/protocol.ts | WsInbound / WsOutbound unions |
+| All message shapes live in src/shared/protocol.ts | ClientEnvelope / ServerEnvelope unions |
 | Commands return correlation IDs | request/response still works over the same socket |
-| Subscriptions receive full snapshots, not diffs | simpler reconciliation |
-
-## Not This
-
-| Alternative | Rejected Because |
-| --- | --- |
-| ... | ... |
-
-## Scope
-
-**Applies to:**
-
-- <!-- containers/components where this ref governs behavior -->
-
-**Does NOT apply to:**
-
-- <!-- explicit exclusions -->
-
-## Override
-
-To override this ref:
-
-1. Document justification in an ADR under "Pattern Overrides"
-2. Cite this ref and explain why the override is necessary
-3. Specify the scope of the override (which components deviate)
-
-## Cited By
-
-- c3-{N}{NN} ({component name})
+| Subscriptions start with a full snapshot; the chat topic then streams chat.ops deltas | a sequence gap falls back to a full snapshot |

@@ -12,7 +12,7 @@ description: Default keybindings and customization syntax.
 | Open In Finder | `Cmd+Alt+F` | `Ctrl+Alt+F` |
 | Open In Editor | `Cmd+Shift+O` | `Ctrl+Shift+O` |
 | Add Split Terminal | `Cmd+/` | `Ctrl+/` |
-| Open Project Switcher | `Cmd+K` | `Ctrl+K` |
+| Open Project Switcher (Search) | `Cmd+K` | `Ctrl+K` |
 | Jump To Sidebar Chat | `Cmd+Alt` | `Cmd+Alt` |
 | New Chat In Current Project | `Cmd+Alt+N` | `Cmd+Alt+N` |
 | Open Add Project | `Cmd+Alt+O` | `Cmd+Alt+O` |
@@ -57,7 +57,8 @@ their numbers. Press a digit to jump. `9` always means the last tab, as in a
 browser.
 
 Resize moves the **divider** the way the arrow points, in 5% steps, stopping at
-each pane's 10% floor. The divider travels the same way whichever of the two
+a pane's [minimum size](/features/chat-transcript/#split-panes--tabs) or 10% of
+the split, whichever is larger. The divider travels the same way whichever of the two
 panes beside it holds focus — so with focus on a right-hand pane, `→` slides the
 divider right and narrows that pane. The same dividers drag by pointer or touch.
 
@@ -91,12 +92,12 @@ you type in the reply box or any other input. See
 
 ## Customization
 
-Settings → **Keybindings** → click any row to remap. Each action accepts one or more bindings separated by commas.
+**Settings → Keybindings** has a field for each action. Type one or more shortcuts separated by commas and press **Enter** or leave the field to save. A shortcut Kanna cannot read is refused with an error.
 
 Binding syntax: `cmd+k`, `ctrl+shift+p`. Supported modifiers: `cmd`/`meta`, `ctrl`/`control`, `alt`/`option`, `shift`.
 
-Conflicts are flagged inline if two actions share a binding.
+Kanna does not warn when two actions share a shortcut, so check the list before you reuse one.
 
 ## Reset
 
-Settings → **Keybindings** → **Reset to defaults**.
+An action you changed shows **Restore:** and its default shortcut; click it to go back.

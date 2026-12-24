@@ -1,7 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { buttonNamed, clickOn, mountElement, typeInto } from "#client/lib/testing/mountView.tsx"
 import { BoardSyncPanel, type BoardSyncPanelSocket } from "#client/components/boards/BoardSyncPanel.tsx"
 import type { BoardSyncStatus } from "#shared/boards/sync-types.ts"
 import type { SyncBinding, SyncConflict } from "#shared/boards/types.ts"
@@ -40,13 +38,7 @@ function status(overrides: Partial<BoardSyncStatus> = {}): BoardSyncStatus {
   }
 }
 
-interface Harness {
-  container: HTMLDivElement
-  commands: ClientCommand[]
-  unmount: () => void
-}
-
-async function mount(value: BoardSyncStatus): Promise<Harness> {
+async function mount(value: BoardSyncStatus) {
   const commands: ClientCommand[] = []
   const socket: BoardSyncPanelSocket = {
     command: <TResult,>(command: ClientCommand) => {
@@ -56,20 +48,10 @@ async function mount(value: BoardSyncStatus): Promise<Harness> {
       return Promise.resolve(undefined as TResult)
     },
   }
-  const container = document.createElement("div")
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(<BoardSyncPanel boardId="board-1" socket={socket} onClose={() => undefined} />)
-  })
-  return {
-    container,
-    commands,
-    unmount: () => {
-      act(() => root.unmount())
-      container.remove()
-    },
-  }
+  const { container, unmount } = await mountElement(
+    <BoardSyncPanel boardId="board-1" socket={socket} onClose={() => undefined} />,
+  )
+  return { container, commands, unmount }
 }
 
 function repoInput(container: HTMLElement): HTMLInputElement {
@@ -95,28 +77,18 @@ function suggestionButton(container: HTMLElement, projectName: string): HTMLButt
   return button
 }
 
-function type(input: HTMLInputElement, value: string) {
-  act(() => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set
-    setter?.call(input, value)
-    input.dispatchEvent(new Event("input", { bubbles: true }))
-  })
-}
-
 describe("BoardSyncPanel", () => {
   test("every project in the workspace is offered as its own row", async () => {
     const harness = await mount(status())
     expect(harness.container.textContent).toContain("cuongtranba/kanna")
     expect(suggestionButton(harness.container, "kanna").textContent).toBe("Connect")
     expect(repoInput(harness.container).value).toBe("")
-    harness.unmount()
   })
 
   test("a bound board lists what it is connected to and still offers the unbound repos", async () => {
     const harness = await mount(status({ bindings: [BINDING] }))
     expect(harness.container.textContent).toContain("acme/widgets")
     expect(suggestionButton(harness.container, "kanna").textContent).toBe("Connect")
-    harness.unmount()
   })
 
   test("a repo already bound is not offered again", async () => {
@@ -129,7 +101,6 @@ describe("BoardSyncPanel", () => {
       }),
     )
     expect(() => suggestionButton(harness.container, "widgets")).toThrow()
-    harness.unmount()
   })
 
   test("a project with no remote is listed without a connect button", async () => {
@@ -138,14 +109,11 @@ describe("BoardSyncPanel", () => {
     )
     expect(harness.container.textContent).toContain("No remote configured")
     expect(() => suggestionButton(harness.container, "scratch")).toThrow()
-    harness.unmount()
   })
 
   test("connecting a suggestion binds it with its project, so Start work finds the checkout", async () => {
     const harness = await mount(status())
-    await act(async () => {
-      suggestionButton(harness.container, "kanna").click()
-    })
+    await clickOn(suggestionButton(harness.container, "kanna"))
     expect(harness.commands).toContainEqual({
       type: "board.sync.bind",
       boardId: "board-1",
@@ -156,18 +124,14 @@ describe("BoardSyncPanel", () => {
       projectId: "p1",
       detachFromBoardId: null,
     })
-    harness.unmount()
   })
 
   test("each connected repo can be disconnected on its own", async () => {
     const harness = await mount(status({ bindings: [BINDING, { ...BINDING, id: "bind-2" }] }))
-    await act(async () => {
-      harness.container.querySelector<HTMLButtonElement>('[aria-label="Disconnect bind-2"]')?.click()
-    })
+    await clickOn(buttonNamed(harness.container, "Disconnect bind-2"))
     expect(harness.commands.filter((command) => command.type === "board.sync.unbind")).toEqual([
       { type: "board.sync.unbind", boardId: "board-1", bindingId: "bind-2" },
     ])
-    harness.unmount()
   })
 
   test("routing is shown, not offered", async () => {
@@ -175,22 +139,18 @@ describe("BoardSyncPanel", () => {
     expect(harness.container.textContent).toContain("Todo")
     expect(harness.container.textContent).toContain("Done")
     expect(harness.container.querySelector("select")).toBeNull()
-    harness.unmount()
   })
 
   test("a board marking no columns warns instead of blocking", async () => {
     const harness = await mount(status({ routing: { open: null, closed: null } }))
     expect(harness.container.textContent).toContain("marks no column as start or done")
     expect(suggestionButton(harness.container, "kanna").disabled).toBe(false)
-    harness.unmount()
   })
 
   test("binds the typed repo", async () => {
     const harness = await mount(status())
-    type(repoInput(harness.container), "https://github.com/acme/widgets")
-    await act(async () => {
-      saveButton(harness.container).click()
-    })
+    await typeInto(repoInput(harness.container), "https://github.com/acme/widgets")
+    await clickOn(saveButton(harness.container))
     expect(harness.commands).toContainEqual({
       type: "board.sync.bind",
       boardId: "board-1",
@@ -201,15 +161,12 @@ describe("BoardSyncPanel", () => {
       projectId: null,
       detachFromBoardId: null,
     })
-    harness.unmount()
   })
 
   test("a typed repo that matches a project carries that project", async () => {
     const harness = await mount(status())
-    type(repoInput(harness.container), "cuongtranba/kanna")
-    await act(async () => {
-      saveButton(harness.container).click()
-    })
+    await typeInto(repoInput(harness.container), "cuongtranba/kanna")
+    await clickOn(saveButton(harness.container))
     expect(harness.commands).toContainEqual({
       type: "board.sync.bind",
       boardId: "board-1",
@@ -220,24 +177,19 @@ describe("BoardSyncPanel", () => {
       projectId: "p1",
       detachFromBoardId: null,
     })
-    harness.unmount()
   })
 
   test("the typed field cannot be submitted empty", async () => {
     const harness = await mount(status())
     expect(saveButton(harness.container).disabled).toBe(true)
-    harness.unmount()
   })
 
   test("refuses something that is not a repository, without sending anything", async () => {
     const harness = await mount(status())
-    type(repoInput(harness.container), "kanna")
-    await act(async () => {
-      saveButton(harness.container).click()
-    })
+    await typeInto(repoInput(harness.container), "kanna")
+    await clickOn(saveButton(harness.container))
     expect(harness.container.textContent).toContain("not a repository")
     expect(harness.commands.some((c) => (c as { type: string }).type === "board.sync.bind")).toBe(false)
-    harness.unmount()
   })
 
   test("moving a repo off another board takes two clicks, and only the second sends", async () => {
@@ -256,16 +208,12 @@ describe("BoardSyncPanel", () => {
     expect(harness.container.textContent).toContain('Already connected to board "Old board"')
     expect(suggestionButton(harness.container, "kanna").textContent).toBe("Move here")
 
-    await act(async () => {
-      suggestionButton(harness.container, "kanna").click()
-    })
+    await clickOn(suggestionButton(harness.container, "kanna"))
     expect(harness.commands.some((c) => (c as { type: string }).type === "board.sync.bind")).toBe(false)
     expect(harness.container.textContent).toContain("will detach it from")
     expect(harness.container.textContent).toContain("12 cards stay on that board")
 
-    await act(async () => {
-      suggestionButton(harness.container, "kanna").click()
-    })
+    await clickOn(suggestionButton(harness.container, "kanna"))
     expect(harness.commands).toContainEqual({
       type: "board.sync.bind",
       boardId: "board-1",
@@ -276,7 +224,6 @@ describe("BoardSyncPanel", () => {
       projectId: "p1",
       detachFromBoardId: "board-9",
     })
-    harness.unmount()
   })
 
   test("cancelling the move sends nothing and restores the offer", async () => {
@@ -292,16 +239,10 @@ describe("BoardSyncPanel", () => {
         ],
       }),
     )
-    await act(async () => {
-      suggestionButton(harness.container, "kanna").click()
-    })
-    const cancel = [...harness.container.querySelectorAll("button")].find((b) => b.textContent === "Cancel")
-    await act(async () => {
-      cancel?.click()
-    })
+    await clickOn(suggestionButton(harness.container, "kanna"))
+    await clickOn(buttonNamed(harness.container, "Cancel"))
     expect(harness.commands.some((c) => (c as { type: string }).type === "board.sync.bind")).toBe(false)
     expect(suggestionButton(harness.container, "kanna").textContent).toBe("Move here")
-    harness.unmount()
   })
 
   test("every unbound project is connected at once", async () => {
@@ -313,16 +254,11 @@ describe("BoardSyncPanel", () => {
         ],
       }),
     )
-    const connectAll = [...harness.container.querySelectorAll("button")].find((b) =>
-      b.textContent?.startsWith("Connect all"),
-    )
-    expect(connectAll?.textContent).toBe("Connect all 2")
-    await act(async () => {
-      connectAll?.click()
-    })
+    const connectAll = buttonNamed(harness.container, "Connect all")
+    expect(connectAll.textContent).toBe("Connect all 2")
+    await clickOn(connectAll)
     const bound = harness.commands.filter((c) => (c as { type: string }).type === "board.sync.bind")
     expect(bound.map((c) => (c as { repo: string }).repo).sort()).toEqual(["api", "web"])
-    harness.unmount()
   })
 
   test("Connect all skips a repo that belongs to another board", async () => {
@@ -340,27 +276,17 @@ describe("BoardSyncPanel", () => {
         ],
       }),
     )
-    const connectAll = [...harness.container.querySelectorAll("button")].find((b) =>
-      b.textContent?.startsWith("Connect all"),
-    )
-    expect(connectAll?.textContent).toBe("Connect all 2")
-    await act(async () => {
-      connectAll?.click()
-    })
+    const connectAll = buttonNamed(harness.container, "Connect all")
+    expect(connectAll.textContent).toBe("Connect all 2")
+    await clickOn(connectAll)
     const bound = harness.commands.filter((c) => (c as { type: string }).type === "board.sync.bind")
     expect(bound.map((c) => (c as { repo: string }).repo).sort()).toEqual(["api", "web"])
-    harness.unmount()
   })
 
   test("a row follows the board's direction until it overrides it", async () => {
     const harness = await mount(status())
-    const push = [...harness.container.querySelectorAll("button")].filter((b) => b.textContent === "Push")
-    await act(async () => {
-      push[0]?.click()
-    })
-    await act(async () => {
-      suggestionButton(harness.container, "kanna").click()
-    })
+    await clickOn(buttonNamed(harness.container, "Push"))
+    await clickOn(suggestionButton(harness.container, "kanna"))
     expect(harness.commands).toContainEqual({
       type: "board.sync.bind",
       boardId: "board-1",
@@ -371,7 +297,6 @@ describe("BoardSyncPanel", () => {
       projectId: "p1",
       detachFromBoardId: null,
     })
-    harness.unmount()
   })
 
   test("shows the conflict log, and says so when it is empty", async () => {
@@ -382,6 +307,5 @@ describe("BoardSyncPanel", () => {
     const withConflict = await mount(status({ conflicts: [CONFLICT] }))
     expect(withConflict.container.textContent).toContain("title changed in both places")
     expect(withConflict.container.textContent).toContain("took theirs")
-    withConflict.unmount()
   })
 })

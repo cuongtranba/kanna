@@ -20,6 +20,7 @@ import { ClaudeSessionState, type ActiveTurn } from "#server/claude-session-stat
 import { PendingToolSlots } from "#server/pending-tool-slot.ts"
 import type { JsonValue } from "#shared/json.ts"
 import { buildCodexCompactPrompt } from "#shared/builtin-commands.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 
 function makeQueuedMessage(overrides: Partial<QueuedChatMessage> = {}): QueuedChatMessage {
@@ -36,17 +37,10 @@ function makeQueuedMessage(overrides: Partial<QueuedChatMessage> = {}): QueuedCh
 
 const NO_ATTACHMENTS: ChatAttachment[] = []
 
-const STUB_HANDLE = {
-  provider: "claude" as const,
+const STUB_HANDLE = makeFakeHandle({
   stream: { [Symbol.asyncIterator]: () => ({ next: async () => ({ value: undefined, done: true }) }) } as any,
   getAccountInfo: async () => null,
-  interrupt: async () => {},
-  close: () => {},
-  sendPrompt: async () => {},
-  closed: Promise.resolve(),
-  setModel: async () => {},
-  setPermissionMode: async () => {},
-}
+})
 
 function makeTestSession(overrides: Partial<ConstructorParameters<typeof ClaudeSessionState>[0]> = {}): ClaudeSessionState {
   return new ClaudeSessionState({
@@ -54,30 +48,9 @@ function makeTestSession(overrides: Partial<ConstructorParameters<typeof ClaudeS
     chatId: "chat-1",
     session: STUB_HANDLE,
     localPath: "/tmp/project",
-    additionalDirectories: [],
     model: "claude-opus-4-1",
     planMode: false,
-    sessionToken: null,
-    accountInfoLoaded: false,
-    nextPromptSeq: 0,
-    pendingPromptSeqs: [],
-    activeTokenId: null,
-    oauthKeyMasked: null,
-    oauthLabel: null,
-    endpointKeyMasked: null,
-    endpointModel: null,
     lastUsedAt: 0,
-    backgroundTasks: new Map(),
-    backgroundTaskDeadlineAt: 0,
-    backgroundTaskWakeCount: 0,
-    backgroundTasksLevelSourced: false,
-    selfWakeActive: false,
-    recentToolDescriptions: new Map(),
-    backgroundLaunchToolIds: new Set(),
-    loopArmedAtSpawn: false,
-    cancelledResultPending: 0,
-    suppressSessionTokenPersist: false,
-    backgroundTaskWakeSuppressed: false,
     ...overrides,
   })
 }

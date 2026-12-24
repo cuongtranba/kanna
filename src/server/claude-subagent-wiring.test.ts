@@ -16,6 +16,7 @@ import type { PeerChatOrigin } from "#shared/command-origin.ts"
 import { PeerMessenger, type PeerChatInfo } from "#server/peer-messaging/peer-messenger.ts"
 import { createTestEventStore, resetTestEventStorage } from "#server/storage/test-helpers.ts"
 import { parseJsonObject, stringField } from "#shared/json.ts"
+import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
 
 
 const NOOP_PROMISE = () => Promise.resolve(null as unknown as never)
@@ -275,16 +276,7 @@ describe("a Claude subagent delegating to further subagents", () => {
               const refusal = outcome && stringField(outcome, "error_code")
               if (refusal) refusals.push(refusal)
             }
-            return {
-              provider: "claude",
-              stream: (async function* () {})(),
-              interrupt: async () => {},
-              close: () => {},
-              closed: Promise.resolve(),
-              sendPrompt: async () => {},
-              setModel: async () => {},
-              setPermissionMode: async () => {},
-            }
+            return makeFakeHandle()
           },
         }), run)
       },

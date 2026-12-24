@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { act } from "react"
-import { createRoot } from "react-dom/client"
-import "#client/lib/testing/setupHappyDom.ts"
+import { buttonNamed, clickOn, mountElement } from "#client/lib/testing/mountView.tsx"
 import { BoardsPage, type BoardsPageSocket } from "#client/components/boards/BoardsPage.tsx"
 import { useBoardsStore } from "#client/stores/boardsStore.ts"
 import { useBoardsPageStore } from "#client/components/boards/BoardsPage.store.ts"
@@ -13,7 +11,7 @@ async function mount(props: {
   ownerId: string
   ownerName: string
   onSubscribe?: (topic: SubscriptionTopic) => void
-}): Promise<{ container: HTMLDivElement; commands: ClientCommand[]; unmount: () => void }> {
+}) {
   const commands: ClientCommand[] = []
   const socket: BoardsPageSocket = {
     subscribe: (topic: SubscriptionTopic, onSnapshot: (snapshot: BoardsSnapshot) => void) => {
@@ -27,34 +25,16 @@ async function mount(props: {
       return Promise.resolve((type === "board.templates.list" ? [] : undefined) as TResult)
     },
   }
-  const container = document.createElement("div")
-  const root = createRoot(container)
-  await act(async () => {
-    root.render(
-      <BoardsPage
-        ownerKind={props.ownerKind}
-        ownerId={props.ownerId}
-        ownerName={props.ownerName}
-        socket={socket}
-        onOpenBoard={() => undefined}
-      />,
-    )
-  })
-  return {
-    container,
-    commands,
-    unmount: () => {
-      act(() => root.unmount())
-    },
-  }
-}
-
-function emptyBoardButton(container: HTMLElement): HTMLButtonElement {
-  const button = [...container.querySelectorAll("button")].find(
-    (node) => (node.textContent ?? "").includes("Empty board"),
+  const { container } = await mountElement(
+    <BoardsPage
+      ownerKind={props.ownerKind}
+      ownerId={props.ownerId}
+      ownerName={props.ownerName}
+      socket={socket}
+      onOpenBoard={() => undefined}
+    />,
   )
-  if (!button) throw new Error(`no "Empty board" button in: ${container.textContent ?? ""}`)
-  return button
+  return { container, commands }
 }
 
 beforeEach(() => {
@@ -81,9 +61,7 @@ describe("BoardsPage owner routing", () => {
     })
     expect(subscribedTopics[0]).toEqual({ type: "boards", ownerKind: "project", ownerId: "proj-1" })
 
-    await act(async () => {
-      emptyBoardButton(harness.container).click()
-    })
+    await clickOn(buttonNamed(harness.container, "Empty board"))
     const created = harness.commands.find((c) => (c as { type: string }).type === "board.create")
     expect(created).toEqual({
       type: "board.create",
@@ -92,6 +70,5 @@ describe("BoardsPage owner routing", () => {
       title: "Untitled board",
       templateId: null,
     })
-    harness.unmount()
   })
 })

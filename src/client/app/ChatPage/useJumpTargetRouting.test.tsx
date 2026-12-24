@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
 import "#client/lib/testing/setupHappyDom.ts"
-import { mountView, type MountedView } from "#client/lib/testing/workspaceFixture.ts"
+import { mountView, type MountedView } from "#client/lib/testing/mountView.tsx"
 import { buildTabId, collectPanes, createDefaultLayout, findPaneContainingTab } from "#client/lib/paneTree/index.ts"
 import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
 import { useTranscriptJumpStore } from "#client/stores/transcriptJumpStore.ts"

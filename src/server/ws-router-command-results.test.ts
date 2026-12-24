@@ -18,7 +18,7 @@ import { createTestEventStore } from "#server/storage/test-helpers.ts"
 import { makeTempRepo, type TempRepo } from "#server/test-helpers/worktree-repo.ts"
 import { createWebhookHarness } from "#server/test-helpers/webhook-harness.ts"
 import { persistProjectUpload } from "#server/uploads.ts"
-import { createWsRouter } from "#server/ws-router.ts"
+import { createTestWsRouter } from "#server/test-helpers/ws-router-harness.ts"
 
 const repos: TempRepo[] = []
 const settingsDirs: string[] = []
@@ -28,7 +28,7 @@ afterEach(() => {
   for (const dir of settingsDirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-type RouterArgs = Parameters<typeof createWsRouter>[0]
+type RouterArgs = NonNullable<Parameters<typeof createTestWsRouter>[0]>
 
 const terminalsStub = {
   getSnapshot: () => null,
@@ -52,18 +52,7 @@ const terminalsStub = {
 }
 
 function createRouterOver(store: RouterArgs["store"], overrides: Partial<RouterArgs>) {
-  return createWsRouter({
-    store,
-    agent: { getActiveStatuses: () => new Map(), getDrainingChatIds: () => new Set(), getWaitStartedAtByChatId: () => new Map() } as never,
-    terminals: terminalsStub as never,
-    keybindings: { getSnapshot: () => ({ bindings: DEFAULT_KEYBINDINGS, warning: null, filePathDisplay: "~/.kanna/keybindings.json" }), onChange: () => () => {} } as never,
-    refreshDiscovery: async () => [],
-    getDiscoveredProjects: () => [],
-    machineDisplayName: "Local Machine",
-    updateManager: null,
-    pushManager: { getPreferences: () => ({ globalEnabled: true, mutedProjectPaths: [], mutedChatIds: [] }) } as never,
-    ...overrides,
-  })
+  return createTestWsRouter({ store, terminals: terminalsStub as never, ...overrides })
 }
 
 async function listOnePluginPerCli([cli]: string[]) {
@@ -117,7 +106,7 @@ function resultSchemaOf(type: ClientCommand["type"]): z.ZodType | undefined {
   return COMMAND_REGISTRY.find((candidate) => candidate.type === type)?.result
 }
 
-async function expectAcksToMatchRegistry(router: ReturnType<typeof createWsRouter>, commands: readonly ClientCommand[]) {
+async function expectAcksToMatchRegistry(router: ReturnType<typeof createTestWsRouter>, commands: readonly ClientCommand[]) {
   for (const command of commands) {
     const envelope = await router.dispatchCommand(command)
     const verdict = resultSchemaOf(command.type)?.safeParse(envelope.type === "ack" ? envelope.result : undefined)

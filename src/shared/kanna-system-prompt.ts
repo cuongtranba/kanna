@@ -13,10 +13,8 @@ import {
   QUERY_TRACKING_FILE_TOOL_NAME,
   REPLACE_TRACKING_SECTION_TOOL_NAME,
   VALIDATE_MERMAID_TOOL_NAME,
-  kannaToolName,
 } from "#shared/tools.ts"
 import { READ_RESOURCE_TOOL, READ_SKILL_TOOL } from "#shared/mcp-skills/tool-specs.ts"
-import { CHATGPT_ASK_TOOL } from "#shared/chatgpt/tool-names.ts"
 import { FULL_ACCESS_HARNESS, type HarnessIdentity, type HarnessProfile } from "#shared/harness-profile.ts"
 
 const IDENTITY_OPENING: Readonly<Record<HarnessIdentity, string>> = {
@@ -160,12 +158,6 @@ export const PEER_MESSAGING_SECTION = [
   "Use these tools, not any built-in session messaging, to reach another Kanna chat.",
 ].join("\n")
 
-const CHATGPT_SECTION = [
-  "## ChatGPT",
-  "",
-  `The owner connected their ChatGPT account. When they ask you to use, ask or consult ChatGPT or GPT, whether to write, draft, translate, review or advise, call \`${kannaToolName(CHATGPT_ASK_TOOL)}\`: it sends one stateless prompt to GPT on their ChatGPT plan and returns its text answer. ChatGPT is not Codex: never run the \`codex\` CLI, start a Codex chat or delegate to a Codex subagent for a ChatGPT request. Use Codex only when the user names Codex.`,
-].join("\n")
-
 const CODEX_BOUND_PROJECTS_REACH_NOTE =
   "Your working directory is the primary project above. The other roots are outside it, so reach them by absolute path rather than by a relative path from your cwd."
 
@@ -242,8 +234,6 @@ export interface KannaSystemPromptOptions {
   planProgress?: boolean
 
   peerMessaging?: boolean
-
-  chatgpt?: boolean
 }
 
 export function buildKannaSystemPromptAppend(
@@ -270,10 +260,6 @@ export function buildKannaSystemPromptAppend(
 
   if (options.peerMessaging) {
     sections.push("", PEER_MESSAGING_SECTION)
-  }
-
-  if (options.chatgpt) {
-    sections.push("", CHATGPT_SECTION)
   }
 
   const mcpSkillBlock = renderMcpSkillRosterBlock(options.mcpSkills ?? [])

@@ -6,8 +6,8 @@ description: How a fleet performance regression opens a GitHub issue, and how to
 Kanna installs export OTel metrics to a shared collector. When one of those
 metrics breaches a threshold, an alert opens a GitHub issue on
 `cuongtranba/kanna` labelled `performance` + `agent-fix`, carrying the firing
-query, every affected host, and the code hints needed to start on a fix. When
-the alert resolves, the issue closes itself.
+query, the affected hosts, and the code hints needed to start on a fix. Whether
+the issue closes itself when the alert resolves [depends on the rule](#ticket-behaviour).
 
 ```
 Kanna installs ─OTLP→ collector → Prometheus → Grafana alert rule
@@ -16,8 +16,8 @@ Kanna installs ─OTLP→ collector → Prometheus → Grafana alert rule
                           GitHub repository_dispatch → perf-alert workflow → issue
 ```
 
-Telemetry export is a user-facing setting (**Settings → Telemetry Tracing**,
-on by default). An install with it turned off contributes nothing here.
+Telemetry export is a user-facing setting (**Settings → General → Telemetry
+Tracing**, on by default). An install with it turned off contributes nothing here.
 
 ## The rules
 
@@ -25,13 +25,13 @@ on by default). An install with it turned off contributes nothing here.
 | --- | --- | --- |
 | `KannaMemoryPressure` | RSS averages over 90% of that install's own memory ceiling for 25 minutes | yes |
 | `KannaSubagentFailureRate` | Over 30% of subagent runs fail across a 6-hour window with at least 10 runs | yes |
-| `KannaMemoryGrowthPerInstall` | One install's average RSS is 30%+ above what the same install averaged 3 days earlier | paused |
-| `KannaTurnLatencyHigh` | p95 end-to-end turn duration exceeds the threshold over at least 20 turns | paused |
+| `KannaMemoryGrowthPerInstall` | One install's average RSS is 30%+ above what the same install averaged 3 days earlier, and at least 256 MiB | paused |
+| `KannaTurnLatencyHigh` | p95 end-to-end turn duration exceeds a placeholder 10 minutes over at least 20 turns | paused |
 | `KannaTurnLatencyGrowthPerInstall` | One install's p95 turn latency is 50%+ above what the same install measured 3 days earlier, over at least 50 turns | paused |
 
-The two latency rules ship **paused**: `kanna.turn.duration_ms` is new, so there
-is no baseline yet and any threshold would be a guess. Each carries a
-`baselineNote` saying what to measure first. Arming one is a single flag.
+Three rules ship **paused**, because no baseline has been measured for them and any
+threshold would be a guess. Each carries a `baselineNote` saying what to measure
+first. Arming one is a single flag.
 
 ### A threshold is per install, never fleet-wide
 
@@ -40,11 +40,11 @@ a number that is alarming on one machine is unremarkable on another. Two
 consequences shape every memory and latency rule here.
 
 **The memory ceiling is computed per install, not hardcoded.** Each install
-exports `kanna_process_memory_ceiling_bytes` — the lower of the process
-manager's 2 GiB restart clamp and 80% of the machine's own RAM — plus
+exports `kanna_process_memory_ceiling_bytes` — 80% of the machine's own RAM, or
+pm2's 2 GiB restart clamp when it runs under pm2 and that is lower — plus
 `kanna_process_rss_ratio`, its RSS as a fraction of that ceiling. The alert
 reads the ratio, so a 4 GB laptop trips earlier than a 64 GB workstation, and
-an install running without a process manager is judged against its real limit
+an install running without pm2 is judged against its real limit
 rather than a clamp that does not apply to it. The division happens in-process
 deliberately: a PromQL join between two gauges returns nothing on any label
 mismatch, and every rule treats no-data as healthy, so a broken join would
@@ -97,8 +97,10 @@ merge opens the ticket.
 
 ## Why one ticket, not ten
 
-Alert rules evaluate per install, so the ticket can name every affected host —
-but notifications group by rule **and release**. Ten laptops breaching the same
+The memory rules and `KannaTurnLatencyGrowthPerInstall` evaluate per install, so
+their ticket names every affected host. `KannaSubagentFailureRate` and
+`KannaTurnLatencyHigh` aggregate by release, so theirs cannot name one. Either
+way, notifications group by rule **and release**. Ten laptops breaching the same
 threshold on the same version is one regression, and a fix targets the release.
 
 Installs older than 1.38.0 report no version at all; those group under
@@ -106,28 +108,33 @@ Installs older than 1.38.0 report no version at all; those group under
 
 ## Ticket behaviour
 
-- Deduplicated by a marker in the issue body: `<!-- kanna-alert:<rule>@<version> -->`.
+Each rule has a `ticketScope` in `rules.ts`:
+
+| Scope | Rules | Marker in the issue body | When the alert resolves |
+| --- | --- | --- | --- |
+| `release` | The two `…GrowthPerInstall` rules | `<!-- kanna-alert:<rule>@<version> -->` | The issue closes with a comment |
+| `condition` | `KannaMemoryPressure`, `KannaSubagentFailureRate`, `KannaTurnLatencyHigh` | `<!-- kanna-alert:<rule> -->` | The issue stays open until a human closes it |
+
+- Deduplicated by that marker, so a condition rule has one issue across releases.
 - A repeat firing comments rather than opening a second issue, and only if the
   issue has been quiet for 6 hours.
-- Resolving closes the issue with a comment.
 - Firing again after the issue closed **reopens that issue** with a comment,
-  for up to 7 days after it closed. A rule that hovers near its threshold
-  resolves and re-fires repeatedly, and each flap used to file a fresh ticket.
-  Past 7 days the breach is treated as a new episode and gets a new issue.
+  for up to 7 days after it closed, so a rule that hovers near its threshold
+  does not file a ticket per flap. Past 7 days the breach is treated as a new episode and gets a new issue.
 - At most 10 open `performance` issues; past that, creation is skipped. Closing
   and reopening are never blocked by the cap — a reopen is bounded by the rules
   already ticketed, so it cannot be a runaway-creation path.
 
-### Muting a rule for a release
+### Muting a rule
 
 **Close the issue as _not planned_** (GitHub's "Close as not planned", and
 likewise "Close as duplicate"). Nothing will reopen it, and no new ticket is
-filed for that rule on that release.
+filed under its marker, even after 7 days.
 
-Use this when the fix has already shipped and the install still reporting is
-simply out of date — the alert is real, but the work is done. The marker
-carries the version, so muting one release never silences the next: a
-regression in a later release files its own ticket.
+For a `release` rule the marker carries the version, so this mutes that release
+only: a regression in a later release files its own ticket. Use it when the fix
+has already shipped and the install still reporting is simply out of date.
+For a `condition` rule it mutes the rule for good.
 
 Closing normally (**Close as completed**) leaves the issue reopenable, which is
 what you want while the cause is still live.
@@ -138,7 +145,7 @@ what you want while the cause is still live.
 | --- | --- |
 | `kanna_process_rss_bytes` | Resident memory of the server process |
 | `kanna_process_rss_ratio` | RSS as a fraction of this install's own memory ceiling |
-| `kanna_process_memory_ceiling_bytes` | The lower of the 2 GiB process-manager clamp and 80% of the machine's RAM |
+| `kanna_process_memory_ceiling_bytes` | 80% of the machine's RAM, or 2 GiB under pm2 when that is lower |
 | `kanna_host_memory_total_bytes` | Total RAM of the machine the install runs on |
 | `kanna_turn_duration_ms` | End-to-end wall clock of one chat turn, spawn included; a failed turn also carries `failure_kind` |
 | `kanna_subagent_run_duration_ms` | End-to-end wall clock of one delegated subagent run |
@@ -153,8 +160,9 @@ All carry `service_name` (`kanna-<machine name>`) and, from 1.38.0,
 
 No rule queries the three token metrics yet — they are exported so a spend
 question can be answered at all, and a threshold for "too much" is a policy
-choice nobody has made. They are listed here because a rule may name only a
-metric on this list.
+choice nobody has made. A rule may name only a metric in
+`EXPORTED_PROM_METRICS` (`src/ops/alerting/rules.ts`), which is longer than
+this table.
 
 ### Reading the token metrics
 

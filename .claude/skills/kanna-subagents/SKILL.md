@@ -6,32 +6,36 @@ description: Subagent delegation — how the main agent hands work to a subagent
 # Subagent delegation (Anthropic Task-tool pattern)
 
 The main agent is always in the loop. `@agent/<name>` in chat input is a
-**hint**, not server-side routing — it no longer short-circuits the main
-turn. The main model decides whether to delegate and calls
-`mcp__kanna__delegate_subagent({ subagent_id, prompt })`. The tool blocks
-until the run finishes and returns the subagent's final reply as text;
-the main model then synthesizes it into its own response.
+**hint**, not server-side routing. The main model decides whether to delegate and
+calls `mcp__kanna__delegate_subagent({ subagent_id, prompt })`. The tool blocks
+until the run finishes and returns JSON `{status, run_id, duration, reply}`, or a
+failure with `error_code` and `error_message`; the main model then synthesizes the
+reply into its own response.
 
 - **Roster injection:** `buildKannaSystemPromptAppend(subagents)` in
   `src/shared/kanna-system-prompt.ts` builds a dynamic system-prompt
   suffix listing every configured subagent's `name`, `id`, and
-  `description`. Computed per-spawn in `claude-session-spawner.ts` and passed to the Claude
+  `description`, auto-trigger and manual ones under separate headings. Computed
+  per-spawn in `claude-session-spawner.ts` and passed to the Claude
   session via `systemPrompt.append`. Truncated at 20 entries by `updatedAt`
   descending; remainder surfaced as "(N more subagents omitted ...)".
-- **MCP tool:** registered in `kanna-mcp.ts` only when the spawn
+- **Manual subagents** (`triggerMode: "manual"`) run only when the user's message
+  @-mentions them; any other delegation fails `MANUAL_ONLY`.
+- **MCP tool:** `kanna-mcp-tools/delegate-subagent.ts`, registered in `kanna-mcp.ts` only when the spawn
   supplies both `subagentOrchestrator` AND `delegationContext`. Main
   spawns supply `depth: 0`, `ancestorSubagentIds: []`, `parentRunId:
   null`. Subagent spawns (sub-spawn-sub) supply the caller's own
-  context so cycle / depth checks apply — `LOOP_DETECTED` when the
+  context (`depth + 1`) so cycle / depth checks apply — `LOOP_DETECTED` when the
   target appears in the ancestor chain, `DEPTH_EXCEEDED` when
-  `depth > maxChainDepth` (default 1, configurable on the orchestrator).
+  `depth > maxChainDepth` (default 1, configurable on the orchestrator). At the
+  default a subagent may delegate once, and the run it starts may not.
 - **`SubagentOrchestrator.delegateRun(args)`:** public async API that
   awaits a single run and returns `DelegationOutcome` —
   `{status:"completed", text}` or `{status:"failed", errorCode, errorMessage}`.
   Used by the MCP tool; also exposed via
   `AgentCoordinator.getSubagentOrchestrator()` for tests.
 - **Time limits shown to the run.** `runTimeoutMs` is a stall watchdog, not a
-  total deadline: `PausableTimeout` resets on every chunk or entry and pauses
+  total deadline (Settings → Subagents → **Stall timeout**, default 600 s): `PausableTimeout` resets on every chunk or entry and pauses
   while a tool waits for the user's answer. Claude Code opens parallel
   `AskUserQuestion` calls together, so `buildSubagentProviderRunForChat` puts a run's
   questions to the user one at a time: `run.pendingTool` and the pause each hold
@@ -45,13 +49,13 @@ the main model then synthesizes it into its own response.
   sets `{type:"preset", preset:"claude_code", append}` and the subagent has the
   date, cwd and tool guidance; there is no whole-prompt override option.
 - **Cancellation:** `cancelChat` / `cancelRun` cascade through delegated
-  runs as before. Each `delegateRun` registers a `RunState` and obeys
-  the same permit / timeout / abort wiring as the legacy
-  mention-triggered path.
-- **Backwards compat:** `parseMentions` still runs inside the normal
-  `appendUserPrompt` path so `subagentMentions` metadata stays on
-  `user_prompt` entries for UI badges and analytics. The assistant-text
-  mention scan and the `chat_send` / dequeue short-circuits are removed.
+  runs. Each `delegateRun` registers a `RunState` and obeys the same permit /
+  timeout / abort wiring.
+- **Mentions:** `parseMentions` runs inside the normal `appendUserPrompt` path so
+  `subagentMentions` metadata stays on `user_prompt` entries for UI badges and
+  analytics. The main agent's text is not scanned, but a finished SUBAGENT's reply
+  is: each `@agent/<name>` in it starts a chained run one level deeper, under the
+  same depth and cycle checks.
 
 ## Subagent spawn gate — parity with the main chat (adr-20260805-subagent-spawn-gate-parity)
 
@@ -68,7 +72,7 @@ return pool.hasUsable(reservedFor)
 **An OAuth-pool token is required only once the user has configured one.** With
 `claudeAuth.tokens: []` the session falls through to the local `claude` CLI
 credentials, exactly as `claude-session-spawner.ts` / `quick-response.ts` do
-(their `hasAnyToken() && !picked` refusal is the same condition, kept in that
+(their refusal, `pickOAuthTokenOrRefuse` or an inline `hasAnyToken() && !picked`, is the same condition, kept in that
 form because they also need the picked token — TOCTOU-closed per c3-224). A
 subagent must never be refused where a main-chat turn would spawn: that
 asymmetry gave a working main chat and `AUTH_REQUIRED` on every delegation,
@@ -107,9 +111,8 @@ calling these tools.
   `pushChannelPrompt` fails closed.
 - **Provider run:** `runClaudeSubagent` drains turn 1, then returns a
   `LiveTurnSource` (`runTurn(prompt, onChunk, onEntry)` + `close()`) via the
-  widened `ProviderRunStart.start(onChunk, onEntry, { keepAlive })`. Codex is
-  out of scope — keep-alive is Claude only; the MCP layer rejects
-  `keep_alive` for non-claude subagents.
+  widened `ProviderRunStart.start(onChunk, onEntry, { keepAlive })`. Keep-alive is
+  Claude only; the tool rejects `keep_alive` for every other provider.
 - **Orchestrator:** a `liveSessions` registry (keyed by `runId`) holds each
   warm session. Turn 1 runs through the normal `spawnRun` plumbing (permit,
   RunState, timeout, abort, events) but on completion registers a
@@ -133,10 +136,8 @@ calling these tools.
   - `send_subagent_message({ run_id, prompt })` — drives a follow-up turn;
     blocks until that turn finishes; `NO_LIVE_SESSION` if unknown.
   - `close_subagent({ run_id })` — tears down + frees the process.
-- **Env vars:** `KANNA_SUBAGENT_MAX_LIVE` (default 5),
-  `KANNA_SUBAGENT_IDLE_TIMEOUT_MS` (default 300000) — both wired into the
-  orchestrator deps at `AgentCoordinator` construction (`agent-coordinator.ts`,
-  env read in `agent-runtime-config.ts`); the
+- **Env wiring:** both variables are read in `agent-runtime-config.ts` and wired into the
+  orchestrator deps at `AgentCoordinator` construction; the
   orchestrator itself reads only its deps (side-effect seal).
 
 ## Background subagents (`delegate_subagent run_in_background`)
@@ -145,8 +146,8 @@ calling these tools.
 subagent WITHOUT blocking the main turn. The MCP tool returns immediately with
 `{status:"async_launched", run_id}`; the subagent's final reply is delivered
 back into the main chat as a fresh turn when it finishes. Mutually exclusive
-with `keep_alive` (the MCP host rejects both set). Works for any provider
-(Claude + Codex) — delivery is provider-agnostic. See
+with `keep_alive` (the MCP host rejects both set). Works for any provider —
+delivery is provider-agnostic. See
 `adr-20260616-subagent-run-in-background`.
 
 - **Orchestrator:** `delegateRun({background:true})` runs the subagent through
@@ -159,7 +160,7 @@ with `keep_alive` (the MCP host rejects both set). Works for any provider
   (background runs are one-shot, not keep-alive).
 - **Re-entry (provider-agnostic; /clears main only for an ARMED loop).** `AgentCoordinator.deliverSubagentToMain`
   is wired as `onBackgroundRunComplete`. Every delivery emits
-  `auto_continue_accepted { source: "subagent_background", delayMs: 0 }` whose
+  `auto_continue_accepted { source: "subagent_background", scheduledAt: now }` whose
   prompt is the structured `<task-notification>` XML (`buildTaskNotification`
   in `claude-session-config.ts` — same format Claude Code's LocalAgentTask uses, so the model
   parses task identity/status natively). An ARMED loop delivery first (1) wipes
@@ -171,16 +172,15 @@ with `keep_alive` (the MCP host rejects both set). Works for any provider
   un-armed ad-hoc delivery clears NOTHING: main keeps its session token and warm
   session, so a conversation that launched a background researcher is still
   there when it reports back. It includes the subagent's `<result>` body
-  (truncated at 4k chars) and a short "decide the next action" sentence, and
+  (over 4k chars, the first 1k and the last 3k are kept) and a short "decide the next action" sentence, and
   never claims the context was cleared. Main's context grows with each
   un-armed delivery; the CLI's auto-compaction bounds it. See
   `adr-20261008-unarmed-delivery-keeps-context`. `fireAutoContinue` →
   `enqueueMessage` delivers it through the normal queue.
-- **No wake cap.** Concurrency is bounded by the subagent permit pool + run
-  timeout. Every delivery is a real event, never a self-poll — no runaway
+- **No wake cap.** Every delivery is a real event, never a self-poll — no runaway
   budget is meaningful here.
 
-The un-armed delivery prompt's filename discipline, and what an ARMED delivery
+The un-armed delivery prompt's wording, and what an ARMED delivery
 does differently, are in `.claude/skills/kanna-loop/SKILL.md`.
 
 ## Path-confined subagents (`allowedPaths`)
