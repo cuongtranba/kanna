@@ -12,10 +12,14 @@ bun install -g @cuongtran001/kanna
 
 ## Start
 
-Port and password are CLI flags, so they go after `--`:
+Port and password are CLI flags, so they go after `--`. Keep the password in a file
+that only you can read, so it does not show in the process list or in pm2's own
+saved state:
 
 ```bash
-pm2 start --name kanna kanna -- --port 3210 --password changeme --no-open
+mkdir -p ~/.config/kanna
+(umask 077 && openssl rand -base64 24 > ~/.config/kanna/password)
+pm2 start --name kanna kanna -- --port 3210 --password-file ~/.config/kanna/password --no-open
 pm2 save
 pm2 startup
 ```
@@ -29,7 +33,7 @@ module.exports = {
     {
       name: "kanna",
       script: "/home/<user>/.bun/bin/kanna",
-      args: ["--no-open", "--port", "3210", "--password", "<UI_PASSWORD>"],
+      args: ["--no-open", "--port", "3210", "--password-file", "/home/<user>/.config/kanna/password"],
       interpreter: "none",
       exec_mode: "fork",
       autorestart: true,

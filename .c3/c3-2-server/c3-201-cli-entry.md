@@ -1,7 +1,7 @@
 ---
 id: c3-201
 c3-version: 4
-c3-seal: a4286636bc6eb380d95060bd342c3b6d3262fadafea1da8e1968d990ca6df387
+c3-seal: 8d2dc6783f3d210e6ca630f220c80b342906e6ae2d5bbc26864862d3b3af3e20
 title: cli-entry
 type: component
 category: foundation
@@ -61,7 +61,7 @@ Parses argv, resolves runtime mode (dev/prod), supervises the Bun server child, 
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| kanna CLI | IN | Accepts documented flags (--port, --share, --password, ...) | c3-2 | src/server/cli.ts |
+| kanna CLI | IN | Accepts documented flags (--port, --share, --password, ...). --password-file and --cloudflared-token-file read the secret from a file, so it stays out of the process list; a missing or empty file refuses to start | c3-2 | src/server/cli.ts, src/server/cli-runtime.ts |
 | Spawned server child | OUT | Inherits stdio; restarts on exit code 76 | c3-202 | src/server/cli.ts |
 | Tunnel hookup | OUT | Forwards public URL to share manager | c3-218 | src/server/cli.ts |
 

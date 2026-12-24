@@ -118,6 +118,7 @@ kanna                         # localhost only, opens a browser
 kanna --port 4000             # custom port
 kanna --remote                # bind 0.0.0.0 (LAN, Tailscale)
 kanna --password <secret>     # require a password for the app, WebSocket and API
+kanna --password-file <path>  # same, without showing the password in the process list
 kanna --share                 # temporary public trycloudflare.com URL + terminal QR
 kanna --cloudflared <token>   # run a named Cloudflare tunnel
 kanna plugin ls               # manage Kanna plugins

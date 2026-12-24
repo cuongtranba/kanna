@@ -1,8 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
-import { type OxlintConfig } from "oxlint"
-import { lintConfig } from "#lint.config.ts"
-import { isRecord } from "#shared/errors.ts"
 import {
   coveredBy,
   PATTERN_BUDGETS,
@@ -83,34 +80,6 @@ export function measurePatterns(
   budgets: readonly PatternBudget[] = PATTERN_BUDGETS,
 ): PatternMeasurement[] {
   return budgets.map((budget) => measurePattern(root, sources, budget))
-}
-
-type RuleSetting = NonNullable<OxlintConfig["rules"]>[string]
-
-const limitOf = (setting: RuleSetting): number | null => {
-  if (!Array.isArray(setting) || setting.length < 2) return null
-  const option = setting[1]
-  if (typeof option === "number") return option
-  if (isRecord(option) && typeof option.max === "number") return option.max
-  return null
-}
-
-export function readLintLimits(
-  rules: readonly string[],
-  config: OxlintConfig = lintConfig,
-): ReadonlyMap<string, number> {
-  const found = new Map<string, number>()
-  const blocks = [config.rules, ...(config.overrides ?? []).map((override) => override.rules)]
-
-  for (const blockRules of blocks) {
-    if (!blockRules) continue
-    for (const rule of rules) {
-      const max = limitOf(blockRules[rule])
-      if (max !== null) found.set(rule, max)
-    }
-  }
-
-  return found
 }
 
 const SELF_QUOTING_PREFIX = "src/ops/architecture/"

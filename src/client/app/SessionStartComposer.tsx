@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, type FocusEvent, type KeyboardEvent } from "react"
-import { PROVIDER_ICON_NAME, SearchableModelPopover } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { SearchableModelPopover } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
+import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import type { ProjectOption } from "#client/lib/sessionIndex.ts"
 import { isCommandOutcomeUnknown, isProjectFolderUnavailable, toError } from "#shared/errors.ts"
@@ -15,6 +16,9 @@ import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { copyWithFeedback, useCopied } from "#client/stores/copyFeedbackStore.ts"
 import { clipboardAdapter } from "#client/adapters/clipboard.adapter.ts"
+import { domAdapter } from "#client/adapters/dom.adapter.ts"
+import type { DomPort } from "#client/ports/domPort.ts"
+import { enterSends, isCommittedEnter } from "#client/lib/enterKey.ts"
 import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { cn, generateUUID } from "#client/lib/utils.ts"
 import { useNewSessionComposer } from "#client/app/newSessionComposer.ts"
@@ -31,6 +35,7 @@ export interface SessionStartComposerProps {
   onOpen: (projectId: string, chatId: string) => void
   onAddProject?: () => void
   offline?: boolean
+  dom?: DomPort
 }
 
 export function startSessionKey(projectId: string): string {
@@ -117,7 +122,7 @@ function AgentAndModelPickers({ owner }: { owner: string }) {
         emptyMessage="No models for this agent. Check its setup in Settings → Providers."
       />
       <label className={FOOTER_LABEL}>
-        {provider === null ? null : <WorkspaceIcon name={PROVIDER_ICON_NAME[provider]} className="text-claude max-roomy:hidden" />}
+        {provider === null ? null : <ProviderIcon provider={provider} className="max-roomy:hidden" />}
         <select
           aria-label="Agent"
           aria-describedby={owner === UNASSIGNED_OWNER ? reasonId : undefined}
@@ -298,7 +303,7 @@ function useIntentGeneration(owner: string) {
   return generation
 }
 
-export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, onRoute, onStart, onOpen, onAddProject, offline = false }: SessionStartComposerProps) {
+export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocus = false, onRoute, onStart, onOpen, onAddProject, offline = false, dom = domAdapter }: SessionStartComposerProps) {
   const view = useSessionScopeStore((state) => state.views[scope] ?? DEFAULT_SCOPE_VIEW)
   const projectId = fixedProjectId ?? view.projectId
   const chosen = projects.find((project) => project.projectId === projectId) ?? null
@@ -400,8 +405,8 @@ export function SessionStartComposer({ scope, projects, fixedProjectId, autoFocu
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key !== "Enter" || event.nativeEvent.isComposing) return
-    if (!event.metaKey && !event.ctrlKey) return
+    const shortcut = (event.metaKey || event.ctrlKey) && isCommittedEnter(event.nativeEvent)
+    if (!shortcut && !(hasDraft && enterSends(event.nativeEvent, dom))) return
     event.preventDefault()
     submit()
   }

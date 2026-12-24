@@ -197,6 +197,19 @@ describe("project discovery", () => {
     ])
   })
 
+  test("Codex adapter skips a session file that Codex compressed away after it was listed", () => {
+    const homeDir = makeTempDir()
+    const projectDir = path.join(homeDir, "workspace", "kept")
+    mkdirSync(projectDir, { recursive: true })
+    const keptFile = path.join(homeDir, "rollout-kept.jsonl")
+    writeFileSync(keptFile, JSON.stringify({ type: "session_meta", payload: { id: "kept", cwd: projectDir } }))
+    const vanishedFile = path.join(homeDir, "rollout-vanished.jsonl")
+
+    const projects = new CodexProjectDiscoveryAdapter(() => [vanishedFile, keptFile]).scan(homeDir)
+
+    expect(projects.map((project) => project.localPath)).toEqual([projectDir])
+  })
+
   test("discoverProjects de-dupes provider results by normalized path and keeps the newest timestamp", () => {
     const adapters: ProjectDiscoveryAdapter[] = [
       {

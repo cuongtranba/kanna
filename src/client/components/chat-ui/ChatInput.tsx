@@ -22,6 +22,7 @@ import { ContentEditable } from "@lexical/react/LexicalContentEditable"
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin"
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext"
 import { ArrowDown, Bot, Radio } from "lucide-react"
+import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 
 import {
@@ -61,7 +62,7 @@ import { TRANSCRIPT_COLUMN_CLASS } from "#client/app/ChatPage/transcriptViewport
 import { toSendOptions } from "#client/lib/composerSendOptions.ts"
 import type { HarnessProfile } from "#shared/harness-profile.ts"
 import { useComposerState } from "#client/components/chat-ui/useComposerState.ts"
-import { ChatPreferenceControls, PROVIDER_ICON_NAME, ProviderLabel, type ModelLock } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { ChatPreferenceControls, ProviderLabel, type ModelLock } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
 import { ContextWindowMeter } from "#client/components/chat-ui/ContextWindowMeter.tsx"
 import { SessionTokenPill } from "#client/components/chat-ui/SessionTokenPill.tsx"
 import { ComposerAttachmentStrip } from "#client/components/chat-ui/ComposerAttachmentStrip.tsx"
@@ -769,7 +770,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
                   onClick={() => setChatSettingsOpen(true)}
                   aria-haspopup="dialog"
                 >
-                  <span className="flex shrink-0 text-claude"><WorkspaceIcon name={PROVIDER_ICON_NAME[providerConfig?.id ?? selectedProvider]} className="max-roomy:hidden" /></span>
+                  <span className="flex shrink-0"><ProviderIcon provider={providerConfig?.id ?? selectedProvider} className="max-roomy:hidden" /></span>
                   <ProviderLabel current={providerConfig?.label ?? selectedProvider} labels={availableProviders.map((provider) => provider.label)} chevron />
                   <span className="sr-only">, chat settings</span>
                 </Button>

@@ -1,7 +1,7 @@
 {
   "name": "@cuongtran001/kanna",
   "type": "module",
-  "version": "1.134.4",
+  "version": "1.134.5",
   "description": "A beautiful web UI for Claude Code",
   "license": "MIT",
   "keywords": [
@@ -135,7 +135,6 @@
     "elkjs": "0.12.2",
     "file-type": "^22.0.0",
     "fractional-indexing": "4.0.0",
-    "jose": "^6.2.3",
     "lexical": "^0.54.0",
     "mdast-util-from-markdown": "^2.0.3",
     "mdast-util-gfm": "^3.1.0",
