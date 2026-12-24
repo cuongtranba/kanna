@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.142.1](https://github.com/cuongtranba/kanna/compare/v1.142.0...v1.142.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **chat:** align the transcript column with the composer ([#1833](https://github.com/cuongtranba/kanna/issues/1833)) ([095dafc](https://github.com/cuongtranba/kanna/commit/095dafc813a84ebb7f215599dd62b80e678cb902))
+
 ## [1.142.0](https://github.com/cuongtranba/kanna/compare/v1.141.0...v1.142.0) (2026-12-24)
 
 
