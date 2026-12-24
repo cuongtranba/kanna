@@ -8,6 +8,18 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.140.0](https://github.com/cuongtranba/kanna/compare/v1.139.0...v1.140.0) (2026-12-24)
+
+
+### Features
+
+* ship Kanna as a native ahead-of-time executable ([#1816](https://github.com/cuongtranba/kanna/issues/1816)) ([801114c](https://github.com/cuongtranba/kanna/commit/801114c29b96e9c2e7bc074ba8d8cd18b9fe39f5))
+
+
+### Bug Fixes
+
+* **panes:** switch tabs without reloading sessions ([#1826](https://github.com/cuongtranba/kanna/issues/1826)) ([692761f](https://github.com/cuongtranba/kanna/commit/692761f99738241be1dfaad52baf5b8110f85b39))
+
 ## [1.139.0](https://github.com/cuongtranba/kanna/compare/v1.138.0...v1.139.0) (2026-12-24)
 
 
