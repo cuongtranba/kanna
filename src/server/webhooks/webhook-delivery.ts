@@ -9,9 +9,6 @@ import {
 } from "#server/inbound/deliver-inbound.ts"
 import type { BusSink } from "#server/service-bus/service-bus.ts"
 
-export type WebhookDeliveryStore = InboundDeliveryStore
-export type WebhookDeliveryAgent = InboundDeliveryAgent
-
 export type WebhookDeliveryResult = { ok: true; chatId: string } | { ok: false; detail: string }
 
 export function webhookHandler(hook: WebhookConfig): InboundHandler {
@@ -34,8 +31,8 @@ function pathValue(body: JsonValue, path: string | undefined): string | null {
 }
 
 export async function deliverWebhook(
-  store: WebhookDeliveryStore,
-  agent: WebhookDeliveryAgent,
+  store: InboundDeliveryStore,
+  agent: InboundDeliveryAgent,
   bus: BusSink,
   inbox: InboxRegistry,
   hook: WebhookConfig,

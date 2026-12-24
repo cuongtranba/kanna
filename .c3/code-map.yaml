@@ -977,7 +977,6 @@ c3-243:
   - src/shared/webhooks/validate.ts
   - src/shared/webhooks/validate.test.ts
   - src/server/secret-json-store.adapter.ts
-  - src/server/webhooks/webhook-response.ts
 c3-125:
   - src/client/app/WebhooksPage.tsx
   - src/client/app/WebhookRow.tsx

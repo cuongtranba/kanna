@@ -361,14 +361,16 @@ update against `providerCatalogOf` — the same catalog the chat snapshot serves
 so an unknown model is refused instead of `normalizeServerModel` silently
 running the default. Delivery must not call `setChatModel`: an `inline` hook
 would otherwise permanently change the model the user picked for that chat.
-`parseStoredWebhook` and the WS sanitizers whitelist fields, so a new hook field
-is dropped on reload or on the wire until it is added to both. **A hook field
-has FOUR whitelists, not two:** `parseStoredWebhook`, the registry's `configOf`
-/ `create` / `applyPatch`, and `sanitizeInput` / `sanitizePatch` in
-`ws-router-webhooks.ts`. `threadKeyPath`, `senderPath` and `replyHint` were
-declared, validated and read at delivery while every one of those dropped them,
-so they never reached disk or the client; `webhook-store.adapter.test.ts` and
-`webhook-registry.test.ts` now round-trip them.
+**A hook field has THREE whitelists:** the two zod schemas in
+`webhook-store.adapter.ts` (an unknown key is stripped on reload, a malformed
+optional field is dropped and the hook kept), the registry's
+`optionalHookFields` / `configOf` / `create`, and the command schemas
+`webhookInputSchema` / `webhookPatchSchema` in `src/shared/webhooks/types.schema.ts`,
+which `parseClientCommand` applies before `ws-router-webhooks.ts` runs, so
+that file does no sanitizing of its own. A new optional text field also goes in
+`OPTIONAL_HOOK_TEXT_FIELDS`. `threadKeyPath`, `senderPath` and `replyHint`
+were once declared, validated and read at delivery while every whitelist dropped
+them; `webhook-store.adapter.test.ts` and `webhook-registry.test.ts` round-trip them.
 
 **The payload filter runs after auth and before the delivery-id claim and the
 rate-limit token** (`webhook-filter.ts`, `adr-20261020-webhook-payload-filter`).

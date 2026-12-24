@@ -2,13 +2,9 @@ import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 import type { BusSink } from "#server/service-bus/service-bus.ts"
 import type { JsonValue } from "#shared/json.ts"
 import { verifyWebhookRequest } from "#server/webhooks/webhook-auth.ts"
-import {
-  deliverWebhook,
-  type WebhookDeliveryAgent,
-  type WebhookDeliveryStore,
-} from "#server/webhooks/webhook-delivery.ts"
-import type { StoredWebhook, WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
-import { admissionResponse, jsonReject } from "#server/webhooks/webhook-response.ts"
+import type { InboundDeliveryAgent, InboundDeliveryStore } from "#server/inbound/deliver-inbound.ts"
+import { deliverWebhook } from "#server/webhooks/webhook-delivery.ts"
+import type { Admission, StoredWebhook, WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
 
 const MAX_DELIVERY_ID_CHARS = 128
 const DELIVERY_ID_HEADERS = ["x-github-delivery", "idempotency-key", "x-request-id"]
@@ -29,11 +25,26 @@ function parseBody(text: string): JsonValue {
   }
 }
 
+export function jsonReject(status: number, error: string, headers?: Record<string, string>): Response {
+  return Response.json({ ok: false, error }, { status, headers })
+}
+
+function admissionResponse(admission: Admission): Response | null {
+  switch (admission.kind) {
+    case "admitted":
+      return null
+    case "duplicate":
+      return Response.json({ ok: true, duplicate: true })
+    case "rate_limited":
+      return jsonReject(429, "rate limited", { "Retry-After": String(admission.retryAfterSeconds) })
+  }
+}
+
 export class WebhookService {
   constructor(
     readonly registry: WebhookRegistry,
-    private readonly store: WebhookDeliveryStore,
-    private readonly agent: WebhookDeliveryAgent,
+    private readonly store: InboundDeliveryStore,
+    private readonly agent: InboundDeliveryAgent,
     private readonly bus: BusSink,
     private readonly inbox: InboxRegistry,
     readonly enabled: boolean,

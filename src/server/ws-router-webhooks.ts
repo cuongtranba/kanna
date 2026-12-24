@@ -1,63 +1,8 @@
 import type { ClientCommand, ServerEnvelope } from "#shared/protocol.ts"
 import type { ProviderCatalogEntry } from "#shared/provider-model-types.ts"
-import { isAgentProvider } from "#shared/types.ts"
 import { ackResult } from "#server/ws-router-ack.ts"
-import type { WebhookInput, WebhookPatch } from "#shared/webhooks/types.ts"
-import { isInboundHandlerMode, isInboundHandling, type InboundHandling } from "#shared/inbound/handler.ts"
 import { mergeWebhookModel, validateWebhookModel } from "#shared/webhooks/validate.ts"
 import type { WebhookMutation, WebhookRegistry } from "#server/webhooks/webhook-registry.ts"
-
-function text(value: string | null | undefined): string | undefined {
-  return typeof value === "string" ? value : undefined
-}
-
-function provider(value: string | null | undefined) {
-  return typeof value === "string" && isAgentProvider(value) ? value : undefined
-}
-
-function handling(value: string | null | undefined): InboundHandling | undefined {
-  return typeof value === "string" && isInboundHandling(value) ? value : undefined
-}
-
-function sanitizeInput(input: WebhookInput): WebhookInput {
-  return {
-    name: text(input.name) ?? "",
-    kind: "generic",
-    mode: isInboundHandlerMode(String(input.mode)) ? input.mode : "notify",
-    handling: handling(input.handling),
-    template: text(input.template) ?? "",
-    chatId: text(input.chatId),
-    projectId: text(input.projectId),
-    provider: provider(input.provider),
-    model: text(input.model)?.trim() || undefined,
-    threadKeyPath: text(input.threadKeyPath),
-    senderPath: text(input.senderPath),
-    replyHint: text(input.replyHint),
-    filter: text(input.filter),
-  }
-}
-
-function clearableText(value: string | null | undefined): string | null | undefined {
-  return value === null ? null : text(value)
-}
-
-function sanitizePatch(patch: WebhookPatch): WebhookPatch {
-  return {
-    name: text(patch.name),
-    template: text(patch.template),
-    enabled: typeof patch.enabled === "boolean" ? patch.enabled : undefined,
-    mode: patch.mode !== undefined && isInboundHandlerMode(String(patch.mode)) ? patch.mode : undefined,
-    handling: patch.handling === null ? null : handling(patch.handling),
-    chatId: patch.chatId === null ? null : text(patch.chatId),
-    projectId: patch.projectId === null ? null : text(patch.projectId),
-    provider: patch.provider === null ? null : provider(patch.provider),
-    model: patch.model === null ? null : text(patch.model)?.trim() || undefined,
-    threadKeyPath: clearableText(patch.threadKeyPath),
-    senderPath: clearableText(patch.senderPath),
-    replyHint: clearableText(patch.replyHint),
-    filter: clearableText(patch.filter),
-  }
-}
 
 function unwrap<T>(outcome: WebhookMutation<T>): T {
   if (!outcome.ok) throw new Error(outcome.errors.join("; "))
@@ -75,16 +20,13 @@ async function run(
   providerCatalog: () => readonly ProviderCatalogEntry[],
 ): Promise<ServerEnvelope | null> {
   switch (command.type) {
-    case "webhooks.create": {
-      const input = sanitizeInput(command.input)
-      requireValidModel(validateWebhookModel(input, providerCatalog()))
-      return ackResult(id, command, unwrap(await registry.create(input)))
-    }
+    case "webhooks.create":
+      requireValidModel(validateWebhookModel(command.input, providerCatalog()))
+      return ackResult(id, command, unwrap(await registry.create(command.input)))
     case "webhooks.update": {
-      const patch = sanitizePatch(command.patch)
       const existing = registry.resolve(command.id)
-      if (existing) requireValidModel(validateWebhookModel(mergeWebhookModel(existing, patch), providerCatalog()))
-      return ackResult(id, command, { hook: unwrap(await registry.update(command.id, patch)) })
+      if (existing) requireValidModel(validateWebhookModel(mergeWebhookModel(existing, command.patch), providerCatalog()))
+      return ackResult(id, command, { hook: unwrap(await registry.update(command.id, command.patch)) })
     }
     case "webhooks.rotateSecret":
       return ackResult(id, command, unwrap(await registry.rotateSecret(command.id)))

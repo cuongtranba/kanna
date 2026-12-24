@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:053b5182972e42f464d22e78d8f61cd1dcaa3916deb940de8c5e9dda3aa15a95 -->
+<!-- hash: sha256:50aa8b897a252f41c6a83463113dc38489ad9b58466541cd00021a35e8ee0822 -->
 
 ## c3-0 — Kanna (system)
 
@@ -319,7 +319,7 @@ files: src/ops/parity/remote-mcp-docs.test.ts, src/server/better-auth-oauth.adap
 ## c3-243 — webhooks (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data, ref-side-effect-adapter, ref-strong-typing
-files: src/server/rate-limiter.ts, src/server/secret-json-store.adapter.ts, src/server/test-helpers/webhook-harness.ts, src/server/webhooks/webhook-auth.ts, src/server/webhooks/webhook-boot.ts, src/server/webhooks/webhook-delivery.test.ts, src/server/webhooks/webhook-delivery.ts, src/server/webhooks/webhook-filter.ts, src/server/webhooks/webhook-http-routes.test.ts, src/server/webhooks/webhook-http-routes.ts, src/server/webhooks/webhook-registry.test.ts, src/server/webhooks/webhook-registry.ts, src/server/webhooks/webhook-response.ts, src/server/webhooks/webhook-service.ts, src/server/webhooks/webhook-store.adapter.test.ts, src/server/webhooks/webhook-store.adapter.ts, src/server/ws-router-webhooks.ts, src/shared/webhooks/types.ts, src/shared/webhooks/validate.test.ts, src/shared/webhooks/validate.ts
+files: src/server/rate-limiter.ts, src/server/secret-json-store.adapter.ts, src/server/test-helpers/webhook-harness.ts, src/server/webhooks/webhook-auth.ts, src/server/webhooks/webhook-boot.ts, src/server/webhooks/webhook-delivery.test.ts, src/server/webhooks/webhook-delivery.ts, src/server/webhooks/webhook-filter.ts, src/server/webhooks/webhook-http-routes.test.ts, src/server/webhooks/webhook-http-routes.ts, src/server/webhooks/webhook-registry.test.ts, src/server/webhooks/webhook-registry.ts, src/server/webhooks/webhook-service.ts, src/server/webhooks/webhook-store.adapter.test.ts, src/server/webhooks/webhook-store.adapter.ts, src/server/ws-router-webhooks.ts, src/shared/webhooks/types.ts, src/shared/webhooks/validate.test.ts, src/shared/webhooks/validate.ts
 
 ## c3-244 — push-notifications (component)
 container: c3-2 | context: c3-0
@@ -1323,7 +1323,6 @@ src/server/webhooks/webhook-http-routes.test.ts → c3-243
 src/server/webhooks/webhook-http-routes.ts → c3-243
 src/server/webhooks/webhook-registry.test.ts → c3-243
 src/server/webhooks/webhook-registry.ts → c3-243
-src/server/webhooks/webhook-response.ts → c3-243
 src/server/webhooks/webhook-service.ts → c3-243
 src/server/webhooks/webhook-store.adapter.test.ts → c3-243
 src/server/webhooks/webhook-store.adapter.ts → c3-243

@@ -92,3 +92,11 @@ test("a stored hook of a removed kind is dropped", async () => {
   await writeFile(join(dir, "webhooks.json"), JSON.stringify({ hooks: [{ ...HOOK, id: "removedkind12345", kind: "slack" }, HOOK] }))
   expect(await createFileWebhookStore(dir).load()).toEqual([HOOK])
 })
+
+test("a malformed optional field is dropped and the hook is kept", async () => {
+  const dir = await tempDir()
+  const malformed = { ...HOOK, provider: "gone", model: "m", handling: "triage", filter: 7, senderPath: " " }
+  await writeFile(join(dir, "webhooks.json"), JSON.stringify({ hooks: [malformed, { ...HOOK, secret: 5 }, null] }))
+  expect(await createFileWebhookStore(dir).load()).toEqual([HOOK])
+  expect(Object.keys((await createFileWebhookStore(dir).load())[0]).sort()).toEqual(Object.keys(HOOK).sort())
+})
