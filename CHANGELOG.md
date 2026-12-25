@@ -8,6 +8,15 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.144.0](https://github.com/cuongtranba/kanna/compare/v1.143.1...v1.144.0) (2026-12-25)
+
+
+### Features
+
+* **chat:** add a setting that colors code in the background ([#1858](https://github.com/cuongtranba/kanna/issues/1858)) ([ce91b18](https://github.com/cuongtranba/kanna/commit/ce91b18c36d090064be2204de7f5895460f3a363))
+* **chat:** add a setting that pauses live text in hidden tabs ([#1856](https://github.com/cuongtranba/kanna/issues/1856)) ([a8efb64](https://github.com/cuongtranba/kanna/commit/a8efb64fc4c2971cce123cf7eb1186c09767c1fc))
+* **terminal:** add a setting that draws the shown terminal with WebGL ([#1859](https://github.com/cuongtranba/kanna/issues/1859)) ([987a179](https://github.com/cuongtranba/kanna/commit/987a1798536885e46cc82a572043b40a112fc797))
+
 ## [1.143.1](https://github.com/cuongtranba/kanna/compare/v1.143.0...v1.143.1) (2026-12-24)
 
 
