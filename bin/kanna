@@ -3,6 +3,14 @@
 # checkout (dist/server), or the platform package npm installed beside this one.
 set -eu
 
+# The supervisor starts its child through this path, because PATH may name another
+# kanna or none. Links stay unresolved: an update replaces what they lead to.
+case $0 in
+  /*) KANNA_CLI_CHILD_COMMAND=$0 ;;
+  *) KANNA_CLI_CHILD_COMMAND=$PWD/$0 ;;
+esac
+export KANNA_CLI_CHILD_COMMAND
+
 self=$0
 while [ -L "$self" ]; do
   target=$(readlink "$self")
@@ -34,6 +42,11 @@ for executable in \
   fi
 done
 
+if [ -e "$root/.git" ]; then
+  echo "kanna: this checkout is not built yet. In $root, run: bun install && bun run build" >&2
+  exit 1
+fi
+
 echo "kanna: no executable for $os-$arch was installed with this package." >&2
-echo "Kanna ships for macOS and Linux (glibc) on arm64 and x64. On one of those, install it again without skipping optional dependencies; in a git checkout, run: bun run build" >&2
+echo "Kanna ships for macOS and Linux (glibc) on arm64 and x64. On one of those, install it again without skipping optional dependencies." >&2
 exit 1
