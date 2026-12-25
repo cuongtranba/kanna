@@ -19,6 +19,8 @@ import {
 import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
 import { POLICY_DEFAULT } from "#shared/permission-policy.ts"
 import type { HarnessEvent, HarnessTurn } from "#server/harness-types.ts"
+import type { LiveBlock } from "#shared/live-block.ts"
+import type { LiveBlockHub } from "#server/live-block-throttle.ts"
 import type { JsonValue } from "#shared/json.ts"
 import type { ChatAttachment, McpServerConfig, TranscriptEntry } from "#shared/types.ts"
 import { AUTO_CONTINUE_EVENT_VERSION } from "#server/auto-continue/events.ts"
@@ -497,6 +499,42 @@ describe("AgentCoordinator codex integration", () => {
     releaseTitle()
     await waitFor(() => store.chat.title === "Generated title")
     expect(store.messages[0]?.kind).toBe("user_prompt")
+  })
+
+  test("publishes a Codex chat's live text to the live-block hub and clears it when the reply entry lands", async () => {
+    const published: Array<LiveBlock | null> = []
+    const liveBlocks: LiveBlockHub = {
+      publish: (_chatId, block) => { published.push(block) },
+      latest: () => null,
+      subscribe: () => () => {},
+    }
+    const fakeCodexManager = {
+      async startSession() {},
+      async startTurn(): Promise<HarnessTurn> {
+        async function* stream(): AsyncGenerator<HarnessEvent> {
+          yield { type: "live", block: { kind: "text", text: "Hel" } }
+          yield { type: "transcript", entry: timestamped({ kind: "assistant_text", text: "Hello" }) }
+          yield {
+            type: "transcript",
+            entry: timestamped({ kind: "result", subtype: "success", isError: false, durationMs: 0, result: "" }),
+          }
+        }
+        return { provider: "codex", stream: stream(), interrupt: async () => {}, close: () => {} }
+      },
+    }
+
+    const store = createFakeStore()
+    const coordinator = createOfflineCoordinator({
+      store: store as never,
+      onStateChange: () => {},
+      codexManager: fakeCodexManager as never,
+      liveBlocks,
+    })
+
+    await coordinator.send({ type: "chat.send", chatId: "chat-1", provider: "codex", content: "hi", model: "gpt-5.4" })
+
+    await waitFor(() => published.length >= 2)
+    expect(published.slice(0, 2)).toEqual([{ kind: "text", text: "Hel" }, null])
   })
 
   test("reports provider failure without a second rename after the optimistic title", async () => {

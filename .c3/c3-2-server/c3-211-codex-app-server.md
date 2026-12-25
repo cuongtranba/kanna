@@ -1,7 +1,7 @@
 ---
 id: c3-211
 c3-version: 4
-c3-seal: 841d962def5aa74c384a5724db458d22cad7282999e673f5ea6885bbab999d86
+c3-seal: 76d3770426f65687865a0dba12992a19474b7f54169cdad4a44dfad8983872f7
 title: codex-app-server
 type: component
 category: feature
@@ -47,7 +47,7 @@ Spawns the Codex App Server child process, speaks JSON-RPC, maps its event strea
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Outcome | Codex turns flow through the same coordinator path as Claude | c3-210 |
-| Primary path | startTurn sends turn/start → stream notifications → translate to HarnessEvents | c3-210 |
+| Primary path | startTurn sends turn/start → stream notifications → translate to HarnessEvents. item/agentMessage/delta is folded per item by CodexLiveText (codex-live-block.ts) into a bounded live text block, a fresh one per item, pushed before that item's assistant\_text entry; reasoning summary deltas are not streamed because a reasoning item has no entry to settle on. See adr-20261226-codex-live-text | c3-210 |
 | Alternate — fallback | Quick-response uses Codex when Claude Haiku fails | c3-213 |
 | Alternate — cancel | HarnessTurn.interrupt ends the turn locally, then sends turn/interrupt | c3-210 |
 | Failure — child crash | Pending turn ends with an error result and the session is marked closed; the next startSession spawns a new child | c3-210 |
