@@ -29,7 +29,7 @@ const launcher = launcherOf("bun")
 
 const env = {
   HOME: home,
-  PATH: [dirname(launcher), "/usr/bin", "/bin", "/usr/sbin", "/sbin"].join(delimiter),
+  PATH: ["/usr/bin", "/bin", "/usr/sbin", "/sbin"].join(delimiter),
   KANNA_DISABLE_SELF_UPDATE: "1",
   KANNA_OTEL: "disabled",
 }

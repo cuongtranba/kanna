@@ -34,6 +34,10 @@ installed the child exits with a dedicated restart code and the supervisor start
 it again on the new code. Because the restart happens inside Kanna, the button
 works under any process host: pm2, systemd, Docker, `screen`, or a plain shell.
 
+The first start runs the `kanna` you launched, whatever is on `PATH`. After an update
+the supervisor starts the `kanna` on `PATH`, where the package manager puts the new
+version, or the one you launched when `PATH` has none.
+
 The package manager is detected from where the Kanna executable is installed:
 
 | Executable path | Install command |

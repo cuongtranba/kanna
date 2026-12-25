@@ -8,8 +8,12 @@ export type ProcessRole = typeof PLUGIN_BUILD_ROLE | typeof PLUGIN_HOST_ROLE
 
 const ENTRY_PATH = join(import.meta.dirname, "main.adapter.ts")
 
+export function programCommand(): readonly [string, ...string[]] {
+  return Bun.isStandaloneExecutable ? [process.execPath] : [process.execPath, ENTRY_PATH]
+}
+
 export function roleCommand(role: ProcessRole): readonly [string, ...string[]] {
-  return Bun.isStandaloneExecutable ? [process.execPath, role] : [process.execPath, ENTRY_PATH, role]
+  return [...programCommand(), role]
 }
 
 export function bunCommand(): string | null {
