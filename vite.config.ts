@@ -75,6 +75,7 @@ export default defineConfig(({ mode }) => ({
     hookTimeout: 30000,
     server: { deps: { external: [/^blob:/] } },
   },
+  worker: { format: "es" },
   build: {
     outDir: "dist/client",
     emptyOutDir: true,

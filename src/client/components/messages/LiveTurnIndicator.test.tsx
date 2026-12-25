@@ -26,7 +26,8 @@ function TabbedIndicator({ ports }: { ports: LiveTurnPorts }) {
 }
 
 async function renderInTab(holdHiddenLiveText: boolean, ports: LiveTurnPorts) {
-  useAppSettingsStore.getState().setFromServer({ ...defaultAppSettingsSnapshot(), rendering: { holdHiddenLiveText } })
+  const defaults = defaultAppSettingsSnapshot()
+  useAppSettingsStore.getState().setFromServer({ ...defaults, rendering: { ...defaults.rendering, holdHiddenLiveText } })
   useShownChat.setState({ shownChatId: "chat-1" })
   const rendered = await renderClientMarkup(<ThemeProvider><TabbedIndicator ports={ports} /></ThemeProvider>)
   cleanups.push(rendered.cleanup)

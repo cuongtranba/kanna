@@ -6,11 +6,13 @@ export type RenderingSettings = z.output<typeof renderingSettingsSchema>
 
 export const RENDERING_SETTINGS_DEFAULTS: RenderingSettings = {
   holdHiddenLiveText: false,
+  highlightInWorker: false,
 }
 
 export function normalizeRenderingSettings<T>(value: T, warnings: string[]): RenderingSettings {
   const section = readSettingsSection(value, "rendering", warnings)
   return {
     holdHiddenLiveText: section.boolean("holdHiddenLiveText", RENDERING_SETTINGS_DEFAULTS.holdHiddenLiveText),
+    highlightInWorker: section.boolean("highlightInWorker", RENDERING_SETTINGS_DEFAULTS.highlightInWorker),
   }
 }

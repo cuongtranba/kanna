@@ -20,7 +20,10 @@ export const authSettingsSchema = z.object({ sessionMaxAgeDays: z.number() })
 export const uploadSettingsSchema = z.object({ maxFileSizeMb: z.number() })
 export const typographySettingsSchema = z.object({ scale: z.enum(FONT_SCALE_STEPS) })
 export const remoteMcpSettingsSchema = z.object({ enabled: z.boolean(), publicUrl: z.string().nullable() })
-export const renderingSettingsSchema = z.object({ holdHiddenLiveText: z.boolean() })
+export const renderingSettingsSchema = z.object({
+  holdHiddenLiveText: z.boolean(),
+  highlightInWorker: z.boolean(),
+})
 export const pluginSettingsSchema = z.object({ enabled: z.boolean() })
 
 export const installedPluginConfigSchema = z.object({

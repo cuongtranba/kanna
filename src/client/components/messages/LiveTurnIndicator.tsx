@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react"
 import { Brain } from "lucide-react"
 import type { LiveBlock } from "#shared/live-block.ts"
-import { selectHoldHiddenLiveText, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { useRenderingFlag } from "#client/stores/appSettingsStore.ts"
 import { useLiveBlock } from "#client/stores/liveBlockStore.ts"
 import { formatByteSize } from "#client/lib/formatByteSize.ts"
 import { toolIconByName } from "#client/lib/toolPresentation.ts"
@@ -123,7 +123,7 @@ interface LiveTurnIndicatorProps {
 }
 
 export function LiveTurnIndicator({ chatId, isShown, ports = {} }: LiveTurnIndicatorProps) {
-  const isHoldOn = useAppSettingsStore(selectHoldHiddenLiveText)
+  const isHoldOn = useRenderingFlag("holdHiddenLiveText")
   const block = useLiveBlock(chatId, isShown || !isHoldOn)
   if (block === null) return null
   if (block.kind === "text") return <LiveText block={block} ports={ports} />

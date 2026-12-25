@@ -8,10 +8,10 @@ import { shikiLangOfFileName, useShikiHtml } from "#client/components/messages/u
 function CodeBodyInner({ source }: { source: PreviewSource }) {
   const state = useTextBodyContent(source)
   const ready = state.status === "ready"
-  const html = useShikiHtml(ready ? state.content : "", ready ? shikiLangOfFileName(source.fileName) : null)
+  const highlighted = useShikiHtml(ready ? state.content : "", ready ? shikiLangOfFileName(source.fileName) : null)
 
-  if (ready && html !== null) {
-    return <div className="overflow-x-auto p-3 text-xs" dangerouslySetInnerHTML={{ __html: html }} />
+  if (ready && highlighted?.plainTail === "") {
+    return <div className="overflow-x-auto p-3 text-xs" dangerouslySetInnerHTML={{ __html: highlighted.html }} />
   }
   return (
     <TextBodyFrame state={state} shell={<pre className="sr-only" />}>

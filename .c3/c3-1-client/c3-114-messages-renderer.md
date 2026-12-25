@@ -1,7 +1,7 @@
 ---
 id: c3-114
 c3-version: 4
-c3-seal: 6c1d1b6fe0c0f53606461116acceb99089ac8b8fe0d3b5f1c5cfd047f11aabba
+c3-seal: 0c11f5fdb4607a56a24b86a9d206db601956e43e95bea8c1602d24f89bfe8b93
 title: messages-renderer
 type: component
 category: feature
@@ -41,7 +41,7 @@ Owns the per-kind UI for transcript entries — text, tool_use, tool_result, pla
 | Input — primitives | Buttons, code blocks, dialogs | c3-103 |
 | Input — shared tools | Tool kind definitions and helpers | c3-303 |
 | Internal state | Per-item collapsed flag, copy-to-clipboard state | c3-114 |
-| Initialization | Components are imported statically and picked by a switch on kind; only mermaid and shiki load on first use | c3-113 |
+| Initialization | Components are imported statically and picked by a switch on kind; only mermaid and shiki load on first use. With `rendering.highlightInWorker` on (off by default) shiki runs in one shared worker, src/client/lib/codeHighlighter.ts, and on the main thread once that worker fails | c3-113 |
 
 ## Business Flow
 

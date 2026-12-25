@@ -29,6 +29,12 @@ hidden tabs"** stops a tab you are not looking at from drawing its reply. Nothin
 when you open the tab, the text carries on from where you left it and catches up. The
 option is experimental and off by default.
 
+**Settings → General → "Color code in the background"** moves syntax highlighting to a
+separate thread, so a long code block in a streaming reply does not hold up scrolling and
+typing. While a block grows, its newest characters can appear without color for a moment.
+This option is also experimental and off by default. If the browser cannot run the
+background thread, code is colored as before.
+
 ## Rich transcript rendering
 
 Tool calls render hydrated with collapsible groups. File diffs render inline. Plan-mode dialogs and interactive prompts get first-class UI with full result display.

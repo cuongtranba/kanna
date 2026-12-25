@@ -1,6 +1,6 @@
-import { RENDERING_SETTINGS_DEFAULTS, type RenderingSettings } from "#shared/settings/rendering.ts"
+import type { RenderingSettings } from "#shared/settings/rendering.ts"
 import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
-import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { useRenderingFlag } from "#client/stores/appSettingsStore.ts"
 import { PendingSegmentedControl } from "#client/app/PendingSegmentedControl.tsx"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import { useAppSettingsWriter } from "#client/app/useAppSettingsWriter.ts"
@@ -16,13 +16,18 @@ const FLAGS: { flag: keyof RenderingSettings; title: string; description: string
     title: "Pause live text in hidden tabs",
     description: "Experimental. A chat tab you are not looking at stops drawing its reply and catches up when you open it, so several chats can stream with less processor time.",
   },
+  {
+    flag: "highlightInWorker",
+    title: "Color code in the background",
+    description: "Experimental. Code blocks get their colors on a separate thread, so long code in a streaming reply does not hold up scrolling and typing.",
+  },
 ]
 
 type RenderingRowsState = Pick<KannaState, "handleWriteAppSettings">
 
 function RenderingRow({ state, flag, title, description }: { state: RenderingRowsState } & (typeof FLAGS)[number]) {
   const { writeAsync } = useAppSettingsWriter(state)
-  const isOn = useAppSettingsStore((s) => s.settings?.rendering[flag] ?? RENDERING_SETTINGS_DEFAULTS[flag])
+  const isOn = useRenderingFlag(flag)
   return (
     <SettingsRow title={title} description={description}>
       <PendingSegmentedControl
