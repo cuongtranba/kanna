@@ -1,9 +1,11 @@
 import type { OpenRouterModel } from "#shared/types.ts"
+import type { OpenRouterPricing } from "#shared/token-pricing.ts"
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
 
 interface RawModelPricing {
   prompt?: JsonValue
   completion?: JsonValue
+  input_cache_read?: JsonValue
 }
 
 function toRate(value: JsonValue | undefined): number | null {
@@ -21,12 +23,17 @@ function toRate(value: JsonValue | undefined): number | null {
 
 function parsePricing(
   pricing: RawModelPricing | undefined,
-): { promptPerTok: number; completionPerTok: number } | undefined {
+): OpenRouterPricing | undefined {
   if (pricing === undefined) return undefined
   const prompt = toRate(pricing.prompt)
   const completion = toRate(pricing.completion)
   if (prompt === null || completion === null) return undefined
-  return { promptPerTok: prompt, completionPerTok: completion }
+  const cacheRead = toRate(pricing.input_cache_read)
+  return {
+    promptPerTok: prompt,
+    completionPerTok: completion,
+    ...(cacheRead !== null ? { cacheReadPerTok: cacheRead } : {}),
+  }
 }
 
 export function parseOpenRouterModels(raw: JsonValue): OpenRouterModel[] {
@@ -40,7 +47,9 @@ export function parseOpenRouterModels(raw: JsonValue): OpenRouterModel[] {
     const params = Array.isArray(entry.supported_parameters) ? entry.supported_parameters : []
     if (!params.includes("tools")) continue
     const rawPricing = entry.pricing
-    const pricing = parsePricing(isJsonObject(rawPricing) ? { prompt: rawPricing.prompt, completion: rawPricing.completion } : undefined)
+    const pricing = parsePricing(isJsonObject(rawPricing)
+      ? { prompt: rawPricing.prompt, completion: rawPricing.completion, input_cache_read: rawPricing.input_cache_read }
+      : undefined)
     out.push({
       id: entry.id,
       label: typeof entry.name === "string" && entry.name.length > 0 ? entry.name : entry.id,

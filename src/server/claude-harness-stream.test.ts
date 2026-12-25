@@ -270,6 +270,42 @@ describe("createClaudeHarnessStream", () => {
     expect(resultEntries[0].costUsd).toBeCloseTo(0.0045, 10)
   })
 
+  test("an unpriced model's fallback cost prices the whole turn's usage, not its last request", async () => {
+    const price: ModelPrice = { inputPerMTok: 2, outputPerMTok: 10, cachedInputPerMTok: 0.1 }
+    const requests = [
+      { id: "m-turn-1", input_tokens: 1500, cache_read_input_tokens: 60000, output_tokens: 400 },
+      { id: "m-turn-2", input_tokens: 1200, cache_read_input_tokens: 61500, output_tokens: 350 },
+      { id: "m-turn-3", input_tokens: 900, cache_read_input_tokens: 62700, output_tokens: 600 },
+    ]
+    const events = await collect(
+      [
+        ...requests.map(({ id, ...usage }) => ({
+          type: "assistant",
+          session_id: "sess-unpriced-turn",
+          message: { id, role: "assistant", content: [] },
+          usage,
+        })),
+        {
+          type: "result",
+          subtype: "success",
+          session_id: "sess-unpriced-turn",
+          is_error: false,
+          duration_ms: 100,
+          total_cost_usd: 9.99,
+          usage: { input_tokens: 3600, cache_read_input_tokens: 184200, output_tokens: 1350 },
+          modelUsage: { "openai/gpt-6.2-sol": { costUSD: 9.99, costBasis: "unknown" } },
+          uuid: "r-unpriced-turn",
+        },
+      ],
+      undefined,
+      price,
+    )
+    const resultEntries = events.flatMap((e) =>
+      e.type === "transcript" && e.entry?.kind === "result" ? [e.entry] : [],
+    )
+    expect(resultEntries[0].costUsd).toBeCloseTo(3600 * 2e-6 + 184200 * 1e-7 + 1350 * 1e-5, 10)
+  })
+
   test("duplicate assistant usage id is not double-counted", async () => {
     const events = await collect([
       {
