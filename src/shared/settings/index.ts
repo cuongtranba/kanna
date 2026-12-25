@@ -28,6 +28,9 @@ export {
   normalizeRemoteMcpSettings,
 } from "#shared/settings/remote-mcp.ts"
 
+export type { RenderingSettings } from "#shared/settings/rendering.ts"
+export { RENDERING_SETTINGS_DEFAULTS, normalizeRenderingSettings } from "#shared/settings/rendering.ts"
+
 export type { TelemetrySettings } from "#shared/settings/telemetry.ts"
 export { TELEMETRY_DEFAULTS, normalizeTelemetrySettings } from "#shared/settings/telemetry.ts"
 

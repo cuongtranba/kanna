@@ -1,0 +1,43 @@
+import { RENDERING_SETTINGS_DEFAULTS, type RenderingSettings } from "#shared/settings/rendering.ts"
+import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { PendingSegmentedControl } from "#client/app/PendingSegmentedControl.tsx"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import { useAppSettingsWriter } from "#client/app/useAppSettingsWriter.ts"
+
+const OPTIONS = [
+  { value: "off" as const, label: "Off" },
+  { value: "on" as const, label: "On" },
+]
+
+const FLAGS: { flag: keyof RenderingSettings; title: string; description: string }[] = [
+  {
+    flag: "holdHiddenLiveText",
+    title: "Pause live text in hidden tabs",
+    description: "Experimental. A chat tab you are not looking at stops drawing its reply and catches up when you open it, so several chats can stream with less processor time.",
+  },
+]
+
+type RenderingRowsState = Pick<KannaState, "handleWriteAppSettings">
+
+function RenderingRow({ state, flag, title, description }: { state: RenderingRowsState } & (typeof FLAGS)[number]) {
+  const { writeAsync } = useAppSettingsWriter(state)
+  const isOn = useAppSettingsStore((s) => s.settings?.rendering[flag] ?? RENDERING_SETTINGS_DEFAULTS[flag])
+  return (
+    <SettingsRow title={title} description={description}>
+      <PendingSegmentedControl
+        pendingKey={`settings.rendering.${flag}`}
+        value={isOn ? "on" : "off"}
+        onValueChange={async (next) => {
+          await writeAsync({ rendering: { [flag]: next === "on" } })
+        }}
+        options={OPTIONS}
+        size="sm"
+      />
+    </SettingsRow>
+  )
+}
+
+export function GeneralRenderingRows({ state }: { state: RenderingRowsState }) {
+  return FLAGS.map((row) => <RenderingRow key={row.flag} state={state} {...row} />)
+}

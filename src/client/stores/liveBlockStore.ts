@@ -1,6 +1,8 @@
+import { useMemo } from "react"
 import { create } from "zustand"
 import type { LiveBlock } from "#shared/live-block.ts"
 import { omitKey } from "#client/lib/recordOps.ts"
+import { useHeldRead } from "#client/stores/heldRead.ts"
 
 interface LiveBlockState {
   byChat: Record<string, LiveBlock>
@@ -19,7 +21,11 @@ export const useLiveBlockStore = create<LiveBlockState>()((set) => ({
     }),
 }))
 
-export function selectLiveBlock(chatId: string | null) {
-  return (state: LiveBlockState): LiveBlock | null =>
-    chatId === null ? null : (state.byChat[chatId] ?? null)
+export function useLiveBlock(chatId: string | null, isFollowing: boolean): LiveBlock | null {
+  const source = useMemo(() => ({
+    subscribe: useLiveBlockStore.subscribe,
+    read: () => (chatId === null ? null : (useLiveBlockStore.getState().byChat[chatId] ?? null)),
+    canHold: () => true,
+  }), [chatId])
+  return useHeldRead(source, isFollowing)
 }

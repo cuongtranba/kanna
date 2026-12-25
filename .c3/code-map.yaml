@@ -151,6 +151,7 @@ c3-116:
   - src/client/app/GeneralAppearanceRows.tsx
   - src/client/app/GeneralAppearanceRows.test.tsx
   - src/client/app/GeneralPrivacyRows.tsx
+  - src/client/app/GeneralRenderingRows.tsx
   - src/client/app/GeneralSettingsBranch.tsx
   - src/client/app/GeneralShareRow.tsx
   - src/client/app/GeneralTerminalRows.tsx
