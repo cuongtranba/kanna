@@ -59,6 +59,12 @@ File diffs and commit diffs render directly in the transcript — no need to swi
 
 Per-project xterm terminal, opened as a tab in any pane. macOS and Linux only.
 
+**Settings → General → "Draw terminals with the graphics card"** draws the terminal you
+are looking at with WebGL, so heavy output and scrolling take less processor time. It
+uses more graphics memory, and a hidden terminal gives its share back. Columns are a
+little narrower, so more of them fit. The option is experimental and off by default. If
+WebGL is missing or stops working, the terminal is drawn as before and keeps its text.
+
 <Screenshot
   light="/screenshots/light/chat-transcript.png"
   dark="/screenshots/dark/chat-transcript.png"

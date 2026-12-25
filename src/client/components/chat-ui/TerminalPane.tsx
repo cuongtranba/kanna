@@ -12,10 +12,11 @@ import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
 import { resolveEffectiveScaleStep, resolveFontScale } from "#shared/design/typography.ts"
 import type { JsonValue } from "#shared/json.ts"
-import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { useAppSettingsStore, useRenderingFlag } from "#client/stores/appSettingsStore.ts"
 import { usePreferencesStore } from "#client/stores/preferences.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import { errorMessage } from "#shared/errors.ts"
+import { drawWithWebgl } from "#client/components/chat-ui/terminalWebgl.ts"
 import { TERMINAL_PANE_PADDING_STYLE } from "#client/components/chat-ui/TerminalWorkspaceLayout.ts"
 import { withScopedStore } from "#client/lib/createScopedStore.tsx"
 
@@ -30,6 +31,7 @@ interface Props {
   socket: KannaSocket
   scrollback: number
   connectionStatus: SocketStatus
+  isShown: boolean
   clearVersion?: number
   focusRequestVersion?: number
   onPathChange?: (path: string | null) => void
@@ -75,13 +77,13 @@ const TERMINAL_ANSI_DARK = {
   brightWhite: "#f8fafc",
 } as const
 
-function buildTerminalTheme(mode: "light" | "dark", dom: DomPort): ITheme {
+function buildTerminalTheme(mode: "light" | "dark", dom: DomPort, isWebglOn: boolean): ITheme {
   const ansi = mode === "dark" ? TERMINAL_ANSI_DARK : TERMINAL_ANSI_LIGHT
   const fg = dom.getCssVar("--foreground", mode === "dark" ? "#f8fafc" : "#0f172a")
   const bg = dom.getCssVar("--background", mode === "dark" ? "#000000" : "#ffffff")
   return {
     foreground: fg,
-    background: "transparent",
+    background: isWebglOn ? bg : "transparent",
     cursor: fg,
     cursorAccent: bg,
     selectionBackground: mode === "dark" ? "rgba(248,250,252,0.28)" : "rgba(221,228,236,0.55)",
@@ -259,6 +261,7 @@ function TerminalPaneInner({
   socket,
   scrollback,
   connectionStatus,
+  isShown,
   clearVersion = 0,
   focusRequestVersion = 0,
   onPathChange,
@@ -284,12 +287,14 @@ function TerminalPaneInner({
   const setMetadataFromExit = TerminalPaneStore.useScopedStore((state) => state.setMetadataFromExit)
   const resetTerminal = TerminalPaneStore.useScopedStore((state) => state.resetTerminal)
   const themeMode = resolvedTheme === "dark" ? "dark" : "light"
-  const terminalTheme = useMemo(() => buildTerminalTheme(themeMode, dom), [themeMode, dom])
+  const isWebglOn = useRenderingFlag("terminalWebgl")
+  const terminalTheme = useMemo(() => buildTerminalTheme(themeMode, dom, isWebglOn), [themeMode, dom, isWebglOn])
   const terminalThemeRef = useRef(terminalTheme)
   const typographyServerDefault = useAppSettingsStore((state) => state.settings?.typography?.scale)
   const typographyOverride = usePreferencesStore((state) => state.typographyOverride)
   const typographyStep = resolveEffectiveScaleStep(typographyOverride, typographyServerDefault)
   const terminalFontSize = getTerminalFontSize(typographyStep)
+  const isDrawnWithWebgl = isWebglOn && isShown
   const sendInput = useCallback((data: string) => {
     void socket.command({
       type: "terminal.input",
@@ -400,6 +405,12 @@ function TerminalPaneInner({
       terminalRef.current = null
     }
   }, [dom, scheduleResizeSync, scrollback, sendInput, sendResize])
+
+  useEffect(() => {
+    const terminal = terminalRef.current
+    if (!terminal || !isDrawnWithWebgl) return
+    return drawWithWebgl(terminal, scheduleResizeSync)
+  }, [isDrawnWithWebgl, dom, scheduleResizeSync, scrollback, sendInput, sendResize])
 
   useEffect(() => {
     const terminal = terminalRef.current

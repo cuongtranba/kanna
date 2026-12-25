@@ -485,7 +485,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   const renderPage = useCallback<PaneContentRegistry["page"]>((target) => <PageTabContent target={target} />, [])
 
   const addSplitTerminalShortcut = resolvedKeybindings.bindings.addSplitTerminal
-  const renderTerminal = useCallback<PaneContentRegistry["terminal"]>((target, _pane, isFocused) => {
+  const renderTerminal = useCallback<PaneContentRegistry["terminal"]>((target, _pane, isFocused, isActiveTab) => {
     const owner = findTerminalOwner(terminalProjects, target.terminalId)
     if (!owner) return null
     const ownerLayout = terminalProjects[owner.projectId] ?? DEFAULT_PROJECT_TERMINAL_LAYOUT
@@ -500,6 +500,7 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
           onAddTerminal={addTerminal}
           socket={state.socket}
           connectionStatus={state.connectionStatus}
+          isShown={isActiveTab}
           scrollback={scrollback}
           minColumnWidth={minColumnWidth}
           splitTerminalShortcut={addSplitTerminalShortcut}

@@ -15,6 +15,7 @@ interface Props {
   layout: ProjectTerminalLayout
   socket: KannaSocket
   connectionStatus: SocketStatus
+  isShown: boolean
   scrollback: number
   minColumnWidth: number
   focusRequestVersion?: number
@@ -35,6 +36,7 @@ interface TerminalWorkspacePaneProps {
   socket: KannaSocket
   scrollback: number
   connectionStatus: SocketStatus
+  isShown: boolean
   clearVersion: number
   focusRequestVersion: number
   splitTerminalShortcut?: string[]
@@ -56,6 +58,7 @@ const TerminalWorkspacePane = memo(({
   socket,
   scrollback,
   connectionStatus,
+  isShown,
   clearVersion,
   focusRequestVersion,
   splitTerminalShortcut,
@@ -149,6 +152,7 @@ const TerminalWorkspacePane = memo(({
             socket={socket}
             scrollback={scrollback}
             connectionStatus={connectionStatus}
+            isShown={isShown}
             clearVersion={clearVersion}
             focusRequestVersion={focusRequestVersion}
             onCommandSent={onCommandSent}
@@ -166,6 +170,7 @@ function TerminalWorkspaceInner({
   layout,
   socket,
   connectionStatus,
+  isShown,
   scrollback,
   minColumnWidth,
   focusRequestVersion = 0,
@@ -272,6 +277,7 @@ function TerminalWorkspaceInner({
                 socket={socket}
                 scrollback={scrollback}
                 connectionStatus={connectionStatus}
+                isShown={isShown}
                 clearVersion={clearVersionsByTerminalId[terminalPane.id] ?? 0}
                 focusRequestVersion={index === 0 ? focusRequestVersion : 0}
                 splitTerminalShortcut={splitTerminalShortcut}

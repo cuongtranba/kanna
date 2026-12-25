@@ -23,6 +23,7 @@ export const remoteMcpSettingsSchema = z.object({ enabled: z.boolean(), publicUr
 export const renderingSettingsSchema = z.object({
   holdHiddenLiveText: z.boolean(),
   highlightInWorker: z.boolean(),
+  terminalWebgl: z.boolean(),
 })
 export const pluginSettingsSchema = z.object({ enabled: z.boolean() })
 

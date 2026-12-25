@@ -7,6 +7,7 @@ export type RenderingSettings = z.output<typeof renderingSettingsSchema>
 export const RENDERING_SETTINGS_DEFAULTS: RenderingSettings = {
   holdHiddenLiveText: false,
   highlightInWorker: false,
+  terminalWebgl: false,
 }
 
 export function normalizeRenderingSettings<T>(value: T, warnings: string[]): RenderingSettings {
@@ -14,5 +15,6 @@ export function normalizeRenderingSettings<T>(value: T, warnings: string[]): Ren
   return {
     holdHiddenLiveText: section.boolean("holdHiddenLiveText", RENDERING_SETTINGS_DEFAULTS.holdHiddenLiveText),
     highlightInWorker: section.boolean("highlightInWorker", RENDERING_SETTINGS_DEFAULTS.highlightInWorker),
+    terminalWebgl: section.boolean("terminalWebgl", RENDERING_SETTINGS_DEFAULTS.terminalWebgl),
   }
 }

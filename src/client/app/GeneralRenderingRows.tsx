@@ -21,6 +21,11 @@ const FLAGS: { flag: keyof RenderingSettings; title: string; description: string
     title: "Color code in the background",
     description: "Experimental. Code blocks get their colors on a separate thread, so long code in a streaming reply does not hold up scrolling and typing.",
   },
+  {
+    flag: "terminalWebgl",
+    title: "Draw terminals with the graphics card",
+    description: "Experimental. The terminal you are looking at is drawn with WebGL, so heavy output and scrolling take less processor time. It uses more graphics memory.",
+  },
 ]
 
 type RenderingRowsState = Pick<KannaState, "handleWriteAppSettings">
