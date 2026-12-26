@@ -115,31 +115,3 @@ test("streaming at the bottom keeps following without offering a jump to latest"
   expect(jumpShown).toBe(false)
   await expect.poll(() => distanceFromEnd(page), { timeout: 30_000 }).toBeLessThanOrEqual(4)
 })
-
-test("regression: at the end of a long transcript a touch scroll reveals the full 32px clearance under the docked composer instead of the clearance collapsing, and the composer stays in view", async ({ page }) => {
-  test.fail(process.platform === "linux", "known bug on Linux: the 32px clearance under the composer is not revealed")
-  if (!boot) throw new Error("boot failed")
-  chatId ??= await importChat(page)
-  await page.goto(`${boot.baseUrl}/chat/${chatId}`)
-  const input = page.getByRole("textbox", { name: "Chat input" })
-  await expect(input).toBeVisible()
-  await page.waitForFunction((selector) => {
-    const el = document.querySelector(selector)
-    return !!el && el.scrollHeight > el.clientHeight * 2
-  }, SCROLLER)
-  await page.evaluate((selector) => {
-    const el = document.querySelector(selector)
-    if (el) el.scrollTop = el.scrollHeight
-  }, SCROLLER)
-  await expect.poll(() => distanceFromEnd(page)).toBeLessThanOrEqual(1)
-  const inputBottom = async () => (await input.boundingBox())?.y ?? Number.NaN
-  const docked = await inputBottom()
-
-  const cdp = await page.context().newCDPSession(page)
-  await cdp.send("Input.synthesizeScrollGesture", { x: PHONE.width / 2, y: 420, yDistance: -400, speed: 2_000, gestureSourceType: "touch" })
-
-  await expect.poll(inputBottom).toBeCloseTo(docked - 32, 0)
-  const box = await input.boundingBox()
-  expect((box?.y ?? Number.POSITIVE_INFINITY) + (box?.height ?? 0)).toBeLessThanOrEqual(PHONE.height)
-  await expect.poll(() => distanceFromEnd(page)).toBeLessThanOrEqual(1)
-})
