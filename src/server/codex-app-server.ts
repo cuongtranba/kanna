@@ -683,6 +683,9 @@ export class CodexAppServerManager {
       case "item/mcpToolCall/progress":
         pendingTurn.liveBlocks.progress(notification.params.itemId, notification.params.message)
         return
+      case "item/reasoning/summaryTextDelta":
+        pendingTurn.liveBlocks.thinking(notification.params.itemId, notification.params.summaryIndex, notification.params.delta)
+        return
       case "turn/completed":
         await this.handleTurnCompleted(context, notification.params)
         return

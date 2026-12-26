@@ -1307,6 +1307,26 @@ describe("CodexAppServerManager", () => {
     expect(sequence).toEqual(["live text: Hel", "live text: Hello", "entry: Hello", "live text: Bye", "entry: Bye"])
   })
 
+  test("streams a reasoning item's summary deltas as live thinking blocks, then settles them with its assistant_thinking entry", async () => {
+    const { collectTurn } = await startCodexSession({
+      onTurnStart: (turn) => {
+        turn.emit("item/reasoning/summaryTextDelta", { itemId: "rs-1", delta: "Pla", summaryIndex: 0 })
+        turn.emit("item/reasoning/summaryTextDelta", { itemId: "rs-1", delta: "n", summaryIndex: 0 })
+        turn.emit("item/completed", { item: { type: "reasoning", id: "rs-1", summary: ["Plan"], content: [] } })
+        turn.complete()
+      },
+    })
+
+    const events = await collectTurn()
+    const sequence = events.flatMap((event): string[] => {
+      if (event.type === "live" && event.block?.kind === "thinking") return [`live thinking: ${event.block.text}`]
+      if (event.type === "transcript" && event.entry.kind === "assistant_thinking") return [`entry: ${event.entry.text}`]
+      return []
+    })
+
+    expect(sequence).toEqual(["live thinking: Pla", "live thinking: Plan", "entry: Plan"])
+  })
+
   test("shows an MCP tool call's progress as a live tool_use block, and clears it at the item's completion before its tool_result", async () => {
     const mcpItem = { type: "mcpToolCall", id: "mcp-1", server: "warehouse", tool: "scan", arguments: {} }
     const { collectTurn } = await startCodexSession({

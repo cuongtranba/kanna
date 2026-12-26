@@ -19,6 +19,7 @@ export class CodexLiveBlocks {
   private readonly toolNames = new Map<string, string>()
   private readonly outputTails = new Map<string, string>()
   private readonly texts = new Map<string, string>()
+  private readonly thoughts = new Map<string, { summaryIndex: number; text: string }>()
   private shownTool: { itemId: string; subject: string } | null = null
 
   constructor(private readonly publish: LiveBlockSink) {}
@@ -32,6 +33,15 @@ export class CodexLiveBlocks {
     this.texts.set(itemId, text)
     this.shownTool = null
     this.publish({ kind: "text", text })
+  }
+
+  thinking(itemId: string, summaryIndex: number, delta: string): void {
+    const thought = this.thoughts.get(itemId)
+    const separator = thought && thought.summaryIndex !== summaryIndex ? "\n\n" : ""
+    const text = boundLiveText((thought?.text ?? "") + separator + delta)
+    this.thoughts.set(itemId, { summaryIndex, text })
+    this.shownTool = null
+    this.publish({ kind: "thinking", text })
   }
 
   output(itemId: string, delta: string): void {
@@ -49,6 +59,7 @@ export class CodexLiveBlocks {
     this.toolNames.delete(itemId)
     this.outputTails.delete(itemId)
     this.texts.delete(itemId)
+    this.thoughts.delete(itemId)
     if (this.shownTool?.itemId !== itemId) return
     this.shownTool = null
     this.publish(null)
