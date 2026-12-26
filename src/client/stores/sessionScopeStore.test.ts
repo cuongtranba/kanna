@@ -7,7 +7,7 @@ const OWNER = "project-alpha"
 const NEWEST_CHAT_AT = 1_700_000_000_000
 
 function rejectingWrites(base: StoragePort): StoragePort {
-  return { ...base, setItem: () => { throw new DOMException("full", "QuotaExceededError") } }
+  return { ...base, setItem: () => false }
 }
 
 describe("session start drafts across reloads", () => {
@@ -176,7 +176,7 @@ describe("session start drafts across reloads", () => {
   test("the unsaved report clears once the storage accepts writes again", () => {
     const base = makeFakeStoragePort()
     let full = true
-    const tab = createSessionScopeStore({ ...base, setItem: (key, value) => { if (full) throw new DOMException("full", "QuotaExceededError"); base.setItem(key, value) } })
+    const tab = createSessionScopeStore({ ...base, setItem: (key, value) => !full && base.setItem(key, value) })
     tab.getState().editDraft(OWNER, "typed while full")
     expect(tab.getState().draftsUnsaved).toBe(true)
     full = false

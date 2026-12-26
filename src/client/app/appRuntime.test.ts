@@ -211,7 +211,7 @@ function makeStorage(initial: Record<string, string> = {}): StoragePort {
   const store = new Map(Object.entries(initial))
   return {
     getItem: (k) => store.get(k) ?? null,
-    setItem: (k, v) => { store.set(k, v) },
+    setItem: (k, v) => { store.set(k, v); return true },
     removeItem: (k) => { store.delete(k) },
     clear: () => { store.clear() },
   }
