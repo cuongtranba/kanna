@@ -408,6 +408,22 @@ describe("translateItemToToolResults — error", () => {
   })
 })
 
+describe("translateItemToToolResults — reasoning", () => {
+  test("a reasoning item's summary parts become one assistant_thinking entry, joined by a blank line", () => {
+    const item: ThreadItem = { type: "reasoning", id: "r1", summary: ["**Plan** read a", "then b"], content: [] }
+    const entries = toolResultEntry(item)
+    expect(entries.map((entry) => entry.kind === "assistant_thinking" ? entry.text : entry.kind)).toEqual(["**Plan** read a\n\nthen b"])
+  })
+
+  test.each([
+    ["an empty summary", []],
+    ["a whitespace-only summary", ["  ", "\n"]],
+  ])("%s yields no entry", (_label, summary) => {
+    const item: ThreadItem = { type: "reasoning", id: "r1", summary, content: ["raw reasoning"] }
+    expect(toolResultEntry(item)).toEqual([])
+  })
+})
+
 describe("translateItemToToolResults — imageView", () => {
   test("uses path as content", () => {
     const item = { type: "imageView", id: "iv-1", path: "out/img.png" } as unknown as ThreadItem

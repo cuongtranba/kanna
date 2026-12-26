@@ -118,6 +118,7 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
             summaryParts.push(event.entry.text)
             continue
           }
+          if (isCodexSummary && event.entry.kind === "assistant_thinking") continue
 
           await deps.store.appendMessage(active.chatId, event.entry)
           toolCalls.observe(event.entry)

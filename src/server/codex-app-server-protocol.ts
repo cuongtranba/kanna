@@ -1,7 +1,7 @@
 
 import type { CodexReasoningEffort, ServiceTier } from "#shared/types.ts"
 import type { CodexErrorInfo } from "#shared/codex-error-classification.ts"
-import { isJsonObject, type JsonArray, type JsonObject, type JsonValue } from "#shared/json.ts"
+import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 
 export type CodexRequestId = string | number
 
@@ -173,6 +173,14 @@ export interface CommandExecutionOutputDeltaNotification {
   turnId: string
   itemId: string
   delta: string
+}
+
+export interface ReasoningSummaryTextDeltaNotification {
+  threadId: string
+  turnId: string
+  itemId: string
+  delta: string
+  summaryIndex: number
 }
 
 export interface McpToolCallProgressNotification {
@@ -389,8 +397,8 @@ export interface UserMessageItem {
 export interface ReasoningItem {
   type: "reasoning"
   id: string
-  summary: JsonArray
-  content: JsonArray
+  summary: string[]
+  content: string[]
 }
 
 export interface AgentMessageItem {
@@ -567,6 +575,7 @@ export type ServerNotification =
   | { method: "item/agentMessage/delta"; params: AgentMessageDeltaNotification }
   | { method: "item/commandExecution/outputDelta"; params: CommandExecutionOutputDeltaNotification }
   | { method: "item/mcpToolCall/progress"; params: McpToolCallProgressNotification }
+  | { method: "item/reasoning/summaryTextDelta"; params: ReasoningSummaryTextDeltaNotification }
   | { method: "thread/compacted"; params: ContextCompactedNotification }
   | { method: "error"; params: ErrorNotification }
   | { method: "account/rateLimits/updated"; params: AccountRateLimitsUpdatedNotification }
@@ -608,6 +617,7 @@ export function isServerNotification(value: JsonValue): value is JsonValue & Ser
     || value.method === "item/agentMessage/delta"
     || value.method === "item/commandExecution/outputDelta"
     || value.method === "item/mcpToolCall/progress"
+    || value.method === "item/reasoning/summaryTextDelta"
     || value.method === "thread/compacted"
     || value.method === "error"
     || value.method === "account/rateLimits/updated"
