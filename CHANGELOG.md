@@ -8,6 +8,19 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.145.0](https://github.com/cuongtranba/kanna/compare/v1.144.1...v1.145.0) (2026-12-26)
+
+
+### Features
+
+* **chat:** keep the task list to one line until it is opened ([#1867](https://github.com/cuongtranba/kanna/issues/1867)) ([d0f1624](https://github.com/cuongtranba/kanna/commit/d0f16241545305d679387ffadebf694aca9ee4ef))
+* **codex:** stream a Codex reply's text into the chat as it is generated ([#1866](https://github.com/cuongtranba/kanna/issues/1866)) ([eec0bfe](https://github.com/cuongtranba/kanna/commit/eec0bfec1c66bd8bdfad2afbf32d18e95f74ac35)), refs [#1865](https://github.com/cuongtranba/kanna/issues/1865)
+
+
+### Bug Fixes
+
+* **openrouter:** price an unpriced turn from its whole usage at the cache-read rate ([#1860](https://github.com/cuongtranba/kanna/issues/1860)) ([d0b76ee](https://github.com/cuongtranba/kanna/commit/d0b76ee414fca88f663d3b4dd6ee660b9ec15669)), refs [#1854](https://github.com/cuongtranba/kanna/issues/1854)
+
 ## [1.144.1](https://github.com/cuongtranba/kanna/compare/v1.144.0...v1.144.1) (2026-12-26)
 
 
