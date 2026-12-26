@@ -335,6 +335,7 @@ One centered column, at most 750px wide (`TRANSCRIPT_COLUMN_CLASS`), whose edges
 
 - **The user's prompt is a bubble**, right-aligned, at most 92% of the column, `--bubble` fill, 17px corners. Its author is announced to screen readers and not drawn.
 - **The agent's answer is plain text** under the Kanna mark and the agent's name, with no box. Tool rows and tool groups are disclosures with no box.
+- **The task list is one line until opened** (`TaskListCard`, for Claude's Tasks card and a Codex plan alike): the current step, failures and the done count. Opened, it is at most 16rem tall and scrolls inside itself, starting at the current step, so a long plan never pushes the conversation away.
 - **There is no numbered per-entry caption.** A row's own header (a tool row already states its file or command) carries it. `SectionCaption` (`ui/plate.tsx`) is for panel headers; its `fact` is optional because inventing a number would be worse than omitting it.
 - **`src/client/app/transcriptSpacing.ts` owns the rhythm.** Each gap is padding under the row above, chosen from the tones of the two rows, from 0 to 28px; the widest is the one before a user prompt. Never add a margin inside a row to space it.
 - **A finished turn ends with a ruled label** (`TurnDurationFooter`: a hairline, "Worked for 2m", a hairline).
