@@ -8,6 +8,18 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.146.0](https://github.com/cuongtranba/kanna/compare/v1.145.2...v1.146.0) (2026-12-26)
+
+
+### Features
+
+* **codex:** show a running Codex command's output and MCP progress live ([e171896](https://github.com/cuongtranba/kanna/commit/e17189642002a91a15e1ecc715be6233d0dfcf95)), refs [#1871](https://github.com/cuongtranba/kanna/issues/1871)
+
+
+### Bug Fixes
+
+* **client:** show the real Codex, OpenRouter and Antigravity icons ([#1876](https://github.com/cuongtranba/kanna/issues/1876)) ([7c95ea2](https://github.com/cuongtranba/kanna/commit/7c95ea2230579e78fec8fcbec17ce6be20b9f532))
+
 ## [1.145.2](https://github.com/cuongtranba/kanna/compare/v1.145.1...v1.145.2) (2026-12-26)
 
 
