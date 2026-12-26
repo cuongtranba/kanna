@@ -19,7 +19,8 @@ bun run typecheck      # vp check --no-lint (tsgolint); never bare tsc
 bun run check:arch     # architecture and test-style ratchets
 ```
 
-CI also runs the full unit suite, the full Playwright suite, `lint:usestate` (ast-grep),
+CI also runs the full unit suite, the visual comparison (`test:visual`, pull requests only),
+the full Playwright suite (after a merge to `main`, blocking nothing), `lint:usestate` (ast-grep),
 `lint:limits`, `check:commits`, the server and beacon builds (`verify:server`,
 `verify:beacon`), gitleaks and semgrep. Locally run only the test files and browser specs
 your change can break (`kanna-test`), then push. Local only: `bunx ast-grep test` (rule

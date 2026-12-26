@@ -1,0 +1,41 @@
+name: Visual
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The baselines are pixel-exact and were rendered on macOS 26, so the runner
+  # is pinned to that release instead of macos-latest.
+  visual:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - run: bun install --frozen-lockfile
+
+      - run: bunx playwright install chromium
+
+      - name: Compare with the reviewed baselines
+        run: bun run test:visual
+
+      - name: Upload actual and diff images
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-diffs
+          path: e2e/.output/visual
+          retention-days: 7

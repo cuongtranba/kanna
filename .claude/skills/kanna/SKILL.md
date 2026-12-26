@@ -87,7 +87,8 @@ upgrading, or using in an unfamiliar way, rather than recalling an API that may
 have shifted.
 
 **Verify before reporting.** Locally run `bun run lint`, `bun run typecheck` and the test
-files your change can break; CI runs the full unit and browser suites on the push. See
+files your change can break; CI runs the full unit suite and the visual comparison on the
+pull request, and the browser specs only after the merge. See
 `.claude/skills/kanna-test/SKILL.md` for the split. Report what actually happened: if a check
 failed or you skipped one, say so plainly.
 

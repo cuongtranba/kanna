@@ -1,6 +1,6 @@
 ---
 id: rule-colocated-bun-test
-c3-seal: 9d33a21284ba6f9e187872691aa86c7be34a3a95dd50fd15cd3e818f5887e737
+c3-seal: 762316368375f5edd1d57a5858043639239243d9a15f897526291825c0b437ce
 title: colocated-bun-test
 type: rule
 goal: Every Kanna test must sit next to the file under test, share its basename, import from "vite-plus/test", and run on the single runner, Vitest through `vp test` under the Bun runtime. No `__tests__/` directories, no separate test packages, no second runner. Live-API tests use `.live.test.ts` and are gated by environment.
@@ -74,7 +74,7 @@ File: `src/server/auth.test.ts` lives next to `src/server/auth.ts`.
 - Pure declaration files (`*.d.ts`)
 - Generated code under `dist/` and assets under `public/`
 - Files listed under `_exclude` in `.c3/code-map.yaml`
-- Playwright specs under `e2e/` (`*.pw.ts`), which the CI `browser` job runs on their own runner
+- Playwright specs under `e2e/` (`*.pw.ts`), which the `E2E` workflow runs on their own runner after a merge to main
 
 ## Override
 

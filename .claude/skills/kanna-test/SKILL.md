@@ -14,6 +14,7 @@ Several gates fail in ways that point at the wrong file, or only on CI.
 - Commands
 - What to run locally, and what to leave to CI
 - Browser specs (Playwright)
+- Visual baselines
 - Verification workflow
 - Writing a test
 - Vitest under Bun facts
@@ -49,15 +50,18 @@ honoured, with the reason after `--`; the seal and design gates admit no suppres
 
 ## What to run locally, and what to leave to CI
 
-A push runs every gate, the whole unit suite (about 3 minutes) and the whole browser suite
-(six shards, about 7 minutes) on CI's own machines. The development host is shared by
+A pull request runs every gate, the whole unit suite (about 3 minutes) and the visual
+comparison (about 6 minutes) on CI's own machines. The browser specs (`e2e.yml`, six shards)
+run only after a merge to `main` and block nothing, so a green pull request says nothing about
+them. The development host is shared by
 several agents, so a full run there is slower, and its timing failures say nothing about
 the change. One 7-minute fix once spent over two hours on full suites, base-commit
 comparisons and `--repeat-each` runs; one push now answers all of that.
 
 - **Run what your change can break:** the unit suites beside the files you touched, the
-  static gates, and the few browser specs that cover the screen. Then push and let CI run
-  the rest.
+  static gates, and the few browser specs that cover the screen. No CI job runs those specs
+  before the merge, so this run is the only one that can stop a broken screen. Then push and
+  let CI run the rest.
 - **Do not run `bun run test` without a path, `bun run test:e2e` or
   `bun run verify:client-arch`** unless the user asks, or the change is to the test runner
   or harness itself.
@@ -90,13 +94,22 @@ bunx playwright test -c e2e/playwright.config.ts --reporter=line <spec> <spec>
   tell the user what is still running and end the turn; the task wakes the session.
 - **A failure in a spec your change cannot reach** is not yours to chase. Rerun that one
   spec once. If it still fails, look for it in the latest `main` run
-  (`gh run list --repo cuongtranba/kanna --workflow test.yml --branch main`): red there
+  (`gh run list --repo cuongtranba/kanna --workflow e2e.yml --branch main`): red there
   means it predates you, so name it in the PR and move on. Do not build a base worktree or
   use `--repeat-each` to decide this.
 - **`test.fail(condition, reason)` marks a documented known bug.** The spec turns red when
   the bug is fixed; delete the marker in that PR.
-- **Screenshot baselines are macOS-only.** CI skips those comparisons, so after a visual
-  change to Generative UI run `genui.pw.ts` on macOS.
+- **Generative UI baselines are macOS-only.** The `E2E` workflow runs on Linux and skips those
+  comparisons, so after a visual change to Generative UI run `genui.pw.ts` on macOS.
+
+## Visual baselines
+
+The `Visual` workflow runs `bun run test:visual` on every pull request, on a macOS 26 runner,
+and fails on one changed pixel in Home, session detail, the drawer, the Inspector, the project
+pages or a dialog. An intended change needs new baselines in the same pull request: run
+`bun run test:visual:update` on macOS 26 (about 9 minutes, so in the background), look at every
+rewritten PNG, and commit them. An unintended diff is a bug: the `visual-diffs` artifact of the
+failed run holds the actual and diff images.
 
 ## Verification workflow
 
@@ -108,6 +121,7 @@ Copy this checklist and tick it off:
 - [ ] bun run lint, lint:comments, lint:flex-overflow, lint:usestate pass
 - [ ] bun run check:arch passes (pins lowered for every population that shrank)
 - [ ] Browser specs for the affected screens pass (skip when no screen changed)
+- [ ] Visual baselines rewritten and looked at when a screen changed on purpose
 - [ ] Pushed; every CI job is green, or a red one is shown to predate the change on main
 - [ ] .c3/ facts and docs updated if a contract or rule changed; c3x check passes
 ```
