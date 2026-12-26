@@ -118,6 +118,35 @@ describe("CronJobsPage row controls", () => {
     }
   })
 
+  test("removing a job takes two presses: the first only asks, the second removes it from its own chat", async () => {
+    const { container, cleanup } = await mountPage([row(1), row(2)])
+    try {
+      await clickLabelled(container, "Remove cron job cron-2")
+      expect(sentCommands).toEqual([])
+      await clickLabelled(container, "Confirm: remove cron job cron-2")
+      expect(sentCommands).toEqual([{ type: "cron.remove", chatId: "chat-2", jobId: "cron-2" }])
+    } finally {
+      await cleanup()
+    }
+  })
+
+  test("moving away after the first press keeps the job and asks again next time", async () => {
+    const { container, cleanup } = await mountPage([row(1)])
+    try {
+      await clickLabelled(container, "Remove cron job cron-1")
+      const asking = container.querySelector<HTMLButtonElement>('button[aria-label="Confirm: remove cron job cron-1"]')
+      if (!asking) throw new Error("the first press did not ask")
+      await act(async () => {
+        asking.focus()
+        asking.blur()
+      })
+      await clickLabelled(container, "Remove cron job cron-1")
+      expect(sentCommands).toEqual([])
+    } finally {
+      await cleanup()
+    }
+  })
+
   test("editing a job sends one cron.update carrying only what changed", async () => {
     const { container, cleanup } = await mountPage([row(1)])
     try {
