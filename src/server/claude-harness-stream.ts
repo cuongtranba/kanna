@@ -64,18 +64,18 @@ function accountForResult(input: ResultAccountingInput): {
   let costUsd = cumulativeCostUsd === undefined || modelUsageHasUnpricedModel(message.modelUsage)
     ? undefined
     : turnCostFromRunningTotal(cumulativeCostUsd, previousCumulativeCostUsd)
-  if (costUsd === undefined && turnPrice && finalUsage) {
+  const billed = accumulatedUsage ?? finalUsage
+  if (costUsd === undefined && turnPrice && billed) {
     costUsd = computeCostUsd(
       {
-        inputTokens: finalUsage.inputTokens,
-        cachedInputTokens: finalUsage.cachedInputTokens,
-        outputTokens: finalUsage.outputTokens,
+        inputTokens: billed.inputTokens,
+        cachedInputTokens: billed.cachedInputTokens,
+        outputTokens: billed.outputTokens,
       },
       turnPrice,
     )
   }
 
-  const billed = accumulatedUsage ?? finalUsage
   const usage = billed
     ? {
         ...(billed.inputTokens !== undefined ? { inputTokens: billed.inputTokens } : {}),

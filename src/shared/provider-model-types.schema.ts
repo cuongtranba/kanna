@@ -74,7 +74,11 @@ export const openRouterModelSchema = z.object({
   id: z.string(),
   label: z.string(),
   contextLength: z.number(),
-  pricing: z.object({ promptPerTok: z.number(), completionPerTok: z.number() }).optional(),
+  pricing: z.object({
+    promptPerTok: z.number(),
+    completionPerTok: z.number(),
+    cacheReadPerTok: z.number().optional(),
+  }).optional(),
 })
 
 export const providerModelOptionSchema = z.object({
