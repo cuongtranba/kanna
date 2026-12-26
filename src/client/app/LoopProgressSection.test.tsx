@@ -23,35 +23,36 @@ function snapshot(overrides: Partial<LoopProgressSnapshot> = {}): LoopProgressSn
 }
 
 describe("LoopProgressSection", () => {
-  test("renders every step, in checklist order, without a render loop", async () => {
-    const result = await renderForLoopCheck(<LoopProgressSection loopProgress={snapshot()} />)
+  test("a long list stays one line naming the running step until the reader opens it", async () => {
+    const result = await renderForLoopCheck(<LoopProgressSection loopProgress={snapshot({ chatId: "collapsed" })} />)
     try {
       expect(result.loopWarnings).toEqual([])
       const text = document.body.textContent ?? ""
-      expect(text).toContain("Progress")
-      for (const label of [
-        "Add ports/adapters seal",
-        "Split the pane tree",
-        "Migrate useKannaState.ts",
-        "Wire the transcript viewport",
-      ]) {
-        expect(text).toContain(label)
-      }
-      expect(text.indexOf("Add ports/adapters seal")).toBeLessThan(
-        text.indexOf("Wire the transcript viewport"),
-      )
+      expect(text).toContain("Migrate useKannaState.ts")
+      expect(text).toContain("1/4 completed")
+      expect(text).toContain("1 failed")
+      expect(text).not.toContain("Add ports/adapters seal")
+      expect(text).not.toContain("Wire the transcript viewport")
     } finally {
       await result.cleanup()
     }
   })
 
-  test("each status gets its own icon, so a step reads as done, failed, running or pending", async () => {
-    const result = await renderForLoopCheck(<LoopProgressSection loopProgress={snapshot()} />)
+  test("opening the list shows every step in checklist order with its status, and closing hides them", async () => {
+    const result = await renderForLoopCheck(<LoopProgressSection loopProgress={snapshot({ chatId: "opened" })} />)
+    const toggle = async () => act(async () => {
+      document.body.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click()
+    })
     try {
-      const icons = [...document.body.querySelectorAll("svg.lucide")].map((el) => el.getAttribute("class") ?? "")
-      const rowIcons = icons.filter((cls) => cls.includes("h-4 w-4 flex-shrink-0"))
-      expect(rowIcons).toHaveLength(4)
-      expect(new Set(rowIcons).size).toBe(4)
+      await toggle()
+      expect([...document.body.querySelectorAll("li")].map((row) => row.textContent)).toEqual([
+        "Done: Add ports/adapters seal",
+        "Failed: Split the pane tree",
+        "In progress: Migrate useKannaState.ts",
+        "Pending: Wire the transcript viewport",
+      ])
+      await toggle()
+      expect(document.body.querySelectorAll("li")).toHaveLength(0)
     } finally {
       await result.cleanup()
     }
@@ -88,7 +89,7 @@ describe("LoopProgressSection", () => {
       expect(text).toContain("Tasks")
       expect(text).not.toContain("Progress")
       expect(text).toContain("1/4 completed")
-      expect(text).toContain("done one")
+      expect(text).toContain("pending two")
     } finally {
       await result.cleanup()
     }

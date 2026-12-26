@@ -378,7 +378,7 @@ const TranscriptSingleRow = memo(({ row, actions }: TranscriptSingleRowProps) =>
           break
         }
         if (message.toolKind === "todo_write") {
-          rendered = <TodoWriteMessage key={message.id} message={message} />
+          rendered = <TodoWriteMessage key={message.id} message={message} chatId={chatId ?? message.id} />
           break
         }
         if (message.toolKind === "offer_download" && message.result) {
