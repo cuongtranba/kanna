@@ -44,6 +44,27 @@ async function topOf(locator: Locator): Promise<number> {
 }
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`regression: at ${viewport.width} x ${viewport.height} scrolling on past the latest message does not push the top menu out of the pane or move the composer`, async ({ page }) => {
+    await openLongChat(page, viewport)
+    const navbar = page.locator("[data-chat-navbar]").filter({ visible: true })
+    const composer = page.getByRole("textbox", { name: "Chat input" })
+    const scroller = page.locator(SCROLLER)
+    await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight })
+    await expect.poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1)
+    const navbarAt = await topOf(navbar)
+    const composerAt = await topOf(composer)
+
+    for (const target of [scroller, composer]) {
+      await target.hover()
+      await page.mouse.wheel(0, 400)
+      await page.evaluate(async () => {
+        for (let frame = 0; frame < 30; frame += 1) await new Promise((resolve) => { requestAnimationFrame(resolve) })
+      })
+      expect(await topOf(navbar)).toBe(navbarAt)
+      expect(await topOf(composer)).toBe(composerAt)
+    }
+  })
+
   test(`at ${viewport.width} x ${viewport.height} the session's title and view tabs stay in place above the transcript from the latest message to the first`, async ({ page }) => {
     await openLongChat(page, viewport)
     const header = sessionHeader(page)

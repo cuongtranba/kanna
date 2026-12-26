@@ -661,7 +661,6 @@ export function ChatTabContent({
           />
       </div>
       </div>
-      <div aria-hidden className="h-8 shrink-0" />
     </Card>
   )
 }
