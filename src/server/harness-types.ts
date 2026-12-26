@@ -5,7 +5,7 @@ export type HarnessEvent =
   | { type: "transcript"; entry: TranscriptEntry }
   | { type: "session_token"; sessionToken: string }
   | { type: "rate_limit"; rateLimit: { resetAt: number; tz: string } }
-  | { type: "live"; block: LiveBlock }
+  | { type: "live"; block: LiveBlock | null }
   | { type: "prompt_delivered"; promptId: string }
   | { type: "cli_capabilities"; capabilities: readonly string[] }
 

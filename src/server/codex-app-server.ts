@@ -41,7 +41,7 @@ import {
 import { safeJsonParse } from "#shared/json.ts"
 import { AsyncQueue } from "#server/async-queue.ts"
 import type { PendingTurn } from "#server/codex-pending-turn.ts"
-import { CodexLiveText } from "#server/codex-live-block.ts"
+import { CodexLiveBlocks } from "#server/codex-live-block.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 import { errorMessage as sharedErrorMessage, toError } from "#shared/errors.ts"
 import type { JsonObject, JsonValue } from "#shared/json.ts"
@@ -328,7 +328,7 @@ export class CodexAppServerManager {
       latestPlanSteps: [],
       latestPlanText: null,
       planTextByItemId: new Map(),
-      liveText: new CodexLiveText(),
+      liveBlocks: new CodexLiveBlocks((block) => queue.push({ type: "live", block })),
       todoSequence: 0,
       pendingWebSearchResultToolId: null,
       onToolRequest: args.onToolRequest,
@@ -675,7 +675,13 @@ export class CodexAppServerManager {
         this.handlePlanDelta(pendingTurn, notification.params)
         return
       case "item/agentMessage/delta":
-        pendingTurn.queue.push({ type: "live", block: pendingTurn.liveText.append(notification.params.itemId, notification.params.delta) })
+        pendingTurn.liveBlocks.text(notification.params.itemId, notification.params.delta)
+        return
+      case "item/commandExecution/outputDelta":
+        pendingTurn.liveBlocks.output(notification.params.itemId, notification.params.delta)
+        return
+      case "item/mcpToolCall/progress":
+        pendingTurn.liveBlocks.progress(notification.params.itemId, notification.params.message)
         return
       case "turn/completed":
         await this.handleTurnCompleted(context, notification.params)
@@ -724,12 +730,14 @@ export class CodexAppServerManager {
     for (const entry of entries) {
       if (entry.kind === "tool_call") {
         pendingTurn.startedToolIds.add(entry.tool.toolId)
+        pendingTurn.liveBlocks.track(entry.tool.toolId, entry.tool.toolName)
       }
       pendingTurn.queue.push({ type: "transcript", entry })
     }
   }
 
   private handleItemCompleted(context: SessionContext, pendingTurn: PendingTurn, notification: ItemCompletedNotification) {
+    pendingTurn.liveBlocks.complete(notification.item.id)
     if (notification.item.type === "agentMessage") {
       if (!notification.item.text.trim()) {
         return

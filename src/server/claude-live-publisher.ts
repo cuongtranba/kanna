@@ -4,7 +4,7 @@ import type { TranscriptEntry } from "#shared/types.ts"
 export type LiveBlockSink = (chatId: string, block: LiveBlock | null) => void
 
 export interface LiveBlockPublisher {
-  show(block: LiveBlock): void
+  show(block: LiveBlock | null): void
   settle(kind: TranscriptEntry["kind"]): void
   clear(): void
 }
@@ -22,6 +22,10 @@ export function createLiveBlockPublisher(
   }
   return {
     show: (block) => {
+      if (block === null) {
+        clear()
+        return
+      }
       if (!sink || !ownsChat()) return
       published = true
       sink(chatId, block)

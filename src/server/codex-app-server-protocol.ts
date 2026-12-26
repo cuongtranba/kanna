@@ -168,6 +168,20 @@ export interface AgentMessageDeltaNotification {
   delta: string
 }
 
+export interface CommandExecutionOutputDeltaNotification {
+  threadId: string
+  turnId: string
+  itemId: string
+  delta: string
+}
+
+export interface McpToolCallProgressNotification {
+  threadId: string
+  turnId: string
+  itemId: string
+  message: string
+}
+
 export interface ContextCompactedNotification {
   threadId: string
   turnId: string
@@ -551,6 +565,8 @@ export type ServerNotification =
   | { method: "item/completed"; params: ItemCompletedNotification }
   | { method: "item/plan/delta"; params: PlanDeltaNotification }
   | { method: "item/agentMessage/delta"; params: AgentMessageDeltaNotification }
+  | { method: "item/commandExecution/outputDelta"; params: CommandExecutionOutputDeltaNotification }
+  | { method: "item/mcpToolCall/progress"; params: McpToolCallProgressNotification }
   | { method: "thread/compacted"; params: ContextCompactedNotification }
   | { method: "error"; params: ErrorNotification }
   | { method: "account/rateLimits/updated"; params: AccountRateLimitsUpdatedNotification }
@@ -590,6 +606,8 @@ export function isServerNotification(value: JsonValue): value is JsonValue & Ser
     || value.method === "item/completed"
     || value.method === "item/plan/delta"
     || value.method === "item/agentMessage/delta"
+    || value.method === "item/commandExecution/outputDelta"
+    || value.method === "item/mcpToolCall/progress"
     || value.method === "thread/compacted"
     || value.method === "error"
     || value.method === "account/rateLimits/updated"
