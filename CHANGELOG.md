@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.145.1](https://github.com/cuongtranba/kanna/compare/v1.145.0...v1.145.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **client:** keep the app open when browser storage is full and stop drafts doubling ([#1869](https://github.com/cuongtranba/kanna/issues/1869)) ([44c0c7c](https://github.com/cuongtranba/kanna/commit/44c0c7c66a49edbffb92493750300e5b42363fe1))
+
 ## [1.145.0](https://github.com/cuongtranba/kanna/compare/v1.144.1...v1.145.0) (2026-12-26)
 
 
