@@ -145,8 +145,9 @@ export function makeFakeStoragePort(): FakeStoragePort {
     getItem(key: string): string | null {
       return store.get(key) ?? null
     },
-    setItem(key: string, value: string): void {
+    setItem(key: string, value: string): boolean {
       store.set(key, value)
+      return true
     },
     removeItem(key: string): void {
       store.delete(key)

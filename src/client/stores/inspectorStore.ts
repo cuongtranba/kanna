@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
+import { localPersistStorage } from "#client/stores/localPersistStorage.ts"
 import { INSPECTOR_SECTIONS, type InspectorFocusMode, type InspectorFocusRequest, type InspectorSection } from "#client/components/inspector/Inspector.tsx"
 
 interface InspectorState {
@@ -27,6 +28,7 @@ export const useInspectorStore = create<InspectorState>()(
     }),
     {
       name: "kanna-inspector",
+      storage: localPersistStorage(),
       partialize: (state) => ({ section: state.section }),
       merge: (persisted, current) => {
         const section = typeof persisted === "object" && persisted !== null && "section" in persisted && typeof persisted.section === "string" && isInspectorSection(persisted.section)

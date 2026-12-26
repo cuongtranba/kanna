@@ -24,8 +24,9 @@ function failingStorage(): FakeStoragePort & { refuse(next: boolean): void } {
   let refuse = false
   return Object.assign(storage, {
     setItem(key: string, value: string) {
-      if (refuse) throw new Error("QuotaExceededError")
+      if (refuse) return false
       storage.store.set(key, value)
+      return true
     },
     refuse(next: boolean) {
       refuse = next
@@ -114,6 +115,33 @@ describe("chat input drafts shared by tabs opened before any change", () => {
     expect(loaded.getDraft("chat-x")?.text).toBe("legacy text")
     expect(loaded.getAttachmentDrafts("chat-x")).toEqual([FILE])
     expect(loaded.sends["chat-x"]?.map((send) => send.sendId)).toEqual(["s-1"])
+  })
+
+  test("a draft object saved by the previous version takes the same space after every reload", () => {
+    const storage = makeFakeStoragePort()
+    storage.setItem(CHAT_INPUT_STORAGE_KEY, JSON.stringify({ state: { drafts: { "chat-x": { text: "legacy text" } } }, version: 0 }))
+    const reload = (tab: string) => {
+      let leave = () => {}
+      const store = createChatInputStore(storage, tab, { join: (_tab, onLeave) => { leave = onLeave }, live: () => Promise.resolve(null) })
+      const text = store.getState().getDraft("chat-x")?.text
+      leave()
+      return { text, size: storage.getItem(CHAT_INPUT_STORAGE_KEY)?.length }
+    }
+    const first = reload("tab-1")
+    const later = ["tab-2", "tab-3", "tab-4", "tab-5"].map(reload)
+    expect(first.text).toBe("legacy text")
+    expect(later).toEqual(later.map(() => first))
+  })
+
+  test("a draft that earlier reloads copied into itself loads once and keeps a different draft from another tab", () => {
+    const storage = makeFakeStoragePort()
+    const copy = { text: "legacy text" }
+    const nested = { ...copy, "closed:tab-a": copy }
+    storage.setItem(CHAT_INPUT_STORAGE_KEY, JSON.stringify({ state: { drafts: { "chat-x": { ...copy, "closed:tab-a": copy, "closed:tab-b": nested, "closed:tab-c": { ...nested, text: "edited later", "closed:tab-b": nested } } } }, version: 0 }))
+    const loaded = createChatInputStore(storage, "tab-1").getState()
+    expect(loaded.getDraft("chat-x")).toEqual({ text: "edited later" })
+    expect(loaded.otherDrafts["chat-x"]?.map((draft) => draft.text)).toEqual(["legacy text"])
+    expect(storage.getItem(CHAT_INPUT_STORAGE_KEY)?.split("legacy text").length).toBe(2)
   })
 })
 

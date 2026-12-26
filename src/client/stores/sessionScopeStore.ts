@@ -218,14 +218,7 @@ function tolerantStorage(storage: StoragePort, reportWrite: (saved: boolean) => 
         return null
       }
     },
-    setItem: (key, value) => {
-      try {
-        storage.setItem(key, value)
-        reportWrite(true)
-      } catch {
-        reportWrite(false)
-      }
-    },
+    setItem: (key, value) => reportWrite(storage.setItem(key, value)),
     removeItem: (key) => {
       try {
         storage.removeItem(key)

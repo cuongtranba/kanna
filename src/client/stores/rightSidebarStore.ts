@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
+import { localPersistStorage } from "#client/stores/localPersistStorage.ts"
 import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { asJsonValue } from "#client/lib/asJsonValue.ts"
 import { omitProjectOwned } from "#client/lib/checkoutOwner.ts"
@@ -183,6 +184,7 @@ export const useRightSidebarStore = create<RightSidebarState>()(
     }),
     {
       name: "right-sidebar-layouts",
+      storage: localPersistStorage(),
       version: 4,
       migrate: (persistedState) => migrateRightSidebarStore(asJsonValue(persistedState)),
     }
