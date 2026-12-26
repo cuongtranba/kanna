@@ -46,7 +46,7 @@ lint:flex-overflow → build:client → check:bundle, which is the fastest singl
 `bun run scan:secrets` runs gitleaks over the working tree — wire the pre-commit
 hook once with `bun run setup:hooks`.
 
-Beside the `test` job, a PR gets the [browser specs](#browser-specs) run, the server compiled, packed, installed and driven on every
+Beside the `test` job, a PR gets its screens compared with the [visual baselines](#visual-regression-tests), the server compiled, packed, installed and driven on every
 platform it ships on (`server`, see [Releasing](/guides/contributing/releasing/#the-server-executables)), its commit
 messages checked (`commit-messages`), its command-line beacon built and verified on
 five platforms, the Windows 7 beacon tested, and the **gitleaks** and **semgrep**
@@ -157,8 +157,9 @@ A hung credential prompt otherwise eats the whole test timeout.
 
 ## Browser specs
 
-The `browser` job runs every Playwright spec in `e2e/` against real Chrome on each push, in
-six shards with one retry. Locally, build the client and name the specs your change can break:
+The `E2E` workflow runs every Playwright spec in `e2e/` against real Chrome after each merge to
+`main`, in six shards with one retry. It does not run on pull requests and blocks neither a merge
+nor a release; a red run means `main` needs a fix. So before you push a UI change, build the client and name the specs your change can break:
 
 ```bash
 bun run build:client
@@ -188,8 +189,8 @@ anything starts.
 
 `e2e/visual/` holds a pixel-exact suite on Vitest Browser Mode with the Playwright provider
 and headless Chromium. Its files end in `.vrt.test.ts`, which the unit run in
-`vite.config.ts` excludes, so `bun run test` never starts a browser. Unlike the
-Playwright specs, it is not wired into CI.
+`vite.config.ts` excludes, so `bun run test` never starts a browser. The
+`Visual` workflow runs `test:visual` on every pull request.
 
 ```bash
 bunx playwright install chromium     # once per machine
@@ -231,11 +232,11 @@ KANNA_REFERENCE_HTML=/path/to/reference.html bun run test:visual:parity
 - **Baselines are reviewed, never implied.** `test:visual` passes `--update=none`, so a
   missing baseline fails and nothing is written. Only `test:visual:update` writes baselines.
   Baselines are named per platform (`*-chromium-darwin.png`); another OS needs its own,
-  reviewed set.
+  reviewed set. They are rendered on macOS 26, and CI pins its runner to the same release.
 - **Parity is separate from regression.** The `parity` project captures the reference
   prototype (its SHA-256 is checked against `REFERENCE_SHA256`) in the same iframe, then
   compares the app against that capture. It measures how far the app is from the design. A
   passing regression run only says nothing changed since the baselines were reviewed.
 - **Debugging.** Actual and diff PNGs go to `e2e/.output/visual/<test file>/`; the failure
-  message names both. To run one case, add `-t "detail at 800x800"` to the `vp test run`
+  message names both. In CI they are the `visual-diffs` artifact of the failed run. To run one case, add `-t "detail at 800x800"` to the `vp test run`
   command that the script runs.

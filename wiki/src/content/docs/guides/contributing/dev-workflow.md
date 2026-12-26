@@ -65,7 +65,7 @@ bun run check   # vp check (lint + types) → lint:comments → lint:flex-overfl
 bun run test src/server/<file>.test.ts   # the suites your change can break
 ```
 
-CI runs the full unit and browser suites on the push. The full gate list is in
+CI runs the full unit suite and the visual comparison on the pull request, and the browser specs after the merge. The full gate list is in
 [Lint & Tests](/guides/contributing/lint-and-tests/).
 
 ## C3 docs
