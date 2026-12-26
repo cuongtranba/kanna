@@ -121,3 +121,19 @@ test("a saved layout holding one session in two panes is restored with that sess
   await expect(panes).toHaveCount(2)
   await expect(page.locator("[role=tab][data-tab-id]").filter({ hasText: RAIL })).toHaveCount(1)
 })
+
+test("a session still opens when the browser has no storage space left", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.addInitScript(() => {
+    for (let size = 4_194_304; size >= 1; size = Math.floor(size / 2)) {
+      try {
+        window.localStorage.setItem(`filler-${size}`, "x".repeat(size))
+      } catch {
+        continue
+      }
+    }
+  })
+  await page.goto(`${boot.baseUrl}/chat/${chatIds.get(RAIL)}`)
+  await expect(page.getByRole("heading", { level: 2, name: RAIL, exact: true })).toBeVisible()
+  expect(await page.evaluate(() => window.localStorage.getItem("pane-layouts"))).toBeNull()
+})
