@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.145.2](https://github.com/cuongtranba/kanna/compare/v1.145.1...v1.145.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **chat:** keep the top menu in view when scrolling past the last message ([#1874](https://github.com/cuongtranba/kanna/issues/1874)) ([e9c5533](https://github.com/cuongtranba/kanna/commit/e9c55336774238dc52bfcb8b92ecb0983b1ded10))
+
 ## [1.145.1](https://github.com/cuongtranba/kanna/compare/v1.145.0...v1.145.1) (2026-12-26)
 
 
