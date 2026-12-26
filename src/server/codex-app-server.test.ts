@@ -1285,6 +1285,28 @@ describe("CodexAppServerManager", () => {
     expect(result.entry.toolId).toBe("fm-1")
   })
 
+  test("streams each agentMessage's deltas as live text blocks, fresh per item, before its assistant_text entry", async () => {
+    const { collectTurn } = await startCodexSession({
+      onTurnStart: (turn) => {
+        turn.emit("item/agentMessage/delta", { itemId: "msg-1", delta: "Hel" })
+        turn.emit("item/agentMessage/delta", { itemId: "msg-1", delta: "lo" })
+        turn.emit("item/completed", { item: { type: "agentMessage", id: "msg-1", text: "Hello" } })
+        turn.emit("item/agentMessage/delta", { itemId: "msg-2", delta: "Bye" })
+        turn.emit("item/completed", { item: { type: "agentMessage", id: "msg-2", text: "Bye" } })
+        turn.complete()
+      },
+    })
+
+    const events = await collectTurn()
+    const sequence = events.flatMap((event): string[] => {
+      if (event.type === "live") return [`live ${event.block.kind}: ${event.block.text}`]
+      if (event.type === "transcript" && event.entry.kind === "assistant_text") return [`entry: ${event.entry.text}`]
+      return []
+    })
+
+    expect(sequence).toEqual(["live text: Hel", "live text: Hello", "entry: Hello", "live text: Bye", "entry: Bye"])
+  })
+
   test("an empty agentMessage adds no blank assistant entry", async () => {
     const { collectTurn } = await startCodexSession({
       onTurnStart: (turn) => {

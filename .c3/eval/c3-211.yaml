@@ -11,6 +11,8 @@ code:
   - src/server/codex-boundary.ts
   - src/server/async-queue.ts
   - src/server/codex-pending-turn.ts
+  - src/server/codex-live-block.ts
+  - src/server/codex-live-block.test.ts
   - src/server/codex-app-server-decode.ts
   - src/server/codex-rollout-to-thread-item.ts
   - src/server/codex-session-types.ts

@@ -41,6 +41,7 @@ import {
 import { safeJsonParse } from "#shared/json.ts"
 import { AsyncQueue } from "#server/async-queue.ts"
 import type { PendingTurn } from "#server/codex-pending-turn.ts"
+import { CodexLiveText } from "#server/codex-live-block.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 import { errorMessage as sharedErrorMessage, toError } from "#shared/errors.ts"
 import type { JsonObject, JsonValue } from "#shared/json.ts"
@@ -327,6 +328,7 @@ export class CodexAppServerManager {
       latestPlanSteps: [],
       latestPlanText: null,
       planTextByItemId: new Map(),
+      liveText: new CodexLiveText(),
       todoSequence: 0,
       pendingWebSearchResultToolId: null,
       onToolRequest: args.onToolRequest,
@@ -671,6 +673,9 @@ export class CodexAppServerManager {
         return
       case "item/plan/delta":
         this.handlePlanDelta(pendingTurn, notification.params)
+        return
+      case "item/agentMessage/delta":
+        pendingTurn.queue.push({ type: "live", block: pendingTurn.liveText.append(notification.params.itemId, notification.params.delta) })
         return
       case "turn/completed":
         await this.handleTurnCompleted(context, notification.params)

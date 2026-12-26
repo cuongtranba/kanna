@@ -161,6 +161,13 @@ export interface PlanDeltaNotification {
   delta: string
 }
 
+export interface AgentMessageDeltaNotification {
+  threadId: string
+  turnId: string
+  itemId: string
+  delta: string
+}
+
 export interface ContextCompactedNotification {
   threadId: string
   turnId: string
@@ -543,6 +550,7 @@ export type ServerNotification =
   | { method: "item/started"; params: ItemStartedNotification }
   | { method: "item/completed"; params: ItemCompletedNotification }
   | { method: "item/plan/delta"; params: PlanDeltaNotification }
+  | { method: "item/agentMessage/delta"; params: AgentMessageDeltaNotification }
   | { method: "thread/compacted"; params: ContextCompactedNotification }
   | { method: "error"; params: ErrorNotification }
   | { method: "account/rateLimits/updated"; params: AccountRateLimitsUpdatedNotification }
@@ -581,6 +589,7 @@ export function isServerNotification(value: JsonValue): value is JsonValue & Ser
     || value.method === "item/started"
     || value.method === "item/completed"
     || value.method === "item/plan/delta"
+    || value.method === "item/agentMessage/delta"
     || value.method === "thread/compacted"
     || value.method === "error"
     || value.method === "account/rateLimits/updated"

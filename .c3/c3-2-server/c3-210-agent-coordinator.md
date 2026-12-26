@@ -1,7 +1,7 @@
 ---
 id: c3-210
 c3-version: 4
-c3-seal: 3c6429d945ee8fe3bde900f03a5be7a40e73a5c6b33e08e4c73e74c1dfd793ac
+c3-seal: e3cfe2b9550d5075cc432380e8976c49781ff63d40af6e8c1d950a39a46646fd
 title: agent-coordinator
 type: component
 category: feature
@@ -40,7 +40,7 @@ Owns the agent turn lifecycle: receives `chat.send` commands, picks the provider
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Precondition | Provider catalog loaded and event store ready | c3-212 |
-| Input — Codex adapter | Routes Codex turns over JSON-RPC | c3-211 |
+| Input — Codex adapter | Routes Codex turns over JSON-RPC. runTurn publishes their live blocks through createLiveBlockPublisher to the registry's onLiveBlock sink, only while its ActiveTurn owns the chat, clears on a settling entry and in its finally, and publishes none for a codex\_summary compaction turn. See adr-20261226-codex-live-text | c3-211 |
 | Input — event store | Appends transcript events | c3-206 |
 | Input — tool hydration | Normalizes tool entries before persistence | c3-303 |
 | Input — process utils | Spawns/cancels child processes | c3-209 |
