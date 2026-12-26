@@ -9,6 +9,13 @@ export type LiveBlock =
 export const LIVE_BLOCK_TEXT_LIMIT = 32_000
 export const LIVE_BLOCK_SUBJECT_LIMIT = 120
 
+export function boundLiveSubject(value: string): string {
+  const collapsed = value.replace(/\s+/g, " ").trim()
+  return collapsed.length > LIVE_BLOCK_SUBJECT_LIMIT
+    ? `${collapsed.slice(0, LIVE_BLOCK_SUBJECT_LIMIT - 1)}…`
+    : collapsed
+}
+
 export function boundLiveText(text: string): string {
   return text.length > LIVE_BLOCK_TEXT_LIMIT
     ? `…${text.slice(text.length - LIVE_BLOCK_TEXT_LIMIT)}`

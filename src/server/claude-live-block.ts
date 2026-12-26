@@ -1,5 +1,5 @@
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
-import { boundLiveText, LIVE_BLOCK_SUBJECT_LIMIT, type LiveBlock } from "#shared/live-block.ts"
+import { boundLiveSubject, boundLiveText, type LiveBlock } from "#shared/live-block.ts"
 
 const SUBJECT_KEYS = ["file_path", "filePath", "path", "command", "description", "pattern", "url"] as const
 const SUBJECT_SCAN_LIMIT = 8192
@@ -12,13 +12,6 @@ function stringField(source: JsonValue | undefined, key: string): string | undef
   if (source === undefined || !isJsonObject(source)) return undefined
   const value = source[key]
   return typeof value === "string" ? value : undefined
-}
-
-function normalizeSubject(value: string): string {
-  const collapsed = value.replace(/\s+/g, " ").trim()
-  return collapsed.length > LIVE_BLOCK_SUBJECT_LIMIT
-    ? `${collapsed.slice(0, LIVE_BLOCK_SUBJECT_LIMIT - 1)}…`
-    : collapsed
 }
 
 function completeStringValue(rawInput: string, key: string): string | undefined {
@@ -36,7 +29,7 @@ export function toolInputSubject(rawInput: string): string | undefined {
   for (const key of SUBJECT_KEYS) {
     const value = completeStringValue(rawInput, key)
     if (value === undefined) continue
-    const subject = normalizeSubject(value)
+    const subject = boundLiveSubject(value)
     if (subject.length > 0) return subject
   }
   return undefined

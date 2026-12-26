@@ -119,6 +119,21 @@ describe("runTurn", () => {
     expect(published).toEqual([{ kind: "text", text: "Hel" }, null, { kind: "text", text: "Bye" }, null])
   })
 
+  test("a live event carrying no block clears the published block", async () => {
+    const published: Array<LiveBlock | null> = []
+    const turn = makeFakeTurn([
+      { type: "live", block: { kind: "tool_use", toolName: "Bash", inputChars: 0, subject: "PASS a" } },
+      { type: "live", block: null },
+    ])
+    const active = makeActiveTurn({}, turn)
+    const deps = makeDeps({ onLiveBlock: (_chatId, block) => { published.push(block) } })
+    deps.activeTurns.set(active.chatId, active)
+
+    await runTurn(deps, active)
+
+    expect(published).toEqual([{ kind: "tool_use", toolName: "Bash", inputChars: 0, subject: "PASS a" }, null])
+  })
+
   test("publishes no live block for a Codex compaction summary turn, whose text never lands as an entry", async () => {
     const published: Array<LiveBlock | null> = []
     const turn = makeFakeTurn([

@@ -1299,12 +1299,52 @@ describe("CodexAppServerManager", () => {
 
     const events = await collectTurn()
     const sequence = events.flatMap((event): string[] => {
-      if (event.type === "live") return [`live ${event.block.kind}: ${event.block.text}`]
+      if (event.type === "live" && event.block?.kind === "text") return [`live text: ${event.block.text}`]
       if (event.type === "transcript" && event.entry.kind === "assistant_text") return [`entry: ${event.entry.text}`]
       return []
     })
 
     expect(sequence).toEqual(["live text: Hel", "live text: Hello", "entry: Hello", "live text: Bye", "entry: Bye"])
+  })
+
+  test("shows an MCP tool call's progress as a live tool_use block, and clears it at the item's completion before its tool_result", async () => {
+    const mcpItem = { type: "mcpToolCall", id: "mcp-1", server: "warehouse", tool: "scan", arguments: {} }
+    const { collectTurn } = await startCodexSession({
+      onTurnStart: (turn) => {
+        turn.emit("item/started", { item: mcpItem })
+        turn.emit("item/mcpToolCall/progress", { itemId: "mcp-1", message: "Scanning 12 of 30 partitions" })
+        turn.emit("item/completed", { item: { ...mcpItem, result: { content: [{ type: "text", text: "done" }] } } })
+        turn.complete()
+      },
+    })
+
+    const events = await collectTurn()
+    const sequence = events.flatMap((event): string[] => {
+      if (event.type === "live") return [event.block === null ? "live cleared" : `live ${event.block.kind}`]
+      if (event.type === "transcript" && (event.entry.kind === "tool_call" || event.entry.kind === "tool_result")) return [`entry: ${event.entry.kind}`]
+      return []
+    })
+    const progress = events.find((event) => event.type === "live" && event.block !== null)
+
+    expect(progress).toEqual({ type: "live", block: { kind: "tool_use", toolName: "mcp__warehouse__scan", inputChars: 0, subject: "Scanning 12 of 30 partitions" } })
+    expect(sequence).toEqual(["entry: tool_call", "live tool_use", "live cleared", "entry: tool_result"])
+  })
+
+  test("shows the last line of a running command's output as a live Bash block", async () => {
+    const commandItem = { type: "commandExecution", id: "cmd-1", command: "bun run test", status: "inProgress" }
+    const { collectTurn } = await startCodexSession({
+      onTurnStart: (turn) => {
+        turn.emit("item/started", { item: commandItem })
+        turn.emit("item/commandExecution/outputDelta", { itemId: "cmd-1", delta: "PASS a\nPASS b\n" })
+        turn.emit("item/commandExecution/outputDelta", { itemId: "cmd-unknown", delta: "stray\n" })
+        turn.complete()
+      },
+    })
+
+    const events = await collectTurn()
+    const blocks = events.flatMap((event) => (event.type === "live" ? [event.block] : []))
+
+    expect(blocks).toEqual([{ kind: "tool_use", toolName: "Bash", inputChars: 0, subject: "PASS b" }])
   })
 
   test("an empty agentMessage adds no blank assistant entry", async () => {
