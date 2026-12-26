@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
+import { localPersistStorage } from "#client/stores/localPersistStorage.ts"
 
 export type ProjectsLayout = "gallery" | "list"
 
@@ -16,6 +17,7 @@ export const useProjectsLayoutStore = create<ProjectsLayoutState>()(
     }),
     {
       name: "kanna-projects-layout",
+      storage: localPersistStorage(),
       partialize: (state) => ({ layout: state.layout }),
       merge: (persisted, current) => {
         const layout = typeof persisted === "object" && persisted !== null && "layout" in persisted && persisted.layout === "list" ? "list" : current.layout

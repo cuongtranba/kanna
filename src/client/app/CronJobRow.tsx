@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from "react"
+import { useCallback, type KeyboardEvent, type ReactNode } from "react"
 import { Pause, Pencil, Play, X } from "lucide-react"
 import { hasActiveRun, type CronJobPatch, type CronJobSnapshot } from "#shared/cron/types.ts"
 import { humanizeSchedule } from "#shared/cron/humanize.ts"
@@ -24,7 +24,9 @@ interface Props {
 
 type CronJobActionType = "cron.pause" | "cron.resume" | "cron.remove"
 
-const ICON_BUTTON_CLASS = "rounded-md p-1.5 text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+const ICON_BUTTON_CLASS = "grid size-8 shrink-0 place-items-center rounded-[9px] text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60 pointer-coarse:size-11"
+
+const CONFIRM_REMOVE_BUTTON_CLASS = "inline-flex h-8 shrink-0 items-center rounded-[9px] bg-destructive-filled px-2.5 text-13 font-medium text-destructive-filled-foreground transition-colors hover:bg-destructive-filled/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60 pointer-coarse:h-11"
 
 const EDIT_HINT = "Edit cron job"
 const EDIT_HINT_RUN_IN_FLIGHT = "Edit cron job — changes apply from the next run"
@@ -35,6 +37,9 @@ function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
   const editing = CronJobRowStore.useScopedStore((state) => state.editing)
   const openEditor = CronJobRowStore.useScopedStore((state) => state.openEditor)
   const setEditing = CronJobRowStore.useScopedStore((state) => state.setEditing)
+  const confirmingRemove = CronJobRowStore.useScopedStore((state) => state.confirmingRemove)
+  const askToRemove = CronJobRowStore.useScopedStore((state) => state.askToRemove)
+  const stopAskingToRemove = CronJobRowStore.useScopedStore((state) => state.stopAskingToRemove)
 
   const pauseKey = pendingActionKey("cron.pause", chatId, job.jobId)
   const resumeKey = pendingActionKey("cron.resume", chatId, job.jobId)
@@ -59,8 +64,17 @@ function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
   }, [chatId, job.jobId, send])
 
   const handleRemove = useCallback(() => {
+    if (!confirmingRemove) {
+      askToRemove()
+      return
+    }
+    stopAskingToRemove()
     send({ type: "cron.remove", chatId, jobId: job.jobId })
-  }, [chatId, job.jobId, send])
+  }, [askToRemove, chatId, confirmingRemove, job.jobId, send, stopAskingToRemove])
+
+  const handleRemoveKeyDown = useCallback((event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "Escape") stopAskingToRemove()
+  }, [stopAskingToRemove])
 
   const handleEdit = useCallback(() => {
     openEditor()
@@ -76,9 +90,12 @@ function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
   const elapsedMs = now - job.armedAt
   const activeRun = job.lastRun?.status === "running" ? job.lastRun : null
   const runInFlight = hasActiveRun(job)
+  let removeGlyph: ReactNode = <X className="size-4" aria-hidden="true" />
+  if (confirmingRemove) removeGlyph = "Remove"
+  if (removePending) removeGlyph = <Spinner />
 
   return (
-    <div className={cn("flex items-center gap-3 bg-background px-4 py-2.5", divider && "border-b border-border")}>
+    <div className={cn("flex items-center gap-3 bg-background px-4 py-2.5 max-gallery:flex-col max-gallery:items-stretch max-gallery:gap-1", divider && "border-b border-border")}>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm text-foreground">{job.instruction}</span>
@@ -107,7 +124,7 @@ function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
           {trailing}
         </div>
       </div>
-      <span className="flex shrink-0 items-center gap-1">
+      <span className="flex shrink-0 items-center gap-1 max-gallery:justify-end">
         <HoverHint label={runInFlight ? EDIT_HINT_RUN_IN_FLIGHT : EDIT_HINT} side="top">
           <button
             type="button"
@@ -115,42 +132,50 @@ function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
             className={ICON_BUTTON_CLASS}
             onClick={handleEdit}
           >
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            <Pencil className="size-4" aria-hidden="true" />
           </button>
         </HoverHint>
         {job.paused ? (
-          <button
-            type="button"
-            aria-label={`Resume cron job ${job.jobId}`}
-            className={ICON_BUTTON_CLASS}
-            disabled={resumePending}
-            aria-busy={resumePending || undefined}
-            onClick={handleResume}
-          >
-            {resumePending ? <Spinner /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
-          </button>
+          <HoverHint label="Resume cron job" side="top">
+            <button
+              type="button"
+              aria-label={`Resume cron job ${job.jobId}`}
+              className={ICON_BUTTON_CLASS}
+              disabled={resumePending}
+              aria-busy={resumePending || undefined}
+              onClick={handleResume}
+            >
+              {resumePending ? <Spinner /> : <Play className="size-4" aria-hidden="true" />}
+            </button>
+          </HoverHint>
         ) : (
+          <HoverHint label="Pause cron job" side="top">
+            <button
+              type="button"
+              aria-label={`Pause cron job ${job.jobId}`}
+              className={ICON_BUTTON_CLASS}
+              disabled={pausePending}
+              aria-busy={pausePending || undefined}
+              onClick={handlePause}
+            >
+              {pausePending ? <Spinner /> : <Pause className="size-4" aria-hidden="true" />}
+            </button>
+          </HoverHint>
+        )}
+        <HoverHint label={confirmingRemove ? "Press again to remove this cron job" : "Remove cron job"} side="top">
           <button
             type="button"
-            aria-label={`Pause cron job ${job.jobId}`}
-            className={ICON_BUTTON_CLASS}
-            disabled={pausePending}
-            aria-busy={pausePending || undefined}
-            onClick={handlePause}
+            aria-label={confirmingRemove ? `Confirm: remove cron job ${job.jobId}` : `Remove cron job ${job.jobId}`}
+            className={confirmingRemove ? CONFIRM_REMOVE_BUTTON_CLASS : cn(ICON_BUTTON_CLASS, "hover:text-destructive-text")}
+            disabled={removePending}
+            aria-busy={removePending || undefined}
+            onClick={handleRemove}
+            onBlur={stopAskingToRemove}
+            onKeyDown={handleRemoveKeyDown}
           >
-            {pausePending ? <Spinner /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
+            {removeGlyph}
           </button>
-        )}
-        <button
-          type="button"
-          aria-label={`Remove cron job ${job.jobId}`}
-          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted/40 hover:text-destructive"
-          disabled={removePending}
-          aria-busy={removePending || undefined}
-          onClick={handleRemove}
-        >
-          {removePending ? <Spinner /> : <X className="h-3.5 w-3.5" aria-hidden="true" />}
-        </button>
+        </HoverHint>
       </span>
       {editing ? (
         <CronJobEditDialog

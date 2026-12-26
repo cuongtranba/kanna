@@ -113,6 +113,17 @@ describe("resolveModelPrice", () => {
     expect(price).toEqual({ inputPerMTok: 3, outputPerMTok: 15 })
   })
 
+  test("carries an OpenRouter cache-read rate into the cached-input price (x1e6)", () => {
+    const price = resolveModelPrice("openai/gpt-6.2-sol", {
+      promptPerTok: 0.000002,
+      completionPerTok: 0.00001,
+      cacheReadPerTok: 0.0000001,
+    })
+    expect(price?.inputPerMTok).toBeCloseTo(2, 10)
+    expect(price?.outputPerMTok).toBeCloseTo(10, 10)
+    expect(price?.cachedInputPerMTok).toBeCloseTo(0.1, 10)
+  })
+
   test("uses built-in table for a known static model id", () => {
     expect(resolveModelPrice("claude-sonnet-4-6")).toEqual({
       inputPerMTok: 3,

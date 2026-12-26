@@ -94,3 +94,49 @@ test("on a phone, Home's one header holds the menu button that opens the workspa
   await menu.click()
   await expect(page.getByRole("navigation", { name: "Workspace" })).toBeVisible()
 })
+
+test("every settings section says its name once, in the page heading, and its content starts at the heading's left edge", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const [, id, label] of SECTIONS) {
+    await page.goto(`${boot.baseUrl}/settings/${id}`)
+    const heading = page.getByRole("heading", { level: 1, name: label, exact: true })
+    await expect(heading).toBeVisible()
+    await expect(page.getByRole("heading", { name: label, exact: true }), `${label} is named twice`).toHaveCount(1)
+    const offset = () => heading.evaluate((title) => {
+      const section = title.closest(".kanna-settings-section-in")
+      const body = section?.children[1]
+      const first = body?.querySelector("h2, p, button, input, li, [role='group']")
+      if (!first) return null
+      let left = first.getBoundingClientRect().left
+      for (let node = first.parentElement; node && node !== section; node = node.parentElement) left = Math.min(left, node.getBoundingClientRect().left)
+      return Math.round(left - title.getBoundingClientRect().left)
+    })
+    await expect.poll(offset, `${label} content is inset from its heading`).toBe(0)
+  }
+})
+
+test("in a narrow window with both rails docked, a keybinding keeps its name readable and its field inside the page", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  for (const width of [801, 1024]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(`${boot.baseUrl}/settings/keybindings`)
+    const field = page.getByRole("textbox", { name: "Toggle right sidebar", exact: true })
+    await expect(field).toBeVisible()
+    const name = page.getByRole("group", { name: "Toggle right sidebar", exact: true }).getByText("Toggle right sidebar", { exact: true })
+    const nameBox = await name.boundingBox()
+    const fieldBox = await field.boundingBox()
+    expect(nameBox?.width ?? 0, `name width at ${width} px`).toBeGreaterThanOrEqual(160)
+    expect((fieldBox?.x ?? 0) + (fieldBox?.width ?? width + 1), `field right edge at ${width} px`).toBeLessThanOrEqual(width)
+  }
+})
+
+test("the Skills search field shows a focus outline when the keyboard reaches it", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.goto(`${boot.baseUrl}/settings/skills`)
+  const search = page.getByRole("searchbox")
+  await search.focus()
+  await expect(search).toBeFocused()
+  const outlined = await search.evaluate((field) => [field, field.parentElement].some((node) => node !== null && getComputedStyle(node).outlineStyle !== "none"))
+  expect(outlined).toBe(true)
+})

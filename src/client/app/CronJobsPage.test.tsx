@@ -87,6 +87,18 @@ describe("CronJobsPage scroll container (#772)", () => {
   })
 })
 
+describe("CronJobsPage heading", () => {
+  test("a paused job is counted as paused, not as armed", async () => {
+    const paused = row(2)
+    const { container, cleanup } = await mountPage([row(1), { ...paused, job: { ...paused.job, paused: true, nextFireAt: null } }])
+    try {
+      expect(container.querySelector("h1")?.parentElement?.textContent).toBe("Cron jobs1 armed · 1 paused")
+    } finally {
+      await cleanup()
+    }
+  })
+})
+
 describe("CronJobsPage row controls", () => {
   async function clickLabelled(container: HTMLElement, label: string): Promise<void> {
     const button = container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
@@ -101,6 +113,35 @@ describe("CronJobsPage row controls", () => {
     try {
       await clickLabelled(container, "Pause cron job cron-2")
       expect(sentCommands).toEqual([{ type: "cron.pause", chatId: "chat-2", jobId: "cron-2" }])
+    } finally {
+      await cleanup()
+    }
+  })
+
+  test("removing a job takes two presses: the first only asks, the second removes it from its own chat", async () => {
+    const { container, cleanup } = await mountPage([row(1), row(2)])
+    try {
+      await clickLabelled(container, "Remove cron job cron-2")
+      expect(sentCommands).toEqual([])
+      await clickLabelled(container, "Confirm: remove cron job cron-2")
+      expect(sentCommands).toEqual([{ type: "cron.remove", chatId: "chat-2", jobId: "cron-2" }])
+    } finally {
+      await cleanup()
+    }
+  })
+
+  test("moving away after the first press keeps the job and asks again next time", async () => {
+    const { container, cleanup } = await mountPage([row(1)])
+    try {
+      await clickLabelled(container, "Remove cron job cron-1")
+      const asking = container.querySelector<HTMLButtonElement>('button[aria-label="Confirm: remove cron job cron-1"]')
+      if (!asking) throw new Error("the first press did not ask")
+      await act(async () => {
+        asking.focus()
+        asking.blur()
+      })
+      await clickLabelled(container, "Remove cron job cron-1")
+      expect(sentCommands).toEqual([])
     } finally {
       await cleanup()
     }

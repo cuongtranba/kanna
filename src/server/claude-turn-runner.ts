@@ -11,6 +11,7 @@ import { recordTurnError } from "#server/claude-turn-outcome.ts"
 import { ToolCallMeter } from "#server/tool-call-meter.ts"
 import { RATE_LIMIT_FAILURE_LABEL, TURN_FAILED_FALLBACK_REASON } from "#server/claude-turn-failure.ts"
 import type { TurnEndGuard } from "#server/turn-end-guard.ts"
+import { createLiveBlockPublisher, type LiveBlockSink } from "#server/claude-live-publisher.ts"
 
 
 interface RunTurnStore {
@@ -48,6 +49,7 @@ export interface RunTurnDeps {
   onChatSettled?: (chatId: string) => Promise<void>
   stopCodexSession: (chatId: string) => void
   turnEndGuard?: TurnEndGuard
+  onLiveBlock?: LiveBlockSink
 }
 
 
@@ -71,6 +73,11 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
   const summaryParts: string[] = []
   const assistantText: string[] = []
   const toolCalls = new ToolCallMeter({ provider: active.provider, scope: "chat" })
+  const livePublisher = createLiveBlockPublisher(
+    active.chatId,
+    () => deps.activeTurns.get(active.chatId) === active,
+    isCodexSummary ? undefined : deps.onLiveBlock,
+  )
   let limitHandled = false
   try {
     for await (const event of active.turn.stream) {
@@ -96,13 +103,17 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
           break
         }
 
-        case "live": break
+        case "live": {
+          livePublisher.show(event.block)
+          break
+        }
 
         case "prompt_delivered": break
 
         case "cli_capabilities": break
 
         case "transcript": {
+          livePublisher.settle(event.entry.kind)
           if (isCodexSummary && event.entry.kind === "assistant_text") {
             summaryParts.push(event.entry.text)
             continue
@@ -149,6 +160,7 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
       await recordTurnError(deps.store, active.chatId, toError(caught).message)
     }
   } finally {
+    livePublisher.clear()
     if (active.cancelRequested && !active.cancelRecorded) {
       await deps.store.recordTurnCancelled(active.chatId)
     }

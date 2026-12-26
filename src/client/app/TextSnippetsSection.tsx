@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react"
-import { Plus, Type } from "lucide-react"
+import { Plus } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
 import { Input } from "#client/components/ui/input.tsx"
 import { Textarea } from "#client/components/ui/textarea.tsx"
@@ -65,15 +65,9 @@ export function TextSnippetsSection({ snippets, handlers, dom = domAdapter }: Te
   }
 
   return (
-    <div className="flex flex-col gap-4 px-6 py-6">
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-base font-medium">Text snippets</h2>
-          <p className="max-w-[65ch] text-sm text-muted-foreground">
-            Type a shortcut in the chat composer and press Tab to expand it into the full
-            text. Handy for prompts you send often.
-          </p>
-        </div>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-base font-medium">Snippets</h2>
         <Button size="sm" onClick={() => navigate({ kind: "create" })}>
           <Plus className="mr-1 h-4 w-4" />
           Add snippet
@@ -81,10 +75,7 @@ export function TextSnippetsSection({ snippets, handlers, dom = domAdapter }: Te
       </div>
 
       {snippets.length === 0 ? (
-        <SettingsEmptyState
-          icon={Type}
-          message="No snippets yet. Add one to expand a shortcut with Tab."
-        />
+        <SettingsEmptyState message="No snippets yet. Add one to expand a shortcut with Tab." />
       ) : (
         <SettingsList>
           {snippets.map((snippet) => (
@@ -178,7 +169,7 @@ function SnippetEditor({
   const submitLabel = editorSubmitLabel({ submitting, isEdit, addLabel: "Add snippet" })
 
   return (
-    <div className="flex flex-col gap-4 px-6 py-6">
+    <div className="flex flex-col gap-4">
       <h2 className="text-base font-medium">{isEdit ? "Edit snippet" : "Add snippet"}</h2>
 
       <label className="flex flex-col gap-1">
@@ -191,12 +182,12 @@ function SnippetEditor({
           autoFocus
         />
         {shortcut.length > 0 && !shortcutValid && (
-          <span className="text-xs text-destructive">
+          <span className="text-xs text-destructive-text">
             Shortcut must be 1-32 characters with no spaces.
           </span>
         )}
         {duplicate && (
-          <span className="text-xs text-destructive">A snippet with this shortcut already exists.</span>
+          <span className="text-xs text-destructive-text">A snippet with this shortcut already exists.</span>
         )}
       </label>
 
@@ -210,7 +201,7 @@ function SnippetEditor({
         />
       </label>
 
-      {error && <span className="text-xs text-destructive">{error}</span>}
+      {error && <span className="text-xs text-destructive-text">{error}</span>}
 
       <div className="flex items-center gap-2">
         <Button

@@ -1,13 +1,7 @@
 import { createFieldStore } from "#client/lib/createFieldStore.ts"
+import type { HighlightInput } from "#client/lib/highlightSource.ts"
 
-interface HighlightedState {
-  source: string
-  theme: string
-  lang: string
-  html: string
-}
-
-export const ShikiHtmlStore = createFieldStore<void, { highlighted: HighlightedState | null }>(
+export const ShikiHtmlStore = createFieldStore<void, { highlighted: (HighlightInput & { html: string }) | null }>(
   "ShikiHtml",
   () => ({ highlighted: null }),
 )

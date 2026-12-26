@@ -60,6 +60,28 @@ describe("pricing parsing", () => {
     expect(models[0]?.pricing).toBeUndefined()
   })
 
+  test("parses the cache-read rate when the row carries one", () => {
+    const models = parseOpenRouterModels({
+      data: [{
+        id: "openai/gpt-6.2-sol",
+        supported_parameters: ["tools"],
+        pricing: { prompt: "0.000002", completion: "0.00001", input_cache_read: "0.0000001" },
+      }],
+    })
+    expect(models[0]?.pricing).toEqual({ promptPerTok: 0.000002, completionPerTok: 0.00001, cacheReadPerTok: 0.0000001 })
+  })
+
+  test("ignores a malformed cache-read rate and keeps the prompt and completion rates", () => {
+    const models = parseOpenRouterModels({
+      data: [{
+        id: "x/y",
+        supported_parameters: ["tools"],
+        pricing: { prompt: "0.000002", completion: "0.00001", input_cache_read: "n/a" },
+      }],
+    })
+    expect(models[0]?.pricing).toEqual({ promptPerTok: 0.000002, completionPerTok: 0.00001 })
+  })
+
   test("accepts a numeric (non-string) price", () => {
     const models = parseOpenRouterModels({
       data: [{ id: "x/y", supported_parameters: ["tools"], pricing: { prompt: 0.000003, completion: 0.000015 } }],

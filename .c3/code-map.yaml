@@ -26,6 +26,7 @@ c3-110:
   - src/client/app/AppBootstrap.tsx
   - src/client/app/AppGlobalProvider.tsx
   - src/client/app/PageHeader.tsx
+  - src/client/app/MissingPage.tsx
   - src/client/app/chatFocusPolicy.test.ts
   - src/client/app/chatFocusPolicy.ts
   - src/client/app/forgetDeletedLocally.ts
@@ -129,6 +130,7 @@ c3-116:
   - src/client/lib/llmProviderDraft.ts
   - src/client/app/settingsEditorForm.ts
   - src/client/components/settings/SettingsList.tsx
+  - src/client/components/settings/SettingsList.test.tsx
   - src/client/components/settings/CliPluginPackagesSection.tsx
   - src/client/components/settings/CliPluginPackagesSection.test.tsx
   - src/client/app/BeaconsSection.tsx
@@ -149,6 +151,7 @@ c3-116:
   - src/client/app/GeneralAppearanceRows.tsx
   - src/client/app/GeneralAppearanceRows.test.tsx
   - src/client/app/GeneralPrivacyRows.tsx
+  - src/client/app/GeneralRenderingRows.tsx
   - src/client/app/GeneralSettingsBranch.tsx
   - src/client/app/GeneralShareRow.tsx
   - src/client/app/GeneralTerminalRows.tsx
@@ -157,6 +160,7 @@ c3-116:
   - src/client/app/ProvidersSettingsBranch.tsx
   - src/client/app/QuickResponseRow.tsx
   - src/client/app/SettingsNumberRow.tsx
+  - src/client/app/SettingsNumberRow.test.tsx
   - src/client/app/useAppSettingsWriter.ts
   - src/client/app/useChangelog.ts
   - src/client/components/settings/PackageUpdateBadge.tsx
@@ -171,6 +175,7 @@ c3-117:
   - src/client/app/SessionList.tsx
   - src/client/app/SessionStartComposer.tsx
   - src/client/app/newSessionComposer.ts
+  - src/client/app/sendWithFiles.ts
   - src/client/app/useSessionStarter.ts
   - src/client/app/LocalProjectsPage.tsx
   - src/client/components/NewProjectModal.tsx
@@ -458,6 +463,8 @@ c3-211:
   - src/server/codex-boundary.ts
   - src/server/async-queue.ts
   - src/server/codex-pending-turn.ts
+  - src/server/codex-live-block.ts
+  - src/server/codex-live-block.test.ts
   - src/server/codex-app-server-decode.ts
   - src/server/codex-rollout-to-thread-item.ts
   - src/server/codex-session-types.ts

@@ -3,6 +3,7 @@ import { runTurn, type RunTurnDeps } from "#server/claude-turn-runner.ts"
 import type { ActiveTurn } from "#server/claude-session-state.ts"
 import type { HarnessTurn, HarnessEvent } from "#server/harness-types.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
+import type { LiveBlock } from "#shared/live-block.ts"
 import { normalizeToolCall } from "#shared/tools.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 import { RATE_LIMIT_FAILURE_LABEL } from "#server/claude-turn-failure.ts"
@@ -102,6 +103,49 @@ function makeDeps(overrides: Partial<RunTurnDeps> = {}): RunTurnDeps {
 
 
 describe("runTurn", () => {
+  test("publishes a live block to the sink, clears it when an assistant_text entry lands, and clears it again when the stream ends early", async () => {
+    const published: Array<LiveBlock | null> = []
+    const turn = makeFakeTurn([
+      { type: "live", block: { kind: "text", text: "Hel" } },
+      { type: "transcript", entry: timestamped({ kind: "assistant_text", text: "Hello" }) },
+      { type: "live", block: { kind: "text", text: "Bye" } },
+    ])
+    const active = makeActiveTurn({}, turn)
+    const deps = makeDeps({ onLiveBlock: (_chatId, block) => { published.push(block) } })
+    deps.activeTurns.set(active.chatId, active)
+
+    await runTurn(deps, active)
+
+    expect(published).toEqual([{ kind: "text", text: "Hel" }, null, { kind: "text", text: "Bye" }, null])
+  })
+
+  test("publishes no live block for a Codex compaction summary turn, whose text never lands as an entry", async () => {
+    const published: Array<LiveBlock | null> = []
+    const turn = makeFakeTurn([
+      { type: "live", block: { kind: "text", text: "Summary" } },
+      { type: "transcript", entry: timestamped({ kind: "assistant_text", text: "Summary" }) },
+    ])
+    const active = makeActiveTurn({ compactionTurn: "codex_summary" }, turn)
+    const deps = makeDeps({ onLiveBlock: (_chatId, block) => { published.push(block) } })
+    deps.activeTurns.set(active.chatId, active)
+
+    await runTurn(deps, active)
+
+    expect(published).toEqual([])
+  })
+
+  test("publishes no live block once another turn owns the chat", async () => {
+    const published: Array<LiveBlock | null> = []
+    const turn = makeFakeTurn([{ type: "live", block: { kind: "text", text: "stale" } }])
+    const active = makeActiveTurn({}, turn)
+    const deps = makeDeps({ onLiveBlock: (_chatId, block) => { published.push(block) } })
+    deps.activeTurns.set(active.chatId, makeActiveTurn())
+
+    await runTurn(deps, active)
+
+    expect(published).toEqual([])
+  })
+
   test("hands a finished Codex turn's text to the turn-end guard, so a broken generated view is caught", async () => {
     const text: TranscriptEntry = { _id: "t", createdAt: 0, kind: "assistant_text", text: "```kanna-ui\n{}\n```" }
     const turn = makeFakeTurn([{ type: "transcript", entry: text }, { type: "transcript", entry: makeResultEntry(false) }])

@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { act } from "react"
+import { create } from "zustand"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useLiveBlockStore } from "#client/stores/liveBlockStore.ts"
 import { makeFakeDomPort, makeFakeTimerPort, type FakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { ThemeProvider } from "#client/hooks/useTheme.tsx"
@@ -12,7 +15,28 @@ const cleanups: Array<() => Promise<void>> = []
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup()
   useLiveBlockStore.setState({ byChat: {} })
+  useAppSettingsStore.setState({ settings: null })
 })
+
+const useShownChat = create<{ shownChatId: string }>()(() => ({ shownChatId: "chat-1" }))
+
+function TabbedIndicator({ ports }: { ports: LiveTurnPorts }) {
+  const isShown = useShownChat((state) => state.shownChatId === "chat-1")
+  return <LiveTurnIndicator chatId="chat-1" isShown={isShown} ports={ports} />
+}
+
+async function renderInTab(holdHiddenLiveText: boolean, ports: LiveTurnPorts) {
+  const defaults = defaultAppSettingsSnapshot()
+  useAppSettingsStore.getState().setFromServer({ ...defaults, rendering: { ...defaults.rendering, holdHiddenLiveText } })
+  useShownChat.setState({ shownChatId: "chat-1" })
+  const rendered = await renderClientMarkup(<ThemeProvider><TabbedIndicator ports={ports} /></ThemeProvider>)
+  cleanups.push(rendered.cleanup)
+  return rendered.container
+}
+
+async function showChat(shownChatId: string) {
+  await act(async () => { useShownChat.setState({ shownChatId }) })
+}
 
 const SENTENCE = "The quick brown fox jumps over the lazy dog"
 const WORD_RUN = /^[\p{L}\p{N}\p{M}'’]*/u
@@ -21,7 +45,7 @@ const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" })
 async function render(chatId: string | null = "chat-1", ports?: LiveTurnPorts) {
   const rendered = await renderClientMarkup(
     <ThemeProvider>
-      <LiveTurnIndicator chatId={chatId} ports={ports} />
+      <LiveTurnIndicator chatId={chatId} isShown ports={ports} />
     </ThemeProvider>,
   )
   cleanups.push(rendered.cleanup)
@@ -244,5 +268,33 @@ describe("LiveTurnIndicator", () => {
     const settledBlocks = blockSequence(settled.container)
     expect(settledBlocks.length).toBeGreaterThan(6)
     expect(blockSequence(live)).toEqual(settledBlocks)
+  })
+
+  test("with the hold on, a hidden tab does no live-text work and carries on from its last text when shown again", async () => {
+    const { timer, ports } = typingPorts()
+    useLiveBlockStore.getState().setLiveBlock("chat-1", { kind: "text", text: SENTENCE })
+    const container = await renderInTab(true, ports)
+    const hiddenAt = await flushUntilCaughtUp(timer)
+    await showChat("chat-2")
+    const longer = `${SENTENCE}, and then it runs back home before the night falls`
+    await setText(longer)
+    expect(await flushFrame(timer, hiddenAt + 16)).toBe(0)
+    expect(visibleText(container)).toBe(SENTENCE)
+
+    await showChat("chat-1")
+    expect(visibleText(container)).toBe(SENTENCE)
+    await flushUntilCaughtUp(timer, hiddenAt + 32)
+    expect(visibleText(container)).toBe(longer)
+  })
+
+  test("with the hold off, a hidden tab keeps typing its reply", async () => {
+    const { timer, ports } = typingPorts()
+    useLiveBlockStore.getState().setLiveBlock("chat-1", { kind: "text", text: SENTENCE })
+    const container = await renderInTab(false, ports)
+    const hiddenAt = await flushUntilCaughtUp(timer)
+    await showChat("chat-2")
+    await setText(`${SENTENCE} again`)
+    await flushUntilCaughtUp(timer, hiddenAt)
+    expect(visibleText(container)).toBe(`${SENTENCE} again`)
   })
 })

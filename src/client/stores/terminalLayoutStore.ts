@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
+import { localPersistStorage } from "#client/stores/localPersistStorage.ts"
 import { omitKey } from "#client/lib/recordOps.ts"
 
 export interface TerminalPaneLayout {
@@ -189,6 +190,7 @@ export const useTerminalLayoutStore = create<TerminalLayoutState>()(
     }),
     {
       name: "terminal-layouts",
+      storage: localPersistStorage(),
       version: 1,
     }
   )

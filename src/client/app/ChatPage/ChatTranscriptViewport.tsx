@@ -457,7 +457,7 @@ export const ChatTranscriptViewport = memo(({
       ) : null}
       {isProcessing && runtimeStatus !== "waiting_for_user" ? (
         <>
-          <LiveTurnIndicator chatId={activeChatId} />
+          <LiveTurnIndicator chatId={activeChatId} isShown={isShown} />
           <ProcessingMessage status={runtimeStatus ?? undefined} changedFiles={latestToolIds.openTurnChangedFiles} onViewChanges={onViewChanges} />
         </>
       ) : null}

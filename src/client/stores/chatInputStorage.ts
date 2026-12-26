@@ -11,6 +11,7 @@ const SENDER_FIELD = "sentByTab"
 const HOLDERS_FIELD = "inheritedDrafts"
 const RETIRED_FIELDS = ["goneDrafts", "consumedDrafts"]
 const LEGACY_SLOT = "legacy"
+const DRAFT_KEYS = ["text", "lexicalState"]
 const CLOSED_SLOT_PREFIX = "closed:"
 
 interface Snapshot {
@@ -80,22 +81,48 @@ function withNested(state: JsonObject, field: string, owner: string, slot: strin
   return { ...state, [field]: withEntry(objectAt(state, field), owner, Object.keys(inner).length === 0 ? undefined : inner) }
 }
 
-function isLegacyDraft(value: JsonValue): boolean {
+function isDraft(value: JsonValue): boolean {
   return typeof value === "string" || (isJsonObject(value) && (typeof value.text === "string" || value.lexicalState !== undefined))
 }
 
-function slotsIn(value: JsonValue | undefined, legacy: (value: JsonValue) => boolean): JsonObject {
-  if (value === undefined || value === null) return {}
-  if (legacy(value)) return { [LEGACY_SLOT]: value }
+function withoutNestedCopies(draft: JsonValue): JsonValue {
+  if (!isJsonObject(draft)) return draft
+  return Object.fromEntries(Object.entries(draft).filter(([key]) => DRAFT_KEYS.includes(key)))
+}
+
+function slottedDrafts(value: JsonValue): JsonObject {
+  if (!isJsonObject(value)) return isDraft(value) ? { [LEGACY_SLOT]: value } : {}
+  const slots = Object.entries(value)
+    .filter(([key, held]) => !DRAFT_KEYS.includes(key) && isDraft(held))
+    .map(([slot, held]): [string, JsonValue] => [slot, withoutNestedCopies(held)])
+  if (!isDraft(value)) return Object.fromEntries(slots)
+  const legacy = withoutNestedCopies(value)
+  const distinct = slots.filter(([slot, held]) => !slot.startsWith(CLOSED_SLOT_PREFIX) || !sameValue(held, legacy))
+  return Object.fromEntries([[LEGACY_SLOT, legacy], ...distinct])
+}
+
+function slottedFiles(value: JsonValue): JsonObject {
+  if (isJsonArray(value)) return { [LEGACY_SLOT]: value }
   return isJsonObject(value) ? value : {}
 }
 
+function withSlottedOwners(state: JsonObject): JsonObject {
+  const slotted = (field: string, slotsOf: (value: JsonValue) => JsonObject) =>
+    Object.fromEntries(Object.entries(objectAt(state, field)).map(([owner, value]) => [owner, slotsOf(value)]))
+  return { ...state, [DRAFTS_FIELD]: slotted(DRAFTS_FIELD, slottedDrafts), [FILES_FIELD]: slotted(FILES_FIELD, slottedFiles) }
+}
+
+function storedSnapshot(text: string | null): Snapshot {
+  const { state, version } = snapshotOf(text)
+  return { state: withSlottedOwners(state), version }
+}
+
 function draftSlots(state: JsonObject, owner: string): JsonObject {
-  return slotsIn(objectAt(state, DRAFTS_FIELD)[owner], isLegacyDraft)
+  return objectAt(objectAt(state, DRAFTS_FIELD), owner)
 }
 
 function fileSlots(state: JsonObject, owner: string): JsonObject {
-  return slotsIn(objectAt(state, FILES_FIELD)[owner], isJsonArray)
+  return objectAt(objectAt(state, FILES_FIELD), owner)
 }
 
 function holdersOf(state: JsonObject, owner: string): JsonObject {
@@ -274,12 +301,7 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
 
   const write = (name: string, state: JsonObject, version: JsonValue): boolean => {
     if (left) return false
-    try {
-      storage.setItem(name, JSON.stringify({ state: withoutRetired(state), version }))
-      return true
-    } catch {
-      return false
-    }
+    return storage.setItem(name, JSON.stringify({ state: withoutRetired(state), version }))
   }
 
   const adoptNewest = (stored: JsonObject): JsonObject => {
@@ -385,7 +407,7 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
       reportSaved(false)
       return false
     }
-    const stored = snapshotOf(current.text).state
+    const stored = storedSnapshot(current.text).state
     if (!write(name, applyChanges(stored, known, pending.state), pending.version)) {
       reportSaved(false)
       return false
@@ -402,7 +424,7 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
       reportSaved(false)
       return false
     }
-    const snapshot = snapshotOf(current.text)
+    const snapshot = storedSnapshot(current.text)
     const next = change(snapshot.state)
     if (next === null) return false
     if (!write(name, next, snapshot.version)) {
@@ -429,7 +451,7 @@ export function mergingOwnerStorage(storage: StoragePort, key: string, tab: stri
       }
       const current = pending !== null && flush(name, first) ? read(name) : first
       if (!current.ok) return null
-      const stored = snapshotOf(current.text)
+      const stored = storedSnapshot(current.text)
       const wasAdopted = adopted
       const state = adoptNewest(stored.state)
       if (!wasAdopted && state !== stored.state) write(name, state, stored.version)

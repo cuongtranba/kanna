@@ -25,7 +25,7 @@ with the worktree — merge, discard, or leave it.
 
 For changes you want to review before anything runs:
 
-1. Choose **Plan Mode** in the composer and send your prompt
+1. Choose **Plan mode** in the composer and send your prompt
 2. The agent proposes a plan and stops for approval
 3. Choose **Approve**, **Approve & Clear**, **Suggest Edits** or **Cancel**
 

@@ -91,7 +91,7 @@ test("a project page keeps its filter through a visit to another project and Bac
   await betaCard.click()
   await expect(page).toHaveURL(new RegExp(`/projects/${betaId}$`))
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("kanna-app · beta")
-  await expect(composer).toHaveValue("")
+  await expect(composer).toHaveText("")
   await page.goBack()
   await page.goBack()
   await expect(page).toHaveURL(alphaSessionsUrl)
@@ -104,7 +104,7 @@ test("a project page keeps its filter through a visit to another project and Bac
   await expect(page.locator("[data-session-row]").first()).toBeVisible()
   await sections.getByRole("button", { name: "Overview" }).click()
   await expect(page).toHaveURL(new RegExp(`/projects/${alphaId}$`))
-  await expect(composer).toHaveValue("alpha-only draft")
+  await expect(composer).toHaveText("alpha-only draft")
 })
 
 test("Home lists every project's sessions and tells same-named projects apart", async ({ page }) => {
@@ -114,4 +114,14 @@ test("Home lists every project's sessions and tells same-named projects apart", 
   await expect(page.locator("[data-session-row]")).toHaveCount(SESSIONS.length)
   await expect(page.locator("[data-session-row]").filter({ hasText: ALPHA_TITLE })).toContainText("kanna-app · alpha")
   await expect(page.locator("[data-session-row]").filter({ hasText: BETA_TITLE })).toContainText("kanna-app · beta")
+})
+
+test("an address that matches no page says so and leads back to Home", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.goto(`${boot.baseUrl}/nope/nothing`)
+  await expect(page.getByRole("heading", { level: 1, name: "There is no page at this address" })).toBeVisible()
+  await expect(page.locator("[data-sidebar]")).toBeVisible()
+  await page.getByRole("button", { name: "Back to Home" }).click()
+  await expect(page).toHaveURL(`${boot.baseUrl}/`)
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("There is no page at this address")
 })

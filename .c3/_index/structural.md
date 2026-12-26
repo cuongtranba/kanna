@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:5c2ef96dcb32d8cf97b7afa266a958a75b65f870975844823ce3e3d32ec49c77 -->
+<!-- hash: sha256:fbcf76e79cadbec08d0b6797d9d938ee1ce0087440fe08818bad611bf8390479 -->
 
 ## c3-0 — Kanna (system)
 
@@ -29,7 +29,7 @@ files: src/client/components/panes/**/*.ts, src/client/components/panes/**/*.tsx
 ## c3-110 — app-shell (component)
 container: c3-1 | context: c3-0
 refs: ref-cqrs-read-models, ref-ws-subscription
-files: src/client/adapters/*.ts, src/client/app/App.test.tsx, src/client/app/App.tsx, src/client/app/AppBootstrap.tsx, src/client/app/AppGlobalProvider.tsx, src/client/app/PageHeader.tsx, src/client/app/WorkspacePageFrame.tsx, src/client/app/appRuntime.test.ts, src/client/app/appRuntime.ts, src/client/app/chatFocusPolicy.test.ts, src/client/app/chatFocusPolicy.ts, src/client/app/chatLifecycle.test.ts, src/client/app/chatLifecycle.ts, src/client/app/chatNotifications.ts, src/client/app/derived.ts, src/client/app/drawerVisual.ts, src/client/app/forgetDeletedLocally.ts, src/client/app/share-view/**/*.ts, src/client/app/share-view/**/*.tsx, src/client/app/sidebarSwipeGesture.ts, src/client/app/useAppGlobalState.test.ts, src/client/app/useAppGlobalState.ts, src/client/app/useKannaState.scrollback.test.tsx, src/client/app/useKannaState.test.ts, src/client/app/useKannaState.ts, src/client/app/usePushFocus.test.ts, src/client/app/usePushFocus.ts, src/client/app/useSidebarActions.ts, src/client/app/useWaitingChatTabs.ts, src/client/app/useWorkspaceTopics.test.tsx, src/client/app/useWorkspaceTopics.ts, src/client/app/workspaceCommands.ts, src/client/components/LocalDev.tsx, src/client/components/quick-switcher/**/*.tsx, src/client/components/workspace/**/*.tsx, src/client/hooks/**/*.ts, src/client/hooks/**/*.tsx, src/client/hooks/useBeaconSuggestions.ts, src/client/hooks/useProjectSuggestions.test.ts, src/client/hooks/useProjectSuggestions.ts, src/client/lib/**/*.ts, src/client/lib/beaconMentionChips.ts, src/client/lib/testing/TestThemeProvider.tsx, src/client/lib/testing/renderThemed.tsx, src/client/ports/**/*.ts, src/main.tsx, src/vite-env.d.ts
+files: src/client/adapters/*.ts, src/client/app/App.test.tsx, src/client/app/App.tsx, src/client/app/AppBootstrap.tsx, src/client/app/AppGlobalProvider.tsx, src/client/app/MissingPage.tsx, src/client/app/PageHeader.tsx, src/client/app/WorkspacePageFrame.tsx, src/client/app/appRuntime.test.ts, src/client/app/appRuntime.ts, src/client/app/chatFocusPolicy.test.ts, src/client/app/chatFocusPolicy.ts, src/client/app/chatLifecycle.test.ts, src/client/app/chatLifecycle.ts, src/client/app/chatNotifications.ts, src/client/app/derived.ts, src/client/app/drawerVisual.ts, src/client/app/forgetDeletedLocally.ts, src/client/app/share-view/**/*.ts, src/client/app/share-view/**/*.tsx, src/client/app/sidebarSwipeGesture.ts, src/client/app/useAppGlobalState.test.ts, src/client/app/useAppGlobalState.ts, src/client/app/useKannaState.scrollback.test.tsx, src/client/app/useKannaState.test.ts, src/client/app/useKannaState.ts, src/client/app/usePushFocus.test.ts, src/client/app/usePushFocus.ts, src/client/app/useSidebarActions.ts, src/client/app/useWaitingChatTabs.ts, src/client/app/useWorkspaceTopics.test.tsx, src/client/app/useWorkspaceTopics.ts, src/client/app/workspaceCommands.ts, src/client/components/LocalDev.tsx, src/client/components/quick-switcher/**/*.tsx, src/client/components/workspace/**/*.tsx, src/client/hooks/**/*.ts, src/client/hooks/**/*.tsx, src/client/hooks/useBeaconSuggestions.ts, src/client/hooks/useProjectSuggestions.test.ts, src/client/hooks/useProjectSuggestions.ts, src/client/lib/**/*.ts, src/client/lib/beaconMentionChips.ts, src/client/lib/testing/TestThemeProvider.tsx, src/client/lib/testing/renderThemed.tsx, src/client/ports/**/*.ts, src/main.tsx, src/vite-env.d.ts
 
 ## c3-111 — sidebar (component)
 container: c3-1 | context: c3-0
@@ -59,12 +59,12 @@ files: src/client/components/chat-ui/**/*.ts, src/client/components/chat-ui/**/*
 ## c3-116 — settings-page (component)
 container: c3-1 | context: c3-0
 refs: ref-local-first-data, ref-zustand-store, rule-zustand-store
-files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResumeToggleSection.tsx, src/client/app/BeaconAliasEditor.tsx, src/client/app/BeaconScopeEditor.tsx, src/client/app/BeaconsSection.test.tsx, src/client/app/BeaconsSection.tsx, src/client/app/ChangelogSection.test.tsx, src/client/app/ChangelogSection.tsx, src/client/app/ChangelogSettingsBranch.tsx, src/client/app/CustomProvidersSection.test.tsx, src/client/app/CustomProvidersSection.tsx, src/client/app/GeneralAppearanceRows.test.tsx, src/client/app/GeneralAppearanceRows.tsx, src/client/app/GeneralPrivacyRows.tsx, src/client/app/GeneralSettingsBranch.tsx, src/client/app/GeneralShareRow.tsx, src/client/app/GeneralTerminalRows.tsx, src/client/app/GeneralTunnelRows.tsx, src/client/app/GlobalInstructionsSection.tsx, src/client/app/KeybindingsSection.tsx, src/client/app/McpOAuthSignInPanel.tsx, src/client/app/McpServerRow.tsx, src/client/app/McpServersSection.test.tsx, src/client/app/McpServersSection.tsx, src/client/app/ModelsSection.test.tsx, src/client/app/ModelsSection.tsx, src/client/app/PendingSegmentedControl.tsx, src/client/app/ProvidersSettingsBranch.tsx, src/client/app/QuickResponseRow.tsx, src/client/app/SettingsNumberRow.tsx, src/client/app/SettingsPage.tsx, src/client/app/SkillsSection.tsx, src/client/app/SubagentFormRow.tsx, src/client/app/SubagentScopeFields.tsx, src/client/app/SubagentsSection.test.tsx, src/client/app/SubagentsSection.tsx, src/client/app/TextSnippetsSection.test.tsx, src/client/app/TextSnippetsSection.tsx, src/client/app/appSettingsCrud.ts, src/client/app/settingsEditorForm.ts, src/client/app/useAppSettingsWriter.ts, src/client/app/useChangelog.ts, src/client/app/useProviderCatalog.ts, src/client/app/usePushDeviceActions.ts, src/client/components/settings/CliPluginPackagesSection.tsx, src/client/components/settings/PackageUpdateBadge.tsx, src/client/components/settings/PushNotificationsSection.tsx, src/client/components/settings/SettingsList.tsx, src/client/components/settings/SkillCard.tsx, src/client/lib/customProviderDraft.ts, src/client/lib/llmProviderDraft.ts, src/client/stores/beaconsStore.test.ts, src/client/stores/beaconsStore.ts, src/client/stores/customProvidersSectionStore.ts
+files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResumeToggleSection.tsx, src/client/app/BeaconAliasEditor.tsx, src/client/app/BeaconScopeEditor.tsx, src/client/app/BeaconsSection.test.tsx, src/client/app/BeaconsSection.tsx, src/client/app/ChangelogSection.test.tsx, src/client/app/ChangelogSection.tsx, src/client/app/ChangelogSettingsBranch.tsx, src/client/app/CustomProvidersSection.test.tsx, src/client/app/CustomProvidersSection.tsx, src/client/app/GeneralAppearanceRows.test.tsx, src/client/app/GeneralAppearanceRows.tsx, src/client/app/GeneralPrivacyRows.tsx, src/client/app/GeneralRenderingRows.tsx, src/client/app/GeneralSettingsBranch.tsx, src/client/app/GeneralShareRow.tsx, src/client/app/GeneralTerminalRows.tsx, src/client/app/GeneralTunnelRows.tsx, src/client/app/GlobalInstructionsSection.tsx, src/client/app/KeybindingsSection.tsx, src/client/app/McpOAuthSignInPanel.tsx, src/client/app/McpServerRow.tsx, src/client/app/McpServersSection.test.tsx, src/client/app/McpServersSection.tsx, src/client/app/ModelsSection.test.tsx, src/client/app/ModelsSection.tsx, src/client/app/PendingSegmentedControl.tsx, src/client/app/ProvidersSettingsBranch.tsx, src/client/app/QuickResponseRow.tsx, src/client/app/SettingsNumberRow.test.tsx, src/client/app/SettingsNumberRow.tsx, src/client/app/SettingsPage.tsx, src/client/app/SkillsSection.tsx, src/client/app/SubagentFormRow.tsx, src/client/app/SubagentScopeFields.tsx, src/client/app/SubagentsSection.test.tsx, src/client/app/SubagentsSection.tsx, src/client/app/TextSnippetsSection.test.tsx, src/client/app/TextSnippetsSection.tsx, src/client/app/appSettingsCrud.ts, src/client/app/settingsEditorForm.ts, src/client/app/useAppSettingsWriter.ts, src/client/app/useChangelog.ts, src/client/app/useProviderCatalog.ts, src/client/app/usePushDeviceActions.ts, src/client/components/settings/CliPluginPackagesSection.tsx, src/client/components/settings/PackageUpdateBadge.tsx, src/client/components/settings/PushNotificationsSection.tsx, src/client/components/settings/SettingsList.test.tsx, src/client/components/settings/SettingsList.tsx, src/client/components/settings/SkillCard.tsx, src/client/lib/customProviderDraft.ts, src/client/lib/llmProviderDraft.ts, src/client/stores/beaconsStore.test.ts, src/client/stores/beaconsStore.ts, src/client/stores/customProvidersSectionStore.ts
 
 ## c3-117 — local-projects-page (component)
 container: c3-1 | context: c3-0
 refs: ref-local-first-data, ref-ws-subscription
-files: src/client/app/HomePage.tsx, src/client/app/LocalProjectsPage.tsx, src/client/app/ProjectPage.tsx, src/client/app/ProjectsDirectoryPage.tsx, src/client/app/SessionList.tsx, src/client/app/SessionStartComposer.tsx, src/client/app/newSessionComposer.ts, src/client/app/project/**/*.ts, src/client/app/project/**/*.tsx, src/client/app/projects/**/*.ts, src/client/app/projects/**/*.tsx, src/client/app/useSessionStarter.ts, src/client/components/ImportSessionsDialog.tsx, src/client/components/NewProjectModal.tsx
+files: src/client/app/HomePage.tsx, src/client/app/LocalProjectsPage.tsx, src/client/app/ProjectPage.tsx, src/client/app/ProjectsDirectoryPage.tsx, src/client/app/SessionList.tsx, src/client/app/SessionStartComposer.tsx, src/client/app/newSessionComposer.ts, src/client/app/project/**/*.ts, src/client/app/project/**/*.tsx, src/client/app/projects/**/*.ts, src/client/app/projects/**/*.tsx, src/client/app/sendWithFiles.ts, src/client/app/useSessionStarter.ts, src/client/components/ImportSessionsDialog.tsx, src/client/components/NewProjectModal.tsx
 
 ## c3-118 — terminal-workspace (component)
 container: c3-1 | context: c3-0
@@ -163,7 +163,7 @@ files: src/server/agent-app-settings-view.ts, src/server/agent-coordinator-types
 ## c3-211 — codex-app-server (component)
 container: c3-2 | context: c3-0
 refs: ref-provider-adapter, ref-strong-typing, rule-strong-typing
-files: src/server/async-queue.ts, src/server/codex-app-server-decode.ts, src/server/codex-app-server-protocol.ts, src/server/codex-app-server.test.ts, src/server/codex-app-server.ts, src/server/codex-approval-request.ts, src/server/codex-boundary.ts, src/server/codex-dynamic-tool-call.ts, src/server/codex-models.test.ts, src/server/codex-models.ts, src/server/codex-pending-turn.ts, src/server/codex-plan-steps.test.ts, src/server/codex-plan-steps.ts, src/server/codex-rate-limits.test.ts, src/server/codex-rate-limits.ts, src/server/codex-rollout-to-thread-item.ts, src/server/codex-session-types.ts, src/server/codex-spawn.adapter.ts, src/server/codex-tool-payloads.ts, src/server/codex-transcript-translator.ts
+files: src/server/async-queue.ts, src/server/codex-app-server-decode.ts, src/server/codex-app-server-protocol.ts, src/server/codex-app-server.test.ts, src/server/codex-app-server.ts, src/server/codex-approval-request.ts, src/server/codex-boundary.ts, src/server/codex-dynamic-tool-call.ts, src/server/codex-live-block.test.ts, src/server/codex-live-block.ts, src/server/codex-models.test.ts, src/server/codex-models.ts, src/server/codex-pending-turn.ts, src/server/codex-plan-steps.test.ts, src/server/codex-plan-steps.ts, src/server/codex-rate-limits.test.ts, src/server/codex-rate-limits.ts, src/server/codex-rollout-to-thread-item.ts, src/server/codex-session-types.ts, src/server/codex-spawn.adapter.ts, src/server/codex-tool-payloads.ts, src/server/codex-transcript-translator.ts
 
 ## c3-212 — provider-catalog (component)
 container: c3-2 | context: c3-0
@@ -499,6 +499,7 @@ src/client/app/App.test.tsx → c3-110
 src/client/app/App.tsx → c3-110
 src/client/app/AppBootstrap.tsx → c3-110
 src/client/app/AppGlobalProvider.tsx → c3-110
+src/client/app/MissingPage.tsx → c3-110
 src/client/app/PageHeader.tsx → c3-110
 src/client/app/WorkspacePageFrame.tsx → c3-110
 src/client/app/appRuntime.test.ts → c3-110
@@ -597,6 +598,7 @@ src/client/app/CustomProvidersSection.tsx → c3-116
 src/client/app/GeneralAppearanceRows.test.tsx → c3-116
 src/client/app/GeneralAppearanceRows.tsx → c3-116
 src/client/app/GeneralPrivacyRows.tsx → c3-116
+src/client/app/GeneralRenderingRows.tsx → c3-116
 src/client/app/GeneralSettingsBranch.tsx → c3-116
 src/client/app/GeneralShareRow.tsx → c3-116
 src/client/app/GeneralTerminalRows.tsx → c3-116
@@ -612,6 +614,7 @@ src/client/app/ModelsSection.tsx → c3-116
 src/client/app/PendingSegmentedControl.tsx → c3-116
 src/client/app/ProvidersSettingsBranch.tsx → c3-116
 src/client/app/QuickResponseRow.tsx → c3-116
+src/client/app/SettingsNumberRow.test.tsx → c3-116
 src/client/app/SettingsNumberRow.tsx → c3-116
 src/client/app/SettingsPage.tsx → c3-116
 src/client/app/SkillsSection.tsx → c3-116
@@ -630,6 +633,7 @@ src/client/app/usePushDeviceActions.ts → c3-116
 src/client/components/settings/CliPluginPackagesSection.tsx → c3-116
 src/client/components/settings/PackageUpdateBadge.tsx → c3-116
 src/client/components/settings/PushNotificationsSection.tsx → c3-116
+src/client/components/settings/SettingsList.test.tsx → c3-116
 src/client/components/settings/SettingsList.tsx → c3-116
 src/client/components/settings/SkillCard.tsx → c3-116
 src/client/lib/customProviderDraft.ts → c3-116
@@ -648,6 +652,7 @@ src/client/app/project/**/*.ts → c3-117
 src/client/app/project/**/*.tsx → c3-117
 src/client/app/projects/**/*.ts → c3-117
 src/client/app/projects/**/*.tsx → c3-117
+src/client/app/sendWithFiles.ts → c3-117
 src/client/app/useSessionStarter.ts → c3-117
 src/client/components/ImportSessionsDialog.tsx → c3-117
 src/client/components/NewProjectModal.tsx → c3-117
@@ -1020,6 +1025,8 @@ src/server/codex-app-server.ts → c3-211
 src/server/codex-approval-request.ts → c3-211
 src/server/codex-boundary.ts → c3-211
 src/server/codex-dynamic-tool-call.ts → c3-211
+src/server/codex-live-block.test.ts → c3-211
+src/server/codex-live-block.ts → c3-211
 src/server/codex-models.test.ts → c3-211
 src/server/codex-models.ts → c3-211
 src/server/codex-pending-turn.ts → c3-211

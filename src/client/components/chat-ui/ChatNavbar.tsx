@@ -152,7 +152,7 @@ function NavbarOverflowMenu({
             }}
           >
             <Terminal strokeWidth={2} className="h-3.5 w-3.5" />
-            <span className="text-xs font-medium">Toggle Terminal</span>
+            <span className="text-xs font-medium">Toggle terminal</span>
           </ContextMenuItem>
         ) : null}
         {onToggleSilent ? (

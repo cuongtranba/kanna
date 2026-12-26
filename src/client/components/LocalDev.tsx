@@ -219,11 +219,11 @@ export function LocalDev({
               <SectionHeader>How it works</SectionHeader>
               <InfoCard>
                 <div className="flex items-start gap-4 py-2 px-2">
-                  <HowItWorksItem icon={Terminal} title={`${APP_NAME} CLI`} subtitle="On Your Machine" />
+                  <HowItWorksItem icon={Terminal} title={`${APP_NAME} CLI`} subtitle="On your machine" />
                   <HowItWorksConnector />
-                  <HowItWorksItem icon={Monitor} title={`${APP_NAME} Server`} subtitle="Local WebSocket" />
+                  <HowItWorksItem icon={Monitor} title={`${APP_NAME} server`} subtitle="Local WebSocket" />
                   <HowItWorksConnector />
-                  <HowItWorksItem icon={CodeXml} title={`${APP_NAME} UI`} subtitle="Project Chat" />
+                  <HowItWorksItem icon={CodeXml} title={`${APP_NAME} UI`} subtitle="Project chat" />
                 </div>
               </InfoCard>
               </div>
@@ -240,7 +240,7 @@ export function LocalDev({
                   </Step>
 
                   <Step number={2} title="Open the local UI">
-                    <p>{APP_NAME} serves the app locally and opens the Local Projects page in an app-style browser window.</p>
+                    <p>{APP_NAME} serves the app locally and opens the Local projects page in an app-style browser window.</p>
                     <CodeBlock>{`http://localhost:${PROD_SERVER_PORT}/local`}</CodeBlock>
                   </Step>
 
@@ -266,7 +266,7 @@ export function LocalDev({
       ) : (
         <>
           <PageHeader
-            title={snapshot?.machine.displayName ?? "Local Projects"}
+            title={snapshot?.machine.displayName ?? "Local projects"}
             subtitle={`${APP_NAME} is connected, choose a project below to get started.`}
           />
 
@@ -275,7 +275,7 @@ export function LocalDev({
               <h2 className="text-13 font-medium text-muted-foreground tracking-wider">Projects</h2>
               <Button variant="default" size="sm" pending={creatingProject} onClick={() => onNewProjectOpenChange(true)}>
                 {creatingProject ? null : <Plus className="h-4 w-4 mr-1.5" />}
-                Add Project
+                Add project
               </Button>
             </div>
             {projects.length > 0 ? (

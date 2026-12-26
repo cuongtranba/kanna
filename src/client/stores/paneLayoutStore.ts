@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
+import { localPersistStorage } from "#client/stores/localPersistStorage.ts"
 import {
   activeTabIdOf,
   closeTab as closeTabInLayout,
@@ -193,6 +194,7 @@ export const usePaneLayoutStore = create<PaneLayoutState>()(
     },
     {
       name: "pane-layouts",
+      storage: localPersistStorage(),
       version: 2,
       migrate: (persisted, version) => {
         if (version >= 2) return persisted

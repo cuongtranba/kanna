@@ -1,4 +1,4 @@
-import type { ProviderUsage } from "#shared/types.ts"
+import type { OpenRouterModel, ProviderUsage } from "#shared/types.ts"
 
 export interface ModelPrice {
   inputPerMTok: number
@@ -6,10 +6,7 @@ export interface ModelPrice {
   cachedInputPerMTok?: number
 }
 
-export interface OpenRouterPricing {
-  promptPerTok: number
-  completionPerTok: number
-}
+export type OpenRouterPricing = NonNullable<OpenRouterModel["pricing"]>
 
 const MILLION = 1_000_000
 
@@ -109,8 +106,13 @@ export function resolveModelPrice(
   if (openRouterPricing) {
     const inputPerMTok = openRouterPricing.promptPerTok * MILLION
     const outputPerMTok = openRouterPricing.completionPerTok * MILLION
+    const cachedInputPerMTok = openRouterPricing.cacheReadPerTok === undefined
+      ? undefined
+      : openRouterPricing.cacheReadPerTok * MILLION
     if (Number.isFinite(inputPerMTok) && Number.isFinite(outputPerMTok)) {
-      return { inputPerMTok, outputPerMTok }
+      return cachedInputPerMTok !== undefined && Number.isFinite(cachedInputPerMTok)
+        ? { inputPerMTok, outputPerMTok, cachedInputPerMTok }
+        : { inputPerMTok, outputPerMTok }
     }
   }
   const id = modelId.toLowerCase().replaceAll(".", "-")

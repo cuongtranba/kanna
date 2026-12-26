@@ -111,25 +111,25 @@ const sidebarItems = [
     id: "mcp-sources",
     label: "MCP sources",
     icon: Antenna,
-    subtitle: "Bring messages from an MCP server, such as Zalo, into the Inbox by subscription or polling.",
+    subtitle: "Let Kanna listen to an MCP server you already added, such as a Zalo or mail server, and put what arrives into the Inbox. Replies go back out through the same server.",
   },
   {
     id: "remote-mcp",
     label: "Remote MCP",
     icon: Network,
-    subtitle: "Let Claude, Codex and ChatGPT drive Kanna over MCP, with setup snippets for each client.",
+    subtitle: "Let other agents and apps drive Kanna over the Model Context Protocol: Claude Code, Codex, Claude Desktop and ChatGPT can list projects, run chats, move board cards and more.",
   },
   {
     id: "beacons",
     label: "Beacons",
     icon: Radio,
-    subtitle: "Pair your own machines so the agent can read files and run approved commands there.",
+    subtitle: "A beacon is a small program on your own machine. Once paired, the agent can read files and run commands there, only within the scope you grant.",
   },
   {
     id: "snippets",
     label: "Text snippets",
     icon: Type,
-    subtitle: "Define shortcuts that expand to full text in the chat composer with Tab.",
+    subtitle: "Type a shortcut in the chat composer and press Tab to expand it into the full text. Handy for prompts you send often.",
   },
   {
     id: "instructions",
@@ -226,11 +226,14 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
     [state.keybindings],
   )
 
+  const settingsLoaded = useAppSettingsStore((s) => s.settings !== null)
+  const kannaPluginsEnabled = useAppSettingsStore(selectPluginsEnabled)
+  const sectionOffered = visibleSettingsSidebarItems(kannaPluginsEnabled || !settingsLoaded).some((item) => item.id === sectionId)
+
   useEffect(() => {
-    if (!sectionId) return
-    if (resolveSettingsSectionId(sectionId)) return
+    if (!sectionId || sectionOffered) return
     navigate("/settings/general", { replace: true })
-  }, [navigate, sectionId])
+  }, [navigate, sectionId, sectionOffered])
 
   useEffect(() => {
     let cancelled = false
@@ -246,7 +249,6 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
   }, [setAuthEnabled])
 
   const selectedSection = sidebarItems.find((item) => item.id === selectedPage) ?? sidebarItems[0]
-  const kannaPluginsEnabled = useAppSettingsStore(selectPluginsEnabled)
   const navGroups = useMemo(() => settingsNavGroups(kannaPluginsEnabled), [kannaPluginsEnabled])
   const selectedSectionSubtitle =
     selectedPage === "keybindings"
@@ -262,7 +264,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
     <div className="relative flex h-full min-w-0 flex-1 flex-col bg-background">
       <PageTopBar trail={trail} />
       <div className="flex min-h-0 min-w-0 flex-1">
-        <aside className={cn("hidden w-[213px] shrink-0 overflow-y-auto md:block", showFooter && "pb-[89px]")}>
+        <aside className="hidden w-[213px] shrink-0 overflow-y-auto md:block">
           <div className="flex flex-col gap-[3px] px-[13px] pb-3">
             {navGroups.map((group, groupIndex) => (
               <div key={group.label} role="group" aria-labelledby={`settings-group-${group.label}`} className="flex flex-col gap-[3px]">
@@ -347,7 +349,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
             </div>
           </div>
 
-          <div className="w-full px-[22px] pb-32 pt-6 max-roomy:px-3 md:pt-9">
+          <div className="w-full px-[22px] pb-9 pt-6 max-roomy:px-3 md:pt-9">
             {isConnecting ? (
               <div className="flex min-h-[240px] items-center justify-center rounded-[14px] border border-card-border px-4 py-6 text-sm text-muted-foreground">
                 <div className="flex items-center gap-3">
@@ -381,7 +383,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                       </SettingsHeaderButton>
                     ) : null}
                   </div>
-                  <div className={cn(PAGE_NOTE_CLASS, "mt-1 break-words")}>
+                  <div className={cn(PAGE_NOTE_CLASS, "mt-1 max-w-[68ch] break-words")}>
                     {selectedSectionSubtitle}
                   </div>
                 </div>
@@ -403,8 +405,8 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
 
 
       {showFooter ? (
-        <div className="absolute bottom-0 left-0 right-0 border-t border-border bg-background">
-          <div className="px-6 py-[14.25px]">
+        <div className="shrink-0 border-t border-border bg-background">
+          <div className="px-[22px] py-[14.25px] max-roomy:px-3">
             <div className="grid gap-3 text-xs text-muted-foreground grid-cols-2 lg:grid-cols-4">
               <div>
                 <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">Machine</div>
@@ -415,11 +417,11 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                 <div className="text-foreground/80">{state.connectionStatus}</div>
               </div>
               <div className="hidden md:block">
-                <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">Projects Indexed</div>
+                <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">Projects indexed</div>
                 <div className="text-foreground/80">{projectCount}</div>
               </div>
               <div>
-                <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">App Version</div>
+                <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">App version</div>
                 <div className="text-foreground/80">{appVersion}</div>
               </div>
             </div>

@@ -8,6 +8,85 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.145.1](https://github.com/cuongtranba/kanna/compare/v1.145.0...v1.145.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **client:** keep the app open when browser storage is full and stop drafts doubling ([#1869](https://github.com/cuongtranba/kanna/issues/1869)) ([44c0c7c](https://github.com/cuongtranba/kanna/commit/44c0c7c66a49edbffb92493750300e5b42363fe1))
+
+## [1.145.0](https://github.com/cuongtranba/kanna/compare/v1.144.1...v1.145.0) (2026-12-26)
+
+
+### Features
+
+* **chat:** keep the task list to one line until it is opened ([#1867](https://github.com/cuongtranba/kanna/issues/1867)) ([d0f1624](https://github.com/cuongtranba/kanna/commit/d0f16241545305d679387ffadebf694aca9ee4ef))
+* **codex:** stream a Codex reply's text into the chat as it is generated ([#1866](https://github.com/cuongtranba/kanna/issues/1866)) ([eec0bfe](https://github.com/cuongtranba/kanna/commit/eec0bfec1c66bd8bdfad2afbf32d18e95f74ac35)), refs [#1865](https://github.com/cuongtranba/kanna/issues/1865)
+
+
+### Bug Fixes
+
+* **openrouter:** price an unpriced turn from its whole usage at the cache-read rate ([#1860](https://github.com/cuongtranba/kanna/issues/1860)) ([d0b76ee](https://github.com/cuongtranba/kanna/commit/d0b76ee414fca88f663d3b4dd6ee660b9ec15669)), refs [#1854](https://github.com/cuongtranba/kanna/issues/1854)
+
+## [1.144.1](https://github.com/cuongtranba/kanna/compare/v1.144.0...v1.144.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **cli:** start the kanna that was launched, not the one on PATH ([#1861](https://github.com/cuongtranba/kanna/issues/1861)) ([134fd41](https://github.com/cuongtranba/kanna/commit/134fd412accd09ce965f6214b46c84431efb5c8b))
+* **cron:** ask before a cron job is removed ([#1853](https://github.com/cuongtranba/kanna/issues/1853)) ([1435d1e](https://github.com/cuongtranba/kanna/commit/1435d1ed5d7d929aa868fe84ee060f06ece638e5))
+
+## [1.144.0](https://github.com/cuongtranba/kanna/compare/v1.143.1...v1.144.0) (2026-12-25)
+
+
+### Features
+
+* **chat:** add a setting that colors code in the background ([#1858](https://github.com/cuongtranba/kanna/issues/1858)) ([ce91b18](https://github.com/cuongtranba/kanna/commit/ce91b18c36d090064be2204de7f5895460f3a363))
+* **chat:** add a setting that pauses live text in hidden tabs ([#1856](https://github.com/cuongtranba/kanna/issues/1856)) ([a8efb64](https://github.com/cuongtranba/kanna/commit/a8efb64fc4c2971cce123cf7eb1186c09767c1fc))
+* **terminal:** add a setting that draws the shown terminal with WebGL ([#1859](https://github.com/cuongtranba/kanna/issues/1859)) ([987a179](https://github.com/cuongtranba/kanna/commit/987a1798536885e46cc82a572043b40a112fc797))
+
+## [1.143.1](https://github.com/cuongtranba/kanna/compare/v1.143.0...v1.143.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **automations:** put Boards on the page frame and tidy the Cron, Workflows and Inbox leftovers ([#1850](https://github.com/cuongtranba/kanna/issues/1850)) ([8b3c5cd](https://github.com/cuongtranba/kanna/commit/8b3c5cd0fc79a5a247a52d732f7644102c3dbef1))
+* **settings:** lay out settings rows by their own width and name the number fields ([#1852](https://github.com/cuongtranba/kanna/issues/1852)) ([e720979](https://github.com/cuongtranba/kanna/commit/e720979327b8927bd373915f0064e0dc85d81376))
+* **ui:** use sentence case for labels carried over from the old UI ([#1849](https://github.com/cuongtranba/kanna/issues/1849)) ([c53815d](https://github.com/cuongtranba/kanna/commit/c53815d399cfdcc75bf6532d14d665fed69e5f7b))
+
+## [1.143.0](https://github.com/cuongtranba/kanna/compare/v1.142.5...v1.143.0) (2026-12-24)
+
+
+### Features
+
+* **home:** use the chat composer to start sessions ([#1847](https://github.com/cuongtranba/kanna/issues/1847)) ([f3e748b](https://github.com/cuongtranba/kanna/commit/f3e748b57df710e95d609f615de3bc1c9e8d6fca))
+
+
+### Bug Fixes
+
+* **settings:** align the carried-over Settings sections with the page ([#1846](https://github.com/cuongtranba/kanna/issues/1846)) ([7b87f86](https://github.com/cuongtranba/kanna/commit/7b87f86ed064f80fc9b53543b9568b7da2a3ef22))
+
+## [1.142.5](https://github.com/cuongtranba/kanna/compare/v1.142.4...v1.142.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **workspace:** close the dead ends left by the workspace migration ([#1844](https://github.com/cuongtranba/kanna/issues/1844)) ([99e3de4](https://github.com/cuongtranba/kanna/commit/99e3de47b4b1aa461373067ee1675a6f7d1a8bc7))
+
+## [1.142.4](https://github.com/cuongtranba/kanna/compare/v1.142.3...v1.142.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **home:** fit the landscape to phones instead of stretching it ([#1841](https://github.com/cuongtranba/kanna/issues/1841)) ([e8d0a94](https://github.com/cuongtranba/kanna/commit/e8d0a9400334d851f587d43b73b0bed5d4861647))
+
+## [1.142.3](https://github.com/cuongtranba/kanna/compare/v1.142.2...v1.142.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* **home:** keep the start composer's controls on one row on phones ([#1839](https://github.com/cuongtranba/kanna/issues/1839)) ([b9a4903](https://github.com/cuongtranba/kanna/commit/b9a490331aa24a5e421cc36929f1c366a4f5a242))
+
 ## [1.142.2](https://github.com/cuongtranba/kanna/compare/v1.142.1...v1.142.2) (2026-12-24)
 
 

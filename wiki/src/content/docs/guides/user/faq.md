@@ -16,9 +16,9 @@ machine. Only the prompts and tool outputs you explicitly send go to the model.
 Two things leave by default, neither with prompt or code content. Each has its own
 switch under **Settings → General**:
 
-- **Telemetry Tracing** — turn timings, memory and run counts, reported under your
+- **Telemetry tracing** — turn timings, memory and run counts, reported under your
   computer's name.
-- **Anonymous Analytics** — event names such as `chat_created`, the Kanna version
+- **Anonymous analytics** — event names such as `chat_created`, the Kanna version
   and which launch flags were used. **View tracked events** shows the main ones.
 
 Kanna also asks the npm registry for its latest version.

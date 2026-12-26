@@ -41,11 +41,11 @@ const ENDPOINT_EMPTY_MESSAGE: Record<"openrouter" | "custom", string> = {
 
 const TRIGGER_ICON_CLASS = "size-[18px]"
 
-const PROVIDER_CHEVRON_CLASS = "bg-no-repeat pr-[17px] [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-size:5px_5px]"
+export const PICKER_CHEVRON_CLASS = "bg-no-repeat pr-[17px] [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-size:5px_5px]"
 
 export function ProviderLabel({ current, labels, chevron }: { current: string; labels: readonly string[]; chevron: boolean }) {
   return (
-    <span className={cn("grid min-w-0 w-[calc-size(max-content,round(up,size,1px))] text-left", chevron && PROVIDER_CHEVRON_CLASS)}>
+    <span className={cn("grid min-w-0 w-[calc-size(max-content,round(up,size,1px))] text-left", chevron && PICKER_CHEVRON_CLASS)}>
       {[current, ...labels.filter((label) => label !== current)].map((label, index) => (
         <span key={label} aria-hidden={index === 0 ? undefined : true} className={cn("col-start-1 row-start-1 truncate", index > 0 && "invisible")}>{label}</span>
       ))}
@@ -145,28 +145,18 @@ function InputPopoverContent({
   )
 }
 
-export interface SearchableModel {
-  id: string
-  label: string
-  description?: string
-}
-
 interface SearchableModelPopoverProps {
-  models: readonly SearchableModel[]
+  models: ProviderCatalogEntry["models"]
   selectedModel: string
-  triggerLabel?: string
-  triggerClassName?: string
   onSelect: (id: string) => void
   emptyMessage: string
 }
 
-export const SearchableModelPopover = withScopedStore(SearchableModelPopoverStore, SearchableModelPopoverContent)
+const SearchableModelPopover = withScopedStore(SearchableModelPopoverStore, SearchableModelPopoverContent)
 
 function SearchableModelPopoverContent({
   models,
   selectedModel,
-  triggerLabel,
-  triggerClassName,
   onSelect,
   emptyMessage,
 }: SearchableModelPopoverProps) {
@@ -181,7 +171,7 @@ function SearchableModelPopoverContent({
     closeAndClearQuery()
   }, [onSelect, closeAndClearQuery])
 
-  const selectedLabel = triggerLabel ?? models.find((m) => m.id === selectedModel)?.label ?? selectedModel
+  const selectedLabel = models.find((m) => m.id === selectedModel)?.label ?? selectedModel
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return models
@@ -205,7 +195,7 @@ function SearchableModelPopoverContent({
         selected={selectedModel === candidate.id}
         icon={<ModelIcon className="size-4 text-muted-foreground" />}
         label={candidate.label}
-        description={candidate.description ?? candidate.id}
+        description={candidate.id}
       />
     ))
   }
@@ -213,7 +203,7 @@ function SearchableModelPopoverContent({
   return (
     <Popover open={open} onOpenChange={setPopoverOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={cn(PICKER_TRIGGER_CLASS, triggerClassName)}>
+        <button type="button" className={PICKER_TRIGGER_CLASS}>
           <ModelIcon className={TRIGGER_ICON_CLASS} />
           <span className="max-w-[200px] truncate">{selectedLabel}</span>
         </button>
@@ -313,7 +303,7 @@ function missingControlsHint(current: readonly ComposerControl[], next: readonly
 }
 
 interface ChatPreferenceControlsProps {
-  availableProviders: ProviderCatalogEntry[]
+  availableProviders: readonly ProviderCatalogEntry[]
   selectedProvider: AgentProvider
   showProviderPicker?: boolean
   model: string
@@ -473,7 +463,7 @@ export function ChatPreferenceControls({
               {codexModelOptions?.fastMode
                 ? <Gauge strokeWidth={1.7} className={TRIGGER_ICON_CLASS} />
                 : <Gauge strokeWidth={1.7} className={cn(TRIGGER_ICON_CLASS, "-scale-x-100")} />}
-              <span>{codexModelOptions?.fastMode ? "Fast Mode" : "Standard"}</span>
+              <span>{codexModelOptions?.fastMode ? "Fast mode" : "Standard"}</span>
             </>
           )}
           triggerClassName={codexModelOptions?.fastMode ? "text-success-text" : undefined}
@@ -496,7 +486,7 @@ export function ChatPreferenceControls({
                 }}
                 selected={Boolean(codexModelOptions?.fastMode)}
                 icon={<Gauge className="h-4 w-4 text-muted-foreground" />}
-                label="Fast Mode"
+                label="Fast mode"
               />
             </>
           )}
@@ -508,7 +498,7 @@ export function ChatPreferenceControls({
           trigger={(
             <>
               {planMode ? <ListTodo strokeWidth={1.7} className={TRIGGER_ICON_CLASS} /> : <LockOpen strokeWidth={1.7} className={TRIGGER_ICON_CLASS} />}
-              <span className="@max-[46rem]/composer:sr-only">{planMode ? "Plan Mode" : "Full Access"}</span>
+              <span className="@max-[46rem]/composer:sr-only">{planMode ? "Plan mode" : "Full access"}</span>
             </>
           )}
           triggerClassName={planMode ? "text-info-text" : undefined}
@@ -522,7 +512,7 @@ export function ChatPreferenceControls({
                 }}
                 selected={!planMode}
                 icon={<LockOpen className="h-4 w-4 text-muted-foreground" />}
-                label="Full Access"
+                label="Full access"
                 description="Execution without approval"
               />
               <PopoverMenuItem
@@ -532,7 +522,7 @@ export function ChatPreferenceControls({
                 }}
                 selected={planMode}
                 icon={<ListTodo className="h-4 w-4 text-muted-foreground" />}
-                label="Plan Mode"
+                label="Plan mode"
                 description="Review a plan before execution"
               />
             </>

@@ -2,6 +2,7 @@ import process from "node:process"
 import { spawn } from "node:child_process"
 import { CLI_COMMAND, LOG_PREFIX } from "#shared/branding.ts"
 import { log } from "#shared/log.ts"
+import { programCommand } from "#server/executable.adapter.ts"
 import {
   CLI_CHILD_ARGS_ENV_VAR,
   CLI_CHILD_COMMAND_ENV_VAR,
@@ -21,9 +22,10 @@ interface ChildExit {
 }
 
 function getChildProcessSpec() {
-  const command = process.env[CLI_CHILD_COMMAND_ENV_VAR] || CLI_COMMAND
-  const args = parseChildArgsEnv(process.env[CLI_CHILD_ARGS_ENV_VAR])
-  return { command, args }
+  const updated = restartingAfterUpdate ? Bun.which(CLI_COMMAND) : null
+  const kanna = updated ?? process.env[CLI_CHILD_COMMAND_ENV_VAR]
+  const [command, ...args] = kanna ? [kanna] : programCommand()
+  return { command, args: [...args, ...parseChildArgsEnv(process.env[CLI_CHILD_ARGS_ENV_VAR])] }
 }
 
 function spawnChild(argv: string[]) {
@@ -76,10 +78,12 @@ const argv = process.argv.slice(2)
 let suppressOpenOnNextChild = false
 let skipUpdateOnNextChild = false
 let lastStartupUpdateRestart = false
+let restartingAfterUpdate = false
 
 while (true) {
   const result = await spawnChild(argv)
   if (shouldRestartCliProcess(result.code, result.signal)) {
+    restartingAfterUpdate = true
     const isStartupUpdate = result.signal === null && result.code === CLI_STARTUP_UPDATE_RESTART_EXIT_CODE
 
     if (isStartupUpdate && lastStartupUpdateRestart) {

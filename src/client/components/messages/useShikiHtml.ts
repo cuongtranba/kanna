@@ -1,6 +1,9 @@
-import { useEffect } from "react"
+import { useCallback, useEffect } from "react"
 import { useOptionalResolvedTheme } from "#client/hooks/useTheme.tsx"
 import { log } from "#shared/log.ts"
+import { sharedCodeHighlighter, type CodeHighlighter } from "#client/lib/codeHighlighter.ts"
+import { highlightSource, type HighlightInput } from "#client/lib/highlightSource.ts"
+import { useRenderingFlag } from "#client/stores/appSettingsStore.ts"
 import { ShikiHtmlStore } from "#client/components/messages/useShikiHtml.store.ts"
 
 const SHIKI_SIZE_CEILING = 200 * 1024
@@ -74,21 +77,31 @@ export function stripShikiWrappers(html: string): string {
     .replace(CODE_CLOSE, "")
 }
 
-export function useShikiHtml(source: string, lang: string | null): string | null {
+export interface ShikiHtml {
+  html: string
+  plainTail: string
+}
+
+export function useShikiHtml(source: string, lang: string | null, highlighter: CodeHighlighter = sharedCodeHighlighter): ShikiHtml | null {
   const theme = useOptionalResolvedTheme() === "dark" ? "github-dark" : "github-light"
+  const isInWorker = useRenderingFlag("highlightInWorker")
   const shouldHighlight = lang !== null && source.length <= SHIKI_SIZE_CEILING
   const highlighted = ShikiHtmlStore.useScopedStore((s) => s.highlighted)
   const patch = ShikiHtmlStore.useScopedStore((s) => s.patch)
+  const deliver = useCallback((input: HighlightInput, html: string) => patch({ highlighted: { ...input, html } }), [patch])
+
+  useEffect(() => () => highlighter.release(deliver), [highlighter, deliver])
 
   useEffect(() => {
     if (!shouldHighlight || lang === null) return
+    if (isInWorker) {
+      highlighter.highlight({ source, lang, theme }, deliver)
+      return
+    }
     let cancelled = false
-    import("shiki")
-      .then(async (mod) => {
-        if (cancelled) return
-        const html = await mod.codeToHtml(source, { lang, theme })
-        if (cancelled) return
-        patch({ highlighted: { source, theme, lang, html } })
+    highlightSource({ source, lang, theme })
+      .then((html) => {
+        if (!cancelled) deliver({ source, lang, theme }, html)
       })
       .catch(() => {
         log.warn("[transcript] Shiki unavailable; falling back to plain code")
@@ -96,12 +109,10 @@ export function useShikiHtml(source: string, lang: string | null): string | null
     return () => {
       cancelled = true
     }
-  }, [shouldHighlight, source, lang, theme, patch])
+  }, [shouldHighlight, isInWorker, highlighter, source, lang, theme, deliver])
 
-  const isCurrent =
-    highlighted !== null &&
-    highlighted.source === source &&
-    highlighted.theme === theme &&
-    highlighted.lang === lang
-  return isCurrent ? highlighted.html : null
+  if (highlighted === null || highlighted.theme !== theme || highlighted.lang !== lang) return null
+  if (highlighted.source === source) return { html: highlighted.html, plainTail: "" }
+  if (!isInWorker || !shouldHighlight || !source.startsWith(highlighted.source)) return null
+  return { html: highlighted.html, plainTail: source.slice(highlighted.source.length) }
 }

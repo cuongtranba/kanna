@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useRef, type ChangeEvent } from "react"
-import { Plug, Plus, KeyRound } from "lucide-react"
+import { Plus, KeyRound } from "lucide-react"
 import { Button } from "#client/components/ui/button.tsx"
 import { Input } from "#client/components/ui/input.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { Textarea } from "#client/components/ui/textarea.tsx"
-import { SettingsList } from "#client/components/settings/SettingsList.tsx"
+import { SettingsEmptyState, SettingsList } from "#client/components/settings/SettingsList.tsx"
 import {
   Select,
   SelectContent,
@@ -82,43 +82,30 @@ export function McpServersSection(props: McpServersSectionProps) {
     )
   }
 
-  if (props.servers.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-        <Plug className="mb-4 h-10 w-10 text-muted-foreground" aria-hidden />
-        <h2 className="text-lg font-medium">No custom MCP servers</h2>
-        <p className="mt-2 max-w-md text-sm text-muted-foreground">
-          Install MCP servers to extend the model&apos;s tool surface. Supports stdio, http, sse,
-          and ws transports.
-        </p>
-        <Button className="mt-6" onClick={props.onStartCreate}>
-          <Plus className="mr-1 h-4 w-4" />
-          Add server
-        </Button>
-      </div>
-    )
-  }
-
   return (
-    <div className="flex flex-col gap-3 px-6 py-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-medium">Custom MCP servers</h2>
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="min-w-0 truncate text-base font-medium">Custom MCP servers</h2>
         <Button size="sm" onClick={props.onStartCreate}>
           <Plus className="mr-1 h-4 w-4" />
           Add server
         </Button>
       </div>
-      <SettingsList>
-        {props.servers.map((s) => (
-          <McpRow
-            key={s.id}
-            server={s}
-            handlers={props.handlers}
-            onEdit={() => props.onSelect(s.id)}
-            dom={props.dom}
-          />
-        ))}
-      </SettingsList>
+      {props.servers.length === 0 ? (
+        <SettingsEmptyState message="No custom MCP servers yet. Add one to give agents more tools, over stdio, http, sse or ws." />
+      ) : (
+        <SettingsList>
+          {props.servers.map((s) => (
+            <McpRow
+              key={s.id}
+              server={s}
+              handlers={props.handlers}
+              onEdit={() => props.onSelect(s.id)}
+              dom={props.dom}
+            />
+          ))}
+        </SettingsList>
+      )}
     </div>
   )
 }
@@ -342,7 +329,7 @@ function McpServerEditor({
   })
 
   return (
-    <div className="flex flex-col gap-4 px-6 py-6 max-w-2xl">
+    <div className="flex max-w-2xl flex-col gap-4">
       <h2 className="text-base font-medium">
         {initial ? "Edit MCP server" : "Add MCP server"}
       </h2>

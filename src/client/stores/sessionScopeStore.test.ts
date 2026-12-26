@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vite-plus/test"
 import { makeFakeStoragePort } from "#client/adapters/testing/makeFakePorts.ts"
 import type { StoragePort } from "#client/ports/storagePort.ts"
-import { createSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
+import { EMPTY_START_DRAFT, createSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 
 const OWNER = "project-alpha"
 const NEWEST_CHAT_AT = 1_700_000_000_000
 
 function rejectingWrites(base: StoragePort): StoragePort {
-  return { ...base, setItem: () => { throw new DOMException("full", "QuotaExceededError") } }
+  return { ...base, setItem: () => false }
 }
 
 describe("session start drafts across reloads", () => {
@@ -176,7 +176,7 @@ describe("session start drafts across reloads", () => {
   test("the unsaved report clears once the storage accepts writes again", () => {
     const base = makeFakeStoragePort()
     let full = true
-    const tab = createSessionScopeStore({ ...base, setItem: (key, value) => { if (full) throw new DOMException("full", "QuotaExceededError"); base.setItem(key, value) } })
+    const tab = createSessionScopeStore({ ...base, setItem: (key, value) => !full && base.setItem(key, value) })
     tab.getState().editDraft(OWNER, "typed while full")
     expect(tab.getState().draftsUnsaved).toBe(true)
     full = false
@@ -214,7 +214,7 @@ describe("drafts stored by earlier Kanna builds (session-scopes version 1)", () 
     const storage = storedBy({ [OWNER]: R14E_DRAFT })
     createSessionScopeStore(storage)
     const tab = createSessionScopeStore(storage)
-    expect(tab.getState().drafts[OWNER]).toEqual({ text: "typed in R14e", revision: 4, error: null, started: null, pending: null, unconfirmed: null, offeredProjectIds: [] })
+    expect(tab.getState().drafts[OWNER]).toEqual({ ...EMPTY_START_DRAFT, text: "typed in R14e", revision: 4 })
     expect(tab.getState().views.home?.projectId).toBe(OWNER)
     expect(tab.getState().markSent(OWNER, { sendId: "send-new", projectId: OWNER, revision: 4, newestChatAt: NEWEST_CHAT_AT })).toBe(true)
   })

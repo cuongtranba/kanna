@@ -4,6 +4,7 @@ import type { ChatDiffSnapshot, ProjectCommandsSnapshot, SidebarProjectGroup } f
 import { sameDiffs } from "#shared/equality.ts"
 import { getProjectIdForChat } from "#shared/sidebar-data.ts"
 import { shouldPreserveExistingProjectDiffs } from "#client/app/appRuntime.ts"
+import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 import type { KannaSocket } from "#client/app/socket.ts"
 import { clearCommandError } from "#client/lib/commandFeedback.ts"
 import { collectPanes } from "#client/lib/paneTree/index.ts"
@@ -43,6 +44,14 @@ function subscribeCommands(socket: KannaSocket, projectId: string): () => void {
     { type: "project-commands", projectId },
     (snapshot) => { applyProjectCommandsSnapshot(projectId, snapshot) },
   )
+}
+
+export function useProjectCommands(projectId: string | null): void {
+  const socket = useOptionalKannaSocket()
+  useEffect(() => {
+    if (socket === null || projectId === null) return
+    return subscribeCommands(socket, projectId)
+  }, [socket, projectId])
 }
 
 export interface WorkspaceTopicsArgs {

@@ -1,7 +1,8 @@
 import { memo, useMemo } from "react"
 import { Brain } from "lucide-react"
 import type { LiveBlock } from "#shared/live-block.ts"
-import { selectLiveBlock, useLiveBlockStore } from "#client/stores/liveBlockStore.ts"
+import { useRenderingFlag } from "#client/stores/appSettingsStore.ts"
+import { useLiveBlock } from "#client/stores/liveBlockStore.ts"
 import { formatByteSize } from "#client/lib/formatByteSize.ts"
 import { toolIconByName } from "#client/lib/toolPresentation.ts"
 import { renderMarkdownBlocks, renderMarkdownWithCaret } from "#client/components/lexical/markdown/renderMessage.tsx"
@@ -117,11 +118,13 @@ function LiveToolUse({ block }: { block: LiveToolUseBlock }) {
 
 interface LiveTurnIndicatorProps {
   chatId: string | null
+  isShown: boolean
   ports?: LiveTurnPorts
 }
 
-export function LiveTurnIndicator({ chatId, ports = {} }: LiveTurnIndicatorProps) {
-  const block = useLiveBlockStore(selectLiveBlock(chatId))
+export function LiveTurnIndicator({ chatId, isShown, ports = {} }: LiveTurnIndicatorProps) {
+  const isHoldOn = useRenderingFlag("holdHiddenLiveText")
+  const block = useLiveBlock(chatId, isShown || !isHoldOn)
   if (block === null) return null
   if (block.kind === "text") return <LiveText block={block} ports={ports} />
   if (block.kind === "thinking") return <LiveThinking block={block} />

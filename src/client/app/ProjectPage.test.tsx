@@ -3,7 +3,7 @@ import { createElement } from "react"
 import "#client/lib/testing/setupHappyDom.ts"
 import type { SidebarData } from "#shared/types.ts"
 import { buildSessionIndex, sessionsInProject, type SessionEntry } from "#client/lib/sessionIndex.ts"
-import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
+import { buttonNamed, clickOn, mountView, richTextOf, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
 import { WORKSPACE_DATA, fixtureChat, sessionRowIds } from "#client/lib/testing/workspaceFixture.ts"
 import { act } from "react"
 import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
@@ -193,16 +193,16 @@ test("two sessions with the same title in one project carry different short id t
 test("a draft typed on one project's overview is still there after visiting another project, which keeps its own empty draft", async () => {
   const recorded = recorder()
   const composer = () => {
-    const field = view?.container.querySelector("textarea")
-    if (!(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
+    const field = view?.container.querySelector('[role="textbox"]')
+    if (!(field instanceof HTMLElement)) throw new Error("no composer")
     return field
   }
   view = await mountView(createElement(ProjectView, busyProps("overview", recorded)))
   await typeInto(composer(), "Plan the alpha release")
   await view.render(createElement(ProjectView, projectProps("p-beta", "overview", recorded)))
-  expect(composer().value).toBe("")
+  expect(richTextOf(composer())).toBe("")
   await view.render(createElement(ProjectView, busyProps("overview", recorded)))
-  expect(composer().value).toBe("Plan the alpha release")
+  expect(richTextOf(composer())).toBe("Plan the alpha release")
   expect(rowsIn(view.container, "project-waiting-heading")).toEqual(["dup-wait", "old-wait"])
 })
 
@@ -212,9 +212,9 @@ function headerNewSession(container: HTMLElement): HTMLButtonElement {
   return node
 }
 
-function composerField(container: HTMLElement): HTMLTextAreaElement {
-  const field = container.querySelector("textarea")
-  if (!(field instanceof HTMLTextAreaElement)) throw new Error("no composer")
+function composerField(container: HTMLElement): HTMLElement {
+  const field = container.querySelector('[role="textbox"]')
+  if (!(field instanceof HTMLElement)) throw new Error("no composer")
   return field
 }
 
@@ -247,14 +247,14 @@ test("New session in the header returns each same-named project to its own Overv
   expect(recorded.navigations).toEqual(["/projects/p-alpha"])
   await view.render(createElement(ProjectView, props("p-alpha", "overview")))
   expect(document.activeElement).toBe(composerField(view.container))
-  expect(composerField(view.container).value).toBe("Alpha release plan")
+  expect(richTextOf(composerField(view.container))).toBe("Alpha release plan")
 
   await view.render(createElement(ProjectView, props("p-beta", "changes")))
   await clickOn(headerNewSession(view.container))
   expect(recorded.navigations).toEqual(["/projects/p-alpha", "/projects/p-beta"])
   await view.render(createElement(ProjectView, props("p-beta", "overview")))
   expect(document.activeElement).toBe(composerField(view.container))
-  expect(composerField(view.container).value).toBe("Beta spacing fix")
+  expect(richTextOf(composerField(view.container))).toBe("Beta spacing fix")
 
   act(() => composerField(view?.container ?? document.body).blur())
   await clickOn(headerNewSession(view.container))
@@ -309,7 +309,7 @@ test("the header's New session only focuses, while the composer's Start and send
   await clickOn(buttonNamed(composer(), "Start and send"))
   expect(started).toEqual([["p-alpha", "Alpha release plan"]])
   expect(view.container.querySelector('[role="alert"]')?.textContent).toBe("The server could not start the session. Your text is still here.")
-  expect(composerField(view.container).value).toBe("Alpha release plan")
+  expect(richTextOf(composerField(view.container))).toBe("Alpha release plan")
 
   await clickOn(buttonNamed(composer(), "Start and send"))
   expect(started).toEqual([["p-alpha", "Alpha release plan"], ["p-alpha", "Alpha release plan"]])

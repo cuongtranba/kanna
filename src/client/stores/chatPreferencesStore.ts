@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
+import { localPersistStorage } from "#client/stores/localPersistStorage.ts"
 import {
   type AgentProvider,
   type AntigravityModelOptions,
@@ -543,6 +544,7 @@ export const useChatPreferencesStore = create<ChatPreferencesState>()(
     }),
     {
       name: "chat-preferences-state",
+      storage: localPersistStorage(),
       version: 1,
       partialize: (state) => ({ chatStates: state.chatStates }),
     }

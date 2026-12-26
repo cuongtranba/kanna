@@ -30,9 +30,9 @@ RestartSec=3
 WantedBy=multi-user.target
 ```
 
-`kanna` must be on the unit's `PATH`, because the supervisor starts its child as
-`kanna`, and so must the package manager you installed it with, for
-[updates](/guides/ops/self-update/). If they live in `~/.bun/bin`, add that directory
+`ExecStart` can name `kanna` anywhere; it does not have to be on the unit's `PATH`.
+The package manager you installed it with does, for
+[updates](/guides/ops/self-update/). If that is Bun in `~/.bun/bin`, add the directory
 with an `Environment=PATH=…` line.
 
 ## Enable + start

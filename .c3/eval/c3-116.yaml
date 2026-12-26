@@ -25,6 +25,7 @@ code:
   - src/client/lib/llmProviderDraft.ts
   - src/client/app/settingsEditorForm.ts
   - src/client/components/settings/SettingsList.tsx
+  - src/client/components/settings/SettingsList.test.tsx
   - src/client/app/BeaconsSection.tsx
   - src/client/app/BeaconsSection.test.tsx
   - src/client/app/BeaconScopeEditor.tsx
@@ -44,6 +45,7 @@ code:
   - src/client/app/GeneralAppearanceRows.tsx
   - src/client/app/GeneralAppearanceRows.test.tsx
   - src/client/app/GeneralPrivacyRows.tsx
+  - src/client/app/GeneralRenderingRows.tsx
   - src/client/app/GeneralSettingsBranch.tsx
   - src/client/app/GeneralShareRow.tsx
   - src/client/app/GeneralTerminalRows.tsx
@@ -52,6 +54,7 @@ code:
   - src/client/app/ProvidersSettingsBranch.tsx
   - src/client/app/QuickResponseRow.tsx
   - src/client/app/SettingsNumberRow.tsx
+  - src/client/app/SettingsNumberRow.test.tsx
   - src/client/app/useAppSettingsWriter.ts
   - src/client/app/useChangelog.ts
   - src/client/components/settings/PackageUpdateBadge.tsx

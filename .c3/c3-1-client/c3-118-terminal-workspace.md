@@ -1,7 +1,7 @@
 ---
 id: c3-118
 c3-version: 4
-c3-seal: dc861d7c90e709f852be72388fcaa9e6d07b1dd41ffe3253455c13965f2864b7
+c3-seal: ef3f2040e2d9fa594eabf9f36be040f679d743be1ce44cf742fce87eb109b210
 title: terminal-workspace
 type: component
 category: feature
@@ -41,7 +41,7 @@ Hosts the embedded xterm.js panel inside chat-page: bidirectional PTY streaming,
 | Input — terminal layout store | Sizes, last-open state | c3-102 |
 | Input — primitives | Splitter, kbd | c3-103 |
 | Input — server terminal manager | PTY stream over WS | c3-216 |
-| Internal state | xterm instance, resize observer, per-terminal path and clear version in TerminalWorkspaceStore | c3-118 |
+| Internal state | xterm instance, resize observer, per-terminal path and clear version in TerminalWorkspaceStore. With `rendering.terminalWebgl` on (off by default) the shown terminal, and only that one, is drawn by the WebGL addon through terminalWebgl.ts; hiding it or losing the context returns it to the DOM renderer | c3-118 |
 
 ## Business Flow
 

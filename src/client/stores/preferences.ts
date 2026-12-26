@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
+import { localPersistStorage } from "#client/stores/localPersistStorage.ts"
 import { isFontScaleStep, type FontScaleStep } from "#shared/design/typography.ts"
 import { isJsonObject, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { asJsonValue } from "#client/lib/asJsonValue.ts"
@@ -45,6 +46,7 @@ export const usePreferencesStore = create<PreferencesState>()(
     }),
     {
       name: "kanna-preferences",
+      storage: localPersistStorage(),
       version: 2,
       migrate: (persistedState) => migratePreferencesState(asJsonValue(persistedState)),
     },

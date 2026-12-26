@@ -129,7 +129,7 @@ describe("RightSidebar", () => {
     expect(markup).toContain("open branch switcher")
     expect(markup).toContain("Pull")
     expect(markup).toContain("3")
-    expect(markup).not.toContain("Publish Branch")
+    expect(markup).not.toContain("Publish branch")
   })
 
   function sidebarHeader(diffs: Parameters<typeof RightSidebar>[0]["diffs"]): string {

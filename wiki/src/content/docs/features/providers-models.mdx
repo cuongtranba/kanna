@@ -72,9 +72,9 @@ is not the one it resolved.
 
 ### Code Mode and permissions
 
-**Code Mode (experimental)** lets Claude write one script that batches many tool
+**Code mode (experimental)** lets Claude write one script that batches many tool
 calls instead of issuing them one at a time. It is on by default and has an
-**Off / On** switch in **Settings → Providers → "Code Mode (experimental)"**. The
+**Off / On** switch in **Settings → Providers → "Code mode (experimental)"**. The
 switch applies to new Claude sessions, subagent runs included. A session keeps
 the mode it started in, and toggling the switch never restarts a live session.
 Claude Code decides eligibility itself: an older model, or a custom endpoint,
@@ -131,7 +131,7 @@ reported point.
   installed `codex` CLI reports instead, starting on the CLI's own default.
 - **Reasoning effort** — minimal / low / medium / high *(default)* / xhigh, set per
   chat.
-- **Speed** — **Standard** or **Fast Mode**, set per chat.
+- **Speed** — **Standard** or **Fast mode**, set per chat.
 - **Plan progress** — Kanna turns on Codex's `update_plan` tool and tells the model
   to publish its plan through it. Each time Codex updates the plan, the steps and
   their status (pending, in progress, completed) show up in the chat as a task
@@ -190,7 +190,7 @@ Limits to know about:
 
 ## OpenRouter
 
-- **API key auth** — in **Settings → Providers → "Quick Response SDK"**, set the
+- **API key auth** — in **Settings → Providers → "Quick response SDK"**, set the
   provider to OpenRouter and paste an OpenRouter API key. The same setting makes
   Kanna write session titles and commit messages through OpenRouter. Turns run against OpenRouter's Anthropic-compatible
   endpoint (the key is injected as `ANTHROPIC_AUTH_TOKEN`; any

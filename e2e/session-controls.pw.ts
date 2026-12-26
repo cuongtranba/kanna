@@ -83,7 +83,7 @@ test("pin, rename, silence and a permission override show on the session's row, 
   await expectOtherUntouched(page)
 
   await rowMenu(page, "Rename")
-  const rename = page.getByRole("dialog", { name: "Rename Chat" })
+  const rename = page.getByRole("dialog", { name: "Rename chat" })
   await rename.getByRole("textbox").fill(RENAMED)
   await rename.getByRole("button", { name: "Rename" }).click()
   await expect(row(page)).toContainText(RENAMED)

@@ -142,7 +142,7 @@ function WebhookEditorForm({ sidebarData, onCreate, editing }: FormProps) {
 
           <WebhookGenericFields />
 
-          {errors.length > 0 && draft.name.length > 0 ? <p className="text-xs text-destructive">{errors[0]}</p> : null}
+          {errors.length > 0 && draft.name.length > 0 ? <p className="text-xs text-destructive-text">{errors[0]}</p> : null}
         </DialogBody>
         <DialogFooter>
           <Button variant="ghost" size="sm" onClick={handleCancel}>Cancel</Button>

@@ -138,6 +138,7 @@ const DEFAULT_APP_SETTINGS_SNAPSHOT: AppSettingsSnapshot = {
   packageUpdates: { ...PACKAGE_UPDATE_SETTINGS_DEFAULTS },
   plugins: PLUGIN_SETTINGS_DEFAULTS,
   remoteMcp: REMOTE_MCP_SETTINGS_DEFAULTS,
+  rendering: { holdHiddenLiveText: false, highlightInWorker: false, terminalWebgl: false },
   installedPlugins: [],
 }
 

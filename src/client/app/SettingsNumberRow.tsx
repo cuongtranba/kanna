@@ -34,7 +34,7 @@ export function SettingsNumberRow({ title, description, min, max, step, value, o
         "hide-number-steppers w-full text-left font-mono",
         unit ? "tabular-nums md:w-24 md:text-right" : "md:w-28 md:text-right",
       )}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? title}
     />
   )
   return (

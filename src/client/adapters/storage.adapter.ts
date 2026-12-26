@@ -1,12 +1,18 @@
 import type { StoragePort } from "#client/ports/storagePort.ts"
 
-function storageAdapter(resolve: () => Storage | null): StoragePort {
+export function storageAdapter(resolve: () => Pick<Storage, keyof StoragePort> | null): StoragePort {
   return {
     getItem(key: string): string | null {
       return resolve()?.getItem(key) ?? null
     },
-    setItem(key: string, value: string): void {
-      resolve()?.setItem(key, value)
+    setItem(key: string, value: string): boolean {
+      try {
+        const storage = resolve()
+        storage?.setItem(key, value)
+        return storage !== null
+      } catch {
+        return false
+      }
     },
     removeItem(key: string): void {
       resolve()?.removeItem(key)

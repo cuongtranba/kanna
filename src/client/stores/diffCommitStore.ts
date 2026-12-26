@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
+import { localPersistStorage } from "#client/stores/localPersistStorage.ts"
 import { omitProjectOwned } from "#client/lib/checkoutOwner.ts"
 import { reconcileFlags } from "#client/lib/recordOps.ts"
 
@@ -56,6 +57,7 @@ export const useDiffCommitStore = create<DiffCommitState>()(
     }),
     {
       name: "diff-commit-selections",
+      storage: localPersistStorage(),
       version: 2,
     }
   )

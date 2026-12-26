@@ -50,7 +50,7 @@ describe("getOpenAppItems", () => {
     ])
   })
 
-  test("puts Default App last when it is included", () => {
+  test("puts Default app last when it is included", () => {
     expect(getOpenAppItems({
       editorPreset: "cursor",
       isMac: true,

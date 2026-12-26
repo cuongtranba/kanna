@@ -19,7 +19,7 @@ import { AudioBody } from "#client/components/messages/file-preview/bodies/Audio
 import { VideoBody } from "#client/components/messages/file-preview/bodies/VideoBody.tsx"
 import { CodeBody } from "#client/components/messages/file-preview/bodies/CodeBody.tsx"
 import { MermaidBody } from "#client/components/messages/file-preview/bodies/MermaidBody.tsx"
-import { downloadFile, shareViaWebShare } from "#client/components/messages/file-preview/actions.ts"
+import { downloadFile, hasShareableLink, shareViaWebShare } from "#client/components/messages/file-preview/actions.ts"
 import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 import { SheetBodyStore } from "#client/components/messages/file-preview/SheetBody.store.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
@@ -127,10 +127,12 @@ function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: (
             {shareOutcome === "copied" ? "Link copied" : "Couldn't share this file"}
           </span>
         ) : null}
-        <Button type="button" variant="outline" pending={sharing} onClick={handleShare}>
-          {sharing ? null : <Share2 className="mr-2 h-4 w-4" />}
-          Share
-        </Button>
+        {hasShareableLink(source) ? (
+          <Button type="button" variant="outline" pending={sharing} onClick={handleShare}>
+            {sharing ? null : <Share2 className="mr-2 h-4 w-4" />}
+            Share
+          </Button>
+        ) : null}
         <Button type="button" onClick={handleDownload}>
           <Download className="mr-2 h-4 w-4" />
           Download

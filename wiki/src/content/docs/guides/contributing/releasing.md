@@ -62,9 +62,9 @@ versions that are already there.
 `server-build.yml` compiles on one runner per platform, because Bun's ahead-of-time
 compiler cannot target another one. Each runner then installs the packed tarballs with
 Bun and with npm from a local registry and runs `bun run verify:server`: the launcher
-starts, the server serves its embedded client and stops cleanly, and a plugin compiles,
-runs and answers with no Bun on `PATH`. A pull request runs the same workflow. If any
-platform fails, nothing is published.
+starts with no `kanna` on `PATH`, the server serves its embedded client and stops
+cleanly, and a plugin compiles, runs and answers with no Bun on `PATH`. A pull request
+runs the same workflow. If any platform fails, nothing is published.
 
 There is no build that runs from source or under the JIT. `scripts/aot-build.ts` fails
 when Bun did not compile ahead of time, and `scripts/build-server.ts` removes the JIT

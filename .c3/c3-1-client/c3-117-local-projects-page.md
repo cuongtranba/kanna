@@ -1,7 +1,7 @@
 ---
 id: c3-117
 c3-version: 4
-c3-seal: 427ede6cd22f6808139beaa368d78f47b15f016e72309ded3026515271fdf970
+c3-seal: 7eb51c4480f076c7871bac97d799c815dc281637bd690b2f46240b2e59bbcf54
 title: local-projects-page
 type: component
 category: feature
@@ -66,6 +66,7 @@ Lists projects auto-discovered from local Claude and Codex history; lets the use
 | <ProjectsDirectoryPage> route | OUT | Mounts at /projects; falls back to <LocalProjectsPage> when offline with nothing loaded | c3-110 | src/client/app/ProjectsDirectoryPage.tsx |
 | project.open command | OUT | Emits via socket with project path | c3-208 | src/client/app/ProjectsDirectoryPage.tsx |
 | <NewProjectModal> | OUT | Drives project.create for a new folder and project.open for an existing one | c3-208 | src/client/components/NewProjectModal.tsx |
+| <SessionStartComposer> | OUT | Starts a session from Home or a project page through the shared Composer with exactly the settings it shows. Attached files stay in the browser with the draft and upload to the session's project right before chat.send; a failed upload sends nothing and keeps the draft | c3-115 | src/client/app/SessionStartComposer.tsx |
 
 ## Change Safety
 

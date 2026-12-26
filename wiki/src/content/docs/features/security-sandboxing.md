@@ -135,8 +135,8 @@ Back those files up as secrets, or exclude them from backups entirely.
 Two things leave the machine by default, and each has its own switch under
 **Settings → General**. Neither carries prompt or code content:
 
-- **Telemetry Tracing** sends OpenTelemetry traces and metrics (turn timings,
+- **Telemetry tracing** sends OpenTelemetry traces and metrics (turn timings,
   subagent runs, process memory) to Kanna's collector under this machine's name.
   Turning it off stops the export immediately.
-- **Anonymous Analytics** sends event names with a few properties, such as the
+- **Anonymous analytics** sends event names with a few properties, such as the
   Kanna version, to `kanna.sh`.

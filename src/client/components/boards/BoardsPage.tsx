@@ -8,6 +8,7 @@ import { cn } from "#client/lib/utils.ts"
 import { ownerKey, selectBoards, useBoardsStore } from "#client/stores/boardsStore.ts"
 import { selectTemplates, useBoardsPageStore, type TemplatesStatus } from "#client/components/boards/BoardsPage.store.ts"
 import { COLUMN_DOT_CLASS } from "#client/lib/boards/columnStyle.ts"
+import { PAGE_BOX_CLASS, PAGE_PRIMARY_ACTION_CLASS, PageTitleRow } from "#client/app/PageHeader.tsx"
 import {
   pendingActionKey,
   runPendingAction,
@@ -127,28 +128,23 @@ export function BoardsPage({ ownerKind, ownerId, ownerName, socket, onOpenBoard 
   const showPicker = picking || boards.length === 0
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-      <header className="flex items-end justify-between gap-4 border-b border-border px-6 py-4">
-        <div className="min-w-0">
-          <h1 className="text-lg font-medium leading-tight tracking-[-0.01em] text-foreground">Boards</h1>
-          <p className="truncate text-13 text-muted-foreground">
-            {ownerName}
-            {boards.length > 0 ? <span className="tabular-nums"> · {boards.length} boards</span> : null}
-          </p>
-        </div>
-        {boards.length > 0 ? (
-          <Button size="sm" onClick={openPicker} pending={creating}>
-            <Plus className="size-3.5" />
+    <>
+      <PageTitleRow
+        title="Boards"
+        meta={boards.length > 0 ? boards.length : undefined}
+        actions={boards.length > 0 ? (
+          <Button size="none" onClick={openPicker} pending={creating} className={PAGE_PRIMARY_ACTION_CLASS}>
+            <Plus aria-hidden strokeWidth={1.7} className="size-[18px]" />
             New board
           </Button>
-        ) : null}
-      </header>
+        ) : undefined}
+        subtitle={`A board turns issues into work your agents can pick up in ${ownerName}.`}
+      />
 
       {error ? (
-        <p className="border-b border-border px-6 py-2 text-13 text-destructive-text">{error}</p>
+        <p role="alert" className="mb-3 break-words text-13 text-destructive-text">{error}</p>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
         {showPicker ? (
           <TemplatePicker
             templates={templates}
@@ -161,7 +157,7 @@ export function BoardsPage({ ownerKind, ownerId, ownerName, socket, onOpenBoard 
         ) : null}
 
         {boards.length > 0 ? (
-          <ul className="px-4 py-1">
+          <ul className={cn(PAGE_BOX_CLASS, showPicker && "mt-[18px]")}>
             {boards.map((board) => (
               <BoardRow
                 key={board.id}
@@ -176,8 +172,7 @@ export function BoardsPage({ ownerKind, ownerId, ownerName, socket, onOpenBoard 
             ))}
           </ul>
         ) : null}
-      </div>
-    </div>
+    </>
   )
 }
 
@@ -217,7 +212,7 @@ function BoardRow({
   return (
     <li
       aria-busy={pending || undefined}
-      className="group grid grid-cols-[1fr_auto_auto] items-center gap-5 border-b border-border px-3 py-3 last:border-b-0 hover:bg-secondary"
+      className="group grid grid-cols-[1fr_auto_auto] items-center gap-5 border-b border-border px-[17px] py-3 last:border-b-0 hover:bg-secondary"
     >
       <div className="min-w-0">
         {renaming ? (
@@ -312,7 +307,7 @@ function RowMenu({
           disabled={pending}
           aria-busy={pending || undefined}
           className={cn(
-            "rounded-md px-1.5 py-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100",
+            "grid size-8 shrink-0 place-items-center rounded-[9px] text-muted-foreground opacity-0 transition-opacity hover:bg-hover hover:text-foreground focus:opacity-100 focus-visible:outline-2 focus-visible:outline-brand group-hover:opacity-100 data-[state=open]:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100",
             pending && "opacity-100",
           )}
         >
@@ -373,13 +368,12 @@ function TemplatePicker({
   const handleEmpty = useCallback(() => onPick(null), [onPick])
 
   return (
-    <div className="px-6 py-8">
+    <div>
       {firstRun ? (
         <>
-          <h2 className="text-15 font-semibold text-foreground">No boards yet.</h2>
+          <h2 className="text-15 font-semibold text-foreground">No boards yet</h2>
           <p className="mt-1 max-w-[58ch] text-sm text-muted-foreground">
-            A board turns issues into work your agents can pick up. Start from a shape, or import an existing
-            tracker.
+            Start from a shape, or from an empty board with your own columns.
           </p>
         </>
       ) : (

@@ -24,6 +24,17 @@ setting on, each update is shown in full and the caret stays still.
 
 The preview is never saved: only finished entries reach the transcript on disk.
 
+If you keep several chats streaming in tabs, **Settings → General → "Pause live text in
+hidden tabs"** stops a tab you are not looking at from drawing its reply. Nothing is lost:
+when you open the tab, the text carries on from where you left it and catches up. The
+option is experimental and off by default.
+
+**Settings → General → "Color code in the background"** moves syntax highlighting to a
+separate thread, so a long code block in a streaming reply does not hold up scrolling and
+typing. While a block grows, its newest characters can appear without color for a moment.
+This option is also experimental and off by default. If the browser cannot run the
+background thread, code is colored as before.
+
 ## Rich transcript rendering
 
 Tool calls render hydrated with collapsible groups. File diffs render inline. Plan-mode dialogs and interactive prompts get first-class UI with full result display.
@@ -47,6 +58,12 @@ File diffs and commit diffs render directly in the transcript — no need to swi
 ## Embedded terminal
 
 Per-project xterm terminal, opened as a tab in any pane. macOS and Linux only.
+
+**Settings → General → "Draw terminals with the graphics card"** draws the terminal you
+are looking at with WebGL, so heavy output and scrolling take less processor time. It
+uses more graphics memory, and a hidden terminal gives its share back. Columns are a
+little narrower, so more of them fit. The option is experimental and off by default. If
+WebGL is missing or stops working, the terminal is drawn as before and keeps its text.
 
 <Screenshot
   light="/screenshots/light/chat-transcript.png"

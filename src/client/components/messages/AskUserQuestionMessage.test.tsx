@@ -132,7 +132,7 @@ describe("AskUserQuestionMessage — a new question in the same slot", () => {
     await render(<AskUserQuestionMessage message={followUp} onSubmit={ignoreSubmit} isLatest />)
 
     expect(container.textContent).toContain("Pick again")
-    expect(container.textContent).not.toContain("No Response")
+    expect(container.textContent).not.toContain("No response")
     const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent?.trim())
     expect(buttons).toContain("Gamma")
   })
