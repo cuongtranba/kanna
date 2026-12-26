@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.144.1](https://github.com/cuongtranba/kanna/compare/v1.144.0...v1.144.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **cli:** start the kanna that was launched, not the one on PATH ([#1861](https://github.com/cuongtranba/kanna/issues/1861)) ([134fd41](https://github.com/cuongtranba/kanna/commit/134fd412accd09ce965f6214b46c84431efb5c8b))
+* **cron:** ask before a cron job is removed ([#1853](https://github.com/cuongtranba/kanna/issues/1853)) ([1435d1e](https://github.com/cuongtranba/kanna/commit/1435d1ed5d7d929aa868fe84ee060f06ece638e5))
+
 ## [1.144.0](https://github.com/cuongtranba/kanna/compare/v1.143.1...v1.144.0) (2026-12-25)
 
 
