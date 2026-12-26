@@ -2,7 +2,7 @@
   "name": "@cuongtran001/kanna",
   "private": true,
   "type": "module",
-  "version": "1.145.2",
+  "version": "1.146.0",
   "description": "A web UI for the Claude Code, Codex and Antigravity agents, built for long sessions across many projects",
   "license": "MIT",
   "keywords": [
