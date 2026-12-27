@@ -541,6 +541,21 @@ describe("runTurn — codex summarize turn", () => {
     expect(h.stoppedCodexChatIds).toEqual([])
   })
 
+  test("keeps a summary turn's reasoning out of the chat", async () => {
+    const h = summarizeHarness({
+      events: [
+        { type: "transcript", entry: timestamped({ kind: "assistant_thinking", text: "weighing what to keep" }) },
+        { type: "transcript", entry: makeAssistantEntry("a1", "the summary") },
+        { type: "transcript", entry: makeResultEntry(false) },
+      ],
+    })
+
+    await runTurn(h.deps, h.active)
+
+    expect(h.appended.map((e) => e.kind)).not.toContain("assistant_thinking")
+    expect(h.appended.filter((e) => e.kind === "compact_summary")).toHaveLength(1)
+  })
+
   test("a normal turn still appends assistant_text unchanged", async () => {
     const h = summarizeHarness({
       compactionTurn: undefined,

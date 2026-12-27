@@ -45,6 +45,44 @@ describe("CodexLiveBlocks text", () => {
   })
 })
 
+describe("CodexLiveBlocks thinking", () => {
+  test("folds a reasoning item's summary deltas into one growing thinking block, and a second item starts fresh", () => {
+    const { live, published } = liveBlocks()
+    live.thinking("rs-1", 0, "Pla")
+    live.thinking("rs-1", 0, "n")
+    live.thinking("rs-2", 0, "Next")
+    expect(published).toEqual([
+      { kind: "thinking", text: "Pla" },
+      { kind: "thinking", text: "Plan" },
+      { kind: "thinking", text: "Next" },
+    ])
+  })
+
+  test("separates an item's summary parts with a blank line, as its entry does", () => {
+    const { live, published } = liveBlocks()
+    live.thinking("rs-1", 0, "read a")
+    live.thinking("rs-1", 1, "then b")
+    expect(published.at(-1)).toEqual({ kind: "thinking", text: "read a\n\nthen b" })
+  })
+
+  test("keeps only the tail of a summary longer than the live block limit", () => {
+    const { live, published } = liveBlocks()
+    live.thinking("rs-1", 0, "a".repeat(LIVE_BLOCK_TEXT_LIMIT))
+    live.thinking("rs-1", 0, "end")
+    const block = published.at(-1)
+    expect(block?.kind === "thinking" && block.text.endsWith("end")).toBe(true)
+    expect(block?.kind === "thinking" && block.text.length).toBe(LIVE_BLOCK_TEXT_LIMIT + 1)
+  })
+
+  test("leaves a completed reasoning item's block to its own entry to settle, and starts fresh after it", () => {
+    const { live, published } = liveBlocks()
+    live.thinking("rs-1", 0, "Plan")
+    live.complete("rs-1")
+    live.thinking("rs-1", 0, "Again")
+    expect(published).toEqual([{ kind: "thinking", text: "Plan" }, { kind: "thinking", text: "Again" }])
+  })
+})
+
 describe("CodexLiveBlocks command output", () => {
   test("shows the last non-empty line of a command's output", () => {
     const { live, published } = liveBlocks()

@@ -1,7 +1,7 @@
 ---
 id: c3-211
 c3-version: 4
-c3-seal: 22743d6b8047de208c0600d1fe202b0f1a3a7394245f99c8a92bce9e27bf99a3
+c3-seal: 1a260ae75e68d15bc199f31d1e1228981da36a5e3ab6fb4f33232f776ccd572a
 title: codex-app-server
 type: component
 category: feature
@@ -47,7 +47,7 @@ Spawns the Codex App Server child process, speaks JSON-RPC, maps its event strea
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Outcome | Codex turns flow through the same coordinator path as Claude | c3-210 |
-| Primary path | startTurn sends turn/start → stream notifications → translate to HarnessEvents. CodexLiveBlocks (codex-live-block.ts) owns the turn's one live block: item/agentMessage/delta is folded per item into a bounded live text block pushed before that item's assistant\_text entry; item/commandExecution/outputDelta keeps a bounded, ANSI-stripped output tail per running command and shows its last non-empty line, and item/mcpToolCall/progress its latest message, as a tool\_use block named for the started item; item/completed clears the block only when the completed item is the tool shown, so a parallel item or the reply text survives. Reasoning summary deltas are not streamed because a reasoning item has no entry to settle on. See adr-20261226-codex-live-text and adr-20261226-codex-live-tool-progress | c3-210 |
+| Primary path | startTurn sends turn/start → stream notifications → translate to HarnessEvents. CodexLiveBlocks (codex-live-block.ts) owns the turn's one live block: item/agentMessage/delta is folded per item into a bounded live text block pushed before that item's assistant\_text entry; item/reasoning/summaryTextDelta is folded per item into a bounded live thinking block, a blank line between summary parts, settled by the assistant\_thinking entry translateItemToToolResults makes from the completed reasoning item's non-empty summary parts; item/commandExecution/outputDelta keeps a bounded, ANSI-stripped output tail per running command and shows its last non-empty line, and item/mcpToolCall/progress its latest message, as a tool\_use block named for the started item; item/completed clears the block only when the completed item is the tool shown, so a parallel item or the reply text survives. Raw reasoning content is not shown. See adr-20261226-codex-live-text, adr-20261226-codex-live-tool-progress and adr-20261226-codex-reasoning-summary | c3-210 |
 | Alternate — fallback | Quick-response uses Codex when Claude Haiku fails | c3-213 |
 | Alternate — cancel | HarnessTurn.interrupt ends the turn locally, then sends turn/interrupt | c3-210 |
 | Failure — child crash | Pending turn ends with an error result and the session is marked closed; the next startSession spawns a new child | c3-210 |

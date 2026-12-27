@@ -533,10 +533,16 @@ export function translateItemToToolCalls(item: ThreadItem, projectId: string | n
   }
 }
 
+function reasoningSummaryEntries(item: Extract<ThreadItem, { type: "reasoning" }>): TranscriptEntry[] {
+  const text = item.summary.filter((part) => part.trim().length > 0).join("\n\n")
+  return text ? [timestamped({ kind: "assistant_thinking", text })] : []
+}
+
 export function translateItemToToolResults(item: ThreadItem, ctx: TranslationContext): TranscriptEntry[] {
   switch (item.type) {
-    case "userMessage":
     case "reasoning":
+      return reasoningSummaryEntries(item)
+    case "userMessage":
     case "agentMessage":
       return []
     case "dynamicToolCall":
