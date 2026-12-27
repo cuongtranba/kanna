@@ -422,6 +422,7 @@ export const ChatTranscriptViewport = memo(({
         <div className="pb-4">
           <LoopProgressSection
             loopProgress={loopProgress}
+            chatWorking={isProcessing}
             onResume={onAutoContinueResumeNow}
           />
         </div>

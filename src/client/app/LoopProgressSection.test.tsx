@@ -24,7 +24,7 @@ function snapshot(overrides: Partial<LoopProgressSnapshot> = {}): LoopProgressSn
 
 describe("LoopProgressSection", () => {
   test("a long list stays one line naming the running step until the reader opens it", async () => {
-    const result = await renderForLoopCheck(<LoopProgressSection loopProgress={snapshot({ chatId: "collapsed" })} />)
+    const result = await renderForLoopCheck(<LoopProgressSection chatWorking={false} loopProgress={snapshot({ chatId: "collapsed" })} />)
     try {
       expect(result.loopWarnings).toEqual([])
       const text = document.body.textContent ?? ""
@@ -39,7 +39,7 @@ describe("LoopProgressSection", () => {
   })
 
   test("opening the list shows every step in checklist order with its status, and closing hides them", async () => {
-    const result = await renderForLoopCheck(<LoopProgressSection loopProgress={snapshot({ chatId: "opened" })} />)
+    const result = await renderForLoopCheck(<LoopProgressSection chatWorking={false} loopProgress={snapshot({ chatId: "opened" })} />)
     const toggle = async () => act(async () => {
       document.body.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click()
     })
@@ -60,7 +60,7 @@ describe("LoopProgressSection", () => {
 
   test("returns null when never armed and no rows", async () => {
     const result = await renderForLoopCheck(
-      <LoopProgressSection loopProgress={snapshot({ armed: false, rows: [] })} />,
+      <LoopProgressSection chatWorking={false} loopProgress={snapshot({ armed: false, rows: [] })} />,
     )
     try {
       expect(result.loopWarnings).toEqual([])
@@ -72,7 +72,7 @@ describe("LoopProgressSection", () => {
 
   test("without a loop the header reads Tasks and shows the completed tally", async () => {
     const result = await renderForLoopCheck(
-      <LoopProgressSection
+      <LoopProgressSection chatWorking={false}
         loopProgress={snapshot({
           armed: false,
           completed: 1,
@@ -95,10 +95,26 @@ describe("LoopProgressSection", () => {
     }
   })
 
+  test("the running step's ring turns only while the chat is working, so a task left in progress after the turn ends stays still", async () => {
+    const taskList = snapshot({ chatId: "ring", armed: false })
+    const idle = await renderForLoopCheck(<LoopProgressSection chatWorking={false} loopProgress={taskList} />)
+    try {
+      expect(document.body.innerHTML).not.toContain("animate-kanna-working")
+    } finally {
+      await idle.cleanup()
+    }
+    const working = await renderForLoopCheck(<LoopProgressSection chatWorking loopProgress={taskList} />)
+    try {
+      expect(document.body.innerHTML).toContain("animate-kanna-working")
+    } finally {
+      await working.cleanup()
+    }
+  })
+
   test("proposed rate-limit shows a Resume action that accepts the schedule", async () => {
     const calls: Array<{ scheduleId: string }> = []
     const result = await renderForLoopCheck(
-      <LoopProgressSection
+      <LoopProgressSection chatWorking={false}
         loopProgress={snapshot({
           rateLimit: { scheduleId: "sched-9", resetAt: Date.now() + 60_000, tz: "Asia/Saigon", scheduled: false },
         })}
@@ -125,7 +141,7 @@ describe("LoopProgressSection", () => {
   test("scheduled rate-limit still offers Resume now, so a user who swapped accounts need not wait", async () => {
     const calls: string[] = []
     const result = await renderForLoopCheck(
-      <LoopProgressSection
+      <LoopProgressSection chatWorking={false}
         loopProgress={snapshot({
           rateLimit: { scheduleId: "sched-9", resetAt: Date.now() + 60_000, tz: "Asia/Saigon", scheduled: true },
         })}

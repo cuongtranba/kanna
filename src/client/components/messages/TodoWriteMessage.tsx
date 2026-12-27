@@ -13,9 +13,10 @@ const ROW_STATUS: Record<TodoWriteCall["input"]["todos"][number]["status"], Loop
 interface Props {
   message: TodoWriteCall
   chatId: string
+  live: boolean
 }
 
-export function TodoWriteMessage({ message, chatId }: Props) {
+export function TodoWriteMessage({ message, chatId, live }: Props) {
   const todos = message.input.todos
   const rows = useMemo(() => todos.map((todo, index): TaskListRow => ({
     id: String(index),
@@ -32,6 +33,7 @@ export function TodoWriteMessage({ message, chatId }: Props) {
       rows={rows}
       completed={rows.filter((row) => row.status === "done").length}
       total={rows.length}
+      live={live}
     />
   )
 }
