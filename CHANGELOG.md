@@ -8,6 +8,20 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.147.0](https://github.com/cuongtranba/kanna/compare/v1.146.0...v1.147.0) (2026-12-27)
+
+
+### Features
+
+* **chat:** turn the running task's ring while the chat is working ([#1885](https://github.com/cuongtranba/kanna/issues/1885)) ([df7853d](https://github.com/cuongtranba/kanna/commit/df7853d8bad8b1b5a3aec92a3dd5501b780cd170))
+* **codex:** show a Codex turn's reasoning summary as thinking ([#1880](https://github.com/cuongtranba/kanna/issues/1880)) ([25fd37d](https://github.com/cuongtranba/kanna/commit/25fd37d664dfa089b12e614479adcb318bd9db92)), refs [#1872](https://github.com/cuongtranba/kanna/issues/1872)
+
+
+### Bug Fixes
+
+* **client:** focus the Home composer when Kanna first opens ([#1884](https://github.com/cuongtranba/kanna/issues/1884)) ([8e638f6](https://github.com/cuongtranba/kanna/commit/8e638f6699f9ef05b97774e83529a786d20387c6))
+* **genui:** end MCP sessions and kill failed stdio children from one shared pool ([#1886](https://github.com/cuongtranba/kanna/issues/1886)) ([c9dae96](https://github.com/cuongtranba/kanna/commit/c9dae96d60eed20475460067db25ffc7406214c2)), refs [#1881](https://github.com/cuongtranba/kanna/issues/1881)
+
 ## [1.146.0](https://github.com/cuongtranba/kanna/compare/v1.145.2...v1.146.0) (2026-12-26)
 
 
