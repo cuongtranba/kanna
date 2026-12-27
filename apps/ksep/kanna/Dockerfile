@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.2-debian
+FROM oven/bun:1.5.0-debian
 RUN apt-get update && apt-get install -y --no-install-recommends git gh jq curl ripgrep ca-certificates tzdata procps python3 && rm -rf /var/lib/apt/lists/*
 RUN useradd -m -u 1500 -s /bin/bash ksep
 USER ksep
