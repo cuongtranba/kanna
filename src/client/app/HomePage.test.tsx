@@ -118,6 +118,13 @@ test("rows from same-name repositories carry owner labels that tell them apart",
   expect(beta).toContain("beta")
 })
 
+test("a freshly opened Kanna lands on Home with the composer focused, so the user can type at once", async () => {
+  const { container } = await mount()
+  const field = container.querySelector('[role="textbox"]')
+  if (!(field instanceof HTMLElement)) throw new Error("no composer")
+  expect(document.activeElement).toBe(field)
+})
+
 test("Create empty session stays disabled until a project is chosen and then creates an empty session in that project only", async () => {
   const harness = await mount()
   const start = buttonNamed(harness.container, "Create empty session")

@@ -25,7 +25,6 @@ export interface HomeViewProps {
   projects: readonly ProjectOption[]
   nowMs: number
   mutedChatIds?: ReadonlySet<string>
-  focusStart?: boolean
   onOpenChat: (chatId: string) => void
   onRoute?: (message: string) => Promise<ProjectRoute>
   onStart: SessionStarter["start"]
@@ -67,7 +66,6 @@ export function HomeView({
   projects,
   nowMs,
   mutedChatIds,
-  focusStart = false,
   onOpenChat,
   onRoute,
   onStart,
@@ -78,6 +76,7 @@ export function HomeView({
   offline = false,
 }: HomeViewProps) {
   const setFilter = useSessionScopeStore((state) => state.setFilter)
+  const startRequested = useSessionScopeStore((state) => state.startRequested)
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
 
   return (
@@ -102,7 +101,7 @@ export function HomeView({
           </div>
         </section>
       ) : (
-        <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={focusStart} stayAfterSend onRoute={onRoute} onStart={onStart} onOpen={onOpenStarted} onAddProject={onCreateProject} offline={offline} />
+        <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={startRequested} stayAfterSend onRoute={onRoute} onStart={onStart} onOpen={onOpenStarted} onAddProject={onCreateProject} offline={offline} />
       )}
 
       <SessionList scope={HOME_SCOPE} title="Sessions" sessions={sessions} nowMs={nowMs} mutedChatIds={mutedChatIds} onOpenChat={onOpenChat} />
@@ -120,7 +119,6 @@ export function HomePage() {
   const localProjects = useKannaStateStore((store) => store.localProjects)
   const projects = useMemo(() => projectOptions(sidebarData, localProjects), [sidebarData, localProjects])
   const nowMs = useNow(30_000)
-  const startRequested = useSessionScopeStore((store) => store.startRequested)
   const starter = useSessionStarter()
 
   const offline = state.connectionStatus !== "connected"
@@ -133,7 +131,6 @@ export function HomePage() {
       projects={projects}
       nowMs={nowMs}
       mutedChatIds={mutedChatIds}
-      focusStart={startRequested}
       onOpenChat={(chatId) => {
         navigate(chatPath(chatId))
       }}
