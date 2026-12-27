@@ -16,13 +16,14 @@ const STATUS_CONFIG: Record<LoopRowStatus, {
   readonly word: string
   readonly iconClass: string
   readonly textClass: string
+  readonly liveMotionClass: string
 }> = {
-  done: { icon: "done", word: "Done", iconClass: "text-status-done", textClass: "text-muted-foreground" },
-  running: { icon: "run", word: "In progress", iconClass: "text-status-running", textClass: "font-[550] text-foreground" },
-  pending: { icon: Circle, word: "Pending", iconClass: "text-muted-foreground", textClass: "text-foreground" },
-  blocked: { icon: Lock, word: "Blocked", iconClass: "text-muted-foreground", textClass: "text-muted-foreground" },
-  failed: { icon: TriangleAlert, word: "Failed", iconClass: "text-destructive-text", textClass: "text-muted-foreground line-through" },
-  missing: { icon: CircleHelp, word: "Missing", iconClass: "text-muted-foreground", textClass: "text-muted-foreground italic" },
+  done: { icon: "done", word: "Done", iconClass: "text-status-done", textClass: "text-muted-foreground", liveMotionClass: "" },
+  running: { icon: "run", word: "In progress", iconClass: "text-status-running", textClass: "font-[550] text-foreground", liveMotionClass: "motion-safe:animate-kanna-working" },
+  pending: { icon: Circle, word: "Pending", iconClass: "text-muted-foreground", textClass: "text-foreground", liveMotionClass: "" },
+  blocked: { icon: Lock, word: "Blocked", iconClass: "text-muted-foreground", textClass: "text-muted-foreground", liveMotionClass: "" },
+  failed: { icon: TriangleAlert, word: "Failed", iconClass: "text-destructive-text", textClass: "text-muted-foreground line-through", liveMotionClass: "" },
+  missing: { icon: CircleHelp, word: "Missing", iconClass: "text-muted-foreground", textClass: "text-muted-foreground italic", liveMotionClass: "" },
 }
 
 const CURRENT_STEP_ORDER: readonly LoopRowStatus[] = ["running", "pending", "blocked", "missing"]
@@ -35,9 +36,9 @@ function currentStep(rows: readonly TaskListRow[]): TaskListRow | null {
   return null
 }
 
-function StatusIcon({ status }: { readonly status: LoopRowStatus }) {
-  const { icon: Icon, iconClass } = STATUS_CONFIG[status]
-  const className = cn("size-4 shrink-0", iconClass)
+function StatusIcon({ status, live }: { readonly status: LoopRowStatus; readonly live: boolean }) {
+  const { icon: Icon, iconClass, liveMotionClass } = STATUS_CONFIG[status]
+  const className = cn("size-4 shrink-0", iconClass, live && liveMotionClass)
   return typeof Icon === "string"
     ? <WorkspaceIcon name={Icon} className={className} />
     : <Icon aria-hidden strokeWidth={1.7} className={className} />
@@ -56,12 +57,13 @@ interface Props {
   readonly rows: readonly TaskListRow[]
   readonly completed: number
   readonly total: number
+  readonly live: boolean
   readonly emptyLabel?: string
   readonly activity?: ReactNode
   readonly notice?: ReactNode
 }
 
-export function TaskListCard({ chatId, title, rows, completed, total, emptyLabel, activity, notice }: Props) {
+export function TaskListCard({ chatId, title, rows, completed, total, live, emptyLabel, activity, notice }: Props) {
   const listId = useId()
   const open = useTaskListCardStore((state) => state.expandedByChat[chatId] === true)
   const toggleTaskList = useTaskListCardStore((state) => state.toggleTaskList)
@@ -76,7 +78,7 @@ export function TaskListCard({ chatId, title, rows, completed, total, emptyLabel
   const header = (
     <>
       {current && !expanded
-        ? <StatusIcon status={current.status} />
+        ? <StatusIcon status={current.status} live={live} />
         : <ListChecks aria-hidden strokeWidth={1.7} className="size-4 shrink-0 text-muted-foreground" />}
       <span className="shrink-0 font-[550] text-foreground">{title}</span>
       <span className="min-w-0 flex-1 truncate text-muted-foreground">{expanded ? null : summary}</span>
@@ -117,7 +119,7 @@ export function TaskListCard({ chatId, title, rows, completed, total, emptyLabel
         <ul id={listId} tabIndex={0} aria-label={title} className="relative max-h-64 overflow-y-auto overscroll-contain border-t border-border py-1.5 focus-visible:-outline-offset-2">
           {rows.map((row) => (
             <li key={row.id} ref={row === current ? centerInList : undefined} className="flex items-start gap-2 px-[17px] py-1.5 text-sm">
-              <span className="flex h-[1.45em] items-center"><StatusIcon status={row.status} /></span>
+              <span className="flex h-[1.45em] items-center"><StatusIcon status={row.status} live={live} /></span>
               <span className={cn("min-w-0 break-words", STATUS_CONFIG[row.status].textClass)}>
                 <span className="sr-only">{STATUS_CONFIG[row.status].word}: </span>
                 {row.label}

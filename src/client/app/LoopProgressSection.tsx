@@ -14,6 +14,7 @@ function liveWorkerLabel(rows: LoopProgressSnapshot["rows"]): string {
 
 interface Props {
   loopProgress: LoopProgressSnapshot
+  chatWorking: boolean
   onResume?: (scheduleId: string) => Promise<void>
 }
 
@@ -43,7 +44,7 @@ export function hasLoopProgressContent(loopProgress: LoopProgressSnapshot): bool
   return loopProgress.armed || loopProgress.rows.length > 0 || loopProgress.rateLimit !== null
 }
 
-export function LoopProgressSection({ loopProgress, onResume }: Props) {
+export function LoopProgressSection({ loopProgress, chatWorking, onResume }: Props) {
   const { chatId, armed, rows, rateLimit, completed, total } = loopProgress
   const taskRows = useMemo(
     () => rows.map((row): TaskListRow => ({ id: row.runId, label: row.label, status: row.status })),
@@ -58,6 +59,7 @@ export function LoopProgressSection({ loopProgress, onResume }: Props) {
       rows={taskRows}
       completed={completed}
       total={total}
+      live={armed || chatWorking}
       emptyLabel={armed ? "Waiting for the first chunk…" : undefined}
       activity={armed ? (
         <span className="inline-flex items-center gap-1.5">
