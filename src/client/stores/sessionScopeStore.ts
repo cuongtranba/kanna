@@ -246,7 +246,7 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
     views: {},
     drafts: {},
     autoStarts: {},
-    startRequested: false,
+    startRequested: true,
     composerFocusOwner: null,
     draftsUnsaved: false,
     setFilter: (scope, filter) => update(scope, () => ({ filter, visibleLimit: SESSION_PAGE_SIZE })),
@@ -322,7 +322,7 @@ export const createSessionScopeStore = (storage: StoragePort = sessionStorageAda
       })
     },
     requestStart: () => set({ startRequested: true }),
-    reset: () => set({ views: {}, drafts: {}, autoStarts: {}, startRequested: false, composerFocusOwner: null }),
+    reset: () => set({ views: {}, drafts: {}, autoStarts: {}, startRequested: true, composerFocusOwner: null }),
   }
 }, {
   name: "session-scopes",
