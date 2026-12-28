@@ -275,7 +275,6 @@ function ProviderDefaultRows({ state }: { state: Pick<KannaState, "handleWriteAp
           <ChatPreferenceControls
             availableProviders={mergedProviders}
             selectedProvider="claude"
-            showProviderPicker={false}
             model={resolvePreferredModel("claude", providerDefaults.claude.model, mergedProviders)}
             modelOptions={providerDefaults.claude.modelOptions}
             onModelChange={(_, model) => {
@@ -305,7 +304,6 @@ function ProviderDefaultRows({ state }: { state: Pick<KannaState, "handleWriteAp
           <ChatPreferenceControls
             availableProviders={mergedProviders}
             selectedProvider="codex"
-            showProviderPicker={false}
             model={resolvePreferredModel("codex", providerDefaults.codex.model, mergedProviders)}
             modelOptions={providerDefaults.codex.modelOptions}
             onModelChange={(_, model) => {
@@ -335,7 +333,6 @@ function ProviderDefaultRows({ state }: { state: Pick<KannaState, "handleWriteAp
           <ChatPreferenceControls
             availableProviders={mergedProviders}
             selectedProvider="antigravity"
-            showProviderPicker={false}
             model={providerDefaults.antigravity.model}
             modelOptions={providerDefaults.antigravity.modelOptions}
             onModelChange={(_, model) => {

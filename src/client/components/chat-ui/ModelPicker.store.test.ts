@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { createStore, type StoreApi } from "zustand"
 import {
-  createSearchableModelPopoverState,
-  type SearchableModelPopoverState,
-} from "#client/components/chat-ui/SearchableModelPopover.store.ts"
+  createModelPickerState,
+  type ModelPickerState,
+} from "#client/components/chat-ui/ModelPicker.store.ts"
 
-describe("SearchableModelPopover.store", () => {
-  let store: StoreApi<SearchableModelPopoverState>
+describe("ModelPicker.store", () => {
+  let store: StoreApi<ModelPickerState>
 
   beforeEach(() => {
-    store = createStore<SearchableModelPopoverState>(createSearchableModelPopoverState())
+    store = createStore<ModelPickerState>(createModelPickerState())
   })
 
   test("starts closed with an empty query", () => {

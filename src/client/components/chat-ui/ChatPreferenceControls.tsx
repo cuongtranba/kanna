@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react"
+import { useMemo } from "react"
 import { Brain, Gauge, ListTodo, Lock, LockOpen, Search, SquareMenu, SquareMinus } from "lucide-react"
 import {
   ANTIGRAVITY_REASONING_OPTIONS,
@@ -22,7 +22,7 @@ import { cn } from "#client/lib/utils.ts"
 import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
 import { InputPopoverStore } from "#client/components/chat-ui/InputPopover.store.ts"
-import { SearchableModelPopoverStore } from "#client/components/chat-ui/SearchableModelPopover.store.ts"
+import { ModelPickerStore } from "#client/components/chat-ui/ModelPicker.store.ts"
 import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { withScopedStore } from "#client/lib/createScopedStore.tsx"
@@ -43,13 +43,16 @@ const TRIGGER_ICON_CLASS = "size-[18px]"
 
 export const PICKER_CHEVRON_CLASS = "bg-no-repeat pr-[17px] [background-image:linear-gradient(45deg,transparent_50%,var(--chevron)_50%),linear-gradient(135deg,var(--chevron)_50%,transparent_50%)] [background-position:right_5px_center,right_0_center] [background-size:5px_5px]"
 
-export function ProviderLabel({ current, labels, chevron }: { current: string; labels: readonly string[]; chevron: boolean }) {
+export function modelLabelOf(provider: ProviderCatalogEntry | undefined, model: string): string {
+  return provider?.models.find((candidate) => candidate.id === model)?.label ?? model
+}
+
+export function ProviderModelLabel({ provider, label, chevron }: { provider: AgentProvider; label: string; chevron: boolean }) {
   return (
-    <span className={cn("grid min-w-0 w-[calc-size(max-content,round(up,size,1px))] text-left", chevron && PICKER_CHEVRON_CLASS)}>
-      {[current, ...labels.filter((label) => label !== current)].map((label, index) => (
-        <span key={label} aria-hidden={index === 0 ? undefined : true} className={cn("col-start-1 row-start-1 truncate", index > 0 && "invisible")}>{label}</span>
-      ))}
-    </span>
+    <>
+      <ProviderIcon provider={provider} />
+      <span className={cn("min-w-0 w-[calc-size(max-content,round(up,size,1px))] max-w-[220px] truncate text-left", chevron && PICKER_CHEVRON_CLASS)}>{label}</span>
+    </>
   )
 }
 
@@ -104,7 +107,7 @@ export function InputPopover({
 }) {
   if (disabled) {
     return (
-      <button disabled className={cn(PICKER_TRIGGER_DISABLED_CLASS, triggerClassName)}>
+      <button disabled className={cn(PICKER_TRIGGER_DISABLED_CLASS, "shrink-0", triggerClassName)}>
         {trigger}
       </button>
     )
@@ -134,95 +137,12 @@ function InputPopoverContent({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={cn(PICKER_TRIGGER_CLASS, triggerClassName)}>
+        <button type="button" className={cn(PICKER_TRIGGER_CLASS, "shrink-0", triggerClassName)}>
           {trigger}
         </button>
       </PopoverTrigger>
       <PopoverContent align="center" className="w-64 p-1">
         <div className="space-y-1">{typeof children === "function" ? children(() => setOpen(false)) : children}</div>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
-interface SearchableModelPopoverProps {
-  models: ProviderCatalogEntry["models"]
-  selectedModel: string
-  onSelect: (id: string) => void
-  emptyMessage: string
-}
-
-const SearchableModelPopover = withScopedStore(SearchableModelPopoverStore, SearchableModelPopoverContent)
-
-function SearchableModelPopoverContent({
-  models,
-  selectedModel,
-  onSelect,
-  emptyMessage,
-}: SearchableModelPopoverProps) {
-  const open = SearchableModelPopoverStore.useScopedStore((state) => state.open)
-  const query = SearchableModelPopoverStore.useScopedStore((state) => state.query)
-  const setPopoverOpen = SearchableModelPopoverStore.useScopedStore((state) => state.setPopoverOpen)
-  const setQuery = SearchableModelPopoverStore.useScopedStore((state) => state.setQuery)
-  const closeAndClearQuery = SearchableModelPopoverStore.useScopedStore((state) => state.closeAndClearQuery)
-
-  const handleSelectModel = useCallback((id: string) => {
-    onSelect(id)
-    closeAndClearQuery()
-  }, [onSelect, closeAndClearQuery])
-
-  const selectedLabel = models.find((m) => m.id === selectedModel)?.label ?? selectedModel
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return models
-    return models.filter((m) => m.id.toLowerCase().includes(q) || m.label.toLowerCase().includes(q))
-  }, [models, query])
-
-  let modelsContent: React.ReactNode
-  if (models.length === 0) {
-    modelsContent = (
-      <div className="px-2 py-3 text-xs text-muted-foreground text-center">
-        {emptyMessage}
-      </div>
-    )
-  } else if (filtered.length === 0) {
-    modelsContent = <div className="px-2 py-3 text-xs text-muted-foreground text-center">No matches</div>
-  } else {
-    modelsContent = filtered.map((candidate) => (
-      <PopoverMenuItem
-        key={candidate.id}
-        onClick={() => handleSelectModel(candidate.id)}
-        selected={selectedModel === candidate.id}
-        icon={<ModelIcon className="size-4 text-muted-foreground" />}
-        label={candidate.label}
-        description={candidate.id}
-      />
-    ))
-  }
-
-  return (
-    <Popover open={open} onOpenChange={setPopoverOpen}>
-      <PopoverTrigger asChild>
-        <button type="button" className={PICKER_TRIGGER_CLASS}>
-          <ModelIcon className={TRIGGER_ICON_CLASS} />
-          <span className="max-w-[200px] truncate">{selectedLabel}</span>
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="center" className="w-80 p-1">
-        <div className="flex items-center gap-2 px-2 py-1.5 border-b border-border/50">
-          <Search className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search models..."
-            autoFocus
-            className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-          />
-        </div>
-        <div className="max-h-72 overflow-y-auto py-1 space-y-1">
-          {modelsContent}
-        </div>
       </PopoverContent>
     </Popover>
   )
@@ -302,10 +222,126 @@ function missingControlsHint(current: readonly ComposerControl[], next: readonly
   return missing.length === 1 ? `No ${last} choice` : `No ${missing.slice(0, -1).join(", ")} or ${last} choice`
 }
 
+function PickerSection({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={label}>
+      <div aria-hidden="true" className="px-2 pt-1.5 pb-1 text-xs text-muted-foreground">{label}</div>
+      <div className="space-y-1">{children}</div>
+    </div>
+  )
+}
+
+interface ModelPickerProps {
+  providers: readonly ProviderCatalogEntry[]
+  provider: ProviderCatalogEntry | undefined
+  activeProvider: AgentProvider
+  model: string
+  controlsOf: (provider: ProviderCatalogEntry, model: string) => ComposerControl[]
+  onProviderChange?: (provider: AgentProvider) => void
+  onModelChange: (provider: AgentProvider, model: string) => void
+}
+
+const ModelPicker = withScopedStore(ModelPickerStore, ModelPickerContent)
+
+function ModelPickerContent({ providers, provider, activeProvider, model, controlsOf, onProviderChange, onModelChange }: ModelPickerProps) {
+  const open = ModelPickerStore.useScopedStore((state) => state.open)
+  const query = ModelPickerStore.useScopedStore((state) => state.query)
+  const setPopoverOpen = ModelPickerStore.useScopedStore((state) => state.setPopoverOpen)
+  const setQuery = ModelPickerStore.useScopedStore((state) => state.setQuery)
+  const closeAndClearQuery = ModelPickerStore.useScopedStore((state) => state.closeAndClearQuery)
+
+  const models = provider?.models ?? NO_MODELS
+  const searchable = isEndpointProvider(activeProvider)
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return models
+    return models.filter((candidate) => candidate.id.toLowerCase().includes(q) || candidate.label.toLowerCase().includes(q))
+  }, [models, query])
+  const label = modelLabelOf(provider, model)
+  const current = provider ? controlsOf(provider, model) : []
+
+  function chooseProvider(next: AgentProvider) {
+    setQuery("")
+    onProviderChange?.(next)
+  }
+
+  function chooseModel(next: string) {
+    onModelChange(activeProvider, next)
+    closeAndClearQuery()
+  }
+
+  function describe(candidate: ProviderCatalogEntry["models"][number]): string | undefined {
+    if (searchable) return candidate.id
+    if (!provider || candidate.id === model) return undefined
+    return missingControlsHint(current, controlsOf(provider, candidate.id))
+  }
+
+  return (
+    <Popover open={open} onOpenChange={setPopoverOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={`${label}, ${provider?.label ?? activeProvider}`} className={cn(PICKER_TRIGGER_CLASS, "bg-secondary")}>
+          <ProviderModelLabel provider={activeProvider} label={label} chevron />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="center" className="max-h-[min(var(--radix-popover-content-available-height),32rem)] w-72 space-y-1 overflow-y-auto p-1">
+        {onProviderChange ? (
+          <PickerSection label="Provider">
+            {providers.map((candidate) => (
+              <PopoverMenuItem
+                key={candidate.id}
+                onClick={() => chooseProvider(candidate.id)}
+                selected={activeProvider === candidate.id}
+                icon={<ProviderIcon provider={candidate.id} className="size-4" />}
+                label={candidate.label}
+                description={activeProvider === candidate.id
+                  ? undefined
+                  : missingControlsHint(current, controlsOf(candidate, candidate.defaultModel))}
+              />
+            ))}
+          </PickerSection>
+        ) : null}
+        <PickerSection label="Model">
+          {searchable ? (
+            <div className="sticky -top-1 flex items-center gap-2 border-b border-border/50 bg-popover px-2 py-1.5">
+              <Search className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              <input
+                type="text"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search models..."
+                autoFocus
+                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              />
+            </div>
+          ) : null}
+          {filtered.length === 0 ? (
+            <div className="px-2 py-3 text-xs text-muted-foreground text-center">
+              {models.length === 0 && isEndpointProvider(activeProvider) ? ENDPOINT_EMPTY_MESSAGE[activeProvider] : "No matches"}
+            </div>
+          ) : filtered.map((candidate) => (
+            <PopoverMenuItem
+              key={candidate.id}
+              onClick={() => chooseModel(candidate.id)}
+              selected={model === candidate.id}
+              description={describe(candidate)}
+              icon={<ModelIcon className="size-4 text-muted-foreground" />}
+              label={candidate.requirementHint ? (
+                <>
+                  {candidate.label}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">{candidate.requirementHint}</span>
+                </>
+              ) : candidate.label}
+            />
+          ))}
+        </PickerSection>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 interface ChatPreferenceControlsProps {
   availableProviders: readonly ProviderCatalogEntry[]
   selectedProvider: AgentProvider
-  showProviderPicker?: boolean
   model: string
   modelOptions: ClaudeModelOptions | CodexModelOptions | AntigravityModelOptions | OpenRouterModelOptions
   onProviderChange?: (provider: AgentProvider) => void
@@ -321,7 +357,6 @@ interface ChatPreferenceControlsProps {
 export function ChatPreferenceControls({
   availableProviders,
   selectedProvider,
-  showProviderPicker = true,
   model,
   modelOptions,
   onProviderChange,
@@ -344,66 +379,28 @@ export function ChatPreferenceControls({
   const selectedContextWindow = claudeModelOptions?.contextWindow ?? CLAUDE_CONTEXT_WINDOW_OPTIONS[0].id
   const ContextWindowIcon = selectedContextWindow === "1m" ? SquareMenu : SquareMinus
   const effortChoices = effortChoicesFor(activeProvider, model, customModels)
-  const modelLabel = providerModels.find((candidate) => candidate.id === model)?.label ?? model
   const planModeOffered = includePlanMode && onPlanModeChange !== undefined
-  const currentControls = providerConfig ? composerControlsOf(providerConfig, model, customModels, planModeOffered) : []
-  const unlockedModelPicker = isEndpointProvider(activeProvider) ? (
-    <SearchableModelPopover
-      models={providerModels}
-      selectedModel={model}
-      onSelect={(id) => onModelChange(activeProvider, id)}
-      emptyMessage={ENDPOINT_EMPTY_MESSAGE[activeProvider]}
-    />
-  ) : (
-    <InputPopover
-      trigger={(
-        <>
-          <ModelIcon className={TRIGGER_ICON_CLASS} />
-          <span>{modelLabel}</span>
-        </>
-      )}
-    >
-      {(close) => providerModels.map((candidate) => {
-        return (
-          <PopoverMenuItem
-            key={candidate.id}
-            onClick={() => {
-              onModelChange(activeProvider, candidate.id)
-              close()
-            }}
-            selected={model === candidate.id}
-            description={model === candidate.id || !providerConfig
-              ? undefined
-              : missingControlsHint(currentControls, composerControlsOf(providerConfig, candidate.id, customModels, planModeOffered))}
-            icon={<ModelIcon className="size-4 text-muted-foreground" />}
-            label={
-              candidate.requirementHint
-                ? (
-                  <>
-                    {candidate.label}{" "}
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {candidate.requirementHint}
-                    </span>
-                  </>
-                )
-                : candidate.label
-            }
-          />
-        )
-      })}
-    </InputPopover>
-  )
 
   return (
-    <div className={cn("flex items-center gap-[5px] md:justify-center", !showProviderPicker && "[&>:first-child]:bg-secondary", className)}>
+    <div className={cn("flex min-w-0 items-center gap-[5px] md:justify-center", className)}>
       {modelLock ? (
         <HoverHint label={modelLock.reason} side="top">
-          <span aria-disabled="true" className={PICKER_TRIGGER_DISABLED_CLASS}>
-            <Lock strokeWidth={1.7} className={TRIGGER_ICON_CLASS} />
-            <span>{modelLabel}</span>
+          <span aria-disabled="true" className={cn(PICKER_TRIGGER_DISABLED_CLASS, "bg-secondary")}>
+            <ProviderModelLabel provider={activeProvider} label={modelLabelOf(providerConfig, model)} chevron={false} />
+            <Lock strokeWidth={1.7} className="size-4" />
           </span>
         </HoverHint>
-      ) : unlockedModelPicker}
+      ) : (
+        <ModelPicker
+          providers={availableProviders}
+          provider={providerConfig}
+          activeProvider={activeProvider}
+          model={model}
+          controlsOf={(candidate, candidateModel) => composerControlsOf(candidate, candidateModel, customModels, planModeOffered)}
+          onProviderChange={onProviderChange}
+          onModelChange={onModelChange}
+        />
+      )}
 
       {effortChoices ? (
         <InputPopover
@@ -527,37 +524,6 @@ export function ChatPreferenceControls({
               />
             </>
           )}
-        </InputPopover>
-      ) : null}
-
-      {showProviderPicker ? (
-        <InputPopover
-          disabled={!onProviderChange}
-          triggerClassName="bg-secondary"
-          trigger={(
-            <>
-              <ProviderIcon provider={activeProvider} />
-              <ProviderLabel current={providerConfig?.label ?? activeProvider} labels={availableProviders.map((provider) => provider.label)} chevron={Boolean(onProviderChange)} />
-            </>
-          )}
-        >
-          {(close) => availableProviders.map((provider) => {
-            return (
-              <PopoverMenuItem
-                key={provider.id}
-                onClick={() => {
-                  onProviderChange?.(provider.id)
-                  close()
-                }}
-                selected={activeProvider === provider.id}
-                icon={<ProviderIcon provider={provider.id} className="size-4" />}
-                label={provider.label}
-                description={activeProvider === provider.id
-                  ? undefined
-                  : missingControlsHint(currentControls, composerControlsOf(provider, provider.defaultModel, customModels, planModeOffered))}
-              />
-            )
-          })}
         </InputPopover>
       ) : null}
     </div>

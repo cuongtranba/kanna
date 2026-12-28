@@ -184,3 +184,49 @@ test("on a phone at 390 and 320 px the Start composer's attach, project, setting
     await kanna.stop()
   }
 })
+
+test("regression: the Start composer names the provider and model in one picker and keeps every setting on one row, at desktop widths and folded on a phone", async ({ browser }) => {
+  test.setTimeout(120_000)
+  const kanna = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) }, agent: "fixture" })
+  try {
+    const seeder = await browser.newPage()
+    await seeder.goto(kanna.baseUrl)
+    await seeder.waitForSelector("[data-sidebar]", { state: "attached" })
+    const imported = JSON.parse(await wsCommand(seeder, "import", { type: "sessions.importClaudeSession", sessionIds: fixtureSessions(0).map((session) => session.id) }))
+    expect(imported.result?.results ?? []).toHaveLength(fixtureSessions(0).length)
+    await seeder.close()
+    for (const width of [1440, 1200]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } })
+      await page.goto(kanna.baseUrl)
+      await page.waitForSelector("[data-sidebar]", { state: "attached" })
+      await page.goto(kanna.baseUrl)
+      const region = page.getByRole("region", { name: "Start a session" })
+      await region.getByRole("button", { name: /, Claude Code$/ }).click()
+      await page.getByRole("group", { name: "Model" }).getByRole("button", { name: /^Sonnet 4\.6/ }).click()
+      const settings = region.locator('button[aria-haspopup="dialog"]:visible')
+      await expect(settings).toHaveCount(4)
+      await expect(settings.first()).toHaveAccessibleName("Sonnet 4.6, Claude Code")
+      const boxes = await Promise.all([...await settings.all(), region.getByRole("button", { name: "Add attachment" })].map(async (control) => {
+        const box = await control.boundingBox()
+        if (box === null) throw new Error("a composer control has no box")
+        return box.y + box.height / 2
+      }))
+      expect(Math.max(...boxes) - Math.min(...boxes), `${width} px settings leave their row`).toBeLessThanOrEqual(2)
+      await page.close()
+    }
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    const phone = await context.newPage()
+    await phone.goto(kanna.baseUrl)
+    await phone.waitForSelector("[data-sidebar]", { state: "attached" })
+    await phone.goto(kanna.baseUrl)
+    const folded = phone.getByRole("region", { name: "Start a session" }).getByRole("button", { name: /, Claude Code, chat settings$/ })
+    await expect(folded).toContainText("Opus 5.5")
+    await folded.tap()
+    await phone.getByRole("dialog", { name: "Chat settings" }).getByRole("button", { name: "Opus 5.5, Claude Code" }).tap()
+    await phone.getByRole("group", { name: "Provider" }).getByRole("button", { name: /^Codex/ }).tap()
+    await expect(phone.getByRole("dialog", { name: "Chat settings" }).getByRole("button", { name: /, Codex$/ })).toBeVisible()
+    await context.close()
+  } finally {
+    await kanna.stop()
+  }
+})

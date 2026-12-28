@@ -1,9 +1,8 @@
 import { useRef } from "react"
 import { Button } from "#client/components/ui/button.tsx"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "#client/components/ui/dialog.tsx"
-import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
 import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
-import { ChatPreferenceControls, ProviderLabel, type ModelLock, type ModelOptionChange } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { ChatPreferenceControls, ProviderModelLabel, modelLabelOf, type ModelLock, type ModelOptionChange } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { selectCustomModels, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
@@ -66,7 +65,7 @@ export function ComposerPreferencesRow({ composerId, preferences, foldsEarly }: 
 
   return (
     <div className={cn("min-w-0 flex-1", foldsEarly ? "@max-3xl/composer:flex @max-3xl/composer:justify-end" : "@max-xl/composer:flex @max-xl/composer:justify-end")}>
-      <div className={cn("hidden", foldsEarly ? "@3xl/composer:block" : "@xl/composer:block")}>{renderControls("flex-wrap justify-end md:justify-end")}</div>
+      <div className={cn("hidden", foldsEarly ? "@3xl/composer:block" : "@xl/composer:block")}>{renderControls("justify-end md:justify-end")}</div>
       <Dialog open={open} onOpenChange={setOpen}>
         <Button
           ref={triggerRef}
@@ -80,9 +79,8 @@ export function ComposerPreferencesRow({ composerId, preferences, foldsEarly }: 
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
         >
-          <span className="flex shrink-0"><ProviderIcon provider={provider?.id ?? state.provider} className="max-roomy:hidden" /></span>
-          <ProviderLabel current={provider?.label ?? state.provider} labels={availableProviders.map((entry) => entry.label)} chevron />
-          <span className="sr-only">, chat settings</span>
+          <ProviderModelLabel provider={provider?.id ?? state.provider} label={modelLabelOf(provider, state.model)} chevron />
+          <span className="sr-only">, {provider?.label ?? state.provider}, chat settings</span>
         </Button>
         <DialogContent
           size="sm"
@@ -95,7 +93,7 @@ export function ComposerPreferencesRow({ composerId, preferences, foldsEarly }: 
             <DialogTitle>Chat settings</DialogTitle>
             <DialogDescription>Choose the provider, model, reasoning, context, and permission mode for this chat.</DialogDescription>
           </DialogHeader>
-          <DialogBody>{renderControls("flex-wrap justify-start gap-2")}</DialogBody>
+          <DialogBody>{renderControls("flex-col items-stretch gap-2 *:min-h-11 *:bg-secondary")}</DialogBody>
         </DialogContent>
       </Dialog>
     </div>
