@@ -105,3 +105,29 @@ test("Enter that confirms an IME composition in the switcher neither opens a row
   await expect(search).toHaveCount(0)
   await expect(page).toHaveURL(new RegExp(`/chat/${chatIds.get(PALETTE)}$`))
 })
+
+test("the page shortcuts open Home and Settings from a session, Search lists them with their keys, and a settings section opens by a shortcut the user gives it", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  const origin = boot.baseUrl
+  await openAlpha(page)
+
+  await page.keyboard.press("Control+Alt+h")
+  await expect(page).toHaveURL(`${origin}/`)
+
+  await page.keyboard.press("Control+Alt+s")
+  await expect(page).toHaveURL(`${origin}/settings/general`)
+
+  await page.goto(`${origin}/settings/keybindings`)
+  const field = page.getByRole("textbox", { name: "Open Settings: Models", exact: true })
+  await expect(field).toHaveValue("")
+  await field.fill("ctrl+alt+m")
+  await field.blur()
+  await expect(async () => {
+    await page.keyboard.press("Control+Alt+m")
+    await expect(page).toHaveURL(`${origin}/settings/models`, { timeout: 1000 })
+  }).toPass()
+
+  await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: /^Search/ }).click()
+  await page.getByRole("dialog").getByRole("combobox").fill("Open Settings: Models")
+  await expect(page.getByRole("option", { name: /Open Settings: Models/ })).toContainText("M")
+})

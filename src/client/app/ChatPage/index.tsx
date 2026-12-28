@@ -6,7 +6,9 @@ import { timerAdapter } from "#client/adapters/timer.adapter.ts"
 import { useNavigate, useOutletContext, useParams } from "react-router-dom"
 import { InspectorPane } from "#client/app/ChatPage/InspectorPane.tsx"
 import { useJumpTargetRouting } from "#client/app/ChatPage/useJumpTargetRouting.ts"
-import { actionMatchesEvent, getResolvedKeybindings } from "#client/lib/keybindings.ts"
+import type { KeybindingActionIn } from "#shared/app-settings-types.ts"
+import { getResolvedKeybindings, type KeyCommandHandler, type KeyCommandTable } from "#client/lib/keybindings.ts"
+import { useKeyCommands } from "#client/hooks/useKeyCommands.ts"
 import { DEFAULT_RIGHT_SIDEBAR_SIZE, DEFAULT_RIGHT_SIDEBAR_VISIBILITY_STATE, useRightSidebarStore } from "#client/stores/rightSidebarStore.ts"
 import { selectChatSlice, useChatStateStore } from "#client/stores/chatStateStore.ts"
 import { allProjectGroups, type SidebarGroupLists } from "#shared/sidebar-data.ts"
@@ -29,7 +31,7 @@ import { useComposerFocusStore } from "#client/stores/composerFocusStore.ts"
 import { useInspectorStore } from "#client/stores/inspectorStore.ts"
 import { SplitContainer } from "#client/components/panes/SplitContainer.tsx"
 import { PaneShell, type SplitArgs } from "#client/components/panes/PaneShell.tsx"
-import { isTypingTarget, resolvePaneCommand } from "#client/components/panes/paneKeyboard.ts"
+import { paneKeyCommands, type PaneCommand } from "#client/components/panes/paneKeyboard.ts"
 import { PaneDndProvider } from "#client/components/panes/PaneDndProvider.tsx"
 import { TabSwitcher } from "#client/components/panes/TabSwitcher.tsx"
 import { useTabSwitcherHotkeys } from "#client/hooks/useTabSwitcherHotkeys.ts"
@@ -364,49 +366,13 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
       closeRoutedTab,
     ],
   )
-  useEffect(() => {
-    function handleGlobalKeydown(event: KeyboardEvent) {
-      if (projectId) {
-        if (actionMatchesEvent(resolvedKeybindings, "toggleEmbeddedTerminal", event)) {
-          event.preventDefault()
-          handleToggleEmbeddedTerminal()
-          return
-        }
-
-        if (actionMatchesEvent(resolvedKeybindings, "toggleRightSidebar", event)) {
-          event.preventDefault()
-          handleToggleRightSidebar()
-          return
-        }
-
-        if (actionMatchesEvent(resolvedKeybindings, "openInFinder", event)) {
-          event.preventDefault()
-          runPendingAction(projectOpenExternalKey(projectId), () => handleOpenExternal("open_finder"))
-          return
-        }
-
-        if (actionMatchesEvent(resolvedKeybindings, "openInEditor", event)) {
-          event.preventDefault()
-          runPendingAction(projectOpenExternalKey(projectId), () => handleOpenExternal("open_editor"))
-          return
-        }
-
-        if (actionMatchesEvent(resolvedKeybindings, "addSplitTerminal", event)) {
-          event.preventDefault()
-          addTerminal(projectId)
-          return
-        }
-      }
-
-      const target = event.target
-      const command = resolvePaneCommand(
-        resolvedKeybindings,
-        event,
-        isTypingTarget(target instanceof HTMLElement ? target : null),
-      )
-      if (!command) return
-
-      event.preventDefault()
+  const keyCommands = useMemo((): KeyCommandTable => {
+    const inProject = (run: (ownerId: string) => void): KeyCommandHandler => () => {
+      if (!projectId) return false
+      run(projectId)
+      return true
+    }
+    const runPaneCommand = (command: PaneCommand) => {
       switch (command.kind) {
         case "focus":
           focusAdjacentPane(command.direction)
@@ -427,9 +393,16 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
           switchToFocusedChat()
       }
     }
-
-    return dom.addWindowListener("keydown", handleGlobalKeydown)
-  }, [addTerminal, closeFocusedTab, cycleFocusedPaneTab, dom, focusAdjacentPane, handleOpenExternal, handleToggleEmbeddedTerminal, handleToggleRightSidebar, projectId, resizeFocusedPane, resolvedKeybindings, splitFocusedPane, switchToFocusedChat])
+    const sessionCommands = {
+      toggleEmbeddedTerminal: inProject(() => handleToggleEmbeddedTerminal()),
+      toggleRightSidebar: inProject(() => handleToggleRightSidebar()),
+      openInFinder: inProject((ownerId) => runPendingAction(projectOpenExternalKey(ownerId), () => handleOpenExternal("open_finder"))),
+      openInEditor: inProject((ownerId) => runPendingAction(projectOpenExternalKey(ownerId), () => handleOpenExternal("open_editor"))),
+      addSplitTerminal: inProject(addTerminal),
+    } satisfies Record<KeybindingActionIn<"session">, KeyCommandHandler>
+    return { ...sessionCommands, ...paneKeyCommands(runPaneCommand) }
+  }, [addTerminal, closeFocusedTab, cycleFocusedPaneTab, focusAdjacentPane, handleOpenExternal, handleToggleEmbeddedTerminal, handleToggleRightSidebar, projectId, resizeFocusedPane, splitFocusedPane, switchToFocusedChat])
+  useKeyCommands(keyCommands, resolvedKeybindings, dom)
 
 
   const handleOpenBoards = useCallback(

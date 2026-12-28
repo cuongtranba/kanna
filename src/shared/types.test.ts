@@ -4,8 +4,6 @@ import {
   normalizeCodexModelId,
   supportsClaudeMaxReasoningEffort,
   DEFAULT_KEYBINDINGS,
-  KEYBINDING_ACTIONS,
-  type KeybindingAction,
   PROVIDERS,
   OPENROUTER_MODELS_URL,
   DEFAULT_OPENROUTER_SDK_MODEL,
@@ -15,12 +13,6 @@ import {
 } from "#shared/types.ts"
 
 describe("keybinding registration", () => {
-  test("KEYBINDING_ACTIONS lists every action in DEFAULT_KEYBINDINGS", () => {
-    expect([...KEYBINDING_ACTIONS].sort()).toEqual(
-      Object.keys(DEFAULT_KEYBINDINGS).sort() as KeybindingAction[],
-    )
-  })
-
   test("no two actions claim the same default binding", () => {
     const bindings = Object.values(DEFAULT_KEYBINDINGS).flat()
     expect(bindings).toEqual([...new Set(bindings)])

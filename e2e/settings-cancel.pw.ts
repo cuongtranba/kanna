@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { test, expect, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
 import { seedWorkspace } from "#e2e/workspace-fixture.ts"
-import { KEYBINDING_ACTION_LABELS } from "#client/lib/keybindings.ts"
+import { KEYBINDING_ACTIONS, KEYBINDING_DEFINITIONS } from "#shared/app-settings-types.ts"
 
 const SYNTHETIC_KEY = "fixture-endpoint-key-not-real-0000"
 
@@ -165,25 +165,29 @@ test("General has no Cancel: a number field is saved when it loses focus, an out
   await expect.poll(storedScrollback).toBe(1000)
 })
 
+function terminalToggleField(page: Page) {
+  return page.getByRole("textbox", { name: KEYBINDING_DEFINITIONS.toggleEmbeddedTerminal.label, exact: true })
+}
+
 test("Keybindings has no Cancel: an edited shortcut is written to keybindings.json when the field loses focus and a reload keeps it", async ({ page }) => {
   const keybindings = join(started().kannaHome, ".kanna", "keybindings.json")
   await openSection(page, "keybindings")
-  const field = page.getByRole("textbox").first()
+  const field = terminalToggleField(page)
   await expect(field).toHaveValue("cmd+j, ctrl+`")
   await field.fill("cmd+shift+j")
   await field.blur()
   await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).toggleEmbeddedTerminal).toEqual(["cmd+shift+j"])
   await page.reload()
-  await expect(page.getByRole("textbox").first()).toHaveValue("cmd+shift+j")
-  await page.getByRole("textbox").first().fill("cmd+j, ctrl+`")
-  await page.getByRole("textbox").first().blur()
+  await expect(terminalToggleField(page)).toHaveValue("cmd+shift+j")
+  await terminalToggleField(page).fill("cmd+j, ctrl+`")
+  await terminalToggleField(page).blur()
   await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).toggleEmbeddedTerminal).toEqual(["cmd+j", "ctrl+`"])
 })
 
 test("a shortcut that cannot be pressed is refused with a message naming it and writes nothing, so the saved shortcuts stay as they were after a reload", async ({ page }) => {
   const keybindings = join(started().kannaHome, ".kanna", "keybindings.json")
   await openSection(page, "keybindings")
-  const field = page.getByRole("textbox").first()
+  const field = terminalToggleField(page)
   await field.fill("cmd+shift+j")
   await field.blur()
   await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).toggleEmbeddedTerminal).toEqual(["cmd+shift+j"])
@@ -195,10 +199,10 @@ test("a shortcut that cannot be pressed is refused with a message naming it and 
     expect(await readFile(keybindings, "utf8")).toBe(saved)
   }
   await page.reload()
-  await expect(page.getByRole("textbox").first()).toHaveValue("cmd+shift+j")
+  await expect(terminalToggleField(page)).toHaveValue("cmd+shift+j")
   await expect(page.getByRole("alert")).toHaveCount(0)
-  await page.getByRole("textbox").first().fill("cmd+j, ctrl+`")
-  await page.getByRole("textbox").first().blur()
+  await terminalToggleField(page).fill("cmd+j, ctrl+`")
+  await terminalToggleField(page).blur()
   await expect.poll(async () => JSON.parse(await readFile(keybindings, "utf8")).toggleEmbeddedTerminal).toEqual(["cmd+j", "ctrl+`"])
   await expect(page.getByRole("alert")).toHaveCount(0)
 })
@@ -207,7 +211,7 @@ test("every shortcut field is named by its row title, keeps a 44px target on a p
   const keybindings = join(started().kannaHome, ".kanna", "keybindings.json")
   await openSection(page, "keybindings")
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const label of Object.values(KEYBINDING_ACTION_LABELS)) {
+  for (const label of KEYBINDING_ACTIONS.map((action) => KEYBINDING_DEFINITIONS[action].label)) {
     const field = page.getByRole("textbox", { name: label, exact: true })
     await expect(field).toHaveCount(1)
     expect((await field.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)

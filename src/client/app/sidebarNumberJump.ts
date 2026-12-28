@@ -1,4 +1,4 @@
-import { bindingModifiersMatch, findMatchingActionBinding, getBindingsForAction } from "#client/lib/keybindings.ts"
+import { bindingModifiersMatch, getBindingsForAction } from "#client/lib/keybindings.ts"
 import type { SidebarChatRow, SidebarProjectGroup, KeybindingsSnapshot } from "#shared/types.ts"
 
 export const SIDEBAR_NUMBER_JUMP_LIMIT = 9
@@ -58,14 +58,6 @@ export function shouldShowSidebarNumberJumpHints(
   event: Pick<KeyboardEvent, "metaKey" | "altKey" | "ctrlKey" | "shiftKey">
 ) {
   return getBindingsForAction(snapshot, "jumpToSidebarChat").some((binding) => bindingModifiersMatch(binding, event))
-}
-
-export function isSidebarModifierShortcut(
-  snapshot: KeybindingsSnapshot | null,
-  action: "createChatInCurrentProject" | "openAddProject",
-  event: KeyboardEvent
-): boolean {
-  return findMatchingActionBinding(snapshot, action, event) !== null
 }
 
 function getSidebarActionBinding(snapshot: KeybindingsSnapshot | null, visibleIndex: number) {

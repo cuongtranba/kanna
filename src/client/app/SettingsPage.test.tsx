@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { RefreshCw } from "lucide-react"
-import { getKeybindingsSubtitle, resolveSettingsSectionId, settingsNavGroups } from "#client/app/SettingsPage.tsx"
+import { getKeybindingsSubtitle } from "#client/app/SettingsPage.tsx"
+import { resolveSettingsSectionId, settingsNavGroups } from "#client/app/settingsSections.ts"
 import { SettingsHeaderButton } from "#client/components/ui/settings-header-button.tsx"
 
 describe("resolveSettingsSectionId", () => {

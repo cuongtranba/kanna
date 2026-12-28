@@ -4,6 +4,7 @@ code:
   - src/client/app/WorkspacePageFrame.tsx
   - src/client/components/workspace/**/*.tsx
   - src/client/app/workspaceCommands.ts
+  - src/client/app/useWorkspacePages.ts
   - src/client/app/App.test.tsx
   - src/client/app/App.tsx
   - src/client/app/AppBootstrap.tsx

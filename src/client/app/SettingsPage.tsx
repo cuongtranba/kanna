@@ -20,6 +20,7 @@ import {
   LogOut,
   Type,
   Antenna,
+  type LucideIcon,
 } from "lucide-react"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { APP_VERSION, getKeybindingsFilePathDisplay } from "#shared/branding.ts"
@@ -37,6 +38,7 @@ import { GeneralSettingsBranch } from "#client/app/GeneralSettingsBranch.tsx"
 import { GlobalInstructionsSection } from "#client/app/GlobalInstructionsSection.tsx"
 import { KannaPluginsSettingsBranch } from "#client/app/KannaPluginsSettingsBranch.tsx"
 import { KeybindingsSection } from "#client/app/KeybindingsSection.tsx"
+import { KANNA_PLUGINS_SECTION, SETTINGS_SECTIONS, resolveSettingsSectionId, settingsNavGroups, settingsSectionPath, visibleSettingsSidebarItems, type SettingsSectionId } from "#client/app/settingsSections.ts"
 import { McpServersSettingsBranch } from "#client/app/McpServersSection.tsx"
 import { McpSourcesSettingsBranch } from "#client/app/McpSourcesSection.tsx"
 import { ModelsSettingsBranch } from "#client/app/ModelsSection.tsx"
@@ -58,106 +60,29 @@ function settingsNavTone(active: boolean): string {
   return active ? "font-[550] text-rail-text-active" : "text-rail-text hover:bg-hover"
 }
 
-const sidebarItems = [
-  {
-    id: "general",
-    label: "General",
-    icon: Settings2,
-    subtitle: "Manage appearance, editor behavior, and embedded terminal defaults.",
-  },
-  {
-    id: "skills",
-    label: "Skills",
-    icon: BookText,
-    subtitle: "Manage globally installed agent skills from the active skill lock file.",
-  },
-  {
-    id: "plugins",
-    label: "Plugins",
-    icon: Plug,
-    subtitle: "View and update globally installed Claude Code and Codex plugins.",
-  },
-  {
-    id: "kanna-plugins",
-    label: "Kanna plugins",
-    icon: Blocks,
-    subtitle: "Install local Kanna plugins that contribute UI surfaces and daemon behavior.",
-  },
-  {
-    id: "providers",
-    label: "Providers",
-    icon: MessageSquareQuote,
-    subtitle: "Manage the default chat provider and saved model defaults for Claude Code and Codex.",
-  },
-  {
-    id: "models",
-    label: "Models",
-    icon: Cpu,
-    subtitle: "Add, edit, and remove Claude and Codex models available in the model picker.",
-  },
-  {
-    id: "subagents",
-    label: "Subagents",
-    icon: Bot,
-    subtitle: "Define reusable agent personas. Mention them in chat with @agent/<name>.",
-  },
-  {
-    id: "mcp-servers",
-    label: "MCP servers",
-    icon: Plug,
-    subtitle: "Install custom MCP servers (stdio, http, sse, ws) and connect-test them.",
-  },
-  {
-    id: "mcp-sources",
-    label: "MCP sources",
-    icon: Antenna,
-    subtitle: "Let Kanna listen to an MCP server you already added, such as a Zalo or mail server, and put what arrives into the Inbox. Replies go back out through the same server.",
-  },
-  {
-    id: "remote-mcp",
-    label: "Remote MCP",
-    icon: Network,
-    subtitle: "Let other agents and apps drive Kanna over the Model Context Protocol: Claude Code, Codex, Claude Desktop and ChatGPT can list projects, run chats, move board cards and more.",
-  },
-  {
-    id: "beacons",
-    label: "Beacons",
-    icon: Radio,
-    subtitle: "A beacon is a small program on your own machine. Once paired, the agent can read files and run commands there, only within the scope you grant.",
-  },
-  {
-    id: "snippets",
-    label: "Text snippets",
-    icon: Type,
-    subtitle: "Type a shortcut in the chat composer and press Tab to expand it into the full text. Handy for prompts you send often.",
-  },
-  {
-    id: "instructions",
-    label: "Instructions",
-    icon: MessageSquareQuote,
-    subtitle: "Global instructions appended to every Claude and Codex turn (main + subagents).",
-  },
-  {
-    id: "keybindings",
-    label: "Keybindings",
-    icon: Command,
-    subtitle: "Edit global app shortcuts stored in the active keybindings file.",
-  },
-  {
-    id: "changelog",
-    label: "Changelog",
-    icon: BookText,
-    subtitle: "Release notes pulled from the public GitHub releases feed.",
-  },
-] as const
-type SidebarItem = (typeof sidebarItems)[number]
-type SidebarPageId = SidebarItem["id"]
+const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
+  general: Settings2,
+  skills: BookText,
+  plugins: Plug,
+  [KANNA_PLUGINS_SECTION]: Blocks,
+  providers: MessageSquareQuote,
+  models: Cpu,
+  subagents: Bot,
+  "mcp-servers": Plug,
+  "mcp-sources": Antenna,
+  "remote-mcp": Network,
+  beacons: Radio,
+  snippets: Type,
+  instructions: MessageSquareQuote,
+  keybindings: Command,
+  changelog: BookText,
+}
 
-const SETTINGS_PAGES: Record<SidebarPageId, ComponentType<{ state: KannaState }>> = {
+const SETTINGS_PAGES: Record<SettingsSectionId, ComponentType<{ state: KannaState }>> = {
   general: GeneralSettingsBranch,
   skills: SkillsSection,
   plugins: CliPluginPackagesSection,
-  "kanna-plugins": KannaPluginsSettingsBranch,
+  [KANNA_PLUGINS_SECTION]: KannaPluginsSettingsBranch,
   providers: ProvidersSettingsBranch,
   models: ModelsSettingsBranch,
   subagents: SubagentsSettingsBranch,
@@ -171,35 +96,9 @@ const SETTINGS_PAGES: Record<SidebarPageId, ComponentType<{ state: KannaState }>
   changelog: ChangelogSettingsBranch,
 }
 
-export function resolveSettingsSectionId(sectionId: string | undefined): SidebarPageId | null {
-  if (!sectionId) return null
-  return sidebarItems.find((item) => item.id === sectionId)?.id ?? null
-}
-
-export function visibleSettingsSidebarItems(pluginsEnabled: boolean): readonly SidebarItem[] {
-  if (pluginsEnabled) return sidebarItems
-  return sidebarItems.filter((item) => item.id !== "kanna-plugins")
-}
-
-export interface SettingsNavGroup {
-  label: string
-  items: readonly SidebarItem[]
-}
-
-const SETTINGS_GROUPS: ReadonlyArray<{ label: string; ids: readonly SidebarPageId[] }> = [
-  { label: "Workspace", ids: ["general", "keybindings", "changelog"] },
-  { label: "Agents", ids: ["providers", "models", "subagents"] },
-  { label: "Authoring", ids: ["skills", "snippets", "instructions"] },
-  { label: "Extensions", ids: ["plugins", "kanna-plugins"] },
-  { label: "Connections", ids: ["mcp-servers", "mcp-sources", "remote-mcp", "beacons"] },
-]
-
-export function settingsNavGroups(pluginsEnabled: boolean): readonly SettingsNavGroup[] {
-  const visible = visibleSettingsSidebarItems(pluginsEnabled)
-  return SETTINGS_GROUPS.map((group) => ({
-    label: group.label,
-    items: group.ids.flatMap((id) => visible.filter((item) => item.id === id)),
-  })).filter((group) => group.items.length > 0)
+function SectionIcon({ id }: { id: SettingsSectionId }) {
+  const Icon = SECTION_ICONS[id]
+  return <Icon aria-hidden strokeWidth={1.7} className="size-4 shrink-0" />
 }
 
 export function getKeybindingsSubtitle(filePathDisplay: string) {
@@ -232,7 +131,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
 
   useEffect(() => {
     if (!sectionId || sectionOffered) return
-    navigate("/settings/general", { replace: true })
+    navigate(settingsSectionPath("general"), { replace: true })
   }, [navigate, sectionId, sectionOffered])
 
   useEffect(() => {
@@ -248,7 +147,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
     }
   }, [setAuthEnabled])
 
-  const selectedSection = sidebarItems.find((item) => item.id === selectedPage) ?? sidebarItems[0]
+  const selectedSection = SETTINGS_SECTIONS.find((item) => item.id === selectedPage) ?? SETTINGS_SECTIONS[0]
   const navGroups = useMemo(() => settingsNavGroups(kannaPluginsEnabled), [kannaPluginsEnabled])
   const selectedSectionSubtitle =
     selectedPage === "keybindings"
@@ -256,7 +155,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
       : selectedSection.subtitle
   const showFooter = !isConnecting
   const trail = (go: WorkspaceNavigate): readonly WorkspaceCrumb[] => [
-    { label: "Settings", icon: "gear", onSelect: () => go("/settings/general") },
+    { label: "Settings", icon: "gear", onSelect: () => go(settingsSectionPath("general")) },
     { label: selectedSection.label },
   ]
 
@@ -276,7 +175,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                   key={item.label}
                   type="button"
                   aria-current={item.id === selectedPage ? "page" : undefined}
-                  onClick={() => { navigate(`/settings/${item.id}`) }}
+                  onClick={() => { navigate(settingsSectionPath(item.id)) }}
                   className={cn(RAIL_BUTTON_CLASS, "relative cursor-pointer", settingsNavTone(item.id === selectedPage))}
                 >
                   {item.id === selectedPage ? (
@@ -287,7 +186,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                     />
                   ) : null}
                   <div className="relative flex min-w-0 flex-1 items-center gap-[11px]">
-                    <item.icon aria-hidden strokeWidth={1.7} className="size-4 shrink-0" />
+                    <SectionIcon id={item.id} />
                     <span className="min-w-0 truncate">{item.label}</span>
                     {showUpdateBadge ? (
                       <>
@@ -367,7 +266,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                     {selectedPage === "general" ? (
                       <SettingsHeaderButton
                         variant="outline"
-                        onClick={() => { navigate("/settings/changelog") }}
+                        onClick={() => { navigate(settingsSectionPath("changelog")) }}
                       >
                         Check for updates
                       </SettingsHeaderButton>

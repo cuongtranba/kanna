@@ -127,9 +127,7 @@ function CommandResultBody({ command, isMac, keybindings }: {
   isMac: boolean
   keybindings: KeybindingsSnapshot | null
 }) {
-  const binding = command.keybindingAction
-    ? pickPlatformBinding(getBindingsForAction(keybindings, command.keybindingAction), isMac)
-    : null
+  const binding = pickPlatformBinding(getBindingsForAction(keybindings, command.id), isMac)
   return (
     <>
       <WorkspaceIcon name="bolt" className={KIND_ICON_CLASS} />

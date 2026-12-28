@@ -1,7 +1,7 @@
 ---
 id: c3-222
 c3-version: 4
-c3-seal: 44c833b44a8e92294560dba356fc65b29a8a19627164f174c52378d031c7062a
+c3-seal: f7d3e0eb9c06345f32337c207fbd28b0bc48b0acd6e33213bfa57a1a0011f17b
 title: keybindings
 type: component
 category: feature
@@ -59,8 +59,8 @@ Stores keybinding overrides on disk, exposes a typed projection, and accepts `se
 
 | Surface | Direction | Contract | Boundary | Evidence |
 | --- | --- | --- | --- | --- |
-| Keybinding projection | OUT | Typed map of action → shortcut strings | c3-208 | src/server/keybindings.ts |
-| settings.writeKeybindings | IN | Persists override and broadcasts | c3-208 | src/server/keybindings.ts |
+| Keybinding projection | OUT | Map of id → shortcut strings: every keybinding action filled with its default, plus any other id the file holds (a settings section or plugin page the client defines). An empty list means the action has no shortcut | c3-208 | src/server/keybindings.ts |
+| settings.writeKeybindings | IN | Replaces the map, keeps ids the server does not define, persists and broadcasts | c3-208 | src/server/keybindings.ts |
 
 ## Change Safety
 

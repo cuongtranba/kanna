@@ -30,7 +30,9 @@ import { KannaSidebar } from "#client/app/KannaSidebar.tsx"
 import { useSidebarActions } from "#client/app/useSidebarActions.ts"
 import { QuickSwitcher } from "#client/components/quick-switcher/QuickSwitcher.tsx"
 import { AutomationsDialog } from "#client/app/rail/RailAutomationsDialog.tsx"
-import { displayedProject, workspaceCommands } from "#client/app/workspaceCommands.ts"
+import { displayedProject, navigationKeyCommands, workspaceCommands } from "#client/app/workspaceCommands.ts"
+import { useWorkspacePages } from "#client/app/useWorkspacePages.ts"
+import { useKeyCommands } from "#client/hooks/useKeyCommands.ts"
 import { useQuickSwitcherHotkey } from "#client/hooks/useQuickSwitcherHotkey.ts"
 import { AppBootstrap } from "#client/app/AppBootstrap.tsx"
 import { SharePage } from "#client/app/share-view/SharePage.tsx"
@@ -373,10 +375,13 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const quickSwitcherLocalProjects = state.localProjects?.projects ?? EMPTY_LOCAL_PROJECTS
   const shownProject = useMemo(() => displayedProject(location.pathname, state.sidebarData), [location.pathname, state.sidebarData])
   const shownProjectId = shownProject?.projectId ?? null
-  const quickSwitcherCommands = useMemo(() => workspaceCommands(shownProject), [shownProject])
+  const workspacePages = useWorkspacePages()
+  const quickSwitcherCommands = useMemo(() => workspaceCommands(shownProject, workspacePages), [shownProject, workspacePages])
   const handleQuickSwitcherNavigate = useCallback((path: string) => {
     navigate(path)
   }, [navigate])
+  const navigationKeys = useMemo(() => navigationKeyCommands(quickSwitcherCommands, navigate), [navigate, quickSwitcherCommands])
+  useKeyCommands(navigationKeys, state.keybindings, dom)
 
   const sidebarActions = useSidebarActions(state)
   const { onOpenArchivedChat } = sidebarActions

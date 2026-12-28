@@ -1,6 +1,5 @@
 import { z } from "zod"
 import type { AppSettingsPatch, AppSettingsSnapshot, ClaudeAuthSettings, OAuthTokenEntry } from "#shared/app-settings-types.ts"
-import { KEYBINDING_ACTIONS } from "#shared/app-settings-types.ts"
 import { CLAUDE_AUTO_COMPACT_WINDOW_AUTO } from "#shared/settings/claude-auto-compact-window.ts"
 import { PACKAGE_KINDS } from "#shared/packages/types.ts"
 import {
@@ -68,7 +67,7 @@ export const claudeAuthSettingsSchema = z.object({
   concurrencyDefault: z.number(),
 })
 
-export const keybindingsBindingsSchema = z.record(z.enum(KEYBINDING_ACTIONS), z.array(z.string()))
+export const keybindingsBindingsSchema = z.record(z.string(), z.array(z.string()))
 
 export const claudeLifecycleSettingsSchema = z.object({ idleTimeoutMs: z.number(), maxConcurrent: z.number() })
 export const subagentRuntimeSettingsSchema = z.object({ runTimeoutMs: z.number(), defaultLoopSubagentId: z.string().nullable() })

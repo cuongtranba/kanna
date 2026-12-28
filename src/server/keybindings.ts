@@ -2,7 +2,7 @@ import { homedir } from "node:os"
 import { getKeybindingsFilePath, LOG_PREFIX } from "#shared/branding.ts"
 import { log } from "#shared/log.ts"
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
-import { DEFAULT_KEYBINDINGS, KEYBINDING_ACTIONS, type KeybindingAction, type KeybindingsSnapshot } from "#shared/types.ts"
+import { DEFAULT_KEYBINDINGS, KEYBINDING_ACTIONS, defaultKeybindingsFor, isKeybindingAction, type KeybindingsSnapshot } from "#shared/types.ts"
 import { shortenHomePath } from "#shared/home-path.ts"
 import { readJsonSettingsFile, writeJsonSettingsFile } from "#server/json-settings-file.adapter.ts"
 import { ensureKeybindingsFile, watchKeybindingsDirectory, type KeybindingsWatcher } from "#server/keybindings-store.adapter.ts"
@@ -46,7 +46,7 @@ export class KeybindingsManager {
     this.setSnapshot(nextSnapshot)
   }
 
-  async write(bindings: Partial<Record<KeybindingAction, string[]>>) {
+  async write(bindings: Readonly<Record<string, string[]>>) {
     const nextSnapshot = normalizeKeybindings(bindings, this.filePath)
     await writeJsonSettingsFile(this.filePath, nextSnapshot.bindings)
     this.setSnapshot(nextSnapshot)
@@ -82,12 +82,12 @@ export function readKeybindingsSnapshot(filePath: string): Promise<KeybindingsSn
   })
 }
 
-function buildBindings(pick: (action: KeybindingAction) => string[]): Record<KeybindingAction, string[]> {
-  const bindings: Record<KeybindingAction, string[]> = { ...DEFAULT_KEYBINDINGS }
-  for (const action of KEYBINDING_ACTIONS) {
-    bindings[action] = pick(action)
-  }
-  return bindings
+function shortcutStrings(rawValue: JsonValue[]): string[] {
+  return rawValue
+    .filter((entry): entry is string => typeof entry === "string")
+    .map((entry) => entry.trim())
+    .map((entry) => entry.toLowerCase())
+    .filter(Boolean)
 }
 
 export function normalizeKeybindings(value: JsonValue | undefined, filePath = getKeybindingsFilePath(homedir())): KeybindingsSnapshot {
@@ -98,30 +98,20 @@ export function normalizeKeybindings(value: JsonValue | undefined, filePath = ge
     return createDefaultSnapshot(filePath, "Keybindings file must contain a JSON object. Using defaults.")
   }
 
-  const bindings = buildBindings((action) => {
-    const rawValue = source[action]
+  const bindings = defaultBindings()
+  for (const [id, rawValue] of Object.entries(source)) {
     if (!Array.isArray(rawValue)) {
-      if (rawValue !== undefined) {
-        warnings.push(`${action} must be an array of shortcut strings`)
-      }
-      return [...DEFAULT_KEYBINDINGS[action]]
+      warnings.push(`${id} must be an array of shortcut strings`)
+      continue
     }
-
-    const normalized = rawValue
-      .filter((entry): entry is string => typeof entry === "string")
-      .map((entry) => entry.trim())
-      .map((entry) => entry.toLowerCase())
-      .filter(Boolean)
-
-    if (normalized.length === 0) {
-      if (rawValue.length > 0 || source[action] !== undefined) {
-        warnings.push(`${action} did not contain any valid shortcut strings`)
-      }
-      return [...DEFAULT_KEYBINDINGS[action]]
+    const normalized = shortcutStrings(rawValue)
+    if (normalized.length === 0 && rawValue.length > 0) {
+      warnings.push(`${id} did not contain any valid shortcut strings`)
+      continue
     }
-
-    return normalized
-  })
+    if (normalized.length === 0 && !isKeybindingAction(id)) continue
+    bindings[id] = normalized
+  }
   return {
     bindings,
     warning: warnings.length > 0 ? `Some keybindings were reset to defaults: ${warnings.join("; ")}` : null,
@@ -129,12 +119,14 @@ export function normalizeKeybindings(value: JsonValue | undefined, filePath = ge
   }
 }
 
+function defaultBindings(): Record<string, string[]> {
+  return Object.fromEntries(KEYBINDING_ACTIONS.map((action) => [action, defaultKeybindingsFor(action)]))
+}
+
 function createDefaultSnapshot(filePath: string, warning: string | null = null): KeybindingsSnapshot {
-  const bindings = buildBindings((action) => [...DEFAULT_KEYBINDINGS[action]])
   return {
-    bindings,
+    bindings: defaultBindings(),
     warning,
     filePathDisplay: shortenHomePath(filePath, homedir()),
   }
 }
-

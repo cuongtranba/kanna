@@ -3,7 +3,25 @@ title: Keybindings
 description: Default keybindings and customization syntax.
 ---
 
+Every page and action Kanna can open from the keyboard is one entry in a single list. Search (`Cmd+K`) offers each entry by name, **Settings → Keybindings** lets you give each one a shortcut, and a page added later joins both without further setup.
+
 ## Defaults
+
+### Navigate
+
+| Action | macOS | Linux / Windows |
+|---|---|---|
+| Go to Home | `Cmd+Ctrl+H` | `Ctrl+Alt+H` |
+| Go to Projects | `Cmd+Ctrl+P` | `Ctrl+Alt+P` |
+| Open Inbox | `Cmd+Ctrl+I` | `Ctrl+Alt+I` |
+| Go to Automations | `Cmd+Ctrl+A` | `Ctrl+Alt+A` |
+| Open Settings | `Cmd+Ctrl+S` | `Ctrl+Alt+S` |
+| Open Cron jobs | none | none |
+| Open Webhooks | none | none |
+
+Each Settings section (**Open Settings: Models**, **Open Settings: Keybindings**, and so on) and each page a Kanna plugin adds to the sidebar is an entry too. They start without a shortcut; give them one under **Settings pages** and **Plugin pages**.
+
+### Workspace and session
 
 | Action | macOS | Linux / Windows |
 |---|---|---|
@@ -92,12 +110,12 @@ you type in the reply box or any other input. See
 
 ## Customization
 
-**Settings → Keybindings** has a field for each action. Type one or more shortcuts separated by commas and press **Enter** or leave the field to save. A shortcut Kanna cannot read is refused with an error.
+**Settings → Keybindings** has a field for each action, grouped as Navigate, Workspace, Session, Panes and tabs, Inbox, Settings pages and Plugin pages. Type one or more shortcuts separated by commas and press **Enter** or leave the field to save. A shortcut Kanna cannot read is refused with an error. Clear the field to leave the action without a shortcut.
 
 Binding syntax: `cmd+k`, `ctrl+shift+p`. Supported modifiers: `cmd`/`meta`, `ctrl`/`control`, `alt`/`option`, `shift`.
 
-Kanna does not warn when two actions share a shortcut, so check the list before you reuse one.
+When two actions share a shortcut, both rows say which other action uses it. Kanna still saves the shortcut, because some pairs never meet: the bare Inbox keys only work on the Inbox page.
 
 ## Reset
 
-An action you changed shows **Restore:** and its default shortcut; click it to go back.
+An action you changed shows **Restore:** and its default shortcut, or **Restore: none** when it has no default; click it to go back.

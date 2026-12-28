@@ -185,83 +185,95 @@ export interface ChatSessionStateSnapshot {
 }
 
 
-export const KEYBINDING_ACTIONS = [
-  "toggleEmbeddedTerminal",
-  "toggleRightSidebar",
-  "openInFinder",
-  "openInEditor",
-  "addSplitTerminal",
-  "jumpToSidebarChat",
-  "openProjectSwitcher",
-  "openTabSwitcher",
-  "jumpToPaneTab",
-  "createChatInCurrentProject",
-  "openAddProject",
-  "focusPaneLeft",
-  "focusPaneRight",
-  "focusPaneUp",
-  "focusPaneDown",
-  "splitPaneRight",
-  "splitPaneDown",
-  "closePaneTab",
-  "nextPaneTab",
-  "previousPaneTab",
-  "resizePaneLeft",
-  "resizePaneRight",
-  "resizePaneUp",
-  "resizePaneDown",
-  "inboxNextThread",
-  "inboxPrevThread",
-  "inboxFocusComposer",
-  "inboxArchiveThread",
-  "inboxToggleUnread",
-  "inboxToggleSelect",
-  "inboxSnoozeThread",
-  "inboxApproveProposal",
-  "inboxCloseThread",
-  "inboxFocusSearch",
-  "inboxShowShortcuts",
+export const KEYBINDING_GROUPS = [
+  { id: "navigate", label: "Navigate" },
+  { id: "workspace", label: "Workspace" },
+  { id: "session", label: "Session" },
+  { id: "panes", label: "Panes and tabs" },
+  { id: "inbox", label: "Inbox" },
 ] as const
 
-export type KeybindingAction = (typeof KEYBINDING_ACTIONS)[number]
+export type KeybindingGroupId = (typeof KEYBINDING_GROUPS)[number]["id"]
 
-export const DEFAULT_KEYBINDINGS: Record<KeybindingAction, string[]> = {
-  toggleEmbeddedTerminal: ["cmd+j", "ctrl+`"],
-  toggleRightSidebar: ["cmd+b", "ctrl+b"],
-  openInFinder: ["cmd+alt+f", "ctrl+alt+f"],
-  openInEditor: ["cmd+shift+o", "ctrl+shift+o"],
-  addSplitTerminal: ["cmd+/", "ctrl+/"],
-  jumpToSidebarChat: ["cmd+alt"],
-  openProjectSwitcher: ["cmd+k", "ctrl+k"],
-  openTabSwitcher: ["alt+`"],
-  jumpToPaneTab: ["cmd+ctrl", "ctrl+alt"],
-  createChatInCurrentProject: ["cmd+alt+n"],
-  openAddProject: ["cmd+alt+o"],
-  focusPaneLeft: ["cmd+ctrl+arrowleft", "ctrl+alt+arrowleft"],
-  focusPaneRight: ["cmd+ctrl+arrowright", "ctrl+alt+arrowright"],
-  focusPaneUp: ["cmd+ctrl+arrowup", "ctrl+alt+arrowup"],
-  focusPaneDown: ["cmd+ctrl+arrowdown", "ctrl+alt+arrowdown"],
-  splitPaneRight: ["cmd+ctrl+d", "ctrl+alt+d"],
-  splitPaneDown: ["cmd+ctrl+e", "ctrl+alt+e"],
-  closePaneTab: ["cmd+ctrl+w", "ctrl+alt+q"],
-  nextPaneTab: ["cmd+ctrl+j", "ctrl+alt+j"],
-  previousPaneTab: ["cmd+ctrl+k", "ctrl+alt+k"],
-  resizePaneLeft: ["cmd+ctrl+shift+arrowleft", "ctrl+alt+shift+arrowleft"],
-  resizePaneRight: ["cmd+ctrl+shift+arrowright", "ctrl+alt+shift+arrowright"],
-  resizePaneUp: ["cmd+ctrl+shift+arrowup", "ctrl+alt+shift+arrowup"],
-  resizePaneDown: ["cmd+ctrl+shift+arrowdown", "ctrl+alt+shift+arrowdown"],
-  inboxNextThread: ["j"],
-  inboxPrevThread: ["k"],
-  inboxFocusComposer: ["r"],
-  inboxArchiveThread: ["e"],
-  inboxToggleUnread: ["u"],
-  inboxToggleSelect: ["x"],
-  inboxSnoozeThread: ["h"],
-  inboxApproveProposal: ["a"],
-  inboxCloseThread: ["escape"],
-  inboxFocusSearch: ["/"],
-  inboxShowShortcuts: ["shift+?"],
+interface KeybindingDefinition {
+  readonly label: string
+  readonly group: KeybindingGroupId
+  readonly defaults: readonly string[]
+  readonly modifierOnly?: true
 }
+
+const KEYBINDING_DEFINITION_TABLE = {
+  goHome: { label: "Go to Home", group: "navigate", defaults: ["cmd+ctrl+h", "ctrl+alt+h"] },
+  goProjects: { label: "Go to Projects", group: "navigate", defaults: ["cmd+ctrl+p", "ctrl+alt+p"] },
+  goInbox: { label: "Open Inbox", group: "navigate", defaults: ["cmd+ctrl+i", "ctrl+alt+i"] },
+  goAutomations: { label: "Go to Automations", group: "navigate", defaults: ["cmd+ctrl+a", "ctrl+alt+a"] },
+  goCron: { label: "Open Cron jobs", group: "navigate", defaults: [] },
+  goWebhooks: { label: "Open Webhooks", group: "navigate", defaults: [] },
+  goSettings: { label: "Open Settings", group: "navigate", defaults: ["cmd+ctrl+s", "ctrl+alt+s"] },
+  openProjectSwitcher: { label: "Open project switcher", group: "workspace", defaults: ["cmd+k", "ctrl+k"] },
+  createChatInCurrentProject: { label: "New chat in current project", group: "workspace", defaults: ["cmd+alt+n"] },
+  openAddProject: { label: "Open add project", group: "workspace", defaults: ["cmd+alt+o"] },
+  jumpToSidebarChat: { label: "Jump to sidebar chat", group: "workspace", defaults: ["cmd+alt"], modifierOnly: true },
+  toggleEmbeddedTerminal: { label: "Toggle embedded terminal", group: "session", defaults: ["cmd+j", "ctrl+`"] },
+  toggleRightSidebar: { label: "Toggle right sidebar", group: "session", defaults: ["cmd+b", "ctrl+b"] },
+  openInFinder: { label: "Open in Finder", group: "session", defaults: ["cmd+alt+f", "ctrl+alt+f"] },
+  openInEditor: { label: "Open in editor", group: "session", defaults: ["cmd+shift+o", "ctrl+shift+o"] },
+  addSplitTerminal: { label: "Add split terminal", group: "session", defaults: ["cmd+/", "ctrl+/"] },
+  focusPaneLeft: { label: "Focus pane left", group: "panes", defaults: ["cmd+ctrl+arrowleft", "ctrl+alt+arrowleft"] },
+  focusPaneRight: { label: "Focus pane right", group: "panes", defaults: ["cmd+ctrl+arrowright", "ctrl+alt+arrowright"] },
+  focusPaneUp: { label: "Focus pane up", group: "panes", defaults: ["cmd+ctrl+arrowup", "ctrl+alt+arrowup"] },
+  focusPaneDown: { label: "Focus pane down", group: "panes", defaults: ["cmd+ctrl+arrowdown", "ctrl+alt+arrowdown"] },
+  splitPaneRight: { label: "Split pane right", group: "panes", defaults: ["cmd+ctrl+d", "ctrl+alt+d"] },
+  splitPaneDown: { label: "Split pane down", group: "panes", defaults: ["cmd+ctrl+e", "ctrl+alt+e"] },
+  closePaneTab: { label: "Close tab", group: "panes", defaults: ["cmd+ctrl+w", "ctrl+alt+q"] },
+  nextPaneTab: { label: "Next tab", group: "panes", defaults: ["cmd+ctrl+j", "ctrl+alt+j"] },
+  previousPaneTab: { label: "Previous tab", group: "panes", defaults: ["cmd+ctrl+k", "ctrl+alt+k"] },
+  openTabSwitcher: { label: "Switch to recent tab", group: "panes", defaults: ["alt+`"] },
+  jumpToPaneTab: { label: "Jump to tab by number", group: "panes", defaults: ["cmd+ctrl", "ctrl+alt"], modifierOnly: true },
+  resizePaneLeft: { label: "Resize pane left", group: "panes", defaults: ["cmd+ctrl+shift+arrowleft", "ctrl+alt+shift+arrowleft"] },
+  resizePaneRight: { label: "Resize pane right", group: "panes", defaults: ["cmd+ctrl+shift+arrowright", "ctrl+alt+shift+arrowright"] },
+  resizePaneUp: { label: "Resize pane up", group: "panes", defaults: ["cmd+ctrl+shift+arrowup", "ctrl+alt+shift+arrowup"] },
+  resizePaneDown: { label: "Resize pane down", group: "panes", defaults: ["cmd+ctrl+shift+arrowdown", "ctrl+alt+shift+arrowdown"] },
+  inboxNextThread: { label: "Inbox: Next thread", group: "inbox", defaults: ["j"] },
+  inboxPrevThread: { label: "Inbox: Previous thread", group: "inbox", defaults: ["k"] },
+  inboxFocusComposer: { label: "Inbox: Reply to thread", group: "inbox", defaults: ["r"] },
+  inboxArchiveThread: { label: "Inbox: Archive thread", group: "inbox", defaults: ["e"] },
+  inboxToggleUnread: { label: "Inbox: Mark read or unread", group: "inbox", defaults: ["u"] },
+  inboxToggleSelect: { label: "Inbox: Select thread", group: "inbox", defaults: ["x"] },
+  inboxSnoozeThread: { label: "Inbox: Snooze thread", group: "inbox", defaults: ["h"] },
+  inboxApproveProposal: { label: "Inbox: Send agent proposal", group: "inbox", defaults: ["a"] },
+  inboxCloseThread: { label: "Inbox: Close thread", group: "inbox", defaults: ["escape"] },
+  inboxFocusSearch: { label: "Inbox: Search", group: "inbox", defaults: ["/"] },
+  inboxShowShortcuts: { label: "Inbox: Show shortcuts", group: "inbox", defaults: ["shift+?"] },
+} as const satisfies Record<string, KeybindingDefinition>
+
+type KeybindingDefinitionTable = typeof KEYBINDING_DEFINITION_TABLE
+
+export type KeybindingAction = keyof KeybindingDefinitionTable
+
+export type KeybindingActionIn<Group extends KeybindingGroupId> = {
+  [Action in KeybindingAction]: KeybindingDefinitionTable[Action]["group"] extends Group ? Action : never
+}[KeybindingAction]
+
+export const KEYBINDING_DEFINITIONS: Readonly<Record<KeybindingAction, KeybindingDefinition>> = KEYBINDING_DEFINITION_TABLE
+
+export function isKeybindingAction(id: string): id is KeybindingAction {
+  return Object.hasOwn(KEYBINDING_DEFINITION_TABLE, id)
+}
+
+export const KEYBINDING_ACTIONS: readonly KeybindingAction[] = Object.keys(KEYBINDING_DEFINITION_TABLE).filter(isKeybindingAction)
+
+export function keybindingActionsIn<Group extends KeybindingGroupId>(group: Group): KeybindingActionIn<Group>[] {
+  return KEYBINDING_ACTIONS.filter((action): action is KeybindingActionIn<Group> => KEYBINDING_DEFINITIONS[action].group === group)
+}
+
+export function defaultKeybindingsFor(id: string): string[] {
+  return isKeybindingAction(id) ? [...KEYBINDING_DEFINITIONS[id].defaults] : []
+}
+
+export const DEFAULT_KEYBINDINGS: Readonly<Record<string, string[]>> = Object.fromEntries(
+  KEYBINDING_ACTIONS.map((action) => [action, defaultKeybindingsFor(action)]),
+)
 
 
 export type KeybindingsSnapshot = z.output<typeof keybindingsSnapshotSchema>
