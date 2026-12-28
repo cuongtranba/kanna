@@ -6,6 +6,7 @@ import { AsyncEventQueue } from "#server/test-helpers/async-event-queue.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
 import { createFakeStore } from "#server/test-helpers/fake-chat-store.ts"
 import { makeFakeHandle } from "#server/test-helpers/fake-claude-session.ts"
+import { DEFAULT_OPENROUTER_SDK_MODEL } from "#shared/provider-model-types.ts"
 
 
 function openrouterSnapshot(): LlmProviderSnapshot {
@@ -103,7 +104,7 @@ describe("AgentCoordinator OpenRouter model resolution", () => {
 
       await waitFor(() => spawnedModel !== "", 4000, "session spawned")
 
-      expect(spawnedModel).toBe("moonshotai/kimi-k2.5:nitro")
+      expect(spawnedModel).toBe(DEFAULT_OPENROUTER_SDK_MODEL)
     },
     10_000,
   )

@@ -13,6 +13,7 @@ import {
   normalizeClaudePreferredModel,
   normalizeClaudeReasoningEffort,
   normalizeCodexModelId,
+  normalizeOpenRouterDefaultModel,
   normalizeProviderModelId,
   type AntigravityModelOptions,
   type ChatProviderPreferences,
@@ -155,7 +156,7 @@ export function normalizeProviderDefaults(
     codex: normalizeCodexPreference(value?.codex, customModels),
     antigravity: normalizeAntigravityPreference(value?.antigravity),
     openrouter: {
-      model: value?.openrouter?.model ?? DEFAULT_OPENROUTER_SDK_MODEL,
+      model: normalizeOpenRouterDefaultModel(value?.openrouter?.model),
       modelOptions: {},
       planMode: Boolean(value?.openrouter?.planMode),
     },
