@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.147.1](https://github.com/cuongtranba/kanna/compare/v1.147.0...v1.147.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **composer:** name the provider and model in one picker ([#1887](https://github.com/cuongtranba/kanna/issues/1887)) ([65e2f8b](https://github.com/cuongtranba/kanna/commit/65e2f8b7f4779f646210d39652a2efb82c80f809))
+
 ## [1.147.0](https://github.com/cuongtranba/kanna/compare/v1.146.0...v1.147.0) (2026-12-27)
 
 
