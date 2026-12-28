@@ -1,21 +1,15 @@
 import { describe, expect, test } from "vite-plus/test"
-import { DEFAULT_KEYBINDINGS, type KeybindingsSnapshot, type SidebarChatRow, type SidebarData } from "#shared/types.ts"
+import type { SidebarChatRow, SidebarData } from "#shared/types.ts"
 import {
+  canToggleQuickSwitcher,
   clampHighlight,
   filterProjects,
   filterSessions,
   isMacUserAgent,
   scoreMatch,
-  shouldToggleQuickSwitcher,
   toQuickSwitcherProjects,
   toQuickSwitcherSessions,
 } from "#client/lib/quickSwitcher.ts"
-
-const keybindings: KeybindingsSnapshot = {
-  bindings: { ...DEFAULT_KEYBINDINGS },
-  warning: null,
-  filePathDisplay: "",
-}
 
 function chat(overrides: Partial<SidebarChatRow> & { chatId: string }): SidebarChatRow {
   return {
@@ -62,10 +56,6 @@ function sidebarData(): SidebarData {
       olderChats: [],
     }],
   }
-}
-
-function keyEvent(init: KeyboardEventInit): KeyboardEvent {
-  return new KeyboardEvent("keydown", init)
 }
 
 function keyEventOn(target: Element, init: KeyboardEventInit): KeyboardEvent {
@@ -197,16 +187,7 @@ describe("filterSessions", () => {
   })
 })
 
-describe("shouldToggleQuickSwitcher", () => {
-  test("matches the bound shortcut on both platforms", () => {
-    expect(shouldToggleQuickSwitcher(keybindings, keyEvent({ key: "k", metaKey: true }))).toBe(true)
-    expect(shouldToggleQuickSwitcher(keybindings, keyEvent({ key: "k", ctrlKey: true }))).toBe(true)
-  })
-
-  test("ignores the key without its modifier", () => {
-    expect(shouldToggleQuickSwitcher(keybindings, keyEvent({ key: "k" }))).toBe(false)
-  })
-
+describe("canToggleQuickSwitcher", () => {
   test("stands down inside the embedded terminal so ctrl+k still kills the shell line", () => {
     const container = document.createElement("div")
     container.className = "kanna-terminal"
@@ -215,8 +196,7 @@ describe("shouldToggleQuickSwitcher", () => {
     document.body.appendChild(container)
 
     try {
-      const event = keyEventOn(textarea, { key: "k", ctrlKey: true })
-      expect(shouldToggleQuickSwitcher(keybindings, event)).toBe(false)
+      expect(canToggleQuickSwitcher(keyEventOn(textarea, { key: "k", ctrlKey: true }))).toBe(false)
     } finally {
       container.remove()
     }
@@ -227,8 +207,7 @@ describe("shouldToggleQuickSwitcher", () => {
     document.body.appendChild(textarea)
 
     try {
-      const event = keyEventOn(textarea, { key: "k", metaKey: true })
-      expect(shouldToggleQuickSwitcher(keybindings, event)).toBe(true)
+      expect(canToggleQuickSwitcher(keyEventOn(textarea, { key: "k", metaKey: true }))).toBe(true)
     } finally {
       textarea.remove()
     }

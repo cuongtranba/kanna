@@ -22,13 +22,27 @@ async function createTempFilePath() {
 describe("normalizeKeybindings", () => {
   test("falls back to defaults for invalid entries", () => {
     const snapshot = normalizeKeybindings({
-      toggleEmbeddedTerminal: [],
+      toggleEmbeddedTerminal: [42],
       toggleRightSidebar: "Ctrl+B",
     }, TEST_FILE_PATH)
 
     expect(snapshot.bindings).toEqual(DEFAULT_KEYBINDINGS)
     expect(snapshot.warning).toContain("toggleEmbeddedTerminal")
     expect(snapshot.warning).toContain("toggleRightSidebar")
+  })
+
+  test("an empty list leaves the action without a shortcut instead of restoring its default", () => {
+    const snapshot = normalizeKeybindings({ goHome: [] }, TEST_FILE_PATH)
+
+    expect(snapshot.bindings.goHome).toEqual([])
+    expect(snapshot.warning).toBeNull()
+  })
+
+  test("keeps a shortcut bound to a page the server does not define, such as a plugin page", () => {
+    const snapshot = normalizeKeybindings({ "plugin.notes.board": [" Cmd+Ctrl+B "] }, TEST_FILE_PATH)
+
+    expect(snapshot.bindings).toEqual({ ...DEFAULT_KEYBINDINGS, "plugin.notes.board": ["cmd+ctrl+b"] })
+    expect(snapshot.warning).toBeNull()
   })
 
   test("keeps valid shortcut arrays", () => {

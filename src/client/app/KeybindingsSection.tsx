@@ -1,11 +1,10 @@
-import { useEffect, useMemo } from "react"
-import { DEFAULT_KEYBINDINGS, KEYBINDING_ACTIONS } from "#shared/app-settings-types.ts"
-import type { KeybindingAction } from "#shared/app-settings-types.ts"
+import { useEffect, useId, useMemo } from "react"
+import { KEYBINDING_DEFINITIONS, KEYBINDING_GROUPS, defaultKeybindingsFor, keybindingActionsIn } from "#shared/app-settings-types.ts"
 import { Input } from "#client/components/ui/input.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
 import {
-  KEYBINDING_ACTION_LABELS,
+  findBindingConflicts,
   formatKeybindingInput,
   getResolvedKeybindings,
   parseKeybindingInput,
@@ -15,32 +14,60 @@ import { surfaceErrorIn } from "#client/lib/commandFeedback.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useKeybindingsSectionStore } from "#client/stores/keybindingsSectionStore.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
+import { useWorkspacePages } from "#client/app/useWorkspacePages.ts"
+import { pageCommandGroups, type WorkspacePages } from "#client/app/workspaceCommands.ts"
 
-function buildKeybindingPayload(source: Record<string, string>): Record<KeybindingAction, string[]> {
-  const drafted: Partial<Record<KeybindingAction, string[]>> = {}
-  for (const action of KEYBINDING_ACTIONS) {
-    drafted[action] = parseKeybindingInput(source[action] ?? "", action)
-  }
-  return { ...DEFAULT_KEYBINDINGS, ...drafted }
+interface KeybindingRowModel {
+  id: string
+  label: string
 }
 
-function keybindingWriteKey(action: KeybindingAction): string {
-  return pendingActionKey("settings.writeKeybindings", action)
+interface KeybindingGroupModel {
+  label: string
+  rows: readonly KeybindingRowModel[]
+}
+
+export function keybindingGroups(pages: WorkspacePages): readonly KeybindingGroupModel[] {
+  return [
+    ...KEYBINDING_GROUPS.map((group) => ({
+      label: group.label,
+      rows: keybindingActionsIn(group.id).map((action) => ({ id: action, label: KEYBINDING_DEFINITIONS[action].label })),
+    })),
+    ...pageCommandGroups(pages).map((group) => ({
+      label: group.label,
+      rows: group.commands.map((command) => ({ id: command.id, label: command.label })),
+    })),
+  ]
+}
+
+function draftedBindings(rows: readonly KeybindingRowModel[], drafts: Readonly<Record<string, string>>): Record<string, string[]> {
+  return Object.fromEntries(rows.map((row) => [row.id, parseKeybindingInput(drafts[row.id] ?? "", row.id)]))
+}
+
+export function keybindingConflictLabels(rows: readonly KeybindingRowModel[], drafts: Readonly<Record<string, string>>): Map<string, string[]> {
+  const labels = new Map(rows.map((row) => [row.id, row.label]))
+  const typed = Object.fromEntries(rows.map((row) => [row.id, (drafts[row.id] ?? "").split(",").map((binding) => binding.trim()).filter(Boolean)]))
+  return new Map([...findBindingConflicts(typed)].map(([id, others]) => [id, others.flatMap((other) => labels.get(other) ?? [])]))
+}
+
+function keybindingWriteKey(id: string): string {
+  return pendingActionKey("settings.writeKeybindings", id)
 }
 
 interface KeybindingRowProps {
-  action: KeybindingAction
+  row: KeybindingRowModel
   currentValue: string
+  sharedWith: readonly string[]
   bordered: boolean
-  onDraftChange: (action: KeybindingAction, value: string) => void
+  onDraftChange: (id: string, value: string) => void
   onCommit: () => Promise<void>
-  onRestoreDefault: (action: KeybindingAction) => Promise<void>
+  onRestoreDefault: (id: string) => Promise<void>
 }
 
-function KeybindingRow({ action, currentValue, bordered, onDraftChange, onCommit, onRestoreDefault }: KeybindingRowProps) {
-  const writeKey = keybindingWriteKey(action)
+function KeybindingRow({ row, currentValue, sharedWith, bordered, onDraftChange, onCommit, onRestoreDefault }: KeybindingRowProps) {
+  const writeKey = keybindingWriteKey(row.id)
   const pending = usePendingAction(writeKey)
-  const defaultValue = formatKeybindingInput(DEFAULT_KEYBINDINGS[action])
+  const defaultValue = formatKeybindingInput(defaultKeybindingsFor(row.id))
   const showRestore = currentValue !== defaultValue
   const commit = () => {
     runPendingAction(writeKey, onCommit)
@@ -48,10 +75,10 @@ function KeybindingRow({ action, currentValue, bordered, onDraftChange, onCommit
 
   return (
     <SettingsRow
-      title={KEYBINDING_ACTION_LABELS[action]}
+      title={row.label}
       description={(
         <>
-          <span>Comma-separated shortcuts.</span>
+          <span>Comma-separated shortcuts. Leave empty for none.</span>
           {showRestore ? (
             <>
               <span> </span>
@@ -60,13 +87,16 @@ function KeybindingRow({ action, currentValue, bordered, onDraftChange, onCommit
                 disabled={pending}
                 aria-busy={pending || undefined}
                 onClick={() => {
-                  runPendingAction(writeKey, () => onRestoreDefault(action))
+                  runPendingAction(writeKey, () => onRestoreDefault(row.id))
                 }}
                 className="inline rounded text-foreground hover:text-foreground/80 disabled:opacity-60"
               >
-                Restore: {defaultValue}
+                Restore: {defaultValue === "" ? "none" : defaultValue}
               </button>
             </>
+          ) : null}
+          {sharedWith.length > 0 ? (
+            <span className="mt-1 block break-words text-warning-text">Also used by {sharedWith.join(", ")}.</span>
           ) : null}
         </>
       )}
@@ -76,9 +106,9 @@ function KeybindingRow({ action, currentValue, bordered, onDraftChange, onCommit
         <Input
           type="text"
           value={currentValue}
-          aria-label={KEYBINDING_ACTION_LABELS[action]}
+          aria-label={row.label}
           aria-busy={pending || undefined}
-          onChange={(event) => onDraftChange(action, event.target.value)}
+          onChange={(event) => onDraftChange(row.id, event.target.value)}
           onBlur={commit}
           onKeyDown={(event) => handleTextInputKeyDown(event, commit)}
           className="font-mono"
@@ -86,6 +116,33 @@ function KeybindingRow({ action, currentValue, bordered, onDraftChange, onCommit
         {pending ? <Spinner /> : null}
       </div>
     </SettingsRow>
+  )
+}
+
+interface KeybindingGroupProps extends Omit<KeybindingRowProps, "row" | "currentValue" | "sharedWith" | "bordered"> {
+  group: KeybindingGroupModel
+  drafts: Readonly<Record<string, string>>
+  conflicts: ReadonlyMap<string, readonly string[]>
+}
+
+const NO_CONFLICTS: readonly string[] = []
+
+function KeybindingGroup({ group, drafts, conflicts, ...handlers }: KeybindingGroupProps) {
+  const headingId = useId()
+  return (
+    <section aria-labelledby={headingId}>
+      <h3 id={headingId} className="text-base font-medium text-foreground">{group.label}</h3>
+      {group.rows.map((row, index) => (
+        <KeybindingRow
+          key={row.id}
+          row={row}
+          currentValue={drafts[row.id] ?? ""}
+          sharedWith={conflicts.get(row.id) ?? NO_CONFLICTS}
+          bordered={index !== 0}
+          {...handlers}
+        />
+      ))}
+    </section>
   )
 }
 
@@ -97,21 +154,25 @@ export function KeybindingsSection({ state }: { state: KannaState }) {
   const keybindingsError = useKeybindingsSectionStore((s) => s.error)
   const setKeybindingsError = useKeybindingsSectionStore((s) => s.setError)
   const resolvedKeybindings = useMemo(() => getResolvedKeybindings(state.keybindings), [state.keybindings])
+  const pages = useWorkspacePages()
+  const groups = useMemo(() => keybindingGroups(pages), [pages])
+  const rows = useMemo(() => groups.flatMap((group) => group.rows), [groups])
+  const conflicts = useMemo(() => keybindingConflictLabels(rows, keybindingDrafts), [keybindingDrafts, rows])
 
   useEffect(() => {
     syncSavedKeybindings(Object.fromEntries(
-      KEYBINDING_ACTIONS.map((action) => [
-        action,
-        formatKeybindingInput(resolvedKeybindings.bindings[action]),
+      rows.map((row) => [
+        row.id,
+        formatKeybindingInput(resolvedKeybindings.bindings[row.id] ?? defaultKeybindingsFor(row.id)),
       ])
     ))
-  }, [resolvedKeybindings, syncSavedKeybindings])
+  }, [resolvedKeybindings, rows, syncSavedKeybindings])
 
-  async function writeKeybindings(drafts: Record<string, string>) {
+  async function writeKeybindings(drafts: Readonly<Record<string, string>>) {
     await surfaceErrorIn(setKeybindingsError, async () => {
       await state.socket.command({
         type: "settings.writeKeybindings",
-        bindings: buildKeybindingPayload(drafts),
+        bindings: { ...resolvedKeybindings.bindings, ...draftedBindings(rows, drafts) },
       })
     })
   }
@@ -120,33 +181,33 @@ export function KeybindingsSection({ state }: { state: KannaState }) {
     await writeKeybindings(keybindingDrafts)
   }
 
-  async function restoreDefaultKeybinding(action: KeybindingAction) {
+  async function restoreDefaultKeybinding(id: string) {
     const nextDrafts = {
       ...keybindingDrafts,
-      [action]: formatKeybindingInput(DEFAULT_KEYBINDINGS[action]),
+      [id]: formatKeybindingInput(defaultKeybindingsFor(id)),
     }
     setKeybindingDrafts(nextDrafts)
     await writeKeybindings(nextDrafts)
   }
 
   return (
-    <div className="border-b border-border">
+    <div className="flex flex-col gap-6 border-b border-border">
       {keybindingsError ? (
-        <div role="alert" className="mb-4 rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive-text">
+        <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive-text">
           {keybindingsError}
         </div>
       ) : null}
       {resolvedKeybindings.warning ? (
-        <div className="mb-4 rounded-lg border border-border bg-card/30 px-4 py-3 text-sm text-muted-foreground">
+        <div className="rounded-lg border border-border bg-card/30 px-4 py-3 text-sm text-muted-foreground">
           {resolvedKeybindings.warning}
         </div>
       ) : null}
-      {KEYBINDING_ACTIONS.map((action, index) => (
-        <KeybindingRow
-          key={action}
-          action={action}
-          currentValue={keybindingDrafts[action] ?? ""}
-          bordered={index !== 0}
+      {groups.map((group) => (
+        <KeybindingGroup
+          key={group.label}
+          group={group}
+          drafts={keybindingDrafts}
+          conflicts={conflicts}
           onDraftChange={setKeybindingDraft}
           onCommit={commitKeybindings}
           onRestoreDefault={restoreDefaultKeybinding}

@@ -1,7 +1,7 @@
 ---
 id: c3-110
 c3-version: 4
-c3-seal: 2b6edaa030045d0312d3368428459e6a647ad5f14e122925d8d82006a50f7023
+c3-seal: 56b8cf3029f6117bbd5cf5bdcca1730dac3d61a0fc2e27232bc6a0b6fadb2271
 title: app-shell
 type: component
 category: feature
@@ -69,7 +69,7 @@ Composes the React tree at boot: react-router, the central `useKannaState` hook,
 | --- | --- | --- | --- | --- |
 | Mounted <Routes> | OUT | Every workspace route mounts WorkspacePage: chat, board, and each top-level page (home, projects, one project, automations, settings, cron, webhooks, inbox, workflows, boards, plugin pages), so opening a page adds or focuses a workspace tab instead of unmounting the workspace. Page params reach the page as props from its tab, never from the URL | c3-104, c3-112, c3-116, c3-117 | src/client/app/App.tsx |
 | useKannaState() hook | OUT | Returns snapshot-derived view models | c3-112, c3-115 | src/client/app/useKannaState.ts |
-| Global keybinding handlers | OUT | Mounts the quick-switcher hotkey; the sidebar listens for number jump itself, and WorkspacePage for the terminal toggle | c3-111, c3-118 | src/client/hooks |
+| Global keybinding handlers | OUT | Every shortcut is one keybinding action in KEYBINDING\_DEFINITIONS (label, group, defaults). useKeyCommands is the one hook that matches a keydown to a table of action handlers, skips a bare key while the user types and claims the key only when the handler acts. App mounts it for the navigation commands that workspaceCommands derives for every fixed page, settings section and plugin page; the quick switcher, sidebar, chat page and inbox mount their own tables. The sidebar number jump and the recent-tab switcher keep their own listeners because they follow held modifiers | c3-111, c3-118 | src/client/hooks/useKeyCommands.ts, src/client/app/workspaceCommands.ts |
 | Viewport measurement | OUT | Mounts the single window-resize subscription and owns the responsive widths: BREAKPOINT_MD (768), RAIL_DRAWER_MAX_WIDTH (800), COMPACT_RAIL_MAX_WIDTH (1000), ROOMY_MAX_WIDTH (580) | c3-102, c3-111, c3-112 | src/client/lib/viewport.ts |
 | Sidebar swipe gesture | OUT | Window-level swipes open and close the sidebar at RAIL_DRAWER_MAX_WIDTH (800 px) and below, except when the gesture starts inside a surface marked data-swipe-scroll-x — that surface owns its own horizontal scroll, and it advertises the attribute only while it overflows | c3-104 | src/client/app/sidebarSwipeGesture.ts |
 | Command feedback | OUT | withCommandFeedback and surfaceCommandError settle an async call and clear or set kannaStateStore commandError, and sendCommandWithFeedback does so for a socket command (failing with a not-connected error when the socket is null); surfaceErrorIn does the same for a component-local error state | c3-102 | src/client/lib/commandFeedback.ts |
@@ -80,7 +80,7 @@ Composes the React tree at boot: react-router, the central `useKannaState` hook,
 | --- | --- | --- | --- |
 | Snapshot/projection desync | Hook subscribing to wrong topic | Stale page after server change | bun run test src/client/app/useKannaState.test.ts and manual chat smoke |
 | Route regression | Router config edit drops route | 404 on previously-working URL | Manual nav across /chat, /settings, /projects |
-| Global keybinding leak | Event listener not cleaned up | Listener fires after unmount | Review that each effect returns the remover from dom.addWindowListener |
+| Global keybinding leak | A shortcut added through its own window keydown listener instead of useKeyCommands | The shortcut is missing from Settings and Search, or fires while typing | bun run check:arch (raw-keydown-listeners pin) and bun run test src/client/app/workspaceCommands.test.ts |
 | Scrollback permanently dead | Any mount-time write that clears a chat slice field only adoptServerHistory sets | Scrolling a long chat to the top shows no loader and loads no older messages | bun run test src/client/app/useKannaState.scrollback.test.tsx |
 
 ## Derived Materials

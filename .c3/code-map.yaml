@@ -21,6 +21,7 @@ c3-110:
   - src/client/app/WorkspacePageFrame.tsx
   - src/client/components/workspace/**/*.tsx
   - src/client/app/workspaceCommands.ts
+  - src/client/app/useWorkspacePages.ts
   - src/client/app/App.test.tsx
   - src/client/app/App.tsx
   - src/client/app/AppBootstrap.tsx
@@ -121,6 +122,7 @@ c3-116:
   - src/client/lib/customProviderDraft.ts
   - src/client/stores/customProvidersSectionStore.ts
   - src/client/app/SettingsPage.tsx
+  - src/client/app/settingsSections.ts
   - src/client/app/usePushDeviceActions.ts
   - src/client/app/SubagentsSection.tsx
   - src/client/app/SubagentFormRow.tsx

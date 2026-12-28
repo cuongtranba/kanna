@@ -1,7 +1,7 @@
 ---
 id: c3-116
 c3-version: 4
-c3-seal: a1dcfa30de0a755bf2d37c46457e94db3827fb26d0e7b58c32c2ba252e8cf301
+c3-seal: 69b3ffb4869b42bfba4602395136f9723bbf652cd15642f55ad1679df845de8e
 title: settings-page
 type: component
 category: feature
@@ -52,7 +52,7 @@ Typography scale is a root-font-size UI zoom: the row writes `typography.scale` 
 | Outcome | User configures Kanna without leaving the app | c3-1 |
 | Primary path | Edit field → store/setter → optimistic update + server command | c3-208 |
 | Alternate — provider keys | Saved to local config (via server) only | ref-local-first-data |
-| Alternate — keybinding edit | Edit the comma-separated chords in a text input → emit settings.writeKeybindings | c3-222 |
+| Alternate — keybinding edit | Rows are grouped by KEYBINDING\_GROUPS plus the settings-section and plugin-page commands; edit the comma-separated chords in a text input (empty means no shortcut), see which other action shares a chord → emit settings.writeKeybindings | c3-222 |
 | Failure — save reject | Revert optimistic change; show banner | c3-116 |
 
 ## Governance

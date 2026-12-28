@@ -1,11 +1,8 @@
 import type {
-  KeybindingAction,
-  KeybindingsSnapshot,
   LocalProjectSummary,
   SidebarChatRow,
   SidebarData,
 } from "#shared/types.ts"
-import { actionMatchesEvent } from "#client/lib/keybindings.ts"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 import type { SessionEntry } from "#client/lib/sessionIndex.ts"
@@ -196,13 +193,8 @@ export function isTerminalEventTarget(target: EventTarget | null): boolean {
   return target.closest(TERMINAL_CONTAINER_SELECTOR) !== null
 }
 
-export function shouldToggleQuickSwitcher(
-  keybindings: KeybindingsSnapshot | null,
-  event: KeyboardEvent,
-): boolean {
-  if (event.isComposing) return false
-  if (isTerminalEventTarget(event.target)) return false
-  return actionMatchesEvent(keybindings, "openProjectSwitcher", event)
+export function canToggleQuickSwitcher(event: KeyboardEvent): boolean {
+  return !event.isComposing && !isTerminalEventTarget(event.target)
 }
 
 export function isMacUserAgent(userAgent: string): boolean {
@@ -234,7 +226,6 @@ export interface QuickSwitcherCommand {
   keywords: string
   target: QuickSwitcherCommandTarget | null
   unavailableReason: string | null
-  keybindingAction: KeybindingAction | null
 }
 
 export type QuickSwitcherResult =

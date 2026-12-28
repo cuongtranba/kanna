@@ -60,6 +60,10 @@ const PAGE_ROUTE_PATTERNS: ReadonlyArray<{ page: PageKind; pattern: string }> = 
   { page: "plugin", pattern: PLUGIN_PAGE_ROUTE_PATTERN },
 ]
 
+export const FIXED_PAGE_PATHS: readonly string[] = PAGE_ROUTE_PATTERNS
+  .map(({ pattern }) => pattern)
+  .filter((pattern) => !pattern.includes(":"))
+
 export function resolvePageRoute(path: string): PageRoute | null {
   for (const { page, pattern } of PAGE_ROUTE_PATTERNS) {
     const match = matchPath({ path: pattern, end: true }, path)

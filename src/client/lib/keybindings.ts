@@ -1,42 +1,4 @@
-import { DEFAULT_KEYBINDINGS, type KeybindingAction, type KeybindingsSnapshot } from "#shared/types.ts"
-
-export const KEYBINDING_ACTION_LABELS: Record<KeybindingAction, string> = {
-  toggleEmbeddedTerminal: "Toggle embedded terminal",
-  toggleRightSidebar: "Toggle right sidebar",
-  openInFinder: "Open in Finder",
-  openInEditor: "Open in editor",
-  addSplitTerminal: "Add split terminal",
-  jumpToSidebarChat: "Jump to sidebar chat",
-  openProjectSwitcher: "Open project switcher",
-  openTabSwitcher: "Switch to recent tab",
-  jumpToPaneTab: "Jump to tab by number",
-  createChatInCurrentProject: "New chat in current project",
-  openAddProject: "Open add project",
-  focusPaneLeft: "Focus pane left",
-  focusPaneRight: "Focus pane right",
-  focusPaneUp: "Focus pane up",
-  focusPaneDown: "Focus pane down",
-  splitPaneRight: "Split pane right",
-  splitPaneDown: "Split pane down",
-  closePaneTab: "Close tab",
-  nextPaneTab: "Next tab",
-  previousPaneTab: "Previous tab",
-  resizePaneLeft: "Resize pane left",
-  resizePaneRight: "Resize pane right",
-  resizePaneUp: "Resize pane up",
-  resizePaneDown: "Resize pane down",
-  inboxNextThread: "Inbox: Next thread",
-  inboxPrevThread: "Inbox: Previous thread",
-  inboxFocusComposer: "Inbox: Reply to thread",
-  inboxArchiveThread: "Inbox: Archive thread",
-  inboxToggleUnread: "Inbox: Mark read or unread",
-  inboxToggleSelect: "Inbox: Select thread",
-  inboxSnoozeThread: "Inbox: Snooze thread",
-  inboxApproveProposal: "Inbox: Send agent proposal",
-  inboxCloseThread: "Inbox: Close thread",
-  inboxFocusSearch: "Inbox: Search",
-  inboxShowShortcuts: "Inbox: Show shortcuts",
-}
+import { DEFAULT_KEYBINDINGS, KEYBINDING_DEFINITIONS, defaultKeybindingsFor, isKeybindingAction, type KeybindingsSnapshot } from "#shared/types.ts"
 
 export function formatKeybindingInput(bindings: string[] | undefined) {
   return (bindings ?? []).join(", ")
@@ -44,29 +6,33 @@ export function formatKeybindingInput(bindings: string[] | undefined) {
 
 const PRESSABLE_KEY = /^(?:[^\s+]|[a-z][a-z0-9]*)$/
 
-const DIGIT_PREFIX_ACTIONS: ReadonlySet<KeybindingAction> = new Set<KeybindingAction>(["jumpToSidebarChat", "jumpToPaneTab"])
+function isModifierOnlyAction(id: string): boolean {
+  return isKeybindingAction(id) && KEYBINDING_DEFINITIONS[id].modifierOnly === true
+}
 
-function isPressableBinding(binding: string, action: KeybindingAction): boolean {
+function isPressableBinding(binding: string, id: string): boolean {
   const { modifiers, keys } = readBinding(binding)
   const [key] = keys
-  if (key === undefined) return DIGIT_PREFIX_ACTIONS.has(action) && (modifiers.ctrl || modifiers.meta || modifiers.alt || modifiers.shift)
+  if (key === undefined) return isModifierOnlyAction(id) && (modifiers.ctrl || modifiers.meta || modifiers.alt || modifiers.shift)
   return keys.length === 1 && PRESSABLE_KEY.test(key)
 }
 
-export function parseKeybindingInput(value: string, action: KeybindingAction) {
+export function parseKeybindingInput(value: string, id: string) {
   const bindings = value
     .split(",")
     .map((binding) => binding.trim())
     .map((binding) => binding.toLowerCase())
     .filter(Boolean)
-  const unpressable = bindings.find((binding) => !isPressableBinding(binding, action))
+  const unpressable = bindings.find((binding) => !isPressableBinding(binding, id))
   if (unpressable !== undefined) {
     throw new Error(`"${unpressable}" is not a shortcut that can be pressed. Join one key to its modifiers with +, like cmd+shift+j.`)
   }
   return bindings
 }
 
-type Modifier = "ctrl" | "meta" | "alt" | "shift"
+const MODIFIER_ORDER = ["ctrl", "meta", "alt", "shift"] as const
+
+type Modifier = (typeof MODIFIER_ORDER)[number]
 
 type ModifierSet = Record<Modifier, boolean>
 
@@ -133,63 +99,71 @@ export function bindingMatchesEvent(binding: string, event: KeyboardEvent) {
   )
 }
 
-export function actionMatchesEvent(
-  snapshot: KeybindingsSnapshot | null,
-  action: KeybindingAction,
-  event: KeyboardEvent
-) {
-  const bindings = getBindingsForAction(snapshot, action)
-  return bindings.some((binding) => bindingMatchesEvent(binding, event))
-}
-
 export function findMatchingActionBinding(
   snapshot: KeybindingsSnapshot | null,
-  action: KeybindingAction,
+  id: string,
   event: KeyboardEvent
 ) {
-  return getBindingsForAction(snapshot, action).find((binding) => bindingMatchesEvent(binding, event)) ?? null
+  return getBindingsForAction(snapshot, id).find((binding) => bindingMatchesEvent(binding, event)) ?? null
 }
 
-export function resolveBoundCommand<Command>(
-  table: ReadonlyArray<readonly [KeybindingAction, Command]>,
-  snapshot: KeybindingsSnapshot | null,
-  event: KeyboardEvent,
-  typing: boolean,
-): Command | null {
-  for (const [action, command] of table) {
-    const binding = findMatchingActionBinding(snapshot, action, event)
+export function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target instanceof HTMLInputElement && target.type === "checkbox") return false
+  return target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT"
+}
+
+export type KeyCommandHandler = (event: KeyboardEvent, typing: boolean) => boolean
+
+export type KeyCommandTable = Readonly<Record<string, KeyCommandHandler>>
+
+export function runKeyCommand(table: KeyCommandTable, snapshot: KeybindingsSnapshot | null, event: KeyboardEvent): void {
+  const typing = isTypingTarget(event.target)
+  for (const [id, handler] of Object.entries(table)) {
+    const binding = findMatchingActionBinding(snapshot, id, event)
     if (!binding) continue
-    if (typing && !bindingHasModifier(binding)) return null
-    return command
+    if (typing && !bindingHasModifier(binding)) return
+    if (handler(event, typing)) event.preventDefault()
+    return
   }
-  return null
 }
 
-export function getBindingsForAction(
-  snapshot: KeybindingsSnapshot | null,
-  action: KeybindingAction
-) {
-  return snapshot?.bindings[action] ?? DEFAULT_KEYBINDINGS[action]
-}
-
-function isKeybindingAction(key: string): key is KeybindingAction {
-  return Object.hasOwn(DEFAULT_KEYBINDINGS, key)
-}
-
-function keybindingActionKeys(): KeybindingAction[] {
-  return Object.keys(DEFAULT_KEYBINDINGS).filter(isKeybindingAction)
+export function getBindingsForAction(snapshot: KeybindingsSnapshot | null, id: string): string[] {
+  if (snapshot !== null && Object.hasOwn(snapshot.bindings, id)) return snapshot.bindings[id]
+  return defaultKeybindingsFor(id)
 }
 
 export function getResolvedKeybindings(snapshot: KeybindingsSnapshot | null): KeybindingsSnapshot {
-  const bindings: Record<KeybindingAction, string[]> = { ...DEFAULT_KEYBINDINGS }
-  for (const action of keybindingActionKeys()) {
-    bindings[action] = snapshot?.bindings[action] ?? DEFAULT_KEYBINDINGS[action]
-  }
   return {
-    bindings,
+    bindings: { ...DEFAULT_KEYBINDINGS, ...snapshot?.bindings },
     warning: snapshot?.warning ?? null,
     filePathDisplay: snapshot?.filePathDisplay ?? "",
   }
+}
+
+function canonicalBinding(binding: string): string {
+  const { modifiers, keys } = readBinding(binding)
+  const held = MODIFIER_ORDER.filter((modifier) => modifiers[modifier])
+  return [...held, ...keys].join("+")
+}
+
+export function findBindingConflicts(bindings: Readonly<Record<string, readonly string[]>>): Map<string, string[]> {
+  const owners = new Map<string, Set<string>>()
+  for (const [id, list] of Object.entries(bindings)) {
+    for (const binding of list) {
+      const key = canonicalBinding(binding)
+      owners.set(key, (owners.get(key) ?? new Set<string>()).add(id))
+    }
+  }
+  const conflicts = new Map<string, string[]>()
+  for (const ids of owners.values()) {
+    if (ids.size < 2) continue
+    for (const id of ids) {
+      const others = [...ids].filter((other) => other !== id && !conflicts.get(id)?.includes(other))
+      conflicts.set(id, [...(conflicts.get(id) ?? []), ...others])
+    }
+  }
+  return conflicts
 }
 
 type ModifierState = Pick<KeyboardEvent, "metaKey" | "altKey" | "ctrlKey" | "shiftKey">

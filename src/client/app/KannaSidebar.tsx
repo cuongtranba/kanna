@@ -23,7 +23,8 @@ import { LocalProjectsSection } from "#client/components/chat-ui/sidebar/LocalPr
 import { ArchivedChatsDialog } from "#client/components/chat-ui/sidebar/ArchivedChatsDialog.tsx"
 import { createChatKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 import { runPendingAction } from "#client/stores/pendingActionsStore.ts"
-import { getResolvedKeybindings } from "#client/lib/keybindings.ts"
+import { getResolvedKeybindings, type KeyCommandTable } from "#client/lib/keybindings.ts"
+import { useKeyCommands } from "#client/hooks/useKeyCommands.ts"
 import type { KeybindingsSnapshot, SidebarData, SidebarChatRow, UpdateSnapshot } from "#shared/types.ts"
 import type { SocketStatus } from "#client/app/socket.ts"
 import type { SidebarActions } from "#client/app/useSidebarActions.ts"
@@ -31,7 +32,6 @@ import {
   getSidebarJumpTargetIndex,
   getSidebarNumberJumpHint,
   getVisibleSidebarChats,
-  isSidebarModifierShortcut,
   shouldShowSidebarNumberJumpHints,
 } from "#client/app/sidebarNumberJump.ts"
 import { log } from "#shared/log.ts"
@@ -359,6 +359,21 @@ function KannaSidebarImpl({
     return () => timer.clearInterval(intervalId)
   }, [setNowMs, timer])
 
+  const sidebarKeyCommands = useMemo((): KeyCommandTable => ({
+    createChatInCurrentProject: () => {
+      if (!currentProjectId) return false
+      runPendingAction(createChatKey(currentProjectId), () => onCreateChat(currentProjectId))
+      return true
+    },
+    openAddProject: () => {
+      navigate(PROJECTS_PATH)
+      onClose()
+      onOpenAddProjectModal()
+      return true
+    },
+  }), [currentProjectId, navigate, onClose, onCreateChat, onOpenAddProjectModal])
+  useKeyCommands(sidebarKeyCommands, resolvedKeybindings, dom)
+
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       setShowNumberJumpHints(shouldShowSidebarNumberJumpHints(resolvedKeybindings, event))
@@ -366,24 +381,6 @@ function KannaSidebarImpl({
       if (event.key === "Escape" && mobileModalOpen) {
         event.preventDefault()
         onClose()
-        return
-      }
-
-      if (isSidebarModifierShortcut(resolvedKeybindings, "createChatInCurrentProject", event)) {
-        if (!currentProjectId) {
-          return
-        }
-
-        event.preventDefault()
-        runPendingAction(createChatKey(currentProjectId), () => onCreateChat(currentProjectId))
-        return
-      }
-
-      if (isSidebarModifierShortcut(resolvedKeybindings, "openAddProject", event)) {
-        event.preventDefault()
-        navigate(PROJECTS_PATH)
-        onClose()
-        onOpenAddProjectModal()
         return
       }
 
@@ -420,7 +417,7 @@ function KannaSidebarImpl({
       removeKeyUp()
       removeBlur()
     }
-  }, [currentProjectId, dom, mobileModalOpen, navigate, onClose, onCreateChat, onOpenAddProjectModal, resolvedKeybindings, setShowNumberJumpHints])
+  }, [dom, mobileModalOpen, navigate, onClose, resolvedKeybindings, setShowNumberJumpHints])
 
   useEffect(() => {
     if (!activeChatId || !scrollContainerRef.current) return

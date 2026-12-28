@@ -1,9 +1,7 @@
-import { describe, expect, test } from "vite-plus/test"
-import {
-  DEFAULT_KEYBINDINGS,
-  type KeybindingsSnapshot,
-} from "#shared/app-settings-types.ts"
-import { isTypingTarget, resolvePaneCommand } from "#client/components/panes/paneKeyboard.ts"
+import { expect, test } from "vite-plus/test"
+import { DEFAULT_KEYBINDINGS, type KeybindingsSnapshot } from "#shared/app-settings-types.ts"
+import { runKeyCommand } from "#client/lib/keybindings.ts"
+import { paneKeyCommands, type PaneCommand } from "#client/components/panes/paneKeyboard.ts"
 
 const KEYBINDINGS: KeybindingsSnapshot = {
   bindings: { ...DEFAULT_KEYBINDINGS },
@@ -11,127 +9,77 @@ const KEYBINDINGS: KeybindingsSnapshot = {
   filePathDisplay: "",
 }
 
-interface FakeKeyInit {
-  key: string
-  meta?: boolean
-  ctrl?: boolean
-  alt?: boolean
-  shift?: boolean
+const HELD = { metaKey: true, ctrlKey: true }
+
+function press(init: KeyboardEventInit, snapshot: KeybindingsSnapshot | null = KEYBINDINGS, target: HTMLElement = document.body) {
+  const commands: PaneCommand[] = []
+  const event = new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true })
+  const listen = (dispatched: Event) => {
+    if (dispatched instanceof KeyboardEvent) runKeyCommand(paneKeyCommands((command) => commands.push(command)), snapshot, dispatched)
+  }
+  target.addEventListener("keydown", listen)
+  target.dispatchEvent(event)
+  target.removeEventListener("keydown", listen)
+  return { commands, claimed: event.defaultPrevented }
 }
 
-function keyEvent({ key, meta = false, ctrl = false, alt = false, shift = false }: FakeKeyInit) {
-  return {
-    key,
-    code: key.length === 1 ? `Key${key.toUpperCase()}` : key,
-    metaKey: meta,
-    ctrlKey: ctrl,
-    altKey: alt,
-    shiftKey: shift,
-  } as KeyboardEvent
+function pressInInput(init: KeyboardEventInit, snapshot: KeybindingsSnapshot) {
+  const input = document.createElement("input")
+  document.body.appendChild(input)
+  try {
+    return press(init, snapshot, input)
+  } finally {
+    input.remove()
+  }
 }
 
-describe("resolvePaneCommand", () => {
-  test("maps the directional bindings to a focus command", () => {
-    const cases = [
-      ["ArrowLeft", "left"],
-      ["ArrowRight", "right"],
-      ["ArrowUp", "up"],
-      ["ArrowDown", "down"],
-    ] as const
+test("the directional shortcuts move focus between panes", () => {
+  const cases = [
+    ["ArrowLeft", "left"],
+    ["ArrowRight", "right"],
+    ["ArrowUp", "up"],
+    ["ArrowDown", "down"],
+  ] as const
 
-    for (const [key, direction] of cases) {
-      const event = keyEvent({ key, meta: true, ctrl: true })
-      expect(resolvePaneCommand(KEYBINDINGS, event, false)).toEqual({ kind: "focus", direction })
-    }
-  })
-
-  test("maps the split bindings to a split command", () => {
-    expect(resolvePaneCommand(KEYBINDINGS, keyEvent({ key: "d", meta: true, ctrl: true }), false)).toEqual({
-      kind: "split",
-      position: "right",
-    })
-    expect(resolvePaneCommand(KEYBINDINGS, keyEvent({ key: "e", meta: true, ctrl: true }), false)).toEqual({
-      kind: "split",
-      position: "bottom",
-    })
-  })
-
-  test("maps the close binding", () => {
-    expect(resolvePaneCommand(KEYBINDINGS, keyEvent({ key: "w", meta: true, ctrl: true }), false)).toEqual({
-      kind: "closeTab",
-    })
-  })
-
-  test("maps tab cycling in both directions", () => {
-    expect(resolvePaneCommand(KEYBINDINGS, keyEvent({ key: "j", meta: true, ctrl: true }), false)).toEqual({
-      kind: "cycleTab",
-      delta: 1,
-    })
-    expect(resolvePaneCommand(KEYBINDINGS, keyEvent({ key: "k", meta: true, ctrl: true }), false)).toEqual({
-      kind: "cycleTab",
-      delta: -1,
-    })
-  })
-
-  test("maps the shifted directional bindings to a resize command", () => {
-    const cases = [
-      ["ArrowLeft", "left"],
-      ["ArrowRight", "right"],
-      ["ArrowUp", "up"],
-      ["ArrowDown", "down"],
-    ] as const
-
-    for (const [key, direction] of cases) {
-      const mac = keyEvent({ key, meta: true, ctrl: true, shift: true })
-      expect(resolvePaneCommand(KEYBINDINGS, mac, false)).toEqual({ kind: "resize", direction })
-
-      const pc = keyEvent({ key, ctrl: true, alt: true, shift: true })
-      expect(resolvePaneCommand(KEYBINDINGS, pc, false)).toEqual({ kind: "resize", direction })
-    }
-  })
-
-  test("returns null for an unrelated combination", () => {
-    expect(resolvePaneCommand(KEYBINDINGS, keyEvent({ key: "b", meta: true }), false)).toBeNull()
-  })
-
-  test("returns null for the bare key without its modifiers", () => {
-    expect(resolvePaneCommand(KEYBINDINGS, keyEvent({ key: "d" }), false)).toBeNull()
-  })
-
-  test("still fires a modifier binding while the user is typing", () => {
-    const event = keyEvent({ key: "ArrowRight", meta: true, ctrl: true })
-
-    expect(resolvePaneCommand(KEYBINDINGS, event, true)).toEqual({ kind: "focus", direction: "right" })
-  })
-
-  test("suppresses a modifier-less rebind while the user is typing", () => {
-    const snapshot: KeybindingsSnapshot = {
-      ...KEYBINDINGS,
-      bindings: { ...DEFAULT_KEYBINDINGS, closePaneTab: ["q"] },
-    }
-    const event = keyEvent({ key: "q" })
-
-    expect(resolvePaneCommand(snapshot, event, false)).toEqual({ kind: "closeTab" })
-    expect(resolvePaneCommand(snapshot, event, true)).toBeNull()
-  })
-
-  test("tolerates a null snapshot by falling back to defaults", () => {
-    const event = keyEvent({ key: "ArrowLeft", meta: true, ctrl: true })
-
-    expect(resolvePaneCommand(null, event, false)).toEqual({ kind: "focus", direction: "left" })
-  })
+  for (const [key, direction] of cases) {
+    expect(press({ key, ...HELD })).toEqual({ commands: [{ kind: "focus", direction }], claimed: true })
+  }
 })
 
-describe("isTypingTarget", () => {
-  test("treats inputs, textareas and contenteditable as typing surfaces", () => {
-    expect(isTypingTarget({ tagName: "INPUT" })).toBe(true)
-    expect(isTypingTarget({ tagName: "TEXTAREA" })).toBe(true)
-    expect(isTypingTarget({ tagName: "DIV", isContentEditable: true })).toBe(true)
-  })
+test("the split shortcuts split the focused pane right and down", () => {
+  expect(press({ key: "d", ...HELD }).commands).toEqual([{ kind: "split", position: "right" }])
+  expect(press({ key: "e", ...HELD }).commands).toEqual([{ kind: "split", position: "bottom" }])
+})
 
-  test("treats ordinary elements and a missing target as not typing", () => {
-    expect(isTypingTarget({ tagName: "DIV" })).toBe(false)
-    expect(isTypingTarget({ tagName: "BUTTON" })).toBe(false)
-    expect(isTypingTarget(null)).toBe(false)
-  })
+test("the close shortcut closes the focused tab", () => {
+  expect(press({ key: "w", ...HELD }).commands).toEqual([{ kind: "closeTab" }])
+})
+
+test("the tab shortcuts cycle in both directions", () => {
+  expect(press({ key: "j", ...HELD }).commands).toEqual([{ kind: "cycleTab", delta: 1 }])
+  expect(press({ key: "k", ...HELD }).commands).toEqual([{ kind: "cycleTab", delta: -1 }])
+})
+
+test("the shifted directional shortcuts resize instead of moving focus", () => {
+  expect(press({ key: "ArrowLeft", shiftKey: true, ...HELD }).commands).toEqual([{ kind: "resize", direction: "left" }])
+  expect(press({ key: "ArrowDown", shiftKey: true, ...HELD }).commands).toEqual([{ kind: "resize", direction: "down" }])
+})
+
+test("a key without its modifiers does nothing and is left to the page", () => {
+  expect(press({ key: "d" })).toEqual({ commands: [], claimed: false })
+})
+
+test("a modifier shortcut still fires while the user is typing", () => {
+  expect(pressInInput({ key: "ArrowRight", ...HELD }, KEYBINDINGS).commands).toEqual([{ kind: "focus", direction: "right" }])
+})
+
+test("a shortcut rebound to a bare key is suppressed while the user is typing", () => {
+  const snapshot: KeybindingsSnapshot = { ...KEYBINDINGS, bindings: { ...DEFAULT_KEYBINDINGS, closePaneTab: ["q"] } }
+
+  expect(press({ key: "q" }, snapshot).commands).toEqual([{ kind: "closeTab" }])
+  expect(pressInInput({ key: "q" }, snapshot)).toEqual({ commands: [], claimed: false })
+})
+
+test("the default shortcuts work before the keybindings have loaded", () => {
+  expect(press({ key: "ArrowLeft", ...HELD }, null).commands).toEqual([{ kind: "focus", direction: "left" }])
 })
