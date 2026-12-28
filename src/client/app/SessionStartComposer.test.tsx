@@ -3,7 +3,7 @@ import { act, createElement } from "react"
 import "#client/lib/testing/setupHappyDom.ts"
 import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { buttonNamed, clickOn, mountView, richTextOf, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
-import { chooseSetting, openSetting, shownSettings } from "#client/lib/testing/composerSettings.ts"
+import { chooseProvider, openProviders, shownProvider } from "#client/lib/testing/composerSettings.ts"
 import { newSessionComposerId, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { EMPTY_START_DRAFT, useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
@@ -471,10 +471,10 @@ test("the agent picker offers the provider catalogue and choosing one sets this 
       return "chat-new"
     },
   })))
-  const agents = await openSetting(view.container, "Claude Code")
+  const agents = await openProviders(view.container)
   expect([...agents.querySelectorAll(".font-medium")].map((option) => option.textContent)).toEqual(["Claude Code", "Codex", "Antigravity", "OpenRouter"])
   await clickOn(buttonNamed(agents, "Codex"))
-  expect(shownSettings(view.container).at(-1)).toBe("Codex")
+  expect(shownProvider(view.container)).toBe("Codex")
   expect(newSessionProvider("p-alpha")).toBe("codex")
   expect(newSessionProvider("p-beta")).toBe("claude")
   expect(starts).toEqual([])
@@ -484,9 +484,9 @@ test("the agent picker offers the provider catalogue and choosing one sets this 
 test("on Home an agent picked with Auto stays with Auto, and choosing a project shows that project's own agent", async () => {
   useChatPreferencesStore.getState().resetChatComposerFromProvider(newSessionComposerId("p-beta"), "codex")
   view = await mountView(createElement(SessionStartComposer, homeProps()))
-  const agent = () => shownSettings(view?.container ?? document.body).at(-1)
+  const agent = () => shownProvider(view?.container ?? document.body)
   expect(agent()).toBe("Claude Code")
-  await chooseSetting(view.container, "Claude Code", "Antigravity")
+  await chooseProvider(view.container, "Antigravity")
   await chooseProject(view.container, "p-beta")
   expect(agent()).toBe("Codex")
   await chooseProject(view.container, "")

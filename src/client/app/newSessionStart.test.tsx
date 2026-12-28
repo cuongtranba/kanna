@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "vite-plus/test"
 import { act, createElement } from "react"
 import "#client/lib/testing/setupHappyDom.ts"
 import { makeFakeDomPort, makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
-import { chooseSetting, shownSettings } from "#client/lib/testing/composerSettings.ts"
+import { chooseProvider, chooseSetting, shownSettings } from "#client/lib/testing/composerSettings.ts"
 import { buttonNamed, clickOn, mountView, richTextOf, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
 import { WORKSPACE_DATA } from "#client/lib/testing/workspaceFixture.ts"
 import { uploadFile } from "#client/lib/uploadFile.adapter.ts"
@@ -147,7 +147,7 @@ test("on Home with Auto, the agent, model, effort and mode set in the composer a
   const effort = CODEX_REASONING_OPTIONS.find((option) => option.id !== own.codex.modelOptions.reasoningEffort)
   if (!effort) throw new Error("codex needs a second effort")
   const { container, starts, details } = await mountHome("p-beta")
-  await chooseSetting(container, "Claude Code", "Codex")
+  await chooseProvider(container, "Codex")
   await chooseSetting(container, modelLabel("codex", codexModel), picked.label)
   await chooseSetting(container, shownSettings(container)[1] ?? "", effort.label)
   await chooseSetting(container, "Full access", "Plan mode")

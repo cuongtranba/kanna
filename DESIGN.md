@@ -382,7 +382,7 @@ A second surface in the same world: one 460×700 window and a tray icon, built f
 ### Responsive and performance contracts
 
 - **Mobile navigation:** at 800px and narrower the rail is a 250px modal drawer (`RAIL_DRAWER_MAX_WIDTH`). It traps focus, isolates the application outlet with `inert`, closes on Escape, and restores focus to the control that opened it.
-- **Mobile settings:** below `md`, settings use a sticky labeled section selector. When the composer itself is narrow, its preference controls fold behind one trigger that shows the provider and opens the **Chat settings** dialog; closing it restores focus to that trigger.
+- **Mobile settings:** below `md`, settings use a sticky labeled section selector. When the composer itself is narrow, its preference controls fold behind one trigger that shows the provider's icon and the model and opens the **Chat settings** dialog; closing it restores focus to that trigger.
 - **Interaction targets:** coarse-pointer controls are at least 44×44 px. Dense desktop icon controls are at least 32×32 px, except the 28 px rail icon buttons and inline text controls. `TOUCH_HIT_AREA` extends a small control to 44 px on a phone without changing its look.
 - **Overflow:** scrollable navigation and content expose a native scrollbar or replace overflow with a selector or sheet. Hidden-scrollbar utilities are prohibited.
 - **Route boundaries:** non-chat routes and the diff renderer load behind lazy feature boundaries. The first load, the client entry plus every `modulepreload` file in `index.html`, must remain at or below **700,000 gzip bytes**, enforced by `bun run check:bundle` as part of `bun run check`.

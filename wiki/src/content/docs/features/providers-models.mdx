@@ -11,9 +11,12 @@ switchable per-chat from the composer.
 
 ## Provider switcher
 
-The composer's provider button picks between Claude, Codex, Antigravity, and
-OpenRouter, plus **Custom endpoints** once you have added one. Each provider
-exposes its own model list and reasoning controls.
+The composer has one model button: the provider's icon and the model's name. It opens
+a list of providers (Claude, Codex, Antigravity and OpenRouter, plus **Custom endpoints**
+once you have added one) above the models of the chosen provider. Picking a provider keeps
+the list open so you can pick its model next. Each provider has its own reasoning controls.
+On a phone the same button opens **Chat settings**, which holds the model button and the
+other controls.
 
 <Screenshot
   light="/screenshots/light/settings-providers.png"
@@ -64,7 +67,7 @@ the Auto-compact window when you set one). **Sonnet 4.6 keeps a per-chat toggle*
 pick the model, then pick its window; Kanna appends the `[1m]` suffix the API
 expects when you choose 1M. A model without a window choice shows no toggle, and
 the model picker says so beside it ("No context window choice") before you pick
-it. The provider picker does the same for the controls another provider lacks.
+it. The provider list does the same for the controls another provider lacks.
 
 If a chat is quietly compacting far below the window you expected, the window
 probably fell back to 200k — Kanna logs a warning whenever the requested window

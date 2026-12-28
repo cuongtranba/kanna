@@ -1,7 +1,7 @@
 import type { StateCreator } from "zustand"
 import { createScopedStore } from "#client/lib/createScopedStore.tsx"
 
-export interface SearchableModelPopoverState {
+export interface ModelPickerState {
   open: boolean
   query: string
 
@@ -10,7 +10,7 @@ export interface SearchableModelPopoverState {
   closeAndClearQuery: () => void
 }
 
-export function createSearchableModelPopoverState(): StateCreator<SearchableModelPopoverState> {
+export function createModelPickerState(): StateCreator<ModelPickerState> {
   return (set) => ({
     open: false,
     query: "",
@@ -23,7 +23,7 @@ export function createSearchableModelPopoverState(): StateCreator<SearchableMode
   })
 }
 
-export const SearchableModelPopoverStore = createScopedStore<void, SearchableModelPopoverState>(
-  "SearchableModelPopover",
-  createSearchableModelPopoverState,
+export const ModelPickerStore = createScopedStore<void, ModelPickerState>(
+  "ModelPicker",
+  createModelPickerState,
 )
