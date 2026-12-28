@@ -31,6 +31,7 @@ export * from "#shared/git-diff-types.ts"
 
 import type { AgentProvider, KannaStatus, LlmProviderKind } from "#shared/core-types.ts"
 import type {
+  ChatModelSelection,
   ModelOptions,
   ProviderCatalogEntry,
 } from "#shared/provider-model-types.ts"
@@ -284,6 +285,7 @@ export interface ChatRuntime {
   status: KannaStatus
   isDraining: boolean
   provider: AgentProvider | null
+  modelSelection: ChatModelSelection | null
   planMode: boolean
   sessionTokensByProvider: Partial<Record<AgentProvider, string | null>>
   timings: ChatStateTimings

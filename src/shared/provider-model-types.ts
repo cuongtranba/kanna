@@ -111,6 +111,12 @@ export type ModelOptions = Partial<{
   [K in AgentProvider]: Partial<ProviderModelOptionsByProvider[K]>
 }>
 
+export interface ChatModelSelection {
+  provider: AgentProvider
+  model: string
+  modelOptions?: ModelOptions
+}
+
 export const DEFAULT_CLAUDE_MODEL_OPTIONS = {
   reasoningEffort: "high",
   contextWindow: "200k",

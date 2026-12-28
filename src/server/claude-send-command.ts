@@ -50,7 +50,7 @@ interface SendCommandStore {
   requireChat(chatId: string): { projectId: string; provider: AgentProvider | null; model?: string; modelOptions?: ModelOptions }
   getProject(projectId: string): { harness?: HarnessProfile } | null | undefined
   getChat(chatId: string): { compactFailureCount?: number } | null
-  setChatModel(chatId: string, model: string, modelOptions?: ModelOptions): Promise<void>
+  setChatModel(chatId: string, model: string, modelOptions?: ModelOptions, provider?: AgentProvider): Promise<void>
   enqueueMessage(
     chatId: string,
     message: Omit<QueuedChatMessage, "id" | "createdAt"> & Partial<Pick<QueuedChatMessage, "id" | "createdAt">>,
@@ -501,7 +501,8 @@ export async function sendCommand(
   }
 
   if (command.model) {
-    await deps.store.setChatModel(chatId, command.model, command.modelOptions)
+    const modelProvider = resolveProvider(command, deps.store.requireChat(chatId).provider)
+    await deps.store.setChatModel(chatId, command.model, command.modelOptions, modelProvider)
   }
 
   if (isChatBusy(deps, chatId)) {

@@ -37,6 +37,7 @@ import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
 import { TRANSCRIPT_COLUMN_CLASS } from "#client/app/ChatPage/transcriptViewport.ts"
 import { toSendOptions } from "#client/lib/composerSendOptions.ts"
 import type { HarnessProfile } from "#shared/harness-profile.ts"
+import type { ChatModelSelection } from "#shared/provider-model-types.ts"
 import { useComposerState } from "#client/components/chat-ui/useComposerState.ts"
 import type { ModelLock } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
 import { ContextWindowMeter } from "#client/components/chat-ui/ContextWindowMeter.tsx"
@@ -47,6 +48,7 @@ import {
   type SessionTotals,
 } from "#client/lib/contextWindow.ts"
 import { useAppSettingsStore, selectCustomModels } from "#client/stores/appSettingsStore.ts"
+import { selectLiveModels, useLiveModelsStore } from "#client/stores/liveModelsStore.ts"
 import type { SubmitPayload } from "#client/components/lexical/plugins/index.ts"
 import { useInlineUploadsPending } from "#client/components/lexical/plugins/inlineUploadPending.ts"
 import { log } from "#shared/log.ts"
@@ -92,6 +94,7 @@ interface Props {
   inputElementRef?: React.Ref<HTMLTextAreaElement>
   autoFocus?: boolean
   activeProvider: AgentProvider | null
+  chatModel?: ChatModelSelection | null
   availableProviders: ProviderCatalogEntry[]
   contextWindowSnapshot?: ContextWindowSnapshot | null
   sessionTotals?: SessionTotals | null
@@ -119,6 +122,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     inputElementRef: _inputElementRef,
     autoFocus = true,
     activeProvider,
+    chatModel = null,
     availableProviders,
     contextWindowSnapshot = null,
     sessionTotals = null,
@@ -139,6 +143,8 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
   const draftsUnsaved = useChatInputStore((state) => state.draftsUnsaved)
   const holdsHeldSends = useChatInputStore((state) => heldSendsOf(state, chatId ?? NEW_CHAT_COMPOSER_ID).length > 0)
   const initializeComposerForChat = useChatPreferencesStore((state) => state.initializeComposerForChat)
+  const followChatModel = useChatPreferencesStore((state) => state.followChatModel)
+  const liveModels = useLiveModelsStore(selectLiveModels)
 
   const composerChatId = chatId ?? NEW_CHAT_COMPOSER_ID
   const placeholder = chatId ? "Ask a follow-up or give feedback…" : "What would you like to work on?"
@@ -281,6 +287,10 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
   useEffect(() => {
     initializeComposerForChat(composerChatId, { providerHint: activeProvider })
   }, [composerChatId, initializeComposerForChat, activeProvider])
+
+  useEffect(() => {
+    if (chatId && chatModel) followChatModel(chatId, chatModel)
+  }, [chatId, chatModel, followChatModel, liveModels, customModels])
 
   useEffect(() => {
     if (!chatId) {

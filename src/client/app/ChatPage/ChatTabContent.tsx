@@ -652,6 +652,7 @@ export function ChatTabContent({
             projectId={projectId}
             harness={projectHarness}
             activeProvider={state.runtime?.provider ?? null}
+            chatModel={state.runtime?.modelSelection ?? null}
             availableProviders={state.availableProviders}
             contextWindowSnapshot={contextWindowSnapshot}
             sessionTotals={sessionTotals}

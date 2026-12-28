@@ -136,6 +136,39 @@ describe("ChatInput", () => {
     }
   })
 
+  function chatComposer(chatId: string, model: string) {
+    return createElement(ChatTabScopedStore.Provider, {
+      init: undefined as void,
+      children: createElement(ChatInput, {
+        onSubmit: async () => undefined,
+        disabled: false,
+        canCancel: false,
+        chatId,
+        activeProvider: "claude",
+        chatModel: { provider: "claude", model, modelOptions: { claude: { reasoningEffort: "low" } } },
+        availableProviders: PROVIDERS,
+      }),
+    })
+  }
+
+  test("a chat started over MCP shows the model it runs on, not the user's default", async () => {
+    const chatId = "chat-from-mcp"
+    const store = useChatPreferencesStore.getState()
+    store.initializeComposerForChat(chatId, { providerHint: "claude" })
+    const defaultModel = store.getComposerState(chatId).model
+    const chatModel = otherClaudeModel(defaultModel)
+
+    const rendered = await renderClientMarkup(chatComposer(chatId, chatModel))
+    try {
+      expect(rendered.html).toContain(labelOf(chatModel))
+      expect(rendered.html).not.toContain(labelOf(defaultModel))
+      expect(store.getComposerState(chatId).modelOptions).toMatchObject({ reasoningEffort: "low" })
+    } finally {
+      await rendered.cleanup()
+      useChatPreferencesStore.setState(useChatPreferencesStore.getInitialState())
+    }
+  })
+
   const labelOf = (id: string) =>
     PROVIDERS.find((entry) => entry.id === "claude")?.models.find((model) => model.id === id)?.label ?? id
 

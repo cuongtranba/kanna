@@ -4,6 +4,7 @@ import { localPersistStorage } from "#client/stores/localPersistStorage.ts"
 import {
   type AgentProvider,
   type AntigravityModelOptions,
+  type ChatModelSelection,
   type ChatProviderPreferences,
   type ClaudeModelOptions,
   type CodexModelOptions,
@@ -23,6 +24,7 @@ import { useLiveModelsStore } from "#client/stores/liveModelsStore.ts"
 import { createDefaultProviderDefaults, normalizeAntigravityPreference, normalizeClaudePreference, normalizeCodexPreference } from "#shared/settings/provider-defaults.ts"
 import { antigravityOptionsPatch, claudeOptionsPatch, codexOptionsPatch } from "#client/stores/providerOptionsPatch.ts"
 import { providerDefaultsEqual } from "#client/stores/providerDefaultsEqual.ts"
+import { sameFields } from "#shared/equality.ts"
 import { log } from "#shared/log.ts"
 
 function currentCustomModels(): readonly CustomModelEntry[] {
@@ -33,7 +35,7 @@ export function currentModelFor(provider: AgentProvider, preferredModel: string)
   return resolvePreferredModel(provider, preferredModel, mergedProviderCatalog(useLiveModelsStore.getState().catalogs, currentCustomModels()))
 }
 
-function claudeComposer(preference: ProviderPreference<ClaudeModelOptions>): ComposerState {
+function claudeComposer(preference: Omit<ProviderPreference<ClaudeModelOptions>, "modelOptions"> & { modelOptions: Partial<ClaudeModelOptions> }): ComposerState {
   const model = currentModelFor("claude", preference.model)
   const { modelOptions } = normalizeClaudePreference({ ...preference, model }, currentCustomModels())
   return { provider: "claude", model, modelOptions, planMode: preference.planMode }
@@ -130,6 +132,31 @@ function composerFromProviderDefaults(
   }
 }
 
+function composerFromChatModel(
+  selection: ChatModelSelection,
+  providerDefaults: ChatProviderPreferences,
+  planMode: boolean,
+): ComposerState {
+  const { provider, model, modelOptions } = selection
+  if (provider === "claude") {
+    return claudeComposer({ model, modelOptions: modelOptions?.claude ?? providerDefaults.claude.modelOptions, planMode })
+  }
+  if (provider === "codex") {
+    const options = modelOptions?.codex ?? providerDefaults.codex.modelOptions
+    return {
+      provider,
+      model: currentModelFor(provider, model),
+      modelOptions: normalizeCodexPreference({ model, modelOptions: options }, currentCustomModels()).modelOptions,
+      planMode,
+    }
+  }
+  if (provider === "antigravity") {
+    const options = modelOptions?.antigravity ?? providerDefaults.antigravity.modelOptions
+    return { provider, model, modelOptions: normalizeAntigravityPreference({ model, modelOptions: options }).modelOptions, planMode }
+  }
+  return { provider, model, modelOptions: {}, planMode }
+}
+
 function cloneComposerState(state: ComposerState): ComposerState {
   if (state.provider === "claude") {
     return {
@@ -207,6 +234,14 @@ function withoutExplicitChoice(explicitComposerIds: Set<string>, chatIds: readon
   return new Set([...explicitComposerIds].filter((chatId) => !chatIds.includes(chatId)))
 }
 
+function withUnsentModelChoice(unsent: Record<string, true>, chatId: string): Record<string, true> {
+  return unsent[chatId] ? unsent : { ...unsent, [chatId]: true }
+}
+
+function withoutUnsentModelChoice(unsent: Record<string, true>, chatIds: readonly string[]): Record<string, true> {
+  return Object.fromEntries(Object.entries(unsent).filter(([chatId]) => !chatIds.includes(chatId)))
+}
+
 function withChatComposerState(
   state: Pick<ChatPreferencesState, "chatStates" | "defaultProvider" | "providerDefaults">,
   chatId: string,
@@ -227,6 +262,7 @@ interface ChatPreferencesState {
   chatStates: Record<string, ComposerState>
   pendingProviderSyncChatIds: Set<string>
   explicitComposerIds: Set<string>
+  unsentModelChoices: Record<string, true>
   setDefaultProvider: (provider: DefaultProviderPreference) => void
   applyServerDefaults: (
     defaultProvider: DefaultProviderPreference,
@@ -243,6 +279,7 @@ interface ChatPreferencesState {
     chatId: string,
     options?: { sourceState?: ComposerState | null; providerHint?: AgentProvider | null }
   ) => void
+  followChatModel: (chatId: string, selection: ChatModelSelection) => void
   setComposerState: (chatId: string, composerState: ComposerState) => void
   setChatComposerProvider: (chatId: string, provider: AgentProvider) => void
   setChatComposerModel: (chatId: string, model: string) => void
@@ -263,6 +300,7 @@ export const useChatPreferencesStore = create<ChatPreferencesState>()(
     chatStates: {},
     pendingProviderSyncChatIds: new Set<string>(),
     explicitComposerIds: new Set<string>(),
+    unsentModelChoices: {},
     setDefaultProvider: (defaultProvider) => set({ defaultProvider }),
       applyServerDefaults: (defaultProvider, providerDefaults) =>
         set((state) => {
@@ -422,8 +460,19 @@ export const useChatPreferencesStore = create<ChatPreferencesState>()(
             pendingProviderSyncChatIds: newPending,
           }
         }),
+      followChatModel: (chatId, selection) =>
+        set((state) => {
+          const current = getStoredComposerState(state, chatId)
+          const followed = composerFromChatModel(selection, state.providerDefaults, current.planMode)
+          const matches = sameFields(current, followed)
+          if (state.unsentModelChoices[chatId]) {
+            return matches ? { unsentModelChoices: withoutUnsentModelChoice(state.unsentModelChoices, [chatId]) } : state
+          }
+          return matches ? state : { chatStates: { ...state.chatStates, [chatId]: followed } }
+        }),
       setComposerState: (chatId, composerState) =>
         set((state) => ({
+          unsentModelChoices: withUnsentModelChoice(state.unsentModelChoices, chatId),
           explicitComposerIds: withExplicitChoice(state.explicitComposerIds, chatId),
           chatStates: {
             ...state.chatStates,
@@ -431,7 +480,10 @@ export const useChatPreferencesStore = create<ChatPreferencesState>()(
           },
         })),
       setChatComposerProvider: (chatId, provider) =>
-        set((state) => withChatComposerState(state, chatId, () => composerFromProviderDefaults(provider, state.providerDefaults))),
+        set((state) => ({
+          ...withChatComposerState(state, chatId, () => composerFromProviderDefaults(provider, state.providerDefaults)),
+          unsentModelChoices: withUnsentModelChoice(state.unsentModelChoices, chatId),
+        })),
       setChatComposerModel: (chatId, model) =>
         set((state) => ({ ...withChatComposerState(state, chatId, (composerState) => {
           if (composerState.provider === "claude") return claudeComposer({ ...composerState, model })
@@ -460,7 +512,7 @@ export const useChatPreferencesStore = create<ChatPreferencesState>()(
             modelOptions: {},
             planMode: composerState.planMode,
           }
-        }), explicitComposerIds: withExplicitChoice(state.explicitComposerIds, chatId) })),
+        }), explicitComposerIds: withExplicitChoice(state.explicitComposerIds, chatId), unsentModelChoices: withUnsentModelChoice(state.unsentModelChoices, chatId) })),
       setChatComposerModelOptions: (chatId, modelOptions) =>
         set((state) => ({ ...withChatComposerState(state, chatId, (composerState) => {
           const customModels = currentCustomModels()
@@ -515,7 +567,7 @@ export const useChatPreferencesStore = create<ChatPreferencesState>()(
             modelOptions: {},
             planMode: composerState.planMode,
           }
-        }), explicitComposerIds: withExplicitChoice(state.explicitComposerIds, chatId) })),
+        }), explicitComposerIds: withExplicitChoice(state.explicitComposerIds, chatId), unsentModelChoices: withUnsentModelChoice(state.unsentModelChoices, chatId) })),
       setChatComposerPlanMode: (chatId, planMode) =>
         set((state) => withChatComposerState(state, chatId, (composerState) => ({
           ...composerState,
@@ -531,6 +583,7 @@ export const useChatPreferencesStore = create<ChatPreferencesState>()(
               [chatId]: composerFromProviderDefaults(provider, state.providerDefaults),
             },
             explicitComposerIds: withoutExplicitChoice(state.explicitComposerIds, [chatId]),
+            unsentModelChoices: withUnsentModelChoice(state.unsentModelChoices, chatId),
             pendingProviderSyncChatIds: newPending,
           }
         }),
@@ -540,13 +593,14 @@ export const useChatPreferencesStore = create<ChatPreferencesState>()(
           chatStates: Object.fromEntries(Object.entries(state.chatStates).filter(([chatId]) => !chatIds.includes(chatId))),
           pendingProviderSyncChatIds: new Set([...state.pendingProviderSyncChatIds].filter((chatId) => !chatIds.includes(chatId))),
           explicitComposerIds: withoutExplicitChoice(state.explicitComposerIds, chatIds),
+          unsentModelChoices: withoutUnsentModelChoice(state.unsentModelChoices, chatIds),
         })),
     }),
     {
       name: "chat-preferences-state",
       storage: localPersistStorage(),
       version: 1,
-      partialize: (state) => ({ chatStates: state.chatStates }),
+      partialize: (state) => ({ chatStates: state.chatStates, unsentModelChoices: state.unsentModelChoices }),
     }
   )
 )
