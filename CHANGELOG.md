@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.148.0](https://github.com/cuongtranba/kanna/compare/v1.147.2...v1.148.0) (2026-12-28)
+
+
+### Features
+
+* **keybindings:** one action table drives every page shortcut, Search and Settings ([#1891](https://github.com/cuongtranba/kanna/issues/1891)) ([5c33dcc](https://github.com/cuongtranba/kanna/commit/5c33dcc0819763096cc5a8115420f04cbe741edb))
+
 ## [1.147.2](https://github.com/cuongtranba/kanna/compare/v1.147.1...v1.147.2) (2026-12-28)
 
 
