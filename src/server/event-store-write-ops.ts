@@ -269,9 +269,11 @@ export function buildChatModelEvent(
   chatId: string,
   model: string,
   modelOptions?: ModelOptions,
+  provider?: AgentProvider,
 ): ChatEvent | null {
   const chat = requireLiveChat(chatsById, chatId)
   const unchanged = chat.model === model
+    && chat.modelProvider === provider
     && JSON.stringify(chat.modelOptions ?? null) === JSON.stringify(modelOptions ?? null)
   if (unchanged) return null
   return {
@@ -281,6 +283,7 @@ export function buildChatModelEvent(
     chatId,
     model,
     ...(modelOptions !== undefined ? { modelOptions } : {}),
+    ...(provider !== undefined ? { provider } : {}),
   }
 }
 

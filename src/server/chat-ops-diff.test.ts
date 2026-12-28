@@ -11,6 +11,7 @@ function makeRuntime(overrides?: Partial<ChatRuntime>): ChatRuntime {
     status: "idle",
     isDraining: false,
     provider: "claude",
+    modelSelection: null,
     planMode: false,
     sessionTokensByProvider: {},
     timings: {

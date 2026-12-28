@@ -14,6 +14,7 @@ function makeRuntime(chatId: string): ChatRuntime {
     status: "idle",
     isDraining: false,
     provider: "claude",
+    modelSelection: null,
     planMode: false,
     sessionTokensByProvider: {},
     timings: {

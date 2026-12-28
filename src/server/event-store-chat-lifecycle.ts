@@ -233,6 +233,7 @@ export function applyChatLifecycleEvent(
       if (!chat) break
       chat.model = event.model
       chat.modelOptions = event.modelOptions
+      chat.modelProvider = event.provider
       chat.updatedAt = event.timestamp
       break
     }

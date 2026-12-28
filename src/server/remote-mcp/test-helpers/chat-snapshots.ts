@@ -52,6 +52,7 @@ function emptyChatSnapshot(): ChatSnapshot {
       status: "idle",
       isDraining: false,
       provider: "claude",
+      modelSelection: null,
       planMode: false,
       sessionTokensByProvider: {},
       timings: {

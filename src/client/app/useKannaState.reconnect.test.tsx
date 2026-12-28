@@ -23,6 +23,7 @@ function chatSnapshot(overrides: Partial<ChatSnapshot>): ChatSnapshot {
       status: "idle",
       isDraining: false,
       provider: "claude",
+      modelSelection: null,
       planMode: false,
       sessionTokensByProvider: {},
       timings: {

@@ -309,8 +309,8 @@ export class EventStore implements PushEventStore {
     await this.commit(buildChatProviderEvent(this.state.chatsById, chatId, provider))
   }
 
-  async setChatModel(chatId: string, model: string, modelOptions?: ModelOptions) {
-    await this.commit(buildChatModelEvent(this.state.chatsById, chatId, model, modelOptions))
+  async setChatModel(chatId: string, model: string, modelOptions?: ModelOptions, provider?: AgentProvider) {
+    await this.commit(buildChatModelEvent(this.state.chatsById, chatId, model, modelOptions, provider))
   }
 
   async setPlanMode(chatId: string, planMode: boolean) {

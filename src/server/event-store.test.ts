@@ -8,6 +8,7 @@ import type { TranscriptEntry } from "#shared/types.ts"
 import { createEmptyState, type SnapshotFile, type StoreEvent, type StoreState } from "#server/events.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import { EventStore } from "#server/event-store.ts"
+import { deriveChatSnapshot } from "#server/read-models.ts"
 import { applyStoreEvent } from "#server/event-store-apply.ts"
 import { getLatestContextWindowUsage } from "#server/proactive-compact.ts"
 import { deriveCronJobs, findRunningCronRuns } from "#server/cron/read-model.ts"
@@ -312,6 +313,28 @@ describe("EventStore", () => {
     expect(reloadedChat.model).toBe("claude-opus-4-8")
     expect(reloadedChat.modelOptions).toEqual({
       claude: { reasoningEffort: "high", contextWindow: "1m" },
+    })
+  })
+
+  test("a chat snapshot names the model a send chose and its provider, also after a restart", async () => {
+    const dataDir = await createTempDataDir()
+    const store = new EventStore(dataDir)
+    await store.initialize()
+    const project = await store.openProject("/tmp/project")
+    const chat = await store.createChat(project.id)
+    await store.setChatProvider(chat.id, "claude")
+    await store.setChatModel(chat.id, "gpt-5.4", { codex: { reasoningEffort: "low" } }, "codex")
+
+    const reloaded = new EventStore(dataDir)
+    await reloaded.initialize()
+    const snapshot = deriveChatSnapshot(reloaded.state, chat.id, {
+      getMessages: () => ({ messages: [], history: { hasOlder: false, olderCursor: null, recentLimit: 200 } }),
+      getTunnelEvents: () => [],
+    })
+    expect(snapshot?.runtime.modelSelection).toEqual({
+      provider: "codex",
+      model: "gpt-5.4",
+      modelOptions: { codex: { reasoningEffort: "low" } },
     })
   })
 

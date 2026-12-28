@@ -503,6 +503,40 @@ describe("initializeComposerForChat — provider sync (issue #65)", () => {
   })
 })
 
+describe("a chat whose model was chosen elsewhere", () => {
+  const model = () => useChatPreferencesStore.getState().getComposerState("chat-a").model
+
+  test("a model picked but not sent yet survives updates until the chat runs on it, then the chat is followed again", () => {
+    const store = useChatPreferencesStore.getState()
+    store.followChatModel("chat-a", { provider: "claude", model: "claude-opus-5-5" })
+    store.setChatComposerModel("chat-a", "claude-sonnet-4-6")
+
+    store.followChatModel("chat-a", { provider: "claude", model: "claude-opus-5-5" })
+    expect(model()).toBe("claude-sonnet-4-6")
+
+    const sent = store.getComposerState("chat-a")
+    if (sent.provider !== "claude") throw new Error("expected a Claude composer")
+    store.followChatModel("chat-a", { provider: "claude", model: sent.model, modelOptions: { claude: sent.modelOptions } })
+    store.followChatModel("chat-a", { provider: "claude", model: "claude-opus-5-5" })
+    expect(model()).toBe("claude-opus-5-5")
+  })
+
+  test("following a chat onto another provider keeps the composer's plan mode", () => {
+    const store = useChatPreferencesStore.getState()
+    store.initializeComposerForChat("chat-a", { providerHint: "claude" })
+    store.setChatComposerPlanMode("chat-a", true)
+
+    store.followChatModel("chat-a", { provider: "codex", model: "gpt-5.4", modelOptions: { codex: { reasoningEffort: "low", fastMode: true } } })
+
+    expect(store.getComposerState("chat-a")).toEqual({
+      provider: "codex",
+      model: "gpt-5.4",
+      modelOptions: { reasoningEffort: "low", fastMode: true },
+      planMode: true,
+    })
+  })
+})
+
 describe("a new Claude composer under a Claude default that follows the account", () => {
   const LIVE_CLAUDE_CATALOG = {
     models: [{ id: "claude-opus-5-6", label: "Opus 5.6", aliases: ["opus"] }, { id: "claude-opus-5-7", label: "Opus 5.7" }],

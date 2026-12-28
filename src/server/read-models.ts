@@ -18,7 +18,7 @@ import type {
   SubagentRunSummary,
 } from "#shared/types.ts"
 import { mergeCustomModels, SUBAGENT_RECENT_ENTRY_LIMIT } from "#shared/types.ts"
-import type { ProviderCatalogEntry } from "#shared/provider-model-types.ts"
+import type { ChatModelSelection, ProviderCatalogEntry } from "#shared/provider-model-types.ts"
 import { withCustomProviders, type CustomProviderPublic } from "#shared/custom-providers.ts"
 import { buildLoopProgress } from "#shared/loop-progress.ts"
 import { currentNativeTasks, deriveChatTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
@@ -469,6 +469,12 @@ export interface ChatSnapshotSources {
   catalogSources?: ProviderCatalogSources
 }
 
+function chatModelSelection(chat: ChatRecord): ChatModelSelection | null {
+  const provider = chat.modelProvider ?? chat.provider
+  if (!provider || !chat.model) return null
+  return { provider, model: chat.model, ...(chat.modelOptions ? { modelOptions: chat.modelOptions } : {}) }
+}
+
 export function deriveChatSnapshot(
   state: StoreState,
   chatId: string,
@@ -497,6 +503,7 @@ export function deriveChatSnapshot(
     status: deriveStatus(chat, activeStatuses.get(chat.id)),
     isDraining: drainingChatIds.has(chat.id),
     provider: chat.provider,
+    modelSelection: chatModelSelection(chat),
     planMode: chat.planMode,
     sessionTokensByProvider: { ...chat.sessionTokensByProvider },
     timings: deriveTimings(

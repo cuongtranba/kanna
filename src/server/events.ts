@@ -42,6 +42,7 @@ export interface ChatRecord {
   provider: AgentProvider | null
   model?: string
   modelOptions?: ModelOptions
+  modelProvider?: AgentProvider
   planMode: boolean
   sessionTokensByProvider: Partial<Record<AgentProvider, string | null>>
   sourceHash: string | null
@@ -208,6 +209,7 @@ export type ChatEvent =
       chatId: string
       model: string
       modelOptions?: ModelOptions
+      provider?: AgentProvider
     }
   | {
       v: StoreVersion
