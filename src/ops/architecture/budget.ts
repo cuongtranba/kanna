@@ -133,6 +133,15 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
     rationale:
       "types.ts re-exports eight modules wholesale, giving 227 importers a dependency on 306 declarations to use two or three. Extraction moved the code out but preserved the fan-in, so nothing in the import graph says which part of the domain a module touches.",
   },
+  {
+    id: "raw-keydown-listeners",
+    include: ["src/client/"],
+    pattern: 'add(?:Window|WindowCapture)Listener\\("keydown"',
+    max: 5,
+    issue: 1891,
+    rationale:
+      "A shortcut matched in its own window keydown listener is invisible to Settings and Search, cannot be rebound and decides for itself whether it fires while the user types. Six listeners each did that. useKeyCommands is now the one listener that turns a key into a keybinding action; the other four follow something a single key press cannot express: the held modifiers of the sidebar number jump and the recent-tab switcher, the sticky chat focus and the zoomed diagram's Escape. A new shortcut is a KEYBINDING_DEFINITIONS entry handled through useKeyCommands, never a sixth listener.",
+  },
 ]
 
 export const TEST_SOURCE_SUFFIXES: readonly string[] = [".test.ts", ".test.tsx"]
