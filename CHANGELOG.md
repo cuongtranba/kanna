@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.147.2](https://github.com/cuongtranba/kanna/compare/v1.147.1...v1.147.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **composer:** show the model a chat runs on when it was chosen over MCP ([#1889](https://github.com/cuongtranba/kanna/issues/1889)) ([f05c3d3](https://github.com/cuongtranba/kanna/commit/f05c3d3752a12199cb28ddecff30b47de58df763))
+
 ## [1.147.1](https://github.com/cuongtranba/kanna/compare/v1.147.0...v1.147.1) (2026-12-28)
 
 
