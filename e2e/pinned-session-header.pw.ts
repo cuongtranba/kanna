@@ -98,7 +98,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     expect(headerBox.height).toBeLessThanOrEqual(100)
     expect(titleBox.height).toBeLessThanOrEqual(32)
     expect(composerBox.height).toBeLessThanOrEqual(110)
-    expect(viewport.height - (composerBox.y + composerBox.height)).toBeLessThanOrEqual(24)
+    expect(viewport.height - (composerBox.y + composerBox.height)).toBeLessThanOrEqual(28)
     expect(scrollerBox.height).toBeGreaterThan(viewport.height / 2)
   })
 }

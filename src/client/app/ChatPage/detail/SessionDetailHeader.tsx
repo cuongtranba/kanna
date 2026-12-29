@@ -4,6 +4,7 @@ import type { KannaStatus, SidebarChatRow, SidebarProjectGroup } from "#shared/t
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 import { chatRowActionKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 import { Button } from "#client/components/ui/button.tsx"
+import { TruncatedText } from "#client/components/ui/truncated-text.tsx"
 import { ProjectBadge } from "#client/components/workspace/ProjectBadge.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { WorkspaceNavigation } from "#client/components/workspace/WorkspaceHeader.tsx"
@@ -85,18 +86,22 @@ export function SessionDetailHeader() {
   const showsOwner = inspectorSection !== null && (place !== null || branch !== null)
 
   return (
-    <header aria-labelledby={titleId} className="@container pt-[26px]">
-      <div className="flex items-center gap-[9px]">
+    <header aria-labelledby={titleId} className="@container pt-2">
+      <div className="mb-2 flex items-center gap-[9px] max-md:mb-3">
         <ProjectBadge projectId={projectId} className="max-roomy:size-[31px]" />
         <div className="flex min-w-0 flex-col">
-          <span className={cn("min-w-0 truncate text-sm text-foreground", showsOwner && "leading-[1.3]")}>{projectName}</span>
+          <h2 id={titleId} className="min-w-0 text-16 font-semibold leading-[1.3] tracking-[-0.2px] text-foreground">
+            <TruncatedText inline tooltip={title} className="block">{title}</TruncatedText>
+          </h2>
           {showsOwner ? (
             <p id={ownerId} className="min-w-0 truncate text-xs leading-[1.4] text-muted-foreground">
               {branch ? <span className="font-medium text-foreground">{branch}</span> : null}
               {branch && place ? " · " : null}
               {place}
             </p>
-          ) : null}
+          ) : (
+            <span className="min-w-0 truncate text-xs leading-[1.4] text-muted-foreground">{projectName}</span>
+          )}
           <WrongProjectButton chatId={chatId} />
         </div>
         {inspectorSection !== null ? (
@@ -124,11 +129,8 @@ export function SessionDetailHeader() {
           {pinned ? "Unpin" : "Pin"}
         </Button>
       </div>
-      <h2 id={titleId} className="my-[17px] text-27 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground [overflow-wrap:anywhere] max-roomy:text-22">
-        {title}
-      </h2>
       <div className="overflow-x-auto max-md:-mt-[6.6px] max-md:pt-[6.6px]">
-      <nav ref={navRef} aria-label="Session views" className="flex w-max min-w-full gap-[3px] border-b border-border pb-[13px]">
+      <nav ref={navRef} aria-label="Session views" className="flex w-max min-w-full gap-[3px] border-b border-border pb-2">
         {DETAIL_VIEWS.map((tab) => (
           <button
             key={tab.view}

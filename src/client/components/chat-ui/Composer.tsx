@@ -167,7 +167,7 @@ export function Composer({
                       {placeholderHint}
                     </div>
                   }
-                  className={cn("min-h-[69px] max-h-[200px] w-full overflow-auto border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] shadow-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0", editorCorner && "pr-11")}
+                  className={cn(startsSession ? "min-h-[69px]" : "min-h-[33px]", "max-h-[200px] w-full overflow-auto border-0 bg-transparent px-1.5 py-[5px] text-16 leading-[1.45] shadow-none outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0", editorCorner && "pr-11")}
                   aria-label={label}
                   aria-placeholder={placeholder}
                   aria-multiline="true"
