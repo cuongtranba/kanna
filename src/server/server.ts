@@ -573,6 +573,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     packageUpdateManager,
     genuiDatasets,
     projectRouter: startProjectRouter(store, oauthPool),
+    memory,
     webhooks: webhooks.registry,
     inbox,
     mcpSources,

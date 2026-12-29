@@ -57,6 +57,7 @@ import { handleProjectPathsCommand, handleUploadDeleteCommand } from "#server/ws
 import { handleProjectRouteCommand } from "#server/ws-router-project-route.ts"
 import type { ProjectRouter } from "#server/project-router.ts"
 import { handlePluginsCommand, type PluginsHostDep } from "#server/ws-router-plugins.ts"
+import { handleMemoryCommand } from "#server/ws-router-memory.ts"
 import { createPluginsHost } from "#server/plugins/plugin-service-host.ts"
 import { listProjectPaths } from "#server/project-paths.ts"
 import { deleteProjectUpload } from "#server/uploads.ts"
@@ -133,6 +134,7 @@ interface CreateWsRouterArgs {
   readPackageInventory?: SettingsCommandDeps["readPackageInventory"]
   skillLockPath?: string
   plugins?: PluginsHostDep
+  memory?: Parameters<typeof handleMemoryCommand>[0]
   scheduleChatCheck?: BroadcastManagerDeps["scheduleChatCheck"]
   referencedChatIds?: BroadcastManagerDeps["referencedChatIds"]
 }
@@ -181,6 +183,7 @@ export function createWsRouter({
   readPackageInventory,
   skillLockPath,
   plugins,
+  memory,
   scheduleChatCheck,
   referencedChatIds,
 }: CreateWsRouterArgs) {
@@ -403,6 +406,7 @@ export function createWsRouter({
       () => handleUploadDeleteCommand(store, deleteProjectUpload, sendToClient, command, id),
       () => handleProjectRouteCommand(projectRouter, sendToClient, command, id),
       () => handlePluginsCommand(resolvedPlugins, sendToClient, command, id),
+      () => handleMemoryCommand(memory, sendToClient, command, id),
       () => handlePushCommand(
         {
           pushManager,
