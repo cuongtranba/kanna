@@ -12,3 +12,4 @@ code:
   - src/shared/custom-provider-presets.ts
   - src/shared/anthropic-base-url.ts
   - src/shared/anthropic-base-url.test.ts
+  - src/shared/run-environments/provider-traits.ts

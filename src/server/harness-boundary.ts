@@ -1,6 +1,7 @@
 import path from "node:path"
 import type { AgentProvider } from "#shared/core-types.ts"
 import type { HarnessProfile } from "#shared/harness-profile.ts"
+import { HARNESS_TRAITS, PROVIDER_RUN_TRAITS } from "#shared/run-environments/provider-traits.ts"
 import { cardWorktreeDir } from "#server/board-start-work.ts"
 
 export interface HarnessBoundary {
@@ -43,9 +44,10 @@ export function confinedBoundary(profile: HarnessProfile, allowedPaths: readonly
 }
 
 export function boundaryRefusal(boundary: HarnessBoundary | null | undefined, provider: AgentProvider): string | null {
-  if (!boundary || provider !== "antigravity") return null
+  const traits = HARNESS_TRAITS[PROVIDER_RUN_TRAITS[provider].harness]
+  if (!boundary || traits.confinable) return null
   const what = boundary.kind === "workspace" ? "this project's workspace boundary" : "a subagent's allowed paths"
-  return `Antigravity cannot be confined by ${what} and would approve every request on its own, so Kanna did not start it. Use Claude or Codex here, or switch the project's Harness boundary to Full access.`
+  return `${traits.label} cannot be confined by ${what} and would approve every request on its own, so Kanna did not start it. Use Claude or Codex here, or switch the project's Harness boundary to Full access.`
 }
 
 export function harnessSpawnKey(harness: HarnessProfile, boundary: HarnessBoundary | undefined): string {
