@@ -25,9 +25,12 @@ with the worktree — merge, discard, or leave it.
 
 For changes you want to review before anything runs:
 
-1. Choose **Plan mode** in the composer and send your prompt
+1. Choose **Plan mode** in the composer and send your prompt, or on a Claude chat
+   just ask for a plan: the agent enters plan mode by itself
 2. The agent proposes a plan and stops for approval
 3. Choose **Approve**, **Approve & Clear**, **Suggest Edits** or **Cancel**
+4. Once approved, the agent creates one task per step and carries them all out;
+   the Tasks card shows the progress
 
 A pending plan waits as long as you need, but only in memory: a
 [server restart does not keep it](/features/security-sandboxing/).

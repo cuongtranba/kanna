@@ -164,6 +164,8 @@ The composer offers in-place pickers for slash commands, file mentions, project 
 
 The agent proposes a plan, and Kanna shows it as a card to **Approve**, **Approve & Clear** (start the work with a cleared context) or send back with **Suggest Edits**.
 
+You do not have to switch plan mode on first. When you ask a Claude chat for a plan ("create a plan to…"), the agent enters plan mode by itself and the card appears. After you approve, it creates one task per step, which the chat's Tasks card shows, and works through all of them. Say that it may go ahead without your approval and it skips the card and starts from the tasks. On Codex and Antigravity, plan mode starts only from the composer.
+
 A plan or question waiting for your answer is still there when the browser reconnects. A server restart does not keep it; ask the agent again after a restart. You can also answer a question by typing in the composer: on chats that run on the Claude Agent SDK, a plain text message closes the question card and the agent reads it as your reply. This needs a Claude Code version that supports it; otherwise the message waits in the queue.
 
 <Screenshot
