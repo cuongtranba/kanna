@@ -25,6 +25,15 @@ export function spokenOutput(output: string): string {
     .join("\n")
 }
 
+const TRUST_CHOICES = /❯No,exitYes,Itrustthisrepository|No,exit❯Yes,Itrustthisrepository/gu
+
+export function highlightedTrustChoice(output: string): "no" | "yes" | null {
+  const shown = output.replace(ESCAPE_SEQUENCES, "").replace(/\s+/gu, "")
+  const latest = shown.match(TRUST_CHOICES)?.at(-1)
+  if (latest === undefined) return null
+  return latest.startsWith("❯") ? "no" : "yes"
+}
+
 export function createdSessionOf(output: string): CloudSession {
   const match = SESSION_URL.exec(output.replace(ESCAPE_SEQUENCES, ""))
   if (match?.[1] === undefined) {

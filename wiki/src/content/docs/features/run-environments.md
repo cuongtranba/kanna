@@ -86,6 +86,11 @@ run. Kanna pushes a task branch, starts the session, and then watches the branch
 with short `git` calls. When the run is done, its answer, commits and changes
 appear in the chat. The bar above the composer links to the session in Claude.
 
+- Starting a cloud run marks the repository as trusted in the Claude Code CLI,
+  which otherwise asks first. The CLI remembers this, so it also applies when you
+  run `claude` there yourself: the project's settings can then run hooks and
+  pre-approve tools without asking. Use Claude cloud only for repositories you
+  trust.
 - A follow-up message continues the same session.
 - **Continue here** brings the branch and the conversation back to this machine,
   in a worktree.
