@@ -394,7 +394,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     onChange: () => router.scheduleBroadcast(),
     lifetime,
   })
-  const memory = startMemory({ appSettings, dataDir: store.dataDir, env: process.env })
+  const memory = startMemory({ appSettings, store, env: process.env, oauthPool })
   const getRunVariables = (provider: AgentProvider) => appSettings.getRunVariables(LOCAL_ENVIRONMENT_ID, provider)
   const { agentToolsBridge, ...peerMessaging } = createPeerMessaging(
     store,
@@ -403,13 +403,13 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     resolveCustomMcpServers,
     getRunVariables,
     mcpSkills.host,
-    memory,
+    memory.access,
   )
   agent = new AgentCoordinator({
     store,
     ...peerMessaging,
     mcpSkills,
-    memory,
+    memory: memory.access,
     scheduleManager,
     cronScheduler,
     runtimeConfig: resolveAgentRuntimeConfig(process.env),
@@ -429,7 +429,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     localCatalog,
     cliCommands,
     genuiDatasets,
-    onTurnOutcome: (chatId, outcome) => pushManager.noteTurnOutcome(chatId, outcome),
+    onTurnOutcome: (chatId, outcome) => { pushManager.noteTurnOutcome(chatId, outcome); memory.noteTurnOutcome(chatId, outcome) },
     chatPolicy: { ...POLICY_DEFAULT, defaultAction: "auto-allow" },
     getSubagents: () => {
       const { subagents, customModels } = appSettings.getSnapshot()
