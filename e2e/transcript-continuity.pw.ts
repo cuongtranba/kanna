@@ -249,13 +249,14 @@ test("reading old turns while the agent streams, a prepend of older history keep
   const ticks = await fixtureAgentProgressTicks(kannaHome)
   await expect.poll(() => fixtureAgentProgressTicks(kannaHome)).toBeGreaterThanOrEqual(ticks + 3)
   expect(await rowTop(page, anchor.id)).toBe(anchor.top)
+  const topBefore = await exactRowTop(page, anchor.id) ?? Number.NaN
 
   releaseHistory()
   await expect.poll(async () => {
     await page.waitForTimeout(100)
     return await page.evaluate(() => document.querySelectorAll("[data-transcript-row-id]").length)
   }).toBeGreaterThan(0)
-  await expect.poll(() => rowTop(page, anchor.id)).toBe(anchor.top)
+  await expect.poll(async () => Math.abs((await exactRowTop(page, anchor.id) ?? Number.NaN) - topBefore)).toBeLessThan(1)
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toBe(anchor.text)
   await page.mouse.move(640, 400)
   await page.mouse.wheel(0, -600)
