@@ -64,6 +64,7 @@
     "install:dev": "bun install && bun run build && bun install -g .",
     "start": "KANNA_CLI_MODE=child ./bin/kanna",
     "test": "bun --bun vp test run",
+    "eval:memory": "KANNA_RUN_LIVE_MEMORY_EVAL=1 bun --bun vp test run --reporter=verbose src/server/memory/memory-eval.live.test.ts",
     "test:e2e": "bun run build:client && playwright test -c e2e/playwright.config.ts",
     "test:smoke": "playwright test -c e2e/playwright.config.ts e2e/smoke.pw.ts",
     "test:visual": "bun run build:client && vp test run -c e2e/visual/vitest.config.ts --project layout --project regression --update=none",

@@ -68,21 +68,33 @@ function wordsOf(text: string): string[] {
 
 const HEADLINE_WEIGHT = 3
 
-function relevance(record: MemoryRecord, terms: readonly string[]): number {
-  const headline = new Set(wordsOf(`${record.name} ${record.description}`))
-  const body = new Set(wordsOf(record.content))
-  let score = 0
-  for (const term of terms) {
-    if (headline.has(term)) score += HEADLINE_WEIGHT
-    if (body.has(term)) score += 1
-  }
-  return score
+interface IndexedMemory<T> {
+  record: T
+  headline: ReadonlySet<string>
+  body: ReadonlySet<string>
 }
 
 export function rankMemories<T extends MemoryRecord>(records: readonly T[], query: string, limit: number): T[] {
   const terms = [...new Set(wordsOf(query))]
-  return records
-    .map((record) => ({ record, score: relevance(record, terms) }))
+  const indexed: IndexedMemory<T>[] = records.map((record) => ({
+    record,
+    headline: new Set(wordsOf(`${record.name} ${record.description}`)),
+    body: new Set(wordsOf(record.content)),
+  }))
+  const rarity = new Map(
+    terms.map((term) => {
+      const holders = indexed.filter((note) => note.headline.has(term) || note.body.has(term)).length
+      return [term, holders === 0 ? 0 : Math.log(1 + indexed.length / holders)]
+    }),
+  )
+  const scoreOf = (note: IndexedMemory<T>) =>
+    terms.reduce(
+      (score, term) =>
+        score + (rarity.get(term) ?? 0) * ((note.headline.has(term) ? HEADLINE_WEIGHT : 0) + (note.body.has(term) ? 1 : 0)),
+      0,
+    )
+  return indexed
+    .map((note) => ({ record: note.record, score: scoreOf(note) }))
     .filter((hit) => hit.score > 0)
     .sort((a, b) => b.score - a.score || b.record.updatedAt - a.record.updatedAt)
     .slice(0, limit)
