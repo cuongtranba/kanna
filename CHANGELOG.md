@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.151.0](https://github.com/cuongtranba/kanna/compare/v1.150.0...v1.151.0) (2026-12-29)
+
+
+### Features
+
+* **prompt:** load the UI guide and MCP skill descriptions only when needed ([#1909](https://github.com/cuongtranba/kanna/issues/1909)) ([457f3d7](https://github.com/cuongtranba/kanna/commit/457f3d73a90d2e144ccfc90e01d984464facad24))
+
 ## [1.150.0](https://github.com/cuongtranba/kanna/compare/v1.149.0...v1.150.0) (2026-12-29)
 
 
