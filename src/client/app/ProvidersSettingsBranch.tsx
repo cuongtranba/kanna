@@ -1,5 +1,12 @@
 import { useEffect } from "react"
-import { CLAUDE_IDLE_TIMEOUT_MS_BOUND, CLAUDE_MAX_CONCURRENT_BOUND } from "#shared/settings/bounds.ts"
+import { CLAUDE_IDLE_TIMEOUT_MS_BOUND } from "#shared/settings/bounds.ts"
+import {
+  effectiveWarmProcesses,
+  LOCAL_ENVIRONMENT_ID,
+  localEnvironmentOf,
+  WARM_PROCESSES_BOUND,
+  WARM_PROCESSES_DEFAULT,
+} from "#shared/run-environments/settings.ts"
 import {
   CLAUDE_AUTO_COMPACT_WINDOW_AUTO,
   CLAUDE_AUTO_COMPACT_WINDOW_CHOICES,
@@ -17,7 +24,7 @@ import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { resolveNumberCommit } from "#client/lib/numberDraft.ts"
-import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { selectRunEnvironments, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
@@ -137,19 +144,20 @@ function ClaudeLifecycleRows({ state }: { state: Pick<KannaState, "handleWriteAp
   const lifecycle = useAppSettingsStore((s) => s.settings?.claudeDriver.lifecycle)
   const setAppSettingsError = useGeneralSettingsStore((s) => s.setAppSettingsError)
   const idleMinutes = Math.round((lifecycle?.idleTimeoutMs ?? CLAUDE_LIFECYCLE_DEFAULTS.idleTimeoutMs) / 60_000)
-  const maxConcurrent = lifecycle?.maxConcurrent ?? CLAUDE_LIFECYCLE_DEFAULTS.maxConcurrent
+  const localEnvironment = localEnvironmentOf(useAppSettingsStore(selectRunEnvironments))
+  const warmProcesses = localEnvironment ? effectiveWarmProcesses(localEnvironment) : WARM_PROCESSES_DEFAULT
   const idleDraft = useProvidersSectionStore((s) => s.claudeIdleMinutesDraft)
   const setIdleDraft = useProvidersSectionStore((s) => s.setClaudeIdleMinutesDraft)
-  const maxConcurrentDraft = useProvidersSectionStore((s) => s.claudeMaxConcurrentDraft)
-  const setMaxConcurrentDraft = useProvidersSectionStore((s) => s.setClaudeMaxConcurrentDraft)
+  const warmProcessesDraft = useProvidersSectionStore((s) => s.warmProcessesDraft)
+  const setWarmProcessesDraft = useProvidersSectionStore((s) => s.setWarmProcessesDraft)
 
   useEffect(() => {
     setIdleDraft(String(idleMinutes))
   }, [idleMinutes, setIdleDraft])
 
   useEffect(() => {
-    setMaxConcurrentDraft(String(maxConcurrent))
-  }, [maxConcurrent, setMaxConcurrentDraft])
+    setWarmProcessesDraft(String(warmProcesses))
+  }, [warmProcesses, setWarmProcessesDraft])
 
   function commitIdleMinutes() {
     const result = resolveNumberCommit(idleDraft, idleMinutes, IDLE_MINUTES_RANGE)
@@ -163,16 +171,16 @@ function ClaudeLifecycleRows({ state }: { state: Pick<KannaState, "handleWriteAp
     write({ claudeDriver: { lifecycle: { idleTimeoutMs: result.value * 60_000 } } })
   }
 
-  function commitMaxConcurrent() {
-    const result = resolveNumberCommit(maxConcurrentDraft, maxConcurrent, CLAUDE_MAX_CONCURRENT_BOUND)
+  function commitWarmProcesses() {
+    const result = resolveNumberCommit(warmProcessesDraft, warmProcesses, WARM_PROCESSES_BOUND)
     if (result.kind !== "write") {
-      setMaxConcurrentDraft(String(maxConcurrent))
+      setWarmProcessesDraft(String(warmProcesses))
       if (result.kind === "invalid") {
-        setAppSettingsError(`Max concurrent sessions must be between ${CLAUDE_MAX_CONCURRENT_BOUND.min} and ${CLAUDE_MAX_CONCURRENT_BOUND.max}.`)
+        setAppSettingsError(`Warm processes must be ${WARM_PROCESSES_BOUND.min} or more.`)
       }
       return
     }
-    write({ claudeDriver: { lifecycle: { maxConcurrent: result.value } } })
+    write({ runEnvironments: { update: { id: LOCAL_ENVIRONMENT_ID, patch: { warmProcesses: result.value } } } })
   }
 
   return (
@@ -189,15 +197,14 @@ function ClaudeLifecycleRows({ state }: { state: Pick<KannaState, "handleWriteAp
         hint={`${MIN_IDLE_MINUTES}–${MAX_IDLE_MINUTES} min · default ${DEFAULT_IDLE_MINUTES}`}
       />
       <SettingsNumberRow
-        title="Max concurrent Claude sessions"
-        description="Hard cap on resident Claude processes. Excess sessions are evicted LRU; their next activation cold-starts."
-        min={CLAUDE_MAX_CONCURRENT_BOUND.min}
-        max={CLAUDE_MAX_CONCURRENT_BOUND.max}
+        title="Warm processes"
+        description="Claude processes kept in memory, working or idle, so the next message starts fast. Never fewer than the run slots."
+        min={WARM_PROCESSES_BOUND.min}
         step={1}
-        value={maxConcurrentDraft}
-        onValueChange={setMaxConcurrentDraft}
-        onCommit={commitMaxConcurrent}
-        hint={`${CLAUDE_MAX_CONCURRENT_BOUND.min}–${CLAUDE_MAX_CONCURRENT_BOUND.max} · default ${CLAUDE_LIFECYCLE_DEFAULTS.maxConcurrent}`}
+        value={warmProcessesDraft}
+        onValueChange={setWarmProcessesDraft}
+        onCommit={commitWarmProcesses}
+        hint={`${WARM_PROCESSES_BOUND.min} or more · default ${WARM_PROCESSES_DEFAULT}`}
       />
     </>
   )

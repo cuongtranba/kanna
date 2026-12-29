@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:5069339f4262638668f2f245f1b443bee33debf7b0641c17faa89d11def0eaef -->
+<!-- hash: sha256:bfd3591729dc4610a1223673c78ca0b7747267e198cc1063e78383289d3d4cea -->
 
 ## c3-0 — Kanna (system)
 
@@ -117,7 +117,7 @@ files: .github/workflows/server-build.yml, scripts/aot-build.ts, scripts/build-s
 ## c3-202 — http-ws-server (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data, ref-ws-subscription
-files: src/server/analytics.ts, src/server/app-settings-boolean.ts, src/server/app-settings-claude-session.ts, src/server/app-settings-io.adapter.ts, src/server/app-settings.ts, src/server/beacon-connection.test.ts, src/server/beacon-connection.ts, src/server/beacon-crypto.test.ts, src/server/beacon-crypto.ts, src/server/beacon-pairing-host.ts, src/server/beacon-pairing.test.ts, src/server/beacon-pairing.ts, src/server/beacon-registry.test.ts, src/server/beacon-registry.ts, src/server/beacon-services.test.ts, src/server/beacon-services.ts, src/server/beacon-settings.test.ts, src/server/beacon-settings.ts, src/server/beacon-transfer-files.adapter.ts, src/server/beacon-transfer-files.ts, src/server/beacon-transfer-http.adapter.ts, src/server/beacon-transfer-http.test.ts, src/server/beacon-transfer-tickets.ts, src/server/custom-providers-settings.ts, src/server/env-int.test.ts, src/server/env-int.ts, src/server/fs-stat.adapter.ts, src/server/http-api-routes.ts, src/server/http-dispatcher.ts, src/server/http-route-inventory.test.ts, src/server/http-static.ts, src/server/input-validation.ts, src/server/json-boundary.ts, src/server/json-settings-file.adapter.ts, src/server/lifetime.test.ts, src/server/lifetime.ts, src/server/request-origin-guard.test.ts, src/server/request-origin-guard.ts, src/server/router-housekeeping.ts, src/server/scheduled-work-rehydrate.ts, src/server/server-data-dir.test.ts, src/server/server-io.adapter.ts, src/server/server.ts, src/server/test-helpers/offline-server.ts
+files: src/server/analytics.ts, src/server/app-settings-boolean.ts, src/server/app-settings-claude-session.ts, src/server/app-settings-io.adapter.ts, src/server/app-settings.ts, src/server/beacon-connection.test.ts, src/server/beacon-connection.ts, src/server/beacon-crypto.test.ts, src/server/beacon-crypto.ts, src/server/beacon-pairing-host.ts, src/server/beacon-pairing.test.ts, src/server/beacon-pairing.ts, src/server/beacon-registry.test.ts, src/server/beacon-registry.ts, src/server/beacon-services.test.ts, src/server/beacon-services.ts, src/server/beacon-settings.test.ts, src/server/beacon-settings.ts, src/server/beacon-transfer-files.adapter.ts, src/server/beacon-transfer-files.ts, src/server/beacon-transfer-http.adapter.ts, src/server/beacon-transfer-http.test.ts, src/server/beacon-transfer-tickets.ts, src/server/custom-providers-settings.ts, src/server/env-int.test.ts, src/server/env-int.ts, src/server/fs-stat.adapter.ts, src/server/http-api-routes.ts, src/server/http-dispatcher.ts, src/server/http-route-inventory.test.ts, src/server/http-static.ts, src/server/input-validation.ts, src/server/json-boundary.ts, src/server/json-settings-file.adapter.ts, src/server/lifetime.test.ts, src/server/lifetime.ts, src/server/request-origin-guard.test.ts, src/server/request-origin-guard.ts, src/server/router-housekeeping.ts, src/server/run-environments-settings.test.ts, src/server/run-environments-settings.ts, src/server/scheduled-work-rehydrate.ts, src/server/server-data-dir.test.ts, src/server/server-io.adapter.ts, src/server/server.ts, src/server/settings-collection.ts, src/server/test-helpers/offline-server.ts
 
 ## c3-203 — auth (component)
 container: c3-2 | context: c3-0
@@ -361,7 +361,7 @@ context: c3-0
 ## c3-301 — types (component)
 container: c3-3 | context: c3-0
 refs: ref-strong-typing, rule-strong-typing
-files: src/shared/analytics.ts, src/shared/app-settings-types.ts, src/shared/builtin-commands.ts, src/shared/chat-activity.ts, src/shared/chat-status.ts, src/shared/chat-tasks/**/*.ts, src/shared/claude-api-error-classification.ts, src/shared/claude-session-id.ts, src/shared/codex-error-classification.ts, src/shared/core-types.ts, src/shared/design/**/*.ts, src/shared/dynamic-module.ts, src/shared/equality.ts, src/shared/errors.ts, src/shared/git-diff-types.ts, src/shared/harness-problem.ts, src/shared/harness-profile.schema.ts, src/shared/harness-profile.ts, src/shared/json.test.ts, src/shared/json.ts, src/shared/kanna-system-prompt.test.ts, src/shared/kanna-system-prompt.ts, src/shared/lazyModule.ts, src/shared/log.ts, src/shared/loop-progress.ts, src/shared/markdown-fences.test.ts, src/shared/markdown-fences.ts, src/shared/mask-oauth-key.test.ts, src/shared/mask-oauth-key.ts, src/shared/mcp-types.ts, src/shared/mention-pattern.ts, src/shared/mermaid*.ts, src/shared/numeric.ts, src/shared/pane-tab-width.ts, src/shared/permission-policy.test.ts, src/shared/permission-policy.ts, src/shared/persisted-output.test.ts, src/shared/persisted-output.ts, src/shared/project-mention.test.ts, src/shared/project-mention.ts, src/shared/projectFileUrl.test.ts, src/shared/projectFileUrl.ts, src/shared/provider-model-types.ts, src/shared/run-time.ts, src/shared/settings/**/*.ts, src/shared/sidebar-data.test.ts, src/shared/sidebar-data.ts, src/shared/skill-agents.ts, src/shared/steered-message.test.ts, src/shared/steered-message.ts, src/shared/subagent-types.ts, src/shared/terminal-column-width.ts, src/shared/terminal-scrollback.ts, src/shared/tool-call-types.ts, src/shared/transcript-entry.ts, src/shared/transcript-retraction.ts, src/shared/transcript-types.ts, src/shared/turn-model-selection.ts, src/shared/types.test.ts, src/shared/types.ts, src/shared/vocab.ts
+files: src/shared/analytics.ts, src/shared/app-settings-types.ts, src/shared/builtin-commands.ts, src/shared/chat-activity.ts, src/shared/chat-status.ts, src/shared/chat-tasks/**/*.ts, src/shared/claude-api-error-classification.ts, src/shared/claude-session-id.ts, src/shared/codex-error-classification.ts, src/shared/core-types.ts, src/shared/design/**/*.ts, src/shared/dynamic-module.ts, src/shared/equality.ts, src/shared/errors.ts, src/shared/git-diff-types.ts, src/shared/harness-problem.ts, src/shared/harness-profile.schema.ts, src/shared/harness-profile.ts, src/shared/json.test.ts, src/shared/json.ts, src/shared/kanna-system-prompt.test.ts, src/shared/kanna-system-prompt.ts, src/shared/lazyModule.ts, src/shared/log.ts, src/shared/loop-progress.ts, src/shared/markdown-fences.test.ts, src/shared/markdown-fences.ts, src/shared/mask-oauth-key.test.ts, src/shared/mask-oauth-key.ts, src/shared/mcp-types.ts, src/shared/mention-pattern.ts, src/shared/mermaid*.ts, src/shared/numeric.ts, src/shared/pane-tab-width.ts, src/shared/permission-policy.test.ts, src/shared/permission-policy.ts, src/shared/persisted-output.test.ts, src/shared/persisted-output.ts, src/shared/project-mention.test.ts, src/shared/project-mention.ts, src/shared/projectFileUrl.test.ts, src/shared/projectFileUrl.ts, src/shared/provider-model-types.ts, src/shared/run-environments/settings.schema.ts, src/shared/run-environments/settings.ts, src/shared/run-environments/vocabulary.ts, src/shared/run-time.ts, src/shared/settings/**/*.ts, src/shared/sidebar-data.test.ts, src/shared/sidebar-data.ts, src/shared/skill-agents.ts, src/shared/steered-message.test.ts, src/shared/steered-message.ts, src/shared/subagent-types.ts, src/shared/terminal-column-width.ts, src/shared/terminal-scrollback.ts, src/shared/tool-call-types.ts, src/shared/transcript-entry.ts, src/shared/transcript-retraction.ts, src/shared/transcript-types.ts, src/shared/turn-model-selection.ts, src/shared/types.test.ts, src/shared/types.ts, src/shared/vocab.ts
 
 ## c3-302 — protocol (component)
 container: c3-3 | context: c3-0
@@ -827,10 +827,13 @@ src/server/lifetime.ts → c3-202
 src/server/request-origin-guard.test.ts → c3-202
 src/server/request-origin-guard.ts → c3-202
 src/server/router-housekeeping.ts → c3-202
+src/server/run-environments-settings.test.ts → c3-202
+src/server/run-environments-settings.ts → c3-202
 src/server/scheduled-work-rehydrate.ts → c3-202
 src/server/server-data-dir.test.ts → c3-202
 src/server/server-io.adapter.ts → c3-202
 src/server/server.ts → c3-202
+src/server/settings-collection.ts → c3-202
 src/server/test-helpers/offline-server.ts → c3-202
 src/client/app/PasswordScreen.store.ts → c3-203
 src/server/auth-backend.ts → c3-203
@@ -1514,6 +1517,9 @@ src/shared/project-mention.ts → c3-301
 src/shared/projectFileUrl.test.ts → c3-301
 src/shared/projectFileUrl.ts → c3-301
 src/shared/provider-model-types.ts → c3-301
+src/shared/run-environments/settings.schema.ts → c3-301
+src/shared/run-environments/settings.ts → c3-301
+src/shared/run-environments/vocabulary.ts → c3-301
 src/shared/run-time.ts → c3-301
 src/shared/settings/**/*.ts → c3-301
 src/shared/sidebar-data.test.ts → c3-301

@@ -1,8 +1,6 @@
 import {
   CLAUDE_IDLE_TIMEOUT_MS_MAX,
   CLAUDE_IDLE_TIMEOUT_MS_MIN,
-  CLAUDE_MAX_CONCURRENT_MAX,
-  CLAUDE_MAX_CONCURRENT_MIN,
   GLOBAL_PROMPT_APPEND_MAX_CHARS,
   OAUTH_TOKEN_MAX_CONCURRENT_MIN,
 } from "#shared/types.ts"
@@ -28,13 +26,6 @@ export const CLAUDE_IDLE_TIMEOUT_MS_BOUND = {
   path: "claudeDriver.lifecycle.idleTimeoutMs",
   min: CLAUDE_IDLE_TIMEOUT_MS_MIN,
   max: CLAUDE_IDLE_TIMEOUT_MS_MAX,
-  integer: false,
-} as const satisfies NumericBound
-
-export const CLAUDE_MAX_CONCURRENT_BOUND = {
-  path: "claudeDriver.lifecycle.maxConcurrent",
-  min: CLAUDE_MAX_CONCURRENT_MIN,
-  max: CLAUDE_MAX_CONCURRENT_MAX,
   integer: false,
 } as const satisfies NumericBound
 

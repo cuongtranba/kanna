@@ -2,6 +2,7 @@ import { create } from "zustand"
 import type { AppSettingsPatch, AppSettingsSnapshot, CustomModelEntry, McpServerConfig, TextSnippet } from "#shared/types.ts"
 import type { BeaconConfig } from "#shared/beacon-config.ts"
 import type { CustomProviderPublic } from "#shared/custom-providers.ts"
+import type { RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
 import type { McpSource } from "#shared/mcp-sources/types.ts"
 import { DEFAULT_CHAT_SOUND_ID, DEFAULT_CHAT_SOUND_PREFERENCE } from "#shared/settings/chat-sound.ts"
 import { DEFAULT_EDITOR_PRESET, normalizeEditorCommandTemplate } from "#shared/settings/editor.ts"
@@ -98,3 +99,8 @@ export const selectChatSoundPreference = (state: AppSettingsStoreState): ChatSou
 
 export const selectChatSoundId = (state: AppSettingsStoreState): ChatSoundId =>
   state.settings?.chatSoundId ?? DEFAULT_CHAT_SOUND_ID
+
+const NO_RUN_ENVIRONMENTS: readonly RunEnvironmentPublic[] = []
+
+export const selectRunEnvironments = (state: AppSettingsStoreState): readonly RunEnvironmentPublic[] =>
+  state.settings?.runEnvironments ?? NO_RUN_ENVIRONMENTS

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
+import { defaultRunEnvironment, RUN_QUOTA_PAUSE_DEFAULTS } from "#shared/run-environments/settings.ts"
 import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
 import { randomUUID } from "node:crypto"
 import { mkdtemp, rm } from "node:fs/promises"
@@ -128,6 +129,8 @@ const DEFAULT_APP_SETTINGS_SNAPSHOT: AppSettingsSnapshot = {
   customBeacons: [],
   customModels: [],
   customProviders: [],
+  runEnvironments: [defaultRunEnvironment("local")],
+  runQuotaPause: RUN_QUOTA_PAUSE_DEFAULTS,
   textSnippets: [],
   mcpSources: [],
   claudeDriver: { ...CLAUDE_DRIVER_DEFAULTS, lifecycle: { ...CLAUDE_LIFECYCLE_DEFAULTS } },

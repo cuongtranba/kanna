@@ -62,3 +62,6 @@ code:
   - src/shared/vocab.ts
   - src/shared/harness-problem.ts
   - src/shared/run-time.ts
+  - src/shared/run-environments/settings.ts
+  - src/shared/run-environments/settings.schema.ts
+  - src/shared/run-environments/vocabulary.ts

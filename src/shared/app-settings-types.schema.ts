@@ -44,6 +44,7 @@ import {
   mcpServerTestResultSchema,
 } from "#shared/mcp-types.schema.ts"
 import { mcpSourceInputSchema, mcpSourcePatchSchema, mcpSourceSchema } from "#shared/mcp-sources/types.schema.ts"
+import { runEnvironmentInputSchema, runEnvironmentPatchSchema, runEnvironmentPublicSchema, runQuotaPauseSchema } from "#shared/run-environments/settings.schema.ts"
 import { subagentInputSchema, subagentPatchSchema, subagentSchema } from "#shared/subagent-types.schema.ts"
 import { peerInboundModeSchema } from "#shared/peer-messaging/inbound.schema.ts"
 import { assertParity } from "#shared/type-parity.ts"
@@ -69,7 +70,7 @@ export const claudeAuthSettingsSchema = z.object({
 
 export const keybindingsBindingsSchema = z.record(z.string(), z.array(z.string()))
 
-export const claudeLifecycleSettingsSchema = z.object({ idleTimeoutMs: z.number(), maxConcurrent: z.number() })
+export const claudeLifecycleSettingsSchema = z.object({ idleTimeoutMs: z.number() })
 export const subagentRuntimeSettingsSchema = z.object({ runTimeoutMs: z.number(), defaultLoopSubagentId: z.string().nullable() })
 export const packageUpdateSettingsSchema = z.object({
   checkEnabled: z.boolean(),
@@ -150,6 +151,8 @@ export const appSettingsPatchSchema = z.object({
     })
     .optional(),
   customProviders: z.object(collectionPatchShape(customProviderInputSchema, customProviderPatchSchema)).optional(),
+  runEnvironments: z.object(collectionPatchShape(runEnvironmentInputSchema, runEnvironmentPatchSchema)).optional(),
+  runQuotaPause: runQuotaPauseSchema.partial().optional(),
   textSnippets: z.object(collectionPatchShape(textSnippetInputSchema, textSnippetPatchSchema)).optional(),
   claudeDriver: z.object({ lifecycle: claudeLifecycleSettingsSchema.partial().optional() }).optional(),
   globalPromptAppend: z.string().optional(),
@@ -206,6 +209,8 @@ export const appSettingsSnapshotSchema = z.object({
   customModels: z.array(customModelEntrySchema),
   mcpSources: z.array(mcpSourceSchema),
   customProviders: z.array(customProviderPublicSchema),
+  runEnvironments: z.array(runEnvironmentPublicSchema),
+  runQuotaPause: runQuotaPauseSchema,
   textSnippets: z.array(textSnippetSchema),
   claudeDriver: claudeDriverSettingsSchema,
   globalPromptAppend: z.string(),

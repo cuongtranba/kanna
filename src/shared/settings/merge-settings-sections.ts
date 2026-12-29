@@ -22,6 +22,7 @@ export type SettingsSections = Pick<
   | "peerMessagesInbound"
   | "subagentRuntime"
   | "packageUpdates"
+  | "runQuotaPause"
 >
 
 export function mergeSettingsSections(current: SettingsSections, patch: AppSettingsPatch): SettingsSections {
@@ -74,6 +75,7 @@ export function mergeSettingsSections(current: SettingsSections, patch: AppSetti
         : current.subagentRuntime.defaultLoopSubagentId,
     },
     packageUpdates: { ...current.packageUpdates, ...patch.packageUpdates },
+    runQuotaPause: { ...current.runQuotaPause, ...patch.runQuotaPause },
   }
 }
 
@@ -91,6 +93,7 @@ export function mergeAppSettingsPatch(
     customModels: snapshot.customModels,
     mcpSources: snapshot.mcpSources,
     customProviders: snapshot.customProviders,
+    runEnvironments: snapshot.runEnvironments,
     textSnippets: snapshot.textSnippets,
     installedPlugins: snapshot.installedPlugins,
   }

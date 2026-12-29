@@ -30,3 +30,7 @@ export const PROVIDER_RUN_TRAITS: Readonly<Record<AgentProvider, ProviderRunTrai
   openrouter: { harness: "claude", drawsHarnessQuota: false, runsInCloud: false },
   custom: { harness: "claude", drawsHarnessQuota: false, runsInCloud: false },
 }
+
+export function environmentSupports(kind: "local" | "cloud", harness: RunHarness): boolean {
+  return kind === "local" || Object.values(PROVIDER_RUN_TRAITS).some((traits) => traits.runsInCloud && traits.harness === harness)
+}
