@@ -7,7 +7,7 @@ import {
   planRuns,
   type EnvironmentCapacity,
   type PlannedRun,
-  type RunPlanInput,
+  type QuotaLookup,
   type RunningRun,
   type SlotClass,
   type WaitingRun,
@@ -31,7 +31,7 @@ export interface NextTurn {
 
 export interface RunSchedulerPorts {
   environments(): readonly EnvironmentCapacity[]
-  quotas(): RunPlanInput["quotas"]
+  readonly quotaOf: QuotaLookup
   liveTurns(): readonly LiveRun[]
   nextTurn(chatId: string, wish: TurnWish): NextTurn | null
   onWaitChanged(chatId: string): void
@@ -63,6 +63,12 @@ interface SlotSeeker {
 }
 
 const MAX_TIMER_MS = 2_147_483_647
+const QUOTA_RECHECK_MS = 5 * 60_000
+
+function nextLook({ reason, startsAt }: RunInLine, now: number): number[] {
+  if (startsAt !== null) return [startsAt]
+  return reason.kind === "quota_paused" || reason.kind === "quota_reached" ? [now + QUOTA_RECHECK_MS] : []
+}
 
 export class RunScheduler {
   private readonly line = new Map<string, LineEntry>()
@@ -229,7 +235,7 @@ export class RunScheduler {
       environments: this.ports.environments(),
       running: this.working(occupants),
       waiting,
-      quotas: this.ports.quotas(),
+      quotaOf: this.ports.quotaOf,
       now: this.ports.now(),
     })
 
@@ -274,9 +280,10 @@ export class RunScheduler {
   private wakeAtFirstStart(line: readonly RunInLine[]): void {
     this.cancelWake?.()
     this.cancelWake = null
-    const starts = line.flatMap((run) => run.startsAt === null ? [] : [run.startsAt])
-    if (starts.length === 0) return
-    const delay = Math.min(MAX_TIMER_MS, Math.max(1, Math.min(...starts) - this.ports.now()))
+    const now = this.ports.now()
+    const looks = line.flatMap((run) => nextLook(run, now))
+    if (looks.length === 0) return
+    const delay = Math.min(MAX_TIMER_MS, Math.max(1, Math.min(...looks) - now))
     this.cancelWake = this.ports.after(delay, () => { this.pumpNow() })
   }
 

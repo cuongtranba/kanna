@@ -479,6 +479,12 @@ c3-210:
   - src/server/cloud-runs/cloud-cli.adapter.ts
   - src/server/cloud-runs/cloud-run-refused.ts
   - src/shared/run-environments/cloud-run.ts
+  - src/server/run-quotas/run-quotas.ts
+  - src/server/run-quotas/claude-quota.ts
+  - src/server/run-quotas/claude-quota.adapter.ts
+  - src/server/run-quotas/codex-quota.ts
+  - src/server/codex-one-shot-rpc.ts
+  - src/server/signed-in-claude.adapter.ts
 c3-211:
   - src/server/codex-dynamic-tool-call.ts
   - src/server/codex-approval-request.ts

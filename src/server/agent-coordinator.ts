@@ -280,11 +280,9 @@ export class AgentCoordinator {
     })
     this.getSubagents = args.getSubagents ?? (() => [])
     this.getAppSettingsSnapshot = args.getAppSettingsSnapshot ?? (() => ({}))
-    this.runs = createChatRunScheduler({
+    this.runs = createChatRunScheduler(args, {
       chats: () => this.registry,
-      settings: () => this.getAppSettingsSnapshot(),
       nextTurn: (chatId, wish) => nextQueuedTurn(this.registry, chatId, wish),
-      emitStateChange: (chatId) => { this.onStateChange(chatId) },
     })
     this.subagentOrchestrator = new SubagentOrchestrator({
       store: this.store,

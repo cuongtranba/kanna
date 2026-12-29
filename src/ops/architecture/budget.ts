@@ -4,7 +4,7 @@ export const MODULE_LINE_THRESHOLD = 700
 export const MODULE_ALLOWANCES: Readonly<Record<string, number>> = {
   "src/client/app/useKannaState.ts": 790,
   "src/client/components/chat-ui/RightSidebar.tsx": 1975,
-  "src/server/agent-coordinator.ts": 844,
+  "src/server/agent-coordinator.ts": 842,
   "src/server/app-settings.ts": 1421,
   "src/server/board-store.adapter.ts": 1294,
   "src/server/codex-app-server.ts": 953,

@@ -1,5 +1,4 @@
-import { projectProcessEnv } from "#server/project-process-env.ts"
-import { configuredClaudeExecutable } from "#server/claude-spawn-helpers.ts"
+import { claudeCommand, signedInCliEnv } from "#server/signed-in-claude.adapter.ts"
 import { spawnCapture } from "#server/process-utils.adapter.ts"
 import {
   createdSessionOf,
@@ -13,18 +12,6 @@ const LAUNCH_TIMEOUT_MS = 120_000
 const FOLLOW_UP_TIMEOUT_MS = 120_000
 const TELEPORT_TIMEOUT_MS = 180_000
 const TERMINAL_DRAIN_MS = 2_000
-const PROVIDER_VARIABLE = /^(ANTHROPIC_|CLAUDE)/
-const SIGNED_IN_HOME = "CLAUDE_CONFIG_DIR"
-
-function signedInCliEnv(): NodeJS.ProcessEnv {
-  const kept = Object.entries(projectProcessEnv(process.env))
-    .filter(([name]) => name === SIGNED_IN_HOME || !PROVIDER_VARIABLE.test(name))
-  return { ...Object.fromEntries(kept), GIT_TERMINAL_PROMPT: "0" }
-}
-
-function claudeCommand(...args: string[]): string[] {
-  return [configuredClaudeExecutable(process.env) ?? "claude", ...args]
-}
 
 async function runInTerminal(argv: string[], cwd: string): Promise<{ output: string; exitCode: number }> {
   const decoder = new TextDecoder()

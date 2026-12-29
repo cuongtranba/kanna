@@ -441,7 +441,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     },
     getAppSettingsSnapshot,
     getRunVariables,
-    ...wireRunEnvironments(store, getAppSettingsSnapshot),
+    ...wireRunEnvironments(store, getAppSettingsSnapshot, oauthPool),
     persistOAuthState,
     readLlmProvider: llmProvider.read,
     getCustomProviderCredential: (id) => appSettings.getCustomProviderCredential(id),

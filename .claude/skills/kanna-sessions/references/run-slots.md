@@ -9,4 +9,7 @@ to work must show up in `liveChatRuns` (`chat-runs.ts`). Any wait on a person,
 another chat or a subagent wraps itself in `runs.whileBlocked`, which releases the
 slot and returns first in line. A new way to start a turn sets `runOrigin`: a
 missing origin is an automatic run and cannot use the slots kept for typed chats.
-ADR `adr-20261229-run-environments`.
+
+Quota comes from `RunQuotas` (`src/server/run-quotas/`): one reader per harness, at
+most every five minutes, only when an automatic or cloud run asks. No figure means no
+hold; never fill one in. ADR `adr-20261229-run-environments`.
