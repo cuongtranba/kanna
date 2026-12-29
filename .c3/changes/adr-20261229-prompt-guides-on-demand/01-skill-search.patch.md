@@ -1,0 +1,6 @@
+---
+target: c3-226
+scope: block
+base: c3-226#n15434@v1:sha256:e91d518191f2658f0e6a7edae3aec9da4064c0e39f7ced6ace04189117b4ccaa
+---
+| MCP skill host | IN/OUT | McpSkillHost is the single owner of MCP-served skill state: a registry keyed by server id and skill URI, filled by skills/list through a pooled SDK 2.x client per server wrapped in SkillsClient (stdio, http and sse; ws reports skills need http, sse or stdio) over the servers createCustomMcpServerResolver returns with skills not false. Each listing is cached for the server ttlMs clamped to 60 s to 10 min (default 5 min) and refreshed at boot, on a customMcpServers change and lazily on expiry; roster waits for an in-flight refresh at most 3 s and then returns the cache, so a slow server never blocks a spawn. Nothing is persisted. The qualified name is server:name, the skill path when two skills on one server share a name, and mcp:server:name when it collides with a local name, so an MCP skill never shadows a local one. search ranks names above descriptions with the shared rankByQuery and returns at most five rows; search\_skills offers it to every provider, because instructions describe only up to 10 skills and list a larger catalog by name | c3-210 | src/server/mcp-skills/mcp-skill-host.ts, src/server/mcp-skills/mcp-skill-client.adapter.ts, src/server/mcp-skills/mcp-skills-boot.ts |

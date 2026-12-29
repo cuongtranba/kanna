@@ -1,6 +1,6 @@
 ---
 id: c3-240
-c3-seal: 7bdb8e52573e950a61eaa7dd8231d1c3b78c4951412cda41ef64003d9be5785a
+c3-seal: 31118d14796a9fe66db087cf064df16a941f4a56ebce42bba501e53bfe0f9406
 title: genui
 type: component
 category: feature
@@ -44,7 +44,7 @@ Owns the server half of generative UI: resolving file and MCP datasets with a by
 | MCP datasets | IN | A tool is called only when it declares readOnlyHint or the user approved it for this chat; approvals are in memory | c3-208 | src/server/genui/dataset-service.test.ts |
 | DatasetQueryOutcome | OUT | ok, needs_approval, or error with a stable code; decoded with Zod on the client | c3-123 | src/shared/genui/protocol.ts |
 | Turn-end guard | OUT | composeTurnEndGuards feeds the mermaid and GenUI guards through one runner dep; an invalid view is escalated once per content hash | c3-210 | src/server/genui/genui-guard.test.ts |
-| validate_ui | OUT | Returns VALID or the issue list, and resolves file datasets | c3-226 | src/server/genui/validate-ui-tool.ts |
+| validate\_ui and ui\_guide | OUT | validate\_ui returns VALID or the issue list, and resolves file datasets; ui\_guide returns the full view format that Claude's instructions only point to | c3-226 | src/server/genui/validate-ui-tool.ts |
 
 ## Derived Materials
 

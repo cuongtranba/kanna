@@ -1,6 +1,6 @@
 import { tool } from "@anthropic-ai/claude-agent-sdk"
 import { z } from "zod"
-import { formatGenUIIssues, type DatasetDecl } from "#shared/genui/index.ts"
+import { formatGenUIIssues, renderGenUIPromptSection, type DatasetDecl } from "#shared/genui/index.ts"
 import { fail, ok, type ToolResult } from "#server/kanna-mcp-tool.ts"
 import { datasetFileReader } from "#server/genui/dataset-file.adapter.ts"
 import { checkFileDatasetInCwd } from "#server/genui/dataset-service.ts"
@@ -11,6 +11,10 @@ export const VALIDATE_UI_DESCRIPTION =
   + "Pass the JSON object without the fence. A rejection lists every problem by path: "
   + "unknown components or actions, props of the wrong type, dataset metrics that do not exist, "
   + "and file datasets that are missing or outside the working directory. Cheap — call it for every view."
+
+export const UI_GUIDE_DESCRIPTION =
+  "Return the format of a ```kanna-ui view: the spec shape, its datasets, every component with its props, every action, and a worked example. "
+  + "Call it once before the first view you write in a chat. It takes no arguments and renders nothing."
 
 export const validateUiInputShape = {
   spec: z.string().describe("The complete spec JSON, without the surrounding ``` fence."),
@@ -25,9 +29,10 @@ export async function runValidateUi(
   return fail(`INVALID — fix these and validate again:\n${formatGenUIIssues(review.issues)}`)
 }
 
-export function buildValidateUiToolList(chatId: string | null, cwd: string) {
+export function buildGenUIToolList(chatId: string | null, cwd: string) {
   if (!chatId) return []
   return [
+    tool("ui_guide", UI_GUIDE_DESCRIPTION, {}, async () => ok(renderGenUIPromptSection({ canValidate: true }))),
     tool("validate_ui", VALIDATE_UI_DESCRIPTION, validateUiInputShape, async (input) =>
       await runValidateUi(input.spec, (decl) => checkFileDatasetInCwd(datasetFileReader, cwd, decl))),
   ]

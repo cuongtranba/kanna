@@ -26,9 +26,10 @@ actually happens**:
   results, file lists — never code, colours or chart-library options.
 - Kanna validates that description before anything renders. A view with an unknown
   component, a wrong setting, or an action Kanna does not offer is shown as *Unable to
-  show this view* and nothing from it runs. On Claude the agent can check its views with
-  `mcp__kanna__validate_ui` before it answers; Codex and Antigravity are not given that
-  tool. On every provider, if a broken view slips through, Kanna asks the agent once to
+  show this view* and nothing from it runs. On Claude the agent reads the view format
+  from `mcp__kanna__ui_guide` when it needs it, and can check its views with
+  `mcp__kanna__validate_ui` before it answers; Codex and Antigravity get the format in
+  their instructions and have neither tool. On every provider, if a broken view slips through, Kanna asks the agent once to
   fix it at the end of the turn.
 - Views render the same on every provider, stay in the chat history, and render again
   when you reopen the chat.

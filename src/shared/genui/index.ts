@@ -92,7 +92,7 @@ export {
   type PeriodSpec,
   type PeriodWindow,
 } from "#shared/genui/period.ts"
-export { renderGenUIPromptSection, type GenUIPromptOptions } from "#shared/genui/prompt.ts"
+export { renderGenUIPointerSection, renderGenUIPromptSection, type GenUIPromptOptions } from "#shared/genui/prompt.ts"
 export {
   QUERY_DEFAULT_LIMIT,
   QUERY_MAX_LIMIT,
