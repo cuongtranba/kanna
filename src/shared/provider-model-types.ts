@@ -26,7 +26,13 @@ export const CUSTOM_MODEL_PROVIDERS = ["claude", "codex"] as const
 export type CustomModelProvider = (typeof CUSTOM_MODEL_PROVIDERS)[number]
 export const isCustomModelProvider = oneOf(CUSTOM_MODEL_PROVIDERS)
 
-export const DEFAULT_OPENROUTER_SDK_MODEL = "moonshotai/kimi-k2.5:nitro"
+export const DEFAULT_OPENROUTER_SDK_MODEL = "moonshotai/kimi-k3.1-pro:nitro"
+export const RETIRED_OPENROUTER_DEFAULT_MODELS: readonly string[] = ["moonshotai/kimi-k2.5:nitro"]
+
+export function normalizeOpenRouterDefaultModel(model: string | undefined): string {
+  if (model === undefined || RETIRED_OPENROUTER_DEFAULT_MODELS.includes(model)) return DEFAULT_OPENROUTER_SDK_MODEL
+  return model
+}
 export const DEFAULT_CLAUDE_CHAT_MODEL = "claude-opus-5-5"
 export const DEFAULT_CODEX_CHAT_MODEL = "gpt-5.5"
 export const DEFAULT_ANTIGRAVITY_CHAT_MODEL = "gemini-4-carbon"
