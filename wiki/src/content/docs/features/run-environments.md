@@ -50,7 +50,8 @@ With **One worktree per run**, a new chat in a git project works in a worktree
 of its own, so chats in one project can work side by side. A worktree starts
 from the last commit: uncommitted files and ignored folders such as
 `node_modules` are not in it. Kanna does not delete worktrees. Scheduled runs
-and webhook chats stay in the project folder.
+and webhook chats stay in the project folder, and so does a project in a
+subfolder that is not committed yet.
 
 With **The project folder**, chats share the folder and take turns.
 

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { AGENT_PROVIDERS } from "#shared/core-types.ts"
 import { errorMessage, toError } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
 import type { CloudRun } from "#shared/run-environments/cloud-run.ts"
@@ -148,7 +149,7 @@ export class CloudRuns {
       })
       const run: CloudRun = { ...launching, state: "working", sessionId: session.sessionId, sessionUrl: session.url }
       await store.setCloudRun(chat.id, run)
-      await store.setSessionTokenForProvider(chat.id, "claude", null)
+      for (const provider of AGENT_PROVIDERS) await store.setSessionTokenForProvider(chat.id, provider, null)
       await this.note(chat.id, `Running in Claude cloud on branch ${branch}. No agent runs on this machine meanwhile.`, "info")
       return run
     } catch (error) {

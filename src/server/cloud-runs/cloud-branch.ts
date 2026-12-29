@@ -5,6 +5,7 @@ import { CloudRunRefused } from "#server/cloud-runs/cloud-run-refused.ts"
 import { extractGitHubRepoSlug, formatGitFailure, runGit } from "#server/diff-store.ts"
 import {
   addWorktree,
+  branchHasFolder,
   listWorktrees,
   localBranchExists,
   readCheckout,
@@ -17,6 +18,7 @@ const SESSION_BRANCHES = "claude/*"
 const LISTED_FILES = 10
 const INLINE_PATCH_LINES = 200
 const NETWORK_TIMEOUT_MS = 60_000
+const PUSH_TIMEOUT_MS = 5 * 60_000
 const FENCE = "````"
 
 export interface LaunchCheckout {
@@ -84,7 +86,7 @@ export async function openLaunchCheckout(folder: string, branch: string): Promis
     await git(["branch", "-D", branch], root)
   }
   try {
-    await git(["push", REMOTE, `refs/heads/${branch}:refs/heads/${branch}`], worktree.path)
+    await git(["push", REMOTE, `refs/heads/${branch}:refs/heads/${branch}`], root, AbortSignal.timeout(PUSH_TIMEOUT_MS))
   } catch (error) {
     await dispose()
     throw error
@@ -148,15 +150,16 @@ export async function openBranchHere(folder: string, branch: string): Promise<{ 
   const checkout = await readCheckout(folder)
   if (!checkout) throw new Error("The chat's folder is no longer a git checkout.")
   const { root, subfolder } = checkout
-  await fetchBranch(root, branch)
+  const tracking = await fetchBranch(root, branch)
+  const kept = await branchHasFolder(root, tracking, subfolder) ? subfolder : ""
   const existing = (await listWorktrees(root)).find((worktree) => worktree.branch === branch)
   if (existing) {
     await git(["merge", "--ff-only", `${REMOTE}/${branch}`], existing.path)
-    return { root: existing.path, folder: join(existing.path, subfolder) }
+    return { root: existing.path, folder: join(existing.path, kept) }
   }
   const path = await newWorktreePath(root, branch)
   const worktree = await localBranchExists(root, branch)
     ? await addWorktree(root, { kind: "existing-branch", branch, path })
     : await addWorktree(root, { kind: "new-branch", branch, path, base: `${REMOTE}/${branch}` })
-  return { root: worktree.path, folder: join(worktree.path, subfolder) }
+  return { root: worktree.path, folder: join(worktree.path, kept) }
 }

@@ -73,6 +73,43 @@ describe("chat runs", () => {
     }
   })
 
+  test("a run that waits while Kanna shuts down is not started, so its message is still queued afterwards", async () => {
+    const storage = new InMemoryStorageBackend()
+    const store = await openStore(storage)
+    const [busy, next] = await openChats(store, "busy", "next")
+    const { coordinator, send } = startKanna(store)
+    await send(busy, "work")
+    await send(next, "work after that")
+
+    for (const chatId of coordinator.placement.beginShutdown()) await coordinator.cancel(chatId)
+    await coordinator.maybeStartNextQueuedMessage(next)
+    expect([busy, next].filter((chatId) => coordinator.hasActiveTurn(chatId))).toEqual([])
+    await coordinator.dispose()
+
+    expect((await openStore(storage)).getQueuedMessages(next)).toMatchObject([{ content: "work after that" }])
+  })
+
+  test("a run that waits starts when the settings give it a slot", async () => {
+    const store = await openStore(new InMemoryStorageBackend())
+    const [busy, next] = await openChats(store, "busy", "next")
+    const settings = { slots: 1, changed: () => {} }
+    const { coordinator, send } = startKanna(store, {
+      getAppSettingsSnapshot: () => ({ runEnvironments: [{ ...ONE_SLOT, slots: settings.slots }] }),
+      onAppSettingsChange: (listener) => { settings.changed = listener },
+    })
+    try {
+      await send(busy, "work")
+      await send(next, "work beside it")
+      expect(coordinator.hasActiveTurn(next)).toBe(false)
+
+      settings.slots = 2
+      settings.changed()
+      await waitFor(() => coordinator.hasActiveTurn(next))
+    } finally {
+      await coordinator.dispose()
+    }
+  })
+
   test("a chat that asks a question lets another chat work until it is answered", async () => {
     const store = await openStore(new InMemoryStorageBackend())
     const [asking, other] = await openChats(store, "asking", "other")

@@ -169,6 +169,7 @@ describe("cloud runs", () => {
 
   test("a follow-up goes to the same cloud session, and an earlier hand-back does not end it", async () => {
     const { cloud, store, coordinator, chatId } = await openWorld()
+    await store.setSessionTokenForProvider(chatId, "codex", "earlier-codex-session")
     await send(coordinator, chatId, "first")
     cloud.handBack("blocked", "Which colour?")
     await waitFor(() => !coordinator.hasActiveTurn(chatId))

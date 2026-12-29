@@ -75,8 +75,8 @@ const MAX_TIMER_MS = 2_147_483_647
 const QUOTA_RECHECK_MS = 5 * 60_000
 
 function nextLook({ reason, startsAt }: RunInLine, now: number): number[] {
-  if (startsAt !== null) return [startsAt]
-  return reason.kind === "quota_paused" || reason.kind === "quota_reached" ? [now + QUOTA_RECHECK_MS] : []
+  const recheck = reason.kind === "quota_paused" || reason.kind === "quota_reached" ? [now + QUOTA_RECHECK_MS] : []
+  return startsAt === null ? recheck : [startsAt, ...recheck]
 }
 
 export class RunScheduler {
@@ -89,6 +89,7 @@ export class RunScheduler {
   private inLine: readonly RunInLine[] = []
   private cancelPump: (() => void) | null = null
   private cancelWake: (() => void) | null = null
+  private closed = false
 
   constructor(private readonly ports: RunSchedulerPorts) {}
 
@@ -177,7 +178,12 @@ export class RunScheduler {
     })
   }
 
+  close(): void {
+    this.closed = true
+  }
+
   dispose(): void {
+    this.close()
     this.cancelPump?.()
     this.cancelWake?.()
     this.cancelPump = null
@@ -232,6 +238,7 @@ export class RunScheduler {
     this.cancelPump = null
     const occupants = this.occupants()
     this.forgetEndedRuns(occupants)
+    if (this.closed) return { launched: new Map(), admitted: false }
 
     const launched = new Map<string, Promise<void>>()
     const turns = new Map<string, NextTurn & { run: LiveRun }>()

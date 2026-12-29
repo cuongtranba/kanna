@@ -1,5 +1,5 @@
-import type { RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
 import type { AgentCoordinatorArgs } from "#server/agent-coordinator-types.ts"
+import type { AppSettingsManager } from "#server/app-settings.ts"
 import { claudeCloudCli } from "#server/cloud-runs/cloud-cli.adapter.ts"
 import { createCloudRuns } from "#server/cloud-runs/cloud-runs.ts"
 import type { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
@@ -11,11 +11,12 @@ import { createChatWorktrees } from "#server/run-scheduler/chat-worktrees.ts"
 
 export function wireRunEnvironments(
   store: EventStore,
-  settings: () => { runEnvironments: readonly RunEnvironmentPublic[] },
+  appSettings: Pick<AppSettingsManager, "getSnapshot" | "onChange">,
   oauthPool: OAuthTokenPool,
-): Pick<AgentCoordinatorArgs, "chatWorktrees" | "cloudRuns" | "runQuotas"> {
+): Pick<AgentCoordinatorArgs, "onAppSettingsChange" | "chatWorktrees" | "cloudRuns" | "runQuotas"> {
   return {
-    chatWorktrees: createChatWorktrees(store, () => settings().runEnvironments),
+    onAppSettingsChange: (listener) => { appSettings.onChange(listener) },
+    chatWorktrees: createChatWorktrees(store, () => appSettings.getSnapshot().runEnvironments),
     cloudRuns: createCloudRuns(store, claudeCloudCli),
     runQuotas: new RunQuotas({
       readers: { claude: readClaudeQuota, codex: codexQuotaReader(store.dataDir) },

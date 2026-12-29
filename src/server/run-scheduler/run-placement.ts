@@ -25,7 +25,7 @@ export interface PlacedChats {
   store: EventStore
   cloudRuns: CloudRuns | null
   runQuotas: RunQuotas | null
-  runs: Pick<RunScheduler, "notify" | "runningRuns" | "waitingRuns" | "blockedRuns">
+  runs: Pick<RunScheduler, "close" | "notify" | "runningRuns" | "waitingRuns" | "blockedRuns">
   activeTurns: Map<string, ActiveTurn>
   environmentOf: (chatId: string) => Pick<RunEnvironmentPublic, "id">
   findLastUserMessageId: (chatId: string) => string | null
@@ -98,7 +98,7 @@ async function resumeCloudTurns(chats: PlacedChats): Promise<void> {
 }
 
 export interface ChatPlacement {
-  localTurnChatIds(): string[]
+  beginShutdown(): string[]
   runsSnapshot(): RunsSnapshot
   quotasSnapshot(): RunQuotasSnapshot
   choose(chatId: string, environmentId: string): Promise<void>
@@ -135,8 +135,9 @@ export function createChatPlacement(chats: () => PlacedChats): ChatPlacement {
         codex: runQuotas.signedInAccount("codex"),
       }
     },
-    localTurnChatIds() {
-      const { activeTurns, store } = chats()
+    beginShutdown() {
+      const { activeTurns, runs, store } = chats()
+      runs.close()
       return [...activeTurns.keys()].filter((chatId) => store.getChat(chatId)?.cloudRun?.state !== "working")
     },
     resumeCloudTurns: () => resumeCloudTurns(chats()),

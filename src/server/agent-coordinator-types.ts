@@ -50,6 +50,7 @@ export interface AgentCoordinatorArgs {
   getSubagents?: () => Subagent[]
   getAppSettingsSnapshot?: () => Partial<AgentAppSettingsView>
   getRunVariables?: (provider: AgentProvider) => RunVariables
+  onAppSettingsChange?: (listener: () => void) => void
   chatWorktrees?: ChatWorktrees
   cloudRuns?: CloudRuns
   runQuotas?: RunQuotas

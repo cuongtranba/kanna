@@ -1,9 +1,10 @@
 import { describe, expect, test, beforeEach, afterEach } from "vite-plus/test"
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import {
   isWorktreeOfSameRepo,
+  projectWorktreeRoot,
   readOracleScript,
 } from "#server/loop-template-io.adapter.ts"
 
@@ -79,6 +80,11 @@ describe("isWorktreeOfSameRepo", () => {
 
   test("accepts the project checkout itself", async () => {
     expect(await isWorktreeOfSameRepo(repo, repo)).toBe(true)
+  }, 30_000)
+
+  test("a folder inside a worktree resolves to that worktree, so two runs cannot share it under two names", async () => {
+    await mkdir(path.join(wt, "src"))
+    expect(await projectWorktreeRoot(repo, path.join(wt, "src"))).toBe(await realpath(wt))
   }, 30_000)
 
   test("rejects an unrelated repository", async () => {
