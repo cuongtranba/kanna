@@ -5,10 +5,10 @@ export const MODULE_ALLOWANCES: Readonly<Record<string, number>> = {
   "src/client/app/useKannaState.ts": 790,
   "src/client/components/chat-ui/RightSidebar.tsx": 1975,
   "src/server/agent-coordinator.ts": 844,
-  "src/server/app-settings.ts": 1421,
+  "src/server/app-settings.ts": 1368,
   "src/server/board-store.adapter.ts": 1294,
   "src/server/codex-app-server.ts": 953,
-  "src/server/kanna-mcp.ts": 928,
+  "src/server/kanna-mcp.ts": 903,
   "src/server/subagent-orchestrator.ts": 992,
 }
 
