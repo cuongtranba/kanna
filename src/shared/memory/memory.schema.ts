@@ -83,4 +83,4 @@ export const MEMORY_READ_DESCRIPTION =
   "Read one saved note in full. The memory list in your instructions shows only each note's name and description."
 
 export const MEMORY_SEARCH_DESCRIPTION =
-  "Find saved notes by keyword across the project and global stores. Returns the best matches with their content."
+  "Find saved notes by keyword across the project and global stores. Returns the best matches as scope/name lines; read one in full with memory_read."
