@@ -4,7 +4,7 @@ import type { KannaStatus, SidebarChatRow, SidebarProjectGroup } from "#shared/t
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 import { chatRowActionKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 import { Button } from "#client/components/ui/button.tsx"
-import { TruncatedText } from "#client/components/ui/truncated-text.tsx"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
 import { ProjectBadge } from "#client/components/workspace/ProjectBadge.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { WorkspaceNavigation } from "#client/components/workspace/WorkspaceHeader.tsx"
@@ -90,9 +90,11 @@ export function SessionDetailHeader() {
       <div className="mb-2 flex items-center gap-[9px] max-md:mb-3">
         <ProjectBadge projectId={projectId} className="max-roomy:size-[31px]" />
         <div className="flex min-w-0 flex-col">
-          <h2 id={titleId} className="min-w-0 text-16 font-semibold leading-[1.3] tracking-[-0.2px] text-foreground">
-            <TruncatedText inline tooltip={title} className="block">{title}</TruncatedText>
-          </h2>
+          <HoverHint label={title}>
+            <h2 id={titleId} className="min-w-0 truncate text-16 font-semibold leading-[1.3] tracking-[-0.2px] text-foreground @max-lg:line-clamp-2 @max-lg:whitespace-normal @max-lg:[overflow-wrap:anywhere]">
+              {title}
+            </h2>
+          </HoverHint>
           {showsOwner ? (
             <p id={ownerId} className="min-w-0 truncate text-xs leading-[1.4] text-muted-foreground">
               {branch ? <span className="font-medium text-foreground">{branch}</span> : null}
@@ -100,7 +102,7 @@ export function SessionDetailHeader() {
               {place}
             </p>
           ) : (
-            <span className="min-w-0 truncate text-xs leading-[1.4] text-muted-foreground">{projectName}</span>
+            <span className="min-w-0 truncate text-xs leading-[1.4] text-muted-foreground @max-lg:hidden">{projectName}</span>
           )}
           <WrongProjectButton chatId={chatId} />
         </div>
@@ -126,7 +128,7 @@ export function SessionDetailHeader() {
           className={cn("shrink-0", CARD_GHOST_ACTION, TOUCH_HIT_AREA, "max-md:min-h-0")}
         >
           {pinPending ? null : <WorkspaceIcon name="pin" />}
-          {pinned ? "Unpin" : "Pin"}
+          <span className="@max-lg:sr-only">{pinned ? "Unpin" : "Pin"}</span>
         </Button>
       </div>
       <div className="overflow-x-auto max-md:-mt-[6.6px] max-md:pt-[6.6px]">
