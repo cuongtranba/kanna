@@ -37,6 +37,11 @@ export const SETTINGS_SECTIONS = [
     subtitle: "Define reusable agent personas. Mention them in chat with @agent/<name>.",
   },
   {
+    id: "memory",
+    label: "Memory",
+    subtitle: "Notes Kanna keeps about you and your projects and gives to every chat, whichever provider runs it.",
+  },
+  {
     id: "mcp-servers",
     label: "MCP servers",
     subtitle: "Install custom MCP servers (stdio, http, sse, ws) and connect-test them.",
@@ -102,7 +107,7 @@ export interface SettingsNavGroup {
 
 const SETTINGS_GROUPS: ReadonlyArray<{ label: string; ids: readonly SettingsSectionId[] }> = [
   { label: "Workspace", ids: ["general", "keybindings", "changelog"] },
-  { label: "Agents", ids: ["providers", "models", "subagents"] },
+  { label: "Agents", ids: ["providers", "models", "subagents", "memory"] },
   { label: "Authoring", ids: ["skills", "snippets", "instructions"] },
   { label: "Extensions", ids: ["plugins", KANNA_PLUGINS_SECTION] },
   { label: "Connections", ids: ["mcp-servers", "mcp-sources", "remote-mcp", "beacons"] },
