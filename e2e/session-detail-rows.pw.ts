@@ -146,6 +146,8 @@ test("Activity puts recent actions behind a real count on the status row and ope
 
 for (const width of [390, 1440] as const) {
   test(`at ${width}px Changes and Activity name the session's checkout in the session header, whose Open in Inspector opens that view in the Inspector`, async ({ browser }) => {
+    const own = `kanna/chat-${chatId.slice(0, 8)}`
+    const checkout = new RegExp(`^${own} · .*/\\.kanna-worktrees/rail-app/${own.replace("/", "-")}$`)
     for (const view of ["Changes", "Activity"] as const) {
       const page = await openAt(browser, width)
       const header = page.getByRole("banner", { name: TITLE }).filter({ visible: true })
@@ -160,9 +162,9 @@ for (const width of [390, 1440] as const) {
         if (!box || !moved) throw new Error("the header status or Pin is not laid out")
         expect(Math.abs(moved.x - box.x), `${index === 0 ? "status" : "Pin"} moved sideways in ${view}`).toBeLessThan(0.5)
       }
-      await expect(header.getByRole("paragraph")).toHaveText(/^main · .*work\/rail-app$/)
+      await expect(header.getByRole("paragraph")).toHaveText(checkout)
       const open = header.getByRole("button", { name: "Open in Inspector" })
-      await expect(open).toHaveAccessibleDescription(/^main · .*work\/rail-app$/)
+      await expect(open).toHaveAccessibleDescription(checkout)
       await expect(open).toBeInViewport()
       await open.click()
       const inspector = page.getByRole("region", { name: "Inspector" })
