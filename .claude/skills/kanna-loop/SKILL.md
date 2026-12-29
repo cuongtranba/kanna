@@ -45,7 +45,7 @@ are documents only (see kanna-sessions); the loop does not use them.
 **Wake path:** the model calls
 `mcp__kanna__delegate_subagent({run_in_background: true, prompt: ...})` and
 ends the main turn. `SubagentOrchestrator` runs the subagent through the
-existing permit pool + timeout + event-source plumbing; on terminal, its
+run scheduler's slots + timeout + event-source plumbing; on terminal, its
 `onBackgroundRunComplete` hook fires `AgentCoordinator.deliverSubagentToMain`,
 which /clears the main session (armed loops only) and emits an
 `auto_continue_accepted` event with `source: "subagent_background"`. The wake prompt is the validated static
@@ -175,9 +175,9 @@ workdir from the armed loop **per call**, not per spawn — tools are built at s
 and `setup_loop` arms mid-turn.
 
 **`parallelism`** (default 1, max `MAX_PARALLELISM` = 3) switches the loop to the
-orchestrator-assigned protocol below. The cap is 3, not 4, because `DEFAULT_MAX_PARALLEL` is the
-whole server's subagent permit pool — a loop allowed to take all 4 starves every
-other chat, and exhaustion does not fail, it queues silently.
+orchestrator-assigned protocol below. Parallel children each need a
+slot of the run environment and a folder of their own, so the loop prompt passes
+`worktree:` on every `delegate_subagent` call; without it they take turns.
 
 ## Parallel loops — the orchestrator assigns, the native list records
 (adr-20261130-native-claude-task-authority)

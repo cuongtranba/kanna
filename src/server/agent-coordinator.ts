@@ -126,7 +126,7 @@ import {
   sendCommand as sendCommandFn,
   enqueueMessage as enqueueMessageFn,
   deliverPrompt as deliverPromptFn,
-  dequeueAndStartQueuedMessage as dequeueAndStartQueuedMessageFn,
+  nextQueuedTurn,
   maybeStartNextQueuedMessage as maybeStartNextQueuedMessageFn,
   type SendCommandDeps,
 } from "#server/claude-send-command.ts"
@@ -166,6 +166,9 @@ import { createCronRepair } from "#server/cron/repair.ts"
 import { createCronConfirm } from "#server/cron/confirm.ts"
 import { createModelEscalation, type ModelEscalation } from "#server/model-escalation.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
+import type { RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
+import { chatRun, createChatRunScheduler, subagentRun } from "#server/run-scheduler/chat-runs.ts"
+import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
 import { createLocalSkillAccess } from "#server/skill-invocation.ts"
 import { readCatalogFileBody } from "#server/local-catalog-io.adapter.ts"
 import { recordTurnTerminalMetrics } from "#server/turn-metrics.ts"
@@ -213,6 +216,7 @@ export class AgentCoordinator {
   private readonly unsubscribeTurnTerminal: () => void
   readonly getSubagents: () => Subagent[]
   readonly getAppSettingsSnapshot: NonNullable<AgentCoordinatorArgs["getAppSettingsSnapshot"]>
+  readonly runs: RunScheduler
   private readonly subagentOrchestrator: SubagentOrchestrator
   getSubagentOrchestrator(): SubagentOrchestrator {
     return this.subagentOrchestrator
@@ -274,8 +278,16 @@ export class AgentCoordinator {
     })
     this.getSubagents = args.getSubagents ?? (() => [])
     this.getAppSettingsSnapshot = args.getAppSettingsSnapshot ?? (() => ({}))
+    this.runs = createChatRunScheduler({
+      chats: () => this.registry,
+      settings: () => this.getAppSettingsSnapshot(),
+      nextTurn: (chatId, wish) => nextQueuedTurn(this.registry, chatId, wish),
+      emitStateChange: (chatId) => { this.onStateChange(chatId) },
+    })
     this.subagentOrchestrator = new SubagentOrchestrator({
       store: this.store,
+      runs: this.runs,
+      describeRun: (run) => subagentRun(this.registry, run),
       appSettings: { getSnapshot: () => ({ subagents: this.getSubagents() }) },
       startProviderRun: (a) => buildSubagentProviderRunForChatFn(this.registry, {
         subagent: a.subagent,
@@ -287,6 +299,7 @@ export class AgentCoordinator {
         depth: a.depth,
         ancestorSubagentIds: a.ancestorSubagentIds,
         parentUserMessageId: a.parentUserMessageId,
+        worktree: a.worktree,
       }),
       onRunTerminal: (chatId, runId) => {
         rejectPendingResolversForRunFn(this.registry, chatId, runId)
@@ -326,6 +339,10 @@ export class AgentCoordinator {
       pendingTools: this.pendingTools,
       claudeSessions: this.claudeSessions,
       drainingStreams: this.drainingStreams,
+      runs: this.runs,
+      getRunVariables: args.getRunVariables ?? (() => ({})),
+      chatWorktrees: args.chatWorktrees ?? null,
+      describeTurn: (chatId, provider, origin) => chatRun(this.store, chatId, provider, origin),
       mentionedSubagentIdsByChat: new Map(),
       autoResumeByChat: this.autoResumeByChat,
       tokenRotationDedupe: new Map(),
@@ -409,7 +426,7 @@ export class AgentCoordinator {
         deliverPromptFn(this.registry, chatId, content, attachments, options),
       isLoopArmed: (chatId) => this.isLoopArmed(chatId),
       getArmedLoop: (chatId) => toArmedLoopInfo(this.isLoopArmed(chatId)),
-      isChatBusy: (chatId) => isChatBusy(this.registry, chatId),
+      isChatBusy: (chatId) => isChatBusy(this.registry, chatId) || this.runs.isInLine(chatId),
       getChatTaskProjection: (chatId) => this.store.getChatTasks(chatId),
       pushCronJobsUpdate: () => this.onCronJobsChange?.(),
       resolveChatCwd: (chatId) => resolveChatCwd(this.store, chatId),
@@ -438,15 +455,15 @@ export class AgentCoordinator {
       rejectPendingResolversForChat: (chatId) => { rejectPendingResolversForChatFn(this.registry, chatId) },
       cancelChatInOrchestrator: (chatId) => this.subagentOrchestrator.cancelChat(chatId),
       cancel: (chatId: string, options?: { hideInterrupted?: boolean }) => this.cancel(chatId, options),
-      dequeueAndStartQueuedMessage: async (chatId, queuedMessage, options) =>
-        dequeueAndStartQueuedMessageFn(this.registry, chatId, queuedMessage, options),
+      startQueuedMessageFirst: (chatId, queuedMessage, options) =>
+        this.runs.startNext(chatId, { messageId: queuedMessage.id, first: true, steered: options?.steered }),
       stopLoop: async (chatId, reason) => stopLoopFn(this.registry, chatId, reason),
       startTurnForChat: async (turnArgs) => startTurnForChatFn(this.registry, turnArgs),
       runCronCommand: (chatId, result, selection) => this.runCronCommand(chatId, result, selection),
       expandSlashCommand: (chatId, content) => skillAccess.expandSlashCommand(chatId, content),
       expandMcpSkillCommand: (chatId, content) => this.mcpSkills?.expandSlashCommand(chatId, content) ?? null,
       startApprovedPlanTurn: async (chatId, prompt) =>
-        this.registry.dequeueAndStartQueuedMessage(chatId, await this.enqueueMessage(chatId, prompt, [], { planMode: false })),
+        this.registry.startQueuedMessageFirst(chatId, await this.enqueueMessage(chatId, prompt, [], { planMode: false, runOrigin: "user" })),
       stopCodexSession: (chatId) => this.codexManager.stopSession(chatId),
       stopAntigravitySession: (chatId) => this.antigravityManager.stopSession(chatId),
       clearDrainingStream: (chatId) => { this.drainingStreams.delete(chatId) },
@@ -543,6 +560,7 @@ export class AgentCoordinator {
 
   async dispose(gracefulTimeoutMs = 20_000): Promise<void> {
     this.unsubscribeTurnTerminal()
+    this.runs.dispose()
     if (this.claudeSessionSweepTimer) clearInterval(this.claudeSessionSweepTimer)
     this.antigravityManager.stopAll()
     const closedPromises = [...this.claudeSessions.entries()].map(([chatId, session]) => {
@@ -590,8 +608,8 @@ export class AgentCoordinator {
 
   emitStateChange(chatId?: string, options?: { immediate?: boolean }) {
     this.onStateChange(chatId, options)
+    this.runs.notify()
   }
-
   resolveChatPolicy(chatId: string): ChatPermissionPolicy {
     return resolveChatPolicyFn(this.registry, chatId)
   }
@@ -606,6 +624,7 @@ export class AgentCoordinator {
     log.info("[kanna/agent] background-task watchdog wake", { chatId, taskIds, wakeNumber, maxWakes })
     void this.registry.deliverPrompt(chatId, prompt, [], {
       autoContinue: { scheduleId: `bg-task-wake-${wakeNumber}` },
+      runOrigin: "agent",
     })
       .catch((error) => {
         const message = toError(error).message
@@ -681,8 +700,8 @@ export class AgentCoordinator {
     return spawnClaudeTurn(this.registry, args)
   }
 
-  async send(command: Extract<ClientCommand, { type: "chat.send" }>) {
-    return sendCommandFn(this.registry, command)
+  async send(command: Extract<ClientCommand, { type: "chat.send" }>, sentBy?: RunOrigin) {
+    return sendCommandFn(this.registry, command, sentBy)
   }
 
   async enqueue(command: Extract<ClientCommand, { type: "message.enqueue" }>) {
@@ -809,6 +828,7 @@ export class AgentCoordinator {
 
   async cancel(chatId: string, options?: { hideInterrupted?: boolean }) {
     this.peerMessenger?.cancelWaits(chatId)
+    this.runs.leaveLine(chatId)
     return cancelChatFn(this.registry, chatId, options)
   }
 

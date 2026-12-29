@@ -487,6 +487,19 @@ never cleared → the next turn loops on the same too-large `--resume` context).
 
 A resume whose Claude Code session file was deleted (`No conversation found`), or one started in Code Mode that cannot resume without it, retries the turn once on a fresh, primed session instead of failing it: [references/stale-session-retry.md](references/stale-session-retry.md).
 
+## A run needs a slot before it starts
+
+`RunScheduler` (`src/server/run-scheduler/`) is the only gate between a queued
+message and a turn. `sendCommand` starts directly when `startNow` admits the run
+and queues otherwise; every other start goes through `startNext`, which re-reads
+the queue at admission. Occupancy is derived from `startingTurns`, `activeTurns`
+and self-waking sessions, never counted, so a slot cannot leak: a new way for a chat
+to work must show up in `liveChatRuns` (`chat-runs.ts`). Any wait on a person,
+another chat or a subagent wraps itself in `runs.whileBlocked`, which releases the
+slot and returns first in line. A new way to start a turn sets `runOrigin`: a
+missing origin is an automatic run and cannot use the slots kept for typed chats.
+ADR `adr-20261229-run-environments`.
+
 ## Queued messages are released on commit, not on dequeue
 
 A queued message is a chat's only durable "start this once idle" trigger. For a

@@ -1,3 +1,4 @@
+import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
 import type { AgentProvider, KannaStatus, SlashCommand } from "#shared/types.ts"
 import type { ClaudeSessionHandle, HarnessTurn } from "#server/harness-types.ts"
 import { ANTHROPIC_ENDPOINT_KEY, type SessionEndpointKey } from "#server/sdk-endpoint.ts"
@@ -14,6 +15,7 @@ export interface StartingTurn {
   provider: AgentProvider
   startedAt: number
   cancelRequested: boolean
+  runOrigin: RunOrigin
 }
 
 export type CompactionTurnKind = "proactive" | "user" | "codex_summary"
@@ -43,6 +45,7 @@ export interface ActiveTurn {
   waitStartedAt: number | null
   compactionTurn?: CompactionTurnKind
   cronRun?: import("#shared/cron/types.ts").CronRunTag
+  runOrigin?: RunOrigin
   usage?: import("#shared/subagent-types.ts").ProviderUsage
   codexErrorInfo?: import("#shared/codex-error-classification.ts").CodexErrorInfoTag
   userMessageId: string | null

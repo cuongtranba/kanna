@@ -49,7 +49,7 @@ reply into its own response.
   sets `{type:"preset", preset:"claude_code", append}` and the subagent has the
   date, cwd and tool guidance; there is no whole-prompt override option.
 - **Cancellation:** `cancelChat` / `cancelRun` cascade through delegated
-  runs. Each `delegateRun` registers a `RunState` and obeys the same permit /
+  runs. Each `delegateRun` registers a `RunState` and obeys the same slot /
   timeout / abort wiring.
 - **Mentions:** `parseMentions` runs inside the normal `appendUserPrompt` path so
   `subagentMentions` metadata stays on `user_prompt` entries for UI badges and
@@ -114,15 +114,20 @@ calling these tools.
   widened `ProviderRunStart.start(onChunk, onEntry, { keepAlive })`. Keep-alive is
   Claude only; the tool rejects `keep_alive` for every other provider.
 - **Orchestrator:** a `liveSessions` registry (keyed by `runId`) holds each
-  warm session. Turn 1 runs through the normal `spawnRun` plumbing (permit,
+  warm session. Turn 1 runs through the normal `spawnRun` plumbing (slot,
   RunState, timeout, abort, events) but on completion registers a
   `LiveSession` instead of cleaning up; the RunState stays registered so
   cancel can reach it. Follow-up turns: `sendToLiveRun(runId, prompt)`.
   Teardown: `closeLiveRun(chatId, runId, reason)`.
-- **Permit model:** an idle live session holds NO parallel permit. Each
-  active turn (`spawnRun` turn 1, and each `sendToLiveRun`) acquires a permit
-  for its drain and releases it after. Two orthogonal limits — permits =
-  concurrent active turns; `KANNA_SUBAGENT_MAX_LIVE` = live processes.
+- **Slot model:** there is no subagent pool. Each active turn (`spawnRun` turn 1,
+  and each `sendToLiveRun`) is an ordinary automatic run: it takes a slot of its
+  run environment from `RunScheduler.acquire` and releases it after. A parent
+  waiting on a subagent gives up its own slot and folder (`whileRunBlocked`) and
+  is first in line when the last one ends, so one slot is enough at any depth. An
+  idle live session holds no slot; `KANNA_SUBAGENT_MAX_LIVE` bounds processes.
+- **One folder, one run:** two runs never work in the same folder. Subagents that
+  should work at the same time each need `delegate_subagent({ worktree })`, a
+  worktree of the same repository; without it they take turns.
 - **Lifecycle bounds:** idle sessions are auto-closed after
   `KANNA_SUBAGENT_IDLE_TIMEOUT_MS` (default 300000), reset on each turn. Live
   process count is capped per chat by `KANNA_SUBAGENT_MAX_LIVE` (default 5) —
@@ -151,12 +156,12 @@ delivery is provider-agnostic. See
 `adr-20260616-subagent-run-in-background`.
 
 - **Orchestrator:** `delegateRun({background:true})` runs the subagent through
-  the normal `spawnRun` plumbing (permit, RunState, timeout, abort,
+  the normal `spawnRun` plumbing (slot, RunState, timeout, abort,
   event-sourcing) but does NOT await it — it generates the runId up front,
   returns `{status:"async_launched", runId}`, and on terminal fires the
   `onBackgroundRunComplete(chatId, runId, BackgroundRunOutcome)` dep. The active
-  background run holds a permit while in flight, so concurrency is bounded by
-  the existing permit pool (default 4) + run timeout. No live-session registry
+  background run holds a slot while in flight and, in the parent's folder, starts
+  once the parent's turn has ended. No live-session registry
   (background runs are one-shot, not keep-alive).
 - **Re-entry (provider-agnostic; /clears main only for an ARMED loop).** `AgentCoordinator.deliverSubagentToMain`
   is wired as `onBackgroundRunComplete`. Every delivery emits

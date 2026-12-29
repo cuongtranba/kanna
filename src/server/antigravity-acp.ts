@@ -1,3 +1,4 @@
+import type { RunVariables } from "#shared/run-environments/settings.ts"
 import { randomUUID } from "node:crypto"
 import { createInterface } from "node:readline"
 import { errorMessage, toError } from "#shared/errors.ts"
@@ -35,8 +36,9 @@ import type { CustomMcpServerGrant, ResolveCustomMcpServers } from "#server/clau
 import type { KannaToolOutcome } from "#server/codex-dynamic-tool-call.ts"
 import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "#server/harness-types.ts"
 import type { StdioProcess } from "#server/stdio-process.ts"
+import { servesNextTurn, variablesKeyOf } from "#server/stdio-session-reuse.ts"
 
-export type SpawnAntigravityAcp = (cwd: string) => StdioProcess
+export type SpawnAntigravityAcp = (cwd: string, variables: RunVariables) => StdioProcess
 
 export type AntigravitySessionScope = "main" | `sub:${string}`
 
@@ -95,6 +97,7 @@ interface SessionContext {
   chatId: string
   scope: AntigravitySessionScope
   cwd: string
+  variablesKey: string
   child: StdioProcess
   nextRequestId: number
   pendingRequests: Map<AcpRequestId, PendingRequest>
@@ -163,6 +166,7 @@ export class AntigravityAcpManager {
   private readonly spawnProcess: SpawnAntigravityAcp
   private readonly toolBridge: AntigravityToolBridge | undefined
   private readonly resolveCustomMcpServers: ResolveCustomMcpServers | undefined
+  private readonly getRunVariables: () => RunVariables
   private readonly now: () => number
 
   private static keyFor(chatId: string, scope: AntigravitySessionScope = "main"): string {
@@ -177,12 +181,14 @@ export class AntigravityAcpManager {
       spawnProcess?: SpawnAntigravityAcp
       toolBridge?: AntigravityToolBridge
       resolveCustomMcpServers?: ResolveCustomMcpServers
+      getRunVariables?: () => RunVariables
       now?: () => number
     } = {},
   ) {
     this.spawnProcess = args.spawnProcess ?? defaultSpawnAntigravityAcp
     this.toolBridge = args.toolBridge
     this.resolveCustomMcpServers = args.resolveCustomMcpServers
+    this.getRunVariables = args.getRunVariables ?? (() => ({}))
     this.now = args.now ?? Date.now
   }
 
@@ -194,12 +200,8 @@ export class AntigravityAcpManager {
     const scope: AntigravitySessionScope = args.scope ?? "main"
     const key = AntigravityAcpManager.keyFor(args.chatId, scope)
     const existing = this.sessions.get(key)
-    if (
-      existing
-      && !existing.closed
-      && existing.cwd === args.cwd
-      && (existing.pendingTurn !== null || existing.mcpUsableUntil === null || this.now() < existing.mcpUsableUntil)
-    ) {
+    const variables = this.getRunVariables()
+    if (existing && servesNextTurn(existing, { cwd: args.cwd, variables }, this.now())) {
       return { sessionToken: existing.sessionToken, forked: existing.forkedFrom !== null && existing.forkedFrom === args.pendingForkSessionToken }
     }
     if (existing) this.stopSession(args.chatId, scope)
@@ -208,7 +210,8 @@ export class AntigravityAcpManager {
       chatId: args.chatId,
       scope,
       cwd: args.cwd,
-      child: this.spawnProcess(args.cwd),
+      variablesKey: variablesKeyOf(variables),
+      child: this.spawnProcess(args.cwd, variables),
       nextRequestId: 1,
       pendingRequests: new Map(),
       pendingTurn: null,

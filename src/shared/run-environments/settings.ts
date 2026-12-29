@@ -17,6 +17,8 @@ export type EnvironmentVariablePublic = z.output<typeof environmentVariablePubli
 export type EnvironmentVariableInput = z.output<typeof environmentVariableInputSchema>
 export type RunQuotaPause = z.output<typeof runQuotaPauseSchema>
 
+export type RunVariables = Readonly<Record<string, string>>
+
 export const LOCAL_ENVIRONMENT_ID = "local"
 export const CLOUD_ENVIRONMENT_ID = "claude-cloud"
 export const ENVIRONMENT_NAMES = { local: "This machine", cloud: "Claude cloud" } as const

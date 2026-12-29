@@ -185,6 +185,7 @@ export async function runTurn(deps: RunTurnDeps, active: ActiveTurn): Promise<vo
           serviceTier: active.serviceTier,
           planMode: active.postToolFollowUp.planMode,
           appendUserPrompt: false,
+          runOrigin: active.runOrigin,
         })
       } catch (error) {
         const message = errorMessage(error)

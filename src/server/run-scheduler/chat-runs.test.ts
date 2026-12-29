@@ -1,0 +1,131 @@
+import { describe, expect, test } from "vite-plus/test"
+import { defaultRunEnvironment } from "#shared/run-environments/settings.ts"
+import { EventStore } from "#server/event-store.ts"
+import type { AgentCoordinatorArgs } from "#server/agent-coordinator-types.ts"
+import { recoverQueuedMessages } from "#server/queued-message-recovery.ts"
+import { hangingClaudeSession } from "#server/test-helpers/hanging-claude-session.ts"
+import { InMemoryStorageBackend } from "#server/test-helpers/in-memory-storage.ts"
+import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
+import { PARKED_QUESTION_ID, parkingClaudeSession } from "#server/test-helpers/parking-claude-session.ts"
+import { waitFor } from "#server/test-helpers/wait-for.ts"
+
+const ONE_SLOT = { ...defaultRunEnvironment("local"), slots: 1, keptSlots: 0 }
+
+async function openStore(storage: InMemoryStorageBackend): Promise<EventStore> {
+  const store = new EventStore("/virtual-runs", storage)
+  await store.initialize()
+  return store
+}
+
+async function openChats(store: EventStore, ...names: string[]): Promise<string[]> {
+  const ids: string[] = []
+  for (const name of names) {
+    const project = await store.openProject(`/tmp/runs-${name}`)
+    ids.push((await store.createChat(project.id)).id)
+  }
+  return ids
+}
+
+function startKanna(store: EventStore, args: Partial<AgentCoordinatorArgs> = {}) {
+  const coordinator = createOfflineCoordinator({
+    store,
+    onStateChange: () => {},
+    getAppSettingsSnapshot: () => ({ runEnvironments: [ONE_SLOT] }),
+    startClaudeSession: hangingClaudeSession(),
+    ...args,
+  })
+  return {
+    coordinator,
+    send: (chatId: string, content: string, sentBy?: "board") =>
+      coordinator.send({ type: "chat.send", chatId, content, provider: "claude", model: "claude-opus-4-5" }, sentBy),
+  }
+}
+
+describe("chat runs", () => {
+  test("a run waiting for a slot is still in line, with its origin, after Kanna restarts", async () => {
+    const storage = new InMemoryStorageBackend()
+    const store = await openStore(storage)
+    const [busy, card] = await openChats(store, "busy", "card")
+    const before = startKanna(store)
+    await before.send(busy, "work")
+    await before.send(card, "from a card", "board")
+    await before.send(busy, "more work")
+    expect(before.coordinator.hasActiveTurn(card)).toBe(false)
+
+    const reopened = await openStore(storage)
+    const after = startKanna(reopened)
+    try {
+      await recoverQueuedMessages({
+        listChatsWithQueuedMessages: () => [busy, card],
+        maybeStartNextQueuedMessage: (chatId, options) => after.coordinator.maybeStartNextQueuedMessage(chatId, options),
+      })
+      expect(after.coordinator.hasActiveTurn(busy)).toBe(true)
+      expect(after.coordinator.runs.waitingRuns()).toMatchObject([
+        { chatId: card, origin: "board", reason: { kind: "slots_full" } },
+      ])
+
+      await after.coordinator.cancel(busy)
+      await waitFor(() => after.coordinator.hasActiveTurn(card))
+      expect(reopened.getQueuedMessages(card)).toEqual([])
+    } finally {
+      await before.coordinator.dispose()
+      await after.coordinator.dispose()
+    }
+  })
+
+  test("a chat that asks a question lets another chat work until it is answered", async () => {
+    const store = await openStore(new InMemoryStorageBackend())
+    const [asking, other] = await openChats(store, "asking", "other")
+    const parked = parkingClaudeSession()
+    const hanging = hangingClaudeSession()
+    const { coordinator, send } = startKanna(store, {
+      startClaudeSession: (args) => (args.chatId === asking ? parked.start(args) : hanging()),
+    })
+    try {
+      await send(asking, "ask me something")
+      await waitFor(() => coordinator.runs.runningRuns().length === 0, 2000, "the slot of the asking chat")
+      await send(other, "work meanwhile")
+      expect(coordinator.runs.runningRuns()).toMatchObject([{ chatId: other }])
+
+      await coordinator.respondTool({
+        type: "chat.respondTool",
+        chatId: asking,
+        toolUseId: PARKED_QUESTION_ID,
+        result: { questions: [], answers: { provider: ["claude"] } },
+      })
+      await waitFor(() => coordinator.runs.waitingRuns().length === 1, 2000, "the answered chat to line up")
+      expect(coordinator.runs.waitingRuns()).toMatchObject([{ chatId: asking, resuming: true }])
+
+      await coordinator.cancel(other)
+      await waitFor(() => coordinator.runs.runningRuns().some((run) => run.chatId === asking))
+    } finally {
+      await coordinator.dispose()
+    }
+  })
+
+  test("an environment variable changed in settings reaches the next turn of an open chat", async () => {
+    const store = await openStore(new InMemoryStorageBackend())
+    const [chatId] = await openChats(store, "variables")
+    let region = "eu"
+    const seen: string[] = []
+    const hanging = hangingClaudeSession()
+    const { coordinator, send } = startKanna(store, {
+      getRunVariables: () => ({ REGION: region }),
+      startClaudeSession: (args) => {
+        seen.push(args.variables?.REGION ?? "missing")
+        return hanging()
+      },
+    })
+    try {
+      await send(chatId, "first")
+      await waitFor(() => coordinator.hasActiveTurn(chatId))
+      await coordinator.cancel(chatId)
+      region = "us"
+      await send(chatId, "second")
+      await waitFor(() => seen.length === 2)
+      expect(seen).toEqual(["eu", "us"])
+    } finally {
+      await coordinator.dispose()
+    }
+  })
+})

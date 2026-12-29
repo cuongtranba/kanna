@@ -1,3 +1,4 @@
+import type { RunVariables } from "#shared/run-environments/settings.ts"
 import { claudeAutoCompactWindowOf, claudeCodeModeOf, type AgentAppSettingsView } from "#server/agent-app-settings-view.ts"
 import type { SlashCommand } from "@anthropic-ai/claude-agent-sdk"
 import type { LoopTaskPort } from "#server/kanna-mcp.ts"
@@ -104,6 +105,7 @@ export interface SpawnClaudeTurnDeps {
   getAppSettingsSnapshot: () => Partial<Pick<AgentAppSettingsView, "globalPromptAppend" | "mcpSources" | "customMcpServers" | "claudeCodeMode" | "claudeAutoCompactWindow">>
   getEnabledCustomMcpServers: () => readonly McpServerConfig[]
   buildOAuthBearers: (servers: readonly McpServerConfig[]) => Promise<OAuthBearers>
+  getRunVariables: (provider: AgentProvider) => RunVariables
   setupLoop: (chatId: string, input: LoopSetupInput) => Promise<SetupLoopHandlerResult>
   armCron: (chatId: string, command: string) => Promise<{ jobId: string }>
   updateCron?: (chatId: string, jobId: string, patch: import("#shared/cron/types.ts").CronJobPatch) => Promise<void>
@@ -183,7 +185,8 @@ export async function spawnClaudeTurn(
   const endpointFingerprint = endpointSpawnFingerprint(endpoint)
   const sdkModel = endpoint?.vendorModel ?? args.model
   const harness = args.instructions?.harness ?? FULL_ACCESS_HARNESS
-  const harnessKey = harnessSpawnKey(harness, args.boundary)
+  const variables = deps.getRunVariables(args.provider)
+  const harnessKey = harnessSpawnKey(harness, args.boundary, variables)
 
   if (
     !session ||
@@ -262,6 +265,7 @@ export async function spawnClaudeTurn(
         oauthBaseUrl: picked?.baseUrl ?? null,
         endpoint: endpointEnvOf(endpoint),
         additionalDirectories: args.additionalDirectories,
+        variables,
         boundary: args.boundary,
         chatId: args.chatId,
         streamLiveBlocks: true,

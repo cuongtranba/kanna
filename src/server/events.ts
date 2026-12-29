@@ -20,6 +20,7 @@ import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
 import type { HarnessProblemKind, HarnessProblemOrigin, HarnessProblemRetryRoute } from "#shared/harness-problem.ts"
 import type { HarnessProfile } from "#shared/harness-profile.ts"
 import type { CronRunTag } from "#shared/cron/types.ts"
+import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
 import type { STORE_VERSION } from "#shared/types.ts"
 
 type StoreVersion = typeof STORE_VERSION
@@ -308,6 +309,7 @@ export interface TurnRunConfig {
   serviceTier?: "fast"
   planMode: boolean
   driver?: "sdk" | "pty"
+  runOrigin?: RunOrigin
 }
 
 export type TurnEvent =

@@ -17,6 +17,9 @@ const InputSchema = z.object({
   run_in_background: z.boolean().optional().describe(
     "Launch the subagent without blocking your turn. Returns immediately with {status:'async_launched', run_id}; the subagent's final reply is delivered back to you as a new turn when it finishes. Use for long jobs you don't need to wait on. Mutually exclusive with keep_alive.",
   ),
+  worktree: z.string().min(1).optional().describe(
+    "Absolute path of a git worktree of this project for the run to work in. Two runs never work in one folder at the same time, so subagents that should work in parallel each need their own; without it a run uses this chat's folder and waits until that folder is free.",
+  ),
 })
 
 export type DelegateSubagentInput = z.infer<typeof InputSchema>
@@ -49,6 +52,7 @@ const KEEP_ALIVE_HINT = (runId: string): string =>
 
 export function createDelegateSubagentTool(deps: {
   orchestrator: SubagentOrchestrator
+  isProjectWorktree: (path: string) => Promise<boolean>
 }): DelegateSubagentTool {
   return {
     name: "delegate_subagent",
@@ -73,6 +77,9 @@ export function createDelegateSubagentTool(deps: {
       if (input.keep_alive && subagent.provider !== "claude") {
         return fail("keep_alive is only supported for Claude subagents")
       }
+      if (input.worktree !== undefined && !(await deps.isProjectWorktree(input.worktree))) {
+        return fail(`${input.worktree} is not a git worktree of this project. Create it with \`git worktree add\` first.`)
+      }
       const outcome = await deps.orchestrator.delegateRun({
         chatId: ctx.chatId,
         parentUserMessageId,
@@ -86,6 +93,7 @@ export function createDelegateSubagentTool(deps: {
         onEntry: ctx.onEntry,
         keepAlive: input.keep_alive,
         background: input.run_in_background,
+        worktree: input.worktree,
       })
       if (outcome.status === "async_launched") {
         return ok(JSON.stringify({ status: "async_launched", run_id: outcome.runId }))

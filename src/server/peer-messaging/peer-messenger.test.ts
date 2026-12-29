@@ -80,6 +80,7 @@ function createWorld(chats: PeerChatInfo[]) {
       timers.set(id, run)
       return () => { timers.delete(id) }
     },
+    whileBlocked: (_runId, work) => work(),
     now: () => world.clock,
     newId: () => `msg-${String(++world.idCounter)}`,
   })

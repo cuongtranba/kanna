@@ -1,6 +1,8 @@
 
+import type { RunVariables } from "#shared/run-environments/settings.ts"
 import {
   STORE_VERSION,
+  type AgentProvider,
   type CustomModelEntry,
   type LlmProviderSnapshot,
   type McpServerConfig,
@@ -69,6 +71,7 @@ export interface SubagentWiringDeps {
 
   getEnabledCustomMcpServers: () => readonly McpServerConfig[]
   buildOAuthBearers: (servers: readonly McpServerConfig[]) => Promise<OAuthBearers>
+  getRunVariables: (provider: AgentProvider) => RunVariables
   resolveChatPolicy: (chatId: string) => ChatPermissionPolicy
   emitStateChange: (chatId: string) => void
   buildPoolUnavailableMessage: (reservedFor: string, scopeSuffix: string) => string
@@ -98,11 +101,13 @@ export interface BuildSubagentProviderRunForChatArgs {
   depth: number
   ancestorSubagentIds: string[]
   parentUserMessageId: string
+  worktree?: string
 }
 
 
 export interface SubagentSessionScope {
   chatId: string
+  provider: AgentProvider
   delegationContext: KannaMcpDelegationContext
   beaconToolsAllowed: boolean
 }
@@ -116,6 +121,7 @@ export function buildClaudeSubagentStarter(
     const { byServerId: oauthBearers } = await deps.buildOAuthBearers(enabledMcpServers)
     return deps.startClaudeSessionFn({
       ...a,
+      variables: deps.getRunVariables(scope.provider),
       codeMode: claudeCodeModeOf(deps.getAppSettingsSnapshot()),
       autoCompactWindow: claudeAutoCompactWindowOf(deps.getAppSettingsSnapshot()),
       customMcpServers: enabledMcpServers,
@@ -146,7 +152,8 @@ export function buildSubagentProviderRunForChat(
   const chat = deps.store.requireChat(args.chatId)
   const project = deps.store.getProject(chat.projectId)
   if (!project) throw new Error(`Project ${chat.projectId} not found for chat ${args.chatId}`)
-  const spawn = resolveSpawnPaths(chat, project.localPath)
+  const chatPaths = resolveSpawnPaths(chat, project.localPath)
+  const spawn = args.worktree === undefined ? chatPaths : { ...chatPaths, cwd: args.worktree }
   const restriction =
     args.subagent.workingDir !== undefined || args.subagent.allowedPaths !== undefined
       ? resolveSubagentRoots(
@@ -196,10 +203,9 @@ export function buildSubagentProviderRunForChat(
       })
       if (!isAwaited()) return
       deps.emitStateChange(args.chatId)
-      deps.subagentOrchestrator.notifySubagentToolPending(args.runId)
       await Promise.allSettled([answer.promise])
     })
-    const [result] = await Promise.all([answer.promise, asked])
+    const [result] = await deps.subagentOrchestrator.whileRunBlocked(args.chatId, args.runId, () => Promise.all([answer.promise, asked]))
     return result
   }
 
@@ -239,6 +245,7 @@ export function buildSubagentProviderRunForChat(
     projectId: project.id,
     startClaudeSession: buildClaudeSubagentStarter(deps, {
       chatId: args.chatId,
+      provider: args.subagent.provider,
       delegationContext,
       beaconToolsAllowed: args.subagent.allowBeaconTools === true,
     }),

@@ -1,3 +1,4 @@
+import type { RunVariables } from "#shared/run-environments/settings.ts"
 import path from "node:path"
 import type { AgentProvider } from "#shared/core-types.ts"
 import type { HarnessProfile } from "#shared/harness-profile.ts"
@@ -50,6 +51,10 @@ export function boundaryRefusal(boundary: HarnessBoundary | null | undefined, pr
   return `${traits.label} cannot be confined by ${what} and would approve every request on its own, so Kanna did not start it. Use Claude or Codex here, or switch the project's Harness boundary to Full access.`
 }
 
-export function harnessSpawnKey(harness: HarnessProfile, boundary: HarnessBoundary | undefined): string {
-  return JSON.stringify([harness.identity, harness.sections, boundary ?? null])
+export function harnessSpawnKey(
+  harness: HarnessProfile,
+  boundary: HarnessBoundary | undefined,
+  variables: RunVariables = {},
+): string {
+  return JSON.stringify([harness.identity, harness.sections, boundary ?? null, variables])
 }

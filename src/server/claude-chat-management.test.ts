@@ -62,7 +62,7 @@ function makeDeps(overrides?: Partial<ChatManagementDeps>): ChatManagementDeps {
     emitStateChange: vi.fn(() => {}),
     generateTitle: vi.fn(async () => ({ title: "New Title", usedFallback: false, failureMessage: null })),
     reportBackgroundError: null,
-    dequeueAndStartQueuedMessage: vi.fn(async () => {}),
+    startQueuedMessageFirst: async () => true,
     ...overrides,
   }
 }
@@ -139,7 +139,7 @@ describe("steer", () => {
     const qm = makeQueuedMessage()
     const activeChats = new Set(["c1"])
     const cancelled: Parameters<ChatManagementDeps["cancel"]>[] = []
-    const started: Parameters<ChatManagementDeps["dequeueAndStartQueuedMessage"]>[] = []
+    const started: Parameters<ChatManagementDeps["startQueuedMessageFirst"]>[] = []
     const deps: ChatManagementDeps = {
       ...makeDeps(),
       activeTurns: {
@@ -154,7 +154,7 @@ describe("steer", () => {
         cancelled.push(args)
         activeChats.delete(args[0])
       },
-      dequeueAndStartQueuedMessage: async (...args) => { started.push(args) },
+      startQueuedMessageFirst: async (...args) => { started.push(args); return true },
     }
 
     await steer(deps, { type: "message.steer", chatId: "c1", queuedMessageId: "qm-1" })

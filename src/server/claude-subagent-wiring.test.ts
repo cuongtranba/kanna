@@ -1,5 +1,6 @@
 
 import { afterEach, describe, expect, test } from "vite-plus/test"
+import { testRunScheduler } from "#server/test-helpers/run-scheduler.ts"
 import {
   buildClaudeSubagentStarter,
   buildSubagentProviderRunForChat,
@@ -58,7 +59,7 @@ function makeDeps(overrides: Partial<SubagentWiringDeps> = {}): SubagentWiringDe
     },
     startClaudeSessionFn: async (_a) => fakeSession as never,
     subagentOrchestrator: {
-      notifySubagentToolPending: () => {},
+      whileRunBlocked: (_chatId: string, _runId: string | null, work: () => Promise<void>) => work(),
     } as never,
     codexManager: {} as never,
     antigravityManager: new AntigravityAcpManager(),
@@ -66,6 +67,7 @@ function makeDeps(overrides: Partial<SubagentWiringDeps> = {}): SubagentWiringDe
     subagentPendingResolvers: pendingResolvers as never,
     realpath: (p) => p,
     getEnabledCustomMcpServers: () => [],
+    getRunVariables: () => ({}),
     buildOAuthBearers: async () => ({ byServerId: new Map(), usableUntil: null }),
     resolveChatPolicy: () => ({ mode: "acceptEdits" } as never),
     emitStateChange: () => {},
@@ -127,7 +129,7 @@ describe("buildClaudeSubagentStarter", () => {
       getEnabledCustomMcpServers: () => [{ id: "s1", name: "server1", transport: "stdio", command: "npx", args: [], env: {}, disabled: false }] as never,
       buildOAuthBearers: async () => ({ byServerId: new Map([["s1", "bearer-token"]]), usableUntil: null }),
     })
-    const starter = buildClaudeSubagentStarter(deps, { chatId: "chat-1", delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed: false })
+    const starter = buildClaudeSubagentStarter(deps, { chatId: "chat-1", provider: "claude", delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed: false })
     await starter({
       projectId: "proj",
       localPath: "/tmp/x",
@@ -154,7 +156,7 @@ describe("buildClaudeSubagentStarter", () => {
         return {} as never
       },
     })
-    const starter = buildClaudeSubagentStarter(deps, { chatId: "chat-1", delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed: false })
+    const starter = buildClaudeSubagentStarter(deps, { chatId: "chat-1", provider: "claude", delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed: false })
     const sessionArgs = {
       projectId: "proj",
       localPath: "/tmp/x",
@@ -190,7 +192,7 @@ describe("buildClaudeSubagentStarter", () => {
           return {} as never
         },
       }),
-      { chatId: "chat-1", delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed },
+      { chatId: "chat-1", provider: "claude", delegationContext: DELEGATION_CONTEXT, beaconToolsAllowed },
     )
     await starter({
       projectId: "proj",
@@ -252,6 +254,8 @@ describe("a Claude subagent delegating to further subagents", () => {
 
     const orchestrator = new SubagentOrchestrator({
       store,
+      runs: testRunScheduler(),
+      describeRun: ({ runId, chatId, subagent }) => ({ runId, chatId, environmentId: "local", provider: subagent.provider, folder: null, origin: "subagent" }),
       maxChainDepth,
       appSettings: {
         getSnapshot: () => ({
@@ -429,7 +433,7 @@ describe("a Claude subagent's boundary", () => {
         ...base.store,
         getProject: () => ({ id: "proj-1", localPath: "/tmp/test-project", title: "P", createdAt: 0, updatedAt: 0, harness: opts.harness } as never),
       },
-      subagentOrchestrator: { notifySubagentToolPending: () => {} } as never,
+      subagentOrchestrator: {} as never,
       startClaudeSessionFn: async (a) => {
         captured.push(a)
         return { provider: "claude", stream: (async function* () {})(), interrupt: async () => {}, close: () => {}, closed: Promise.resolve() } as never
@@ -487,6 +491,7 @@ describe("the kanna tools a Claude subagent session receives", () => {
     enqueue: async (chatId, content, origin) => { sent.push({ chatId, content, origin }); return "q-1" },
     startNextQueued: async () => {},
     injectMidTurn: async () => false,
+    whileBlocked: (_runId, work) => work(),
     after: () => () => {},
     now: () => 0,
     newId: () => "msg-1",
@@ -504,6 +509,7 @@ describe("the kanna tools a Claude subagent session receives", () => {
       }),
       {
         chatId: "chat-1",
+        provider: "claude",
         delegationContext: { ...DELEGATION_CONTEXT, parentRunId: "run-1", parentSubagentName: "reviewer" },
         beaconToolsAllowed: false,
       },

@@ -22,15 +22,24 @@ async function cancelRunTurn(ports: CronBudgetPorts, chatId: string, runId: stri
 }
 
 export interface CronBudgetWatch {
-  start(run: { runId: string; chatId: string; budgetMinutes: number }): void
+  expect(run: { runId: string; chatId: string; budgetMinutes: number }): void
+  turnStarted(runId: string): void
   finish(runId: string): { cutForBudget: boolean }
 }
 
 export function createCronBudgetWatch(ports: CronBudgetPorts, startTimer: CronBudgetTimer = realTimer): CronBudgetWatch {
+  const expected = new Map<string, { chatId: string; budgetMinutes: number }>()
   const stopTimers = new Map<string, () => void>()
   const cut = new Set<string>()
   return {
-    start({ runId, chatId, budgetMinutes }) {
+    expect({ runId, ...run }) {
+      expected.set(runId, run)
+    },
+    turnStarted(runId) {
+      const run = expected.get(runId)
+      if (!run) return
+      expected.delete(runId)
+      const { chatId, budgetMinutes } = run
       stopTimers.set(runId, startTimer(() => {
         stopTimers.delete(runId)
         cut.add(runId)
@@ -43,6 +52,7 @@ export function createCronBudgetWatch(ports: CronBudgetPorts, startTimer: CronBu
       }, timeBudgetMs(budgetMinutes)))
     },
     finish(runId) {
+      expected.delete(runId)
       stopTimers.get(runId)?.()
       stopTimers.delete(runId)
       return { cutForBudget: cut.delete(runId) }

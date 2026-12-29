@@ -40,7 +40,7 @@ export interface ToolRespondDeps {
 
   clearChatContext(chatId: string): Promise<void>
 
-  startApprovedPlanTurn(chatId: string, prompt: string): Promise<void>
+  startApprovedPlanTurn(chatId: string, prompt: string): Promise<boolean>
 }
 
 export async function recordToolAnswer(

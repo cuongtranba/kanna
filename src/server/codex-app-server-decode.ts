@@ -18,3 +18,11 @@ export function decodeNestedId(method: string, reply: JsonValue, key: "thread" |
   }
   return id
 }
+
+export function isRecoverableResumeError(error: Error): boolean {
+  const message = error.message.toLowerCase()
+  if (!message.includes("thread/resume")) return false
+  return ["not found", "missing thread", "no such thread", "unknown thread", "does not exist"].some((snippet) =>
+    message.includes(snippet)
+  )
+}

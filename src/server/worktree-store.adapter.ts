@@ -42,6 +42,16 @@ export async function listWorktrees(repoRoot: string): Promise<GitWorktree[]> {
   return parseWorktreeList(result.stdout)
 }
 
+export async function readCheckout(folder: string): Promise<{ root: string; subfolder: string } | null> {
+  const [root, head, prefix] = await Promise.all([
+    runGit(["rev-parse", "--show-toplevel"], folder),
+    runGit(["rev-parse", "--verify", "--quiet", "HEAD"], folder),
+    runGit(["rev-parse", "--show-prefix"], folder),
+  ])
+  if (root.exitCode !== 0 || head.exitCode !== 0 || prefix.exitCode !== 0) return null
+  return { root: root.stdout.trim(), subfolder: prefix.stdout.trim() }
+}
+
 export type AddWorktreeOpts =
   | { kind: "new-branch"; branch: string; path: string; base?: string }
   | { kind: "existing-branch"; branch: string; path: string }

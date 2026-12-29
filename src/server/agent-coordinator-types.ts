@@ -1,4 +1,7 @@
 
+import type { AgentProvider } from "#shared/core-types.ts"
+import type { ChatWorktrees } from "#server/run-scheduler/chat-worktrees.ts"
+import type { RunVariables } from "#shared/run-environments/settings.ts"
 import type { AgentAppSettingsView } from "#server/agent-app-settings-view.ts"
 import type { AnalyticsReporter } from "#server/analytics.ts"
 import type { StartClaudeSessionArgs } from "#server/claude-session-start.ts"
@@ -44,6 +47,8 @@ export interface AgentCoordinatorArgs {
   runtimeConfig?: AgentRuntimeConfig
   getSubagents?: () => Subagent[]
   getAppSettingsSnapshot?: () => Partial<AgentAppSettingsView>
+  getRunVariables?: (provider: AgentProvider) => RunVariables
+  chatWorktrees?: ChatWorktrees
   oauthPool?: OAuthTokenPool
   toolCallback?: ToolCallbackService
   chatPolicy?: ChatPermissionPolicy

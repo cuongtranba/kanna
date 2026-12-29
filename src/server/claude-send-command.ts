@@ -28,6 +28,10 @@ import {
 import { wrapSteeredMessage } from "#shared/steered-message.ts"
 import { isPeerChatOrigin } from "#shared/command-origin.ts"
 import { isChatBusy } from "#server/claude-session-state-queries.ts"
+import { isTypedRun, runOriginOf, type RunOrigin } from "#shared/run-environments/run-origin.ts"
+import type { CronBudgetWatch } from "#server/cron/budget-watch.ts"
+import type { ChatWorktrees } from "#server/run-scheduler/chat-worktrees.ts"
+import type { LiveRun, NextTurn, RunScheduler, TurnWish } from "#server/run-scheduler/run-scheduler.ts"
 import type { ClaudeSessionState, SessionBackgroundTask } from "#server/claude-session-state.ts"
 import {
   buildCodexCompactPrompt,
@@ -124,6 +128,14 @@ export interface SendCommandDeps {
   emitStateChange(chatId: string): void
 
   startTurnForChat(args: StartTurnForChatArgs): Promise<void>
+
+  runs: Pick<RunScheduler, "startNow" | "startNext" | "isInLine">
+
+  chatWorktrees: ChatWorktrees | null
+
+  budgetWatch: Pick<CronBudgetWatch, "turnStarted">
+
+  describeTurn(chatId: string, provider: AgentProvider, origin: RunOrigin): LiveRun
 
   clearChatContext(chatId: string): Promise<void>
 
@@ -263,6 +275,7 @@ export async function enqueueMessage(
     cronRun: options?.cronRun,
     origin: options?.origin,
     ...(options?.clientSendId ? { clientSendId: options.clientSendId } : {}),
+    runOrigin: runOriginOf(options ?? {}),
   })
   deps.emitStateChange(chatId)
   return queued
@@ -274,6 +287,7 @@ export async function runBuiltinCommand(
   command: BuiltinCommand,
   provider: AgentProvider,
   settings: ProviderSettings,
+  runOrigin: RunOrigin,
   onCommitted?: () => Promise<void>,
 ): Promise<void> {
   if (command.name === "clear") {
@@ -301,6 +315,7 @@ export async function runBuiltinCommand(
     planMode: false,
     appendUserPrompt: false,
     onTurnRecorded: onCommitted,
+    runOrigin,
     compactionTurn: cliPassthrough ? "user" : "codex_summary",
   })
 }
@@ -339,6 +354,30 @@ export function isPromptAlreadyAppended(
   return last.content === queuedMessage.content
 }
 
+function builtinOfQueued(message: QueuedChatMessage, steered: boolean): BuiltinCommand | null {
+  return steered || isPeerChatOrigin(message.origin) ? null : parseBuiltinCommand(message.content)
+}
+
+function runsAnAgent(builtin: BuiltinCommand | null): boolean {
+  return builtin === null || builtin.name === "compact"
+}
+
+export function nextQueuedTurn(deps: SendCommandDeps, chatId: string, wish: TurnWish): NextTurn | null {
+  if (isChatBusy(deps, chatId)) return null
+  const queue = deps.store.getQueuedMessages(chatId)
+  const message = queue.find((queued) => queued.id === wish.messageId)
+    ?? queue.find((queued) => isTypedRun(runOriginOf(queued)))
+    ?? queue[0]
+  if (!message) return null
+  const steered = wish.steered === true && message.id === wish.messageId
+  return {
+    run: runsAnAgent(builtinOfQueued(message, steered))
+      ? deps.describeTurn(chatId, resolveProvider(message, deps.store.requireChat(chatId).provider), runOriginOf(message))
+      : null,
+    start: () => dequeueAndStartQueuedMessage(deps, chatId, message, { steered, replay: wish.replay }),
+  }
+}
+
 export async function dequeueAndStartQueuedMessage(
   deps: SendCommandDeps,
   chatId: string,
@@ -351,10 +390,12 @@ export async function dequeueAndStartQueuedMessage(
   const provider = resolveProvider(queuedMessage, chat.provider)
   const settings = resolveTurnProviderSettings(deps, chatId, provider, queuedMessage)
 
-  const literalText = options?.steered === true || isPeerChatOrigin(queuedMessage.origin)
-  const builtin = literalText ? null : parseBuiltinCommand(queuedMessage.content)
+  if (queuedMessage.cronRun) deps.budgetWatch.turnStarted(queuedMessage.cronRun.runId)
+  const steered = options?.steered === true
+  const runOrigin = runOriginOf(queuedMessage)
+  const builtin = builtinOfQueued(queuedMessage, steered)
   if (builtin) {
-    await runBuiltinCommand(deps, chatId, builtin, provider, settings, release)
+    await runBuiltinCommand(deps, chatId, builtin, provider, settings, runOrigin, release)
     await maybeStartNextQueuedMessage(deps, chatId)
     return
   }
@@ -365,7 +406,7 @@ export async function dequeueAndStartQueuedMessage(
     && !options.steered
     && isPromptAlreadyAppended(deps.store.getRecentRawEntries(chatId, 1), queuedMessage)
 
-  const expansion = literalText
+  const expansion = steered || isPeerChatOrigin(queuedMessage.origin)
     ? null
     : resolveSlashExpansion(deps, chatId, provider, queuedMessage.content)
 
@@ -385,6 +426,7 @@ export async function dequeueAndStartQueuedMessage(
     cronRun: queuedMessage.cronRun,
     origin: queuedMessage.origin,
     clientSendId: queuedMessage.clientSendId,
+    runOrigin,
     onTurnRecorded: release,
   })
 }
@@ -395,10 +437,10 @@ export async function maybeStartNextQueuedMessage(
   options?: { replay?: boolean },
 ): Promise<boolean> {
   if (isChatBusy(deps, chatId)) return false
-  const nextQueuedMessage = deps.store.getQueuedMessages(chatId)[0]
-  if (!nextQueuedMessage) return false
-  await dequeueAndStartQueuedMessage(deps, chatId, nextQueuedMessage, options)
-  return true
+  const next = deps.store.getQueuedMessages(chatId)[0]
+  if (!next) return false
+  await deps.chatWorktrees?.prepare(chatId, runOriginOf(next))
+  return deps.runs.startNext(chatId, options)
 }
 
 export async function deliverPrompt(
@@ -452,7 +494,7 @@ async function replyAnswersParkedQuestion(
   return true
 }
 
-function queueOptionsOf(command: Extract<ClientCommand, { type: "chat.send" }>): SendMessageOptions {
+function queueOptionsOf(command: Extract<ClientCommand, { type: "chat.send" }>, runOrigin: RunOrigin): SendMessageOptions {
   return {
     provider: command.provider,
     model: command.model,
@@ -461,17 +503,20 @@ function queueOptionsOf(command: Extract<ClientCommand, { type: "chat.send" }>):
     planMode: command.planMode,
     origin: command.origin,
     clientSendId: command.clientSendId,
+    runOrigin,
   }
 }
 
 export async function sendCommand(
   deps: SendCommandDeps,
   command: Extract<ClientCommand, { type: "chat.send" }>,
+  sentBy?: RunOrigin,
 ): Promise<{ chatId: string; queuedMessageId?: string; queued?: true }> {
   const profile: SendToStartingProfile | null = command.clientTraceId
     ? { traceId: command.clientTraceId, startedAt: performance.now() }
     : null
   let chatId = command.chatId
+  const runOrigin = sentBy ?? runOriginOf(command)
 
   const existingClaudeSession = chatId ? deps.claudeSessions.get(chatId) : undefined
   existingClaudeSession?.noteUserSend(deps.resolveBackgroundTaskMaxMs(), Date.now())
@@ -505,76 +550,89 @@ export async function sendCommand(
     await deps.store.setChatModel(chatId, command.model, command.modelOptions, modelProvider)
   }
 
+  if (!isChatBusy(deps, chatId)) await deps.chatWorktrees?.prepare(chatId, runOrigin)
+
+  const targetChatId = chatId
+  const enqueue = async () => {
+    const queued = await enqueueMessage(deps, targetChatId, command.content, command.attachments ?? [], queueOptionsOf(command, runOrigin))
+    return { chatId: targetChatId, queuedMessageId: queued.id, queued: true as const }
+  }
+
   if (isChatBusy(deps, chatId)) {
     deps.analytics.track("message_sent")
     if (await replyAnswersParkedQuestion(deps, chatId, command)) return { chatId }
-    const queuedMessage = await enqueueMessage(deps, chatId, command.content, command.attachments ?? [], queueOptionsOf(command))
-    return { chatId, queuedMessageId: queuedMessage.id, queued: true as const }
+    const queued = await enqueue()
+    await maybeStartNextQueuedMessage(deps, chatId)
+    return queued
   }
 
-  const chat = deps.store.requireChat(chatId)
-  const provider = resolveProvider(command, chat.provider)
+  const provider = resolveProvider(command, deps.store.requireChat(chatId).provider)
   const settings = resolveTurnProviderSettings(deps, chatId, provider, command)
   deps.analytics.track("message_sent")
 
   const builtin = parseBuiltinCommand(command.content)
-  if (builtin) {
-    await runBuiltinCommand(deps, chatId, builtin, provider, settings)
+  if (builtin && !runsAnAgent(builtin)) {
+    await runBuiltinCommand(deps, chatId, builtin, provider, settings, runOrigin)
     return { chatId }
   }
 
-  if (
-    provider === "claude"
-    && shouldInjectProactiveCompact(deps, chatId, command.content)
-  ) {
-    const queuedMessage = await enqueueMessage(deps, chatId, command.content, command.attachments ?? [], queueOptionsOf(command))
+  let queuedBehindCompaction: { chatId: string; queuedMessageId: string; queued: true } | null = null
+  const started = !deps.runs.isInLine(chatId) && await deps.runs.startNow(deps.describeTurn(chatId, provider, runOrigin), async () => {
+    if (builtin) {
+      await runBuiltinCommand(deps, targetChatId, builtin, provider, settings, runOrigin)
+      return
+    }
+    if (provider === "claude" && shouldInjectProactiveCompact(deps, targetChatId, command.content)) {
+      queuedBehindCompaction = await enqueue()
+      await deps.startTurnForChat({
+        chatId: targetChatId,
+        provider,
+        content: "/compact",
+        attachments: [],
+        model: settings.model,
+        effort: settings.effort,
+        serviceTier: settings.serviceTier,
+        planMode: settings.planMode,
+        appendUserPrompt: false,
+        profile,
+        runOrigin,
+        compactionTurn: "proactive",
+      })
+      logSendToStartingProfile(profile, "chat_send.proactive_compact_injected", {
+        chatId: targetChatId,
+        provider,
+        model: settings.model,
+        queuedUserMessageId: queuedBehindCompaction.queuedMessageId,
+      })
+      return
+    }
+
+    const expansion = resolveSlashExpansion(deps, targetChatId, provider, command.content)
     await deps.startTurnForChat({
-      chatId,
+      chatId: targetChatId,
       provider,
-      content: "/compact",
-      attachments: [],
+      content: command.content,
+      ...expansionTurnArgs(expansion),
+      attachments: command.attachments ?? [],
       model: settings.model,
       effort: settings.effort,
       serviceTier: settings.serviceTier,
       planMode: settings.planMode,
-      appendUserPrompt: false,
+      appendUserPrompt: true,
+      origin: command.origin,
+      clientSendId: command.clientSendId,
+      runOrigin,
       profile,
-      compactionTurn: "proactive",
     })
-
-    logSendToStartingProfile(profile, "chat_send.proactive_compact_injected", {
-      chatId,
+    logSendToStartingProfile(profile, "chat_send.ready_for_ack", {
+      chatId: targetChatId,
       provider,
       model: settings.model,
-      queuedUserMessageId: queuedMessage.id,
     })
-
-    return { chatId, queuedMessageId: queuedMessage.id, queued: true as const }
-  }
-
-  const expansion = resolveSlashExpansion(deps, chatId, provider, command.content)
-
-  await deps.startTurnForChat({
-    chatId,
-    provider,
-    content: command.content,
-    ...expansionTurnArgs(expansion),
-    attachments: command.attachments ?? [],
-    model: settings.model,
-    effort: settings.effort,
-    serviceTier: settings.serviceTier,
-    planMode: settings.planMode,
-    appendUserPrompt: true,
-    origin: command.origin,
-    clientSendId: command.clientSendId,
-    profile,
   })
+  if (started) return queuedBehindCompaction ?? { chatId }
 
-  logSendToStartingProfile(profile, "chat_send.ready_for_ack", {
-    chatId,
-    provider,
-    model: settings.model,
-  })
-
-  return { chatId }
+  const queued = await enqueue()
+  await deps.runs.startNext(chatId)
+  return queued
 }

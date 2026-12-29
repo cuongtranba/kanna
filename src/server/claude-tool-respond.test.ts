@@ -55,7 +55,7 @@ function makeDeps(
     emitStateChange,
     cancel: async () => {},
     clearChatContext: async () => {},
-    startApprovedPlanTurn: async () => {},
+    startApprovedPlanTurn: async () => true,
     ...overrides,
   }
 }
@@ -183,6 +183,7 @@ describe("respondTool", () => {
       startApprovedPlanTurn: async (_chatId, prompt) => {
         calls.push("start")
         prompts.push(prompt)
+        return true
       },
     })
 
@@ -208,7 +209,7 @@ describe("respondTool", () => {
     const deps = makeDeps(new Map([["chat-1", makeActiveTurn()]]), slots, undefined, undefined, {
       cancel: async () => { calls.push("cancel") },
       clearChatContext: async () => { calls.push("clear") },
-      startApprovedPlanTurn: async () => { calls.push("start") },
+      startApprovedPlanTurn: async () => { calls.push("start"); return true },
     })
 
     const result: JsonValue = { confirmed: true, clearContext: true }
@@ -228,7 +229,7 @@ describe("respondTool", () => {
     const deps = makeDeps(turns, slots, undefined, undefined, {
       cancel: async () => { calls.push("cancel") },
       clearChatContext: async () => { calls.push("clear") },
-      startApprovedPlanTurn: async () => { calls.push("start") },
+      startApprovedPlanTurn: async () => { calls.push("start"); return true },
     })
 
     await respondTool(

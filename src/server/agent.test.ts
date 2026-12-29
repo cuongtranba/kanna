@@ -2262,7 +2262,7 @@ describe("AgentCoordinator claude integration", () => {
       content: "wait for CI in background",
       model: "claude-opus-4-1",
     })
-    await waitFor(() => store.turnFinishedCount === 1)
+    await waitFor(() => store.turnFinishedCount === 1 && !coordinator.hasActiveTurn("chat-1"))
 
     const session = coordinator.getClaudeSessionMap().get("chat-1") as any
     expect(session.backgroundTasks.has("bgABC123")).toBe(true)
