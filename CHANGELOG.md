@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.150.0](https://github.com/cuongtranba/kanna/compare/v1.149.0...v1.150.0) (2026-12-29)
+
+
+### Features
+
+* **prompt:** enter plan mode when asked for a plan and turn the approved plan into tasks ([#1907](https://github.com/cuongtranba/kanna/issues/1907)) ([fc0b137](https://github.com/cuongtranba/kanna/commit/fc0b1374a98f824d7b099d1c83eda03350835d83))
+
 ## [1.149.0](https://github.com/cuongtranba/kanna/compare/v1.148.0...v1.149.0) (2026-12-29)
 
 
