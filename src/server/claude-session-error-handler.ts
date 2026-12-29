@@ -17,6 +17,9 @@ export const TOKEN_ROTATION_HERD_STAGGER_MS = 250
 
 export const TOKEN_ROTATION_DEDUPE_WINDOW_MS = 5_000
 
+const ACCOUNT_SWITCH_NOTICE =
+  "Continuing on another Claude account. The conversation is kept, but some models cannot read their earlier reasoning from the previous account."
+
 
 export interface TokenRotationDedupeEntry {
   firstSeenAt: number
@@ -137,6 +140,12 @@ async function rotateOrPropose(deps: SessionErrorHandlerDeps, failure: RotationF
   if (!canRotate) return proposeOrSchedule(deps, event)
 
   await deps.emitAutoContinueEvent(event)
+  await deps.store.appendMessage(chatId, timestamped({
+    kind: "status",
+    status: ACCOUNT_SWITCH_NOTICE,
+    persistent: true,
+    tone: "info",
+  }))
   if (session) {
     deps.closeClaudeSession(chatId, session, { keepReservation: true })
     const active = deps.activeTurns.get(chatId)

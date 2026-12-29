@@ -14,6 +14,7 @@ import {
 } from "#server/claude-session-error-handler.ts"
 import { ClaudeSessionState, type ClaudeSessionStateInit } from "#server/claude-session-state.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
+import type { TranscriptEntry } from "#shared/types.ts"
 import type { LimitDetection } from "#server/auto-continue/limit-detector.ts"
 import type { AuthErrorDetection } from "#server/auto-continue/auth-error-detector.ts"
 import { makeFakeHandle, makeSession as makeIdleSession, makeActiveTurn } from "#server/test-helpers/fake-claude-session.ts"
@@ -270,11 +271,12 @@ describe("handleLimitDetection", () => {
     }
   })
 
-  test("emits auto_continue_accepted with source token_rotation and closes session when pool can rotate", async () => {
+  test("emits auto_continue_accepted with source token_rotation, tells the user and closes session when pool can rotate", async () => {
     const session = makeSession({ chatId: "chat-1", activeTokenId: "tok-old" })
     const closedSessions: string[] = []
     const emitted: ChatAutomationEvent[] = []
     const turnsFailed: string[] = []
+    const messages: TranscriptEntry[] = []
     const detectedAt = 1_800_000_000_000
 
     const deps = makeDeps({
@@ -292,13 +294,14 @@ describe("handleLimitDetection", () => {
         getAutoContinueEvents: () => [],
         appendAutoContinueEvent: async () => {},
         recordTurnFailed: async (chatId) => { turnsFailed.push(chatId) },
-        appendMessage: async () => {},
+        appendMessage: async (_chatId, entry) => { messages.push(entry) },
       },
     })
     deps.emitAutoContinueEvent = async (ev) => { emitted.push(ev) }
 
     const result = await handleLimitDetection(deps, "chat-1", makeLimitDetection())
     expect(result).toBe(true)
+    expect(messages).toMatchObject([{ kind: "status", persistent: true, status: expect.stringContaining("another Claude account") }])
     expect(emitted[0]?.kind).toBe("auto_continue_accepted")
     if (emitted[0]?.kind === "auto_continue_accepted") {
       expect(emitted[0].source).toBe("token_rotation")
