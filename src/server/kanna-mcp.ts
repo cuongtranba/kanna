@@ -24,6 +24,7 @@ import type { JsonObject } from "#shared/json.ts"
 import { isRecord } from "#shared/errors.ts"
 import { resolveExistingBoundFile } from "#server/project-file-path.ts"
 import { KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
+import { VERIFY_TOOL_TIMEOUT_MS } from "#shared/settings/bounds.ts"
 import { buildProjectFileContentUrl, buildLocalFileContentUrl } from "#shared/projectFileUrl.ts"
 import { inferAttachmentContentType } from "#server/uploads.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
@@ -699,8 +700,6 @@ function buildRunVerifyToolList(args: {
     ),
   ]
 }
-
-const VERIFY_TOOL_TIMEOUT_MS = 900_000
 
 const VALIDATE_CRON_DESCRIPTION =
   "Check a `/cron` line BEFORE you schedule anything with it. Pass the complete "

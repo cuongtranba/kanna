@@ -162,17 +162,21 @@ export function claudeToolOptions(args: { pathConfined: boolean; loopBlocked: re
 const TASK_NOTIFICATION_RESULT_MAX_CHARS = 4_000
 const TASK_NOTIFICATION_RESULT_HEAD_CHARS = 1_000
 
-export function trimTaskNotificationResult(body: string): string {
-  if (body.length <= TASK_NOTIFICATION_RESULT_MAX_CHARS) return body
+export function exceedsTaskNotificationResult(body: string): boolean {
+  return body.length > TASK_NOTIFICATION_RESULT_MAX_CHARS
+}
+
+export function trimTaskNotificationResult(body: string, fullResultPath: string | null = null): string {
+  if (!exceedsTaskNotificationResult(body)) return body
   const tailChars = TASK_NOTIFICATION_RESULT_MAX_CHARS - TASK_NOTIFICATION_RESULT_HEAD_CHARS
   const dropped = body.length - TASK_NOTIFICATION_RESULT_MAX_CHARS
-  return `${body.slice(0, TASK_NOTIFICATION_RESULT_HEAD_CHARS)}\n[... ${dropped} chars truncated ...]\n${body.slice(-tailChars)}`
+  return `${body.slice(0, TASK_NOTIFICATION_RESULT_HEAD_CHARS)}\n[... ${dropped} chars truncated${fullResultPath === null ? "" : `; full result: ${fullResultPath}`} ...]\n${body.slice(-tailChars)}`
 }
 
 export function buildTaskNotification(
   runId: string,
   outcome: BackgroundRunOutcome,
-  opts: { includeResult: boolean },
+  opts: { includeResult: boolean; fullResultPath?: string | null },
 ): string {
   const status = outcome.status === "completed" ? "completed" : "failed"
   const ran = ranFor(outcome.durationMs)
@@ -182,7 +186,7 @@ export function buildTaskNotification(
   let resultSection = ""
   if (opts.includeResult) {
     const body = outcome.status === "completed" ? outcome.text : outcome.errorMessage
-    const trimmed = trimTaskNotificationResult(body)
+    const trimmed = trimTaskNotificationResult(body, opts.fullResultPath)
     if (trimmed) resultSection = `\n<result>${trimmed}</result>`
   }
   return `<task-notification>

@@ -387,6 +387,46 @@ describe("SubagentOrchestrator", () => {
     expect(run.finalText).toBe("done")
   }, 10_000)
 
+  test("regression: a quiet tool call outlasts the stall limit, but a run that goes quiet after its tool returned does not", async () => {
+    const h = await setupHarness({
+      subagents: [makeSubagent({ id: "sa-a", name: "alpha" }), makeSubagent({ id: "sa-b", name: "beta" })],
+      slots: 2,
+      runTimeoutMs: 100,
+    })
+    const toolCall = { _id: "tc", createdAt: 1, kind: "tool_call",
+      tool: { kind: "tool", toolKind: "bash", toolName: "Bash", toolId: "t1", input: { command: "bun run test" } },
+    } as TranscriptEntry
+    const toolResult = { _id: "tr", createdAt: 2, kind: "tool_result", toolId: "t1", content: "ok" } as TranscriptEntry
+    const stalled = () => Object.values(h.store.getSubagentRuns(h.chatId)).find((run) => run.status === "failed")
+    let starts = 0
+    h.mockProviderRun({
+      authReady: async () => true,
+      start: async (_onChunk, onEntry) => {
+        starts += 1
+        const toolStaysOpen = starts === 1
+        onEntry(toolCall)
+        if (!toolStaysOpen) {
+          onEntry(toolResult)
+          return new Promise(() => {})
+        }
+        await waitFor(() => stalled() !== undefined, 5_000, "the run whose tool returned to stall")
+        return { text: "tests pass" }
+      },
+    })
+    await h.orchestrator.runMentionsForUserMessage({
+      chatId: h.chatId,
+      userMessageId: h.userMessageId,
+      mentions: [
+        { kind: "subagent", subagentId: "sa-a", raw: "@agent/alpha" },
+        { kind: "subagent", subagentId: "sa-b", raw: "@agent/beta" },
+      ],
+    })
+    const runs = Object.values(h.store.getSubagentRuns(h.chatId))
+    expect(runs.map((run) => run.status).sort()).toEqual(["completed", "failed"])
+    expect(runs.find((run) => run.status === "completed")?.finalText).toBe("tests pass")
+    expect(stalled()?.error).toMatchObject({ code: "TIMEOUT", message: "Run stalled (no activity for 100ms)" })
+  }, 10_000)
+
   test("maxTurns backstop: run without native enforcement is aborted once tool_call count exceeds the bound", async () => {
     const alpha = makeSubagent({ id: "sa-a", name: "alpha" })
     const h = await setupHarness({ subagents: [alpha] })

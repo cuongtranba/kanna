@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { capTranscriptEntry } from "#server/subagent-entry-cap.adapter.ts"
+import { capTranscriptEntry, writeSubagentReply } from "#server/subagent-entry-cap.adapter.ts"
 import { PERSISTED_OUTPUT_THRESHOLD_BYTES as SUBAGENT_RESULT_THRESHOLD, PERSISTED_PREVIEW_BYTES as PREVIEW_SIZE } from "#shared/persisted-output.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
 
@@ -139,5 +139,12 @@ describe("capTranscriptEntry", () => {
     const previewSection = content.slice(content.indexOf("Preview"))
     const previewBody = previewSection.split("\n").slice(1, -2).join("\n")
     expect(previewBody.endsWith("\n") || previewBody.endsWith("line")).toBe(true)
+  })
+
+  test("a cut subagent reply can be read back whole from the path it was saved to", async () => {
+    const text = "line\n".repeat(2_000)
+    const filePath = await writeSubagentReply({ text, chatId: "c1", runId: "r1", projectId: "p1", kannaRoot })
+    expect(filePath.startsWith(kannaRoot)).toBe(true)
+    expect(await readFile(filePath, "utf-8")).toBe(text)
   })
 })

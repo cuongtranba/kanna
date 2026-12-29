@@ -334,6 +334,10 @@ async function runAntigravitySubagent(opts: {
   }
 }
 
+function withRunNote(text: string, note: string): string {
+  return `${text.trimEnd()}\n\n[Kanna: ${note}]`.trimStart()
+}
+
 export async function drainOneTurn(
   iterator: AsyncIterator<HarnessEvent>,
   onChunk: (chunk: string) => void,
@@ -347,6 +351,7 @@ export async function drainOneTurn(
   let sawResult = false
   let apiErrorText: string | null = null
   let failedResultText: string | null = null
+  let refusalText: string | null = null
   drain: while (true) {
     const next = await iterator.next()
     if (next.done) break
@@ -366,13 +371,17 @@ export async function drainOneTurn(
         if (event.entry.kind === "assistant_text") {
           const fragment = event.entry.text
           accumulated += fragment
+          refusalText = null
           onChunk(fragment)
+        } else if (event.entry.kind === "policy_refusal") {
+          refusalText = event.entry.text
         } else if (event.entry.kind === "api_error") {
           apiErrorText = event.entry.text
         } else if (event.entry.kind === "result") {
           const e = event.entry
           sawResult = true
           if (e.isError) failedResultText = e.result
+          if (e.reachedMaxTurns === true) accumulated = withRunNote(accumulated, "this run stopped at its turn limit, so the work may be unfinished.")
           usage = {
             inputTokens: e.usage?.inputTokens,
             outputTokens: e.usage?.outputTokens,
@@ -393,6 +402,8 @@ export async function drainOneTurn(
   if (failed) {
     throw new Error(failedResultText?.trim() || apiErrorText?.trim() || "Provider turn ended with an error")
   }
+  if (refusalText !== null) throw new Error(`The model declined this request: ${refusalText.trim()}`)
+  if (sawResult && accumulated.trim() === "") accumulated = withRunNote("", "the run ended without a reply.")
   return { text: accumulated, usage, sawResult }
 }
 

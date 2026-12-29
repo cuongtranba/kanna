@@ -134,6 +134,7 @@ export const transcriptEntrySchema = z.discriminatedUnion("kind", [
     pendingWorkflowCount: z.number().optional(),
     codexErrorInfo: codexErrorInfoTagSchema.optional(),
     startupFailureReason: z.string().optional(),
+    reachedMaxTurns: z.boolean().optional(),
   }),
   entry("status", {
     status: z.string(),

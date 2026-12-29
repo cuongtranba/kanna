@@ -10,7 +10,7 @@ import { clearClaudeSessionContext } from "#server/claude-context-commands.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 import { composeLoopWakePrompt, type LoopRunLiveness } from "#server/loop-wake-prompt.ts"
 import { currentNativeTasks, type ChatTaskProjection } from "#shared/chat-tasks/read-model.ts"
-import { buildTaskNotification, resolveSpawnPaths } from "#server/claude-session-config.ts"
+import { buildTaskNotification, exceedsTaskNotificationResult, resolveSpawnPaths } from "#server/claude-session-config.ts"
 import {
   auditOracle,
   extractOracleScriptPath,
@@ -74,6 +74,8 @@ export interface LoopCommandDeps {
   runVerifyCommand(args: RunVerifyArgs): Promise<RunVerifyResult>
 
   readOracleScript(workdirAbs: string, scriptPath: string): Promise<string | null>
+
+  writeSubagentReply(args: { projectId: string; chatId: string; runId: string; text: string }): Promise<string>
 
   isLoopArmed(chatId: string): LoopState | null
 
@@ -219,6 +221,23 @@ function describeLastPlan(spec: LoopSpec | null): string {
     + ` read what it completed and left with \`${CLAUDE_TASK_LIST_TOOL_NAME}\`.`
 }
 
+async function saveCutReply(
+  deps: LoopCommandDeps,
+  chatId: string,
+  runId: string,
+  outcome: BackgroundRunOutcome,
+): Promise<string | null> {
+  if (outcome.status !== "completed" || !exceedsTaskNotificationResult(outcome.text)) return null
+  const chat = deps.store.getChat(chatId)
+  if (!chat) return null
+  try {
+    return await deps.writeSubagentReply({ projectId: chat.projectId, chatId, runId, text: outcome.text })
+  } catch (err) {
+    log.warn(`[kanna] saving a cut subagent reply failed`, { chatId, runId, err })
+    return null
+  }
+}
+
 async function deliverSubagentToMainInner(
   deps: LoopCommandDeps,
   chatId: string,
@@ -227,7 +246,10 @@ async function deliverSubagentToMainInner(
 ): Promise<void> {
 
   const armed = isLoopArmed(deps, chatId)
-  const notification = buildTaskNotification(runId, outcome, { includeResult: !armed })
+  const notification = buildTaskNotification(runId, outcome, {
+    includeResult: !armed,
+    fullResultPath: armed ? null : await saveCutReply(deps, chatId, runId, outcome),
+  })
 
   let failuresAfterThisRun = 0
   if (armed) {

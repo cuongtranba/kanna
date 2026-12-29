@@ -15,6 +15,8 @@ export const SHARE_DEFAULT_TTL_HOURS_BOUND = {
 
 export const SUBAGENT_RUN_TIMEOUT_MS_DEFAULT = 600_000
 
+export const VERIFY_TOOL_TIMEOUT_MS = 900_000
+
 export const SUBAGENT_RUN_TIMEOUT_MS_BOUND = {
   path: "subagentRuntime.runTimeoutMs",
   min: 30_000,

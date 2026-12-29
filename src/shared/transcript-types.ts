@@ -139,6 +139,7 @@ export interface ResultEntry extends TranscriptEntryBase {
   pendingWorkflowCount?: number
   codexErrorInfo?: CodexErrorInfoTag
   startupFailureReason?: string
+  reachedMaxTurns?: boolean
 }
 
 export interface StatusEntry extends TranscriptEntryBase {
