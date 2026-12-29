@@ -6,7 +6,7 @@ export type LlmValidationStatus = "idle" | "valid" | "invalid"
 
 interface ProvidersSectionState {
   claudeIdleMinutesDraft: string
-  claudeMaxConcurrentDraft: string
+  warmProcessesDraft: string
   llmProviderDraft: LlmProviderDraft
   llmProviderError: string | null
   llmValidationStatus: LlmValidationStatus
@@ -14,7 +14,7 @@ interface ProvidersSectionState {
   llmValidationDialogOpen: boolean
 
   setClaudeIdleMinutesDraft: (draft: string) => void
-  setClaudeMaxConcurrentDraft: (draft: string) => void
+  setWarmProcessesDraft: (draft: string) => void
   setLlmProviderDraft: (draft: LlmProviderDraft) => void
   setLlmProviderError: (message: string | null) => void
   llmDraftChanged: () => void
@@ -24,7 +24,7 @@ interface ProvidersSectionState {
 
 export const useProvidersSectionStore = create<ProvidersSectionState>()((set) => ({
   claudeIdleMinutesDraft: "",
-  claudeMaxConcurrentDraft: "",
+  warmProcessesDraft: "",
   llmProviderDraft: { provider: "openai", apiKey: "", model: "", baseUrl: "" },
   llmProviderError: null,
   llmValidationStatus: "idle",
@@ -32,7 +32,7 @@ export const useProvidersSectionStore = create<ProvidersSectionState>()((set) =>
   llmValidationDialogOpen: false,
 
   setClaudeIdleMinutesDraft: (claudeIdleMinutesDraft) => set({ claudeIdleMinutesDraft }),
-  setClaudeMaxConcurrentDraft: (claudeMaxConcurrentDraft) => set({ claudeMaxConcurrentDraft }),
+  setWarmProcessesDraft: (warmProcessesDraft) => set({ warmProcessesDraft }),
   setLlmProviderDraft: (llmProviderDraft) => set({ llmProviderDraft }),
   setLlmProviderError: (llmProviderError) => set({ llmProviderError }),
   llmDraftChanged: () => set({ llmValidationStatus: "idle", llmValidationError: null }),

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
+import { defaultRunEnvironment, RUN_QUOTA_PAUSE_DEFAULTS } from "#shared/run-environments/settings.ts"
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -100,6 +101,8 @@ function expectedSettingsSnapshot(filePath: string, overrides: Partial<AppSettin
     customBeacons: [],
     customModels: seedCustomModelsFromBuiltins(),
     customProviders: [],
+    runEnvironments: [defaultRunEnvironment("local")],
+    runQuotaPause: RUN_QUOTA_PAUSE_DEFAULTS,
     textSnippets: [],
     mcpSources: [],
     claudeDriver: { ...CLAUDE_DRIVER_DEFAULTS, lifecycle: { ...CLAUDE_LIFECYCLE_DEFAULTS } },
@@ -962,7 +965,6 @@ describe("claudeDriver settings", () => {
     const filePath = await createTempFilePath()
     const snapshot = await readAppSettingsSnapshot(filePath)
     expect(snapshot.claudeDriver.lifecycle.idleTimeoutMs).toBe(600_000)
-    expect(snapshot.claudeDriver.lifecycle.maxConcurrent).toBe(4)
   })
 
   test("a claudeDriver patch persists lifecycle", async () => {
@@ -971,10 +973,10 @@ describe("claudeDriver settings", () => {
     await mgr.initialize()
     try {
       await mgr.writePatch({
-        claudeDriver: { lifecycle: { idleTimeoutMs: 900_000, maxConcurrent: 2 } },
+        claudeDriver: { lifecycle: { idleTimeoutMs: 900_000 } },
       })
       expect(mgr.getSnapshot().claudeDriver).toEqual({
-        lifecycle: { idleTimeoutMs: 900_000, maxConcurrent: 2 },
+        lifecycle: { idleTimeoutMs: 900_000 },
       })
     } finally {
       mgr.dispose()
@@ -984,7 +986,6 @@ describe("claudeDriver settings", () => {
     await reloaded.initialize()
     try {
       expect(reloaded.getSnapshot().claudeDriver.lifecycle.idleTimeoutMs).toBe(900_000)
-      expect(reloaded.getSnapshot().claudeDriver.lifecycle.maxConcurrent).toBe(2)
     } finally {
       reloaded.dispose()
     }
@@ -992,11 +993,10 @@ describe("claudeDriver settings", () => {
 
   test("normalizer clamps and warns on bad values in file", async () => {
     const filePath = await writeSettingsFile({
-      claudeDriver: { lifecycle: { idleTimeoutMs: 10, maxConcurrent: 50 } },
+      claudeDriver: { lifecycle: { idleTimeoutMs: 10 } },
     })
     const snapshot = await readAppSettingsSnapshot(filePath)
     expect(snapshot.claudeDriver.lifecycle.idleTimeoutMs).toBe(60_000)
-    expect(snapshot.claudeDriver.lifecycle.maxConcurrent).toBe(16)
     expect(snapshot.warning).toMatch(/idleTimeoutMs/)
   })
 
@@ -1006,7 +1006,7 @@ describe("claudeDriver settings", () => {
     })
     const snapshot = await readAppSettingsSnapshot(filePath)
     expect(snapshot.warning).toBeNull()
-    expect(snapshot.claudeDriver).toEqual({ lifecycle: { idleTimeoutMs: 900_000, maxConcurrent: 2 } })
+    expect(snapshot.claudeDriver).toEqual({ lifecycle: { idleTimeoutMs: 900_000 } })
   })
 })
 

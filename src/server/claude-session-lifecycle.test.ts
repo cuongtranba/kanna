@@ -10,6 +10,7 @@ import {
   buildPoolUnavailableMessage,
   type SessionLifecycleDeps,
 } from "#server/claude-session-lifecycle.ts"
+import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import { ClaudeSessionState } from "#server/claude-session-state.ts"
 import type { TokenUnavailability } from "#server/oauth-pool/oauth-token-pool.ts"
 import { makeSession } from "#server/test-helpers/fake-claude-session.ts"
@@ -100,24 +101,18 @@ describe("resolveClaudeMaxResident", () => {
     expect(resolveClaudeMaxResident(deps)).toBe(5)
   })
 
-  test("returns settings value when valid", () => {
+  test("keeps as many processes warm as the setting says, above the former cap of 16", () => {
     const deps = makeDeps({
-      getAppSettingsSnapshot: () => ({
-        claudeDriver: { lifecycle: { maxConcurrent: 8 } },
-      }),
-      defaultMaxResidentSessions: 3,
+      getAppSettingsSnapshot: () => ({ runEnvironments: [{ id: LOCAL_ENVIRONMENT_ID, slots: 3, warmProcesses: 40 }] }),
     })
-    expect(resolveClaudeMaxResident(deps)).toBe(8)
+    expect(resolveClaudeMaxResident(deps)).toBe(40)
   })
 
-  test("falls back to default when settings value is 0", () => {
+  test("never keeps fewer processes warm than the run slots", () => {
     const deps = makeDeps({
-      getAppSettingsSnapshot: () => ({
-        claudeDriver: { lifecycle: { maxConcurrent: 0 } },
-      }),
-      defaultMaxResidentSessions: 3,
+      getAppSettingsSnapshot: () => ({ runEnvironments: [{ id: LOCAL_ENVIRONMENT_ID, slots: 6, warmProcesses: 2 }] }),
     })
-    expect(resolveClaudeMaxResident(deps)).toBe(3)
+    expect(resolveClaudeMaxResident(deps)).toBe(6)
   })
 })
 
@@ -393,7 +388,7 @@ describe("enforceClaudeSessionBudget", () => {
   function makeBudgetDeps(sessions: Map<string, ClaudeSessionState>, max: number): SessionLifecycleDeps {
     return makeDeps({
       getAppSettingsSnapshot: () => ({
-        claudeDriver: { lifecycle: { maxConcurrent: max } },
+        runEnvironments: [{ id: LOCAL_ENVIRONMENT_ID, slots: 1, warmProcesses: max }],
       }),
       claudeSessions: sessions,
       activeTurns: activeTurns as Map<string, never>,

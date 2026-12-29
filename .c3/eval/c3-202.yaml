@@ -45,3 +45,6 @@ code:
   - src/server/json-settings-file.adapter.ts
   - src/server/lifetime.ts
   - src/server/lifetime.test.ts
+  - src/server/run-environments-settings.ts
+  - src/server/run-environments-settings.test.ts
+  - src/server/settings-collection.ts

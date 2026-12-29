@@ -9,6 +9,8 @@ export interface AgentAppSettingsView {
   mcpSources: AppSettingsSnapshot["mcpSources"]
   customModels: AppSettingsSnapshot["customModels"]
   customProviders: AppSettingsSnapshot["customProviders"]
+  runEnvironments: AppSettingsSnapshot["runEnvironments"]
+  runQuotaPause: AppSettingsSnapshot["runQuotaPause"]
   providerDefaults: AppSettingsSnapshot["providerDefaults"]
   subagentRuntime: AppSettingsSnapshot["subagentRuntime"]
   liveModels: LiveModelCatalogs
@@ -27,6 +29,8 @@ export function buildAgentAppSettingsView(
     mcpSources: snapshot.mcpSources,
     customModels: snapshot.customModels,
     customProviders: snapshot.customProviders,
+    runEnvironments: snapshot.runEnvironments,
+    runQuotaPause: snapshot.runQuotaPause,
     providerDefaults: snapshot.providerDefaults,
     subagentRuntime: snapshot.subagentRuntime,
     liveModels,

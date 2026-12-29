@@ -3,6 +3,7 @@ import type { ClaudeSessionState, ActiveTurn } from "#server/claude-session-stat
 import type { TokenUnavailability } from "#server/oauth-pool/oauth-token-pool.ts"
 import { computeWorkflowsDir } from "#server/claude-projects-path.adapter.ts"
 import { isSessionInUse } from "#server/claude-session-state-queries.ts"
+import { effectiveWarmProcesses, localEnvironmentOf, type RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
 import { OAUTH_POOL_UNAVAILABLE_PREFIX } from "#server/oauth-errors.ts"
 
 interface LifecycleOAuthPool {
@@ -26,9 +27,9 @@ export interface SessionLifecycleDeps {
     claudeDriver?: {
       lifecycle?: {
         idleTimeoutMs?: number
-        maxConcurrent?: number
       }
     }
+    runEnvironments?: readonly Pick<RunEnvironmentPublic, "id" | "slots" | "warmProcesses">[]
   }
 
   defaultIdleMs: number
@@ -60,11 +61,8 @@ export function resolveClaudeIdleMs(deps: SessionLifecycleDeps): number {
 }
 
 export function resolveClaudeMaxResident(deps: SessionLifecycleDeps): number {
-  const fromSettings = deps.getAppSettingsSnapshot().claudeDriver?.lifecycle?.maxConcurrent
-  if (typeof fromSettings === "number" && Number.isFinite(fromSettings) && fromSettings > 0) {
-    return Math.round(fromSettings)
-  }
-  return deps.defaultMaxResidentSessions
+  const local = localEnvironmentOf(deps.getAppSettingsSnapshot().runEnvironments ?? [])
+  return local ? effectiveWarmProcesses(local) : deps.defaultMaxResidentSessions
 }
 
 export function hasLiveWorkflow(deps: SessionLifecycleDeps, chatId: string): boolean {

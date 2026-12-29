@@ -24,6 +24,7 @@ import type { BeaconConfig, BeaconPatch } from "#shared/beacon-config.ts"
 import type { BeaconScope } from "#shared/beacon-scope.ts"
 import type { McpSource, McpSourceInput, McpSourcePatch } from "#shared/mcp-sources/types.ts"
 import type { AuthSettings } from "#shared/settings/auth.ts"
+import type { RunEnvironmentInput, RunEnvironmentPatch, RunEnvironmentPublic, RunQuotaPause } from "#shared/run-environments/settings.ts"
 import type { ClaudeAutoCompactWindow } from "#shared/settings/claude-auto-compact-window.ts"
 import {
   AUTH_DEFAULTS,
@@ -162,13 +163,10 @@ export type ClaudeLifecycleSettings = z.output<typeof claudeLifecycleSettingsSch
 
 export const CLAUDE_LIFECYCLE_DEFAULTS: ClaudeLifecycleSettings = {
   idleTimeoutMs: 600_000,
-  maxConcurrent: 4,
 }
 
 export const CLAUDE_IDLE_TIMEOUT_MS_MIN = 60_000
 export const CLAUDE_IDLE_TIMEOUT_MS_MAX = 3_600_000
-export const CLAUDE_MAX_CONCURRENT_MIN = 1
-export const CLAUDE_MAX_CONCURRENT_MAX = 16
 
 export type ClaudeDriverSettings = z.output<typeof claudeDriverSettingsSchema>
 
@@ -315,6 +313,8 @@ export interface AppSettingsSnapshot {
   customModels: CustomModelEntry[]
   mcpSources: McpSource[]
   customProviders: CustomProviderPublic[]
+  runEnvironments: RunEnvironmentPublic[]
+  runQuotaPause: RunQuotaPause
   textSnippets: TextSnippet[]
   claudeDriver: ClaudeDriverSettings
   globalPromptAppend: string
@@ -397,6 +397,8 @@ export interface AppSettingsPatch {
   customModels?: CollectionPatch<CustomModelInput, CustomModelPatch>
   mcpSources?: CollectionPatch<McpSourceInput, McpSourcePatch> & SetEnabledPatch
   customProviders?: CollectionPatch<CustomProviderInput, CustomProviderPatch>
+  runEnvironments?: CollectionPatch<RunEnvironmentInput, RunEnvironmentPatch>
+  runQuotaPause?: Partial<RunQuotaPause>
   textSnippets?: CollectionPatch<TextSnippetInput, TextSnippetPatch>
   claudeDriver?: {
     lifecycle?: Partial<ClaudeLifecycleSettings>

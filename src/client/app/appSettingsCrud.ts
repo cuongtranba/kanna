@@ -10,6 +10,7 @@ import type {
   TextSnippetPatch,
 } from "#shared/types.ts"
 import type { CustomProviderInput, CustomProviderPatch } from "#shared/custom-providers.ts"
+import type { RunEnvironmentInput, RunEnvironmentPatch } from "#shared/run-environments/settings.ts"
 import type { McpSourceInput, McpSourcePatch } from "#shared/mcp-sources/types.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
 
@@ -18,6 +19,7 @@ interface CrudEntities {
   mcpSources: { input: McpSourceInput; patch: McpSourcePatch }
   customModels: { input: CustomModelInput; patch: CustomModelPatch }
   customProviders: { input: CustomProviderInput; patch: CustomProviderPatch }
+  runEnvironments: { input: RunEnvironmentInput; patch: RunEnvironmentPatch }
   textSnippets: { input: TextSnippetInput; patch: TextSnippetPatch }
 }
 
@@ -37,6 +39,7 @@ const CRUD_PATCH_BUILDERS: { [K in AppSettingsCrudKey]: (branch: CrudBranch<K>) 
   mcpSources: (mcpSources) => ({ mcpSources }),
   customModels: (customModels) => ({ customModels }),
   customProviders: (customProviders) => ({ customProviders }),
+  runEnvironments: (runEnvironments) => ({ runEnvironments }),
   textSnippets: (textSnippets) => ({ textSnippets }),
 }
 

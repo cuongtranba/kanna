@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
+import { defaultRunEnvironment, RUN_QUOTA_PAUSE_DEFAULTS } from "#shared/run-environments/settings.ts"
 import {
   AUTH_DEFAULTS,
   CLAUDE_AUTH_DEFAULTS,
@@ -68,6 +69,8 @@ function makeSnapshot(overrides: Partial<AppSettingsSnapshot> = {}): AppSettings
     customBeacons: [],
     customModels: [],
     customProviders: [],
+    runEnvironments: [defaultRunEnvironment("local")],
+    runQuotaPause: RUN_QUOTA_PAUSE_DEFAULTS,
     textSnippets: [],
     mcpSources: [],
     claudeDriver: { ...CLAUDE_DRIVER_DEFAULTS, lifecycle: { ...CLAUDE_LIFECYCLE_DEFAULTS } },
@@ -118,13 +121,12 @@ describe("buildAgentAppSettingsView", () => {
     const view = buildAgentAppSettingsView(
       makeSnapshot({
         claudeDriver: {
-          lifecycle: { ...CLAUDE_LIFECYCLE_DEFAULTS, idleTimeoutMs: 1234, maxConcurrent: 7 },
+          lifecycle: { ...CLAUDE_LIFECYCLE_DEFAULTS, idleTimeoutMs: 1234 },
         },
       }),
     )
 
     expect(view.claudeDriver.lifecycle.idleTimeoutMs).toBe(1234)
-    expect(view.claudeDriver.lifecycle.maxConcurrent).toBe(7)
   })
 
   test("preserves an empty globalPromptAppend rather than coercing to undefined", () => {
@@ -162,6 +164,8 @@ describe("buildAgentAppSettingsView", () => {
       "liveModels",
       "mcpSources",
       "providerDefaults",
+      "runEnvironments",
+      "runQuotaPause",
       "subagentRuntime",
     ])
   })

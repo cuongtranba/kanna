@@ -77,6 +77,8 @@ import {
 } from "#shared/types.ts"
 import { assertSafeSkillAgents } from "#shared/skill-agents.ts"
 import { createSerialQueue } from "#server/serial-lane.ts"
+import { applyCollectionPatch, type CollectionCrud } from "#server/settings-collection.ts"
+import { applyRunEnvironmentsPatch, assertRunQuotaPause, environmentVariablesFor, normalizeRunEnvironments, normalizeRunQuotaPause, toPublicRunEnvironment, type StoredRunEnvironment } from "#server/run-environments-settings.ts"
 import type { CustomProviderCredential, CustomProviderEntry, CustomProviderInput, CustomProviderPatch } from "#shared/custom-providers.ts"
 import { createCustomProvider, credentialOfCustomProvider, customProviderNotFound, normalizeCustomProviders, toPublicCustomProvider, updateCustomProvider } from "#server/custom-providers-settings.ts"
 import { isRecord } from "#shared/errors.ts"
@@ -97,7 +99,6 @@ import { normalizeUploadSettings } from "#shared/settings/uploads.ts"
 import { readSettingsSection } from "#shared/settings/read-fields.ts"
 import {
   CLAUDE_IDLE_TIMEOUT_MS_BOUND,
-  CLAUDE_MAX_CONCURRENT_BOUND,
   globalPromptAppendViolation,
   OAUTH_TOKEN_CONCURRENCY_DEFAULT_BOUND,
   OAUTH_TOKEN_MAX_CONCURRENT_BOUND,
@@ -143,6 +144,8 @@ interface AppSettingsFile extends ClaudeSessionSettingsFile {
   customModels?: JsonArray
   mcpSources?: JsonArray
   customProviders?: JsonArray
+  runEnvironments?: JsonArray
+  runQuotaPause?: JsonObject
   seededBuiltinModels?: JsonArray
   textSnippets?: JsonArray
   claudeDriver?: JsonObject
@@ -170,9 +173,10 @@ function isMcpOAuthState<T>(value: T): value is T & McpOAuthState {
 
 const isMcpTransport = oneOf(MCP_SERVER_TRANSPORTS)
 
-interface AppSettingsState extends Omit<AppSettingsSnapshot, "customProviders"> {
+interface AppSettingsState extends Omit<AppSettingsSnapshot, "customProviders" | "runEnvironments"> {
   analyticsUserId: string
   customProviders: CustomProviderEntry[]
+  runEnvironments: StoredRunEnvironment[]
   seededBuiltinModels: string[]
 }
 
@@ -540,7 +544,6 @@ function normalizeClaudeDriverSettings<T>(value: T, warnings: string[]): ClaudeD
   return {
     lifecycle: {
       idleTimeoutMs: lifecycle.bounded("idleTimeoutMs", CLAUDE_IDLE_TIMEOUT_MS_BOUND, CLAUDE_LIFECYCLE_DEFAULTS.idleTimeoutMs, "clamp"),
-      maxConcurrent: lifecycle.bounded("maxConcurrent", CLAUDE_MAX_CONCURRENT_BOUND, CLAUDE_LIFECYCLE_DEFAULTS.maxConcurrent, "clamp"),
     },
   }
 }
@@ -614,9 +617,10 @@ function toSnapshot({
   analyticsUserId: _analyticsUserId,
   seededBuiltinModels: _seededBuiltinModels,
   customProviders,
+  runEnvironments,
   ...snapshot
 }: AppSettingsState): AppSettingsSnapshot {
-  return { ...snapshot, customProviders: customProviders.map(toPublicCustomProvider) }
+  return { ...snapshot, customProviders: customProviders.map(toPublicCustomProvider), runEnvironments: runEnvironments.map(toPublicRunEnvironment) }
 }
 
 function normalizeAppSettings<T>(
@@ -693,6 +697,8 @@ function normalizeAppSettings<T>(
     customModels,
     mcpSources: normalizeMcpSources(source?.mcpSources, warnings),
     customProviders: normalizeCustomProviders(source?.customProviders, warnings),
+    runEnvironments: normalizeRunEnvironments(source?.runEnvironments, source?.claudeDriver, warnings),
+    runQuotaPause: normalizeRunQuotaPause(source?.runQuotaPause, warnings),
     seededBuiltinModels,
     textSnippets,
     claudeDriver,
@@ -1068,38 +1074,6 @@ function mergeSubagentModelOptions(
   return existing
 }
 
-interface CollectionPatch<CreateInput, EntryPatch> {
-  create?: CreateInput
-  update?: { id: string; patch: EntryPatch }
-  delete?: { id: string }
-}
-
-interface CollectionCrud<Entry, CreateInput, EntryPatch> {
-  create: (input: CreateInput, current: readonly Entry[]) => Entry
-  update: (existing: Entry, patch: EntryPatch, current: readonly Entry[]) => Entry
-  notFound: (id: string) => Error
-}
-
-function applyCollectionPatch<Entry extends { id: string }, CreateInput, EntryPatch>(
-  current: readonly Entry[],
-  patch: CollectionPatch<CreateInput, EntryPatch> | undefined,
-  crud: CollectionCrud<Entry, CreateInput, EntryPatch>,
-): Entry[] | undefined {
-  if (patch?.create) return [...current, crud.create(patch.create, current)]
-  if (patch?.update) {
-    const { id, patch: entryPatch } = patch.update
-    const index = current.findIndex((entry) => entry.id === id)
-    if (index < 0) throw crud.notFound(id)
-    const updated = crud.update(current[index]!, entryPatch, current)
-    return [...current.slice(0, index), updated, ...current.slice(index + 1)]
-  }
-  if (patch?.delete) {
-    const removedId = patch.delete.id
-    return current.filter((entry) => entry.id !== removedId)
-  }
-  return undefined
-}
-
 const SUBAGENT_CRUD: CollectionCrud<Subagent, SubagentInput, SubagentPatch> = {
   create(input, current) {
     const nameError = validateSubagentName(input.name, current)
@@ -1251,6 +1225,7 @@ function applyPatch(state: AppSettingsState, patch: BeaconPairingPatch): AppSett
     assertSafeSkillAgents(patch.packageUpdates.skillAgents.map(String))
   }
 
+  assertRunQuotaPause(patch.runQuotaPause)
   const mcpPatch = patch.customMcpServers
   const nextSubagents = applyCollectionPatch(state.subagents, patch.subagents, SUBAGENT_CRUD) ?? state.subagents
   const nextMcpServers = applyCollectionPatch(state.customMcpServers, mcpPatch, MCP_CRUD) ?? (mcpPatch ? applyMcpSetterPatch(state.customMcpServers, mcpPatch) : state.customMcpServers)
@@ -1271,6 +1246,7 @@ function applyPatch(state: AppSettingsState, patch: BeaconPairingPatch): AppSett
     customModels: nextCustomModels,
     mcpSources: nextMcpSources,
     customProviders: nextCustomProviders,
+    runEnvironments: applyRunEnvironmentsPatch(state.runEnvironments, patch.runEnvironments),
     textSnippets: nextTextSnippets,
     installedPlugins: mergeInstalledPluginsPatch(state, patch),
   }, state.filePathDisplay).payload
@@ -1338,6 +1314,10 @@ export class AppSettingsManager {
 
   getCustomProviderCredential(id: string): CustomProviderCredential | null {
     return credentialOfCustomProvider(this.state.customProviders, id)
+  }
+
+  getRunVariables(environmentId: string, provider: AgentProvider): Readonly<Record<string, string>> {
+    return environmentVariablesFor(this.state.runEnvironments, environmentId, provider)
   }
 
   onChange(listener: (snapshot: AppSettingsSnapshot) => void) {
