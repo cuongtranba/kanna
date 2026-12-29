@@ -5,6 +5,7 @@ import { chatCommands } from "#shared/commands/chat.ts"
 import { defineCommands, noResult, type CommandRisk, type ParseOutcome, type RemotePolicy } from "#shared/commands/define.ts"
 import { gitCommands } from "#shared/commands/git.ts"
 import { inboxCommands } from "#shared/commands/inbox.ts"
+import { memoryCommands } from "#shared/commands/memory.ts"
 import { pluginsCommands } from "#shared/commands/plugins.ts"
 import { projectCommands } from "#shared/commands/project.ts"
 import { pushCommands } from "#shared/commands/push.ts"
@@ -25,6 +26,7 @@ export const COMMAND_REGISTRY = defineCommands(
   ...inboxCommands,
   ...shareCommands,
   ...pluginsCommands,
+  ...memoryCommands,
 )
 
 type RegisteredCommand = (typeof COMMAND_REGISTRY)[number]

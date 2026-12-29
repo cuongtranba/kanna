@@ -1,3 +1,4 @@
+import { withKannaMemory } from "#server/claude-spawn-helpers.ts"
 import { describe, test, expect } from "vite-plus/test"
 import {
   buildCanUseTool,
@@ -280,5 +281,15 @@ describe("withAdditionalDirectoryMemory", () => {
     const env = withAdditionalDirectoryMemory(base, ["/repo-b"])
     expect(env.PATH).toBe("/usr/bin")
     expect(base[ADDITIONAL_DIRECTORY_MEMORY_ENV]).toBeUndefined()
+  })
+})
+
+describe("withKannaMemory", () => {
+  test("turns Claude Code's own auto memory off while Kanna's memory is on, so one fact is not saved twice", () => {
+    expect(withKannaMemory({}, true).CLAUDE_CODE_DISABLE_AUTO_MEMORY).toBe("1")
+  })
+
+  test("leaves Claude Code's memory as the user configured it while Kanna's memory is off", () => {
+    expect(withKannaMemory({}, false).CLAUDE_CODE_DISABLE_AUTO_MEMORY).toBeUndefined()
   })
 })

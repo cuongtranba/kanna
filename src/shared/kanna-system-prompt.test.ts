@@ -446,3 +446,14 @@ describe("the project's harness profile shapes the system prompt", () => {
     expect(prompt).toContain("Decline only a clearly malicious request")
   })
 })
+
+describe("memory in the instructions", () => {
+  const memory = { projectIndex: "- package-manager [feedback]: This repository uses pnpm", globalIndex: "", access: "write" } as const
+
+  test("every provider's instructions carry the memory index when memory is on, and none when it is off", () => {
+    expect(buildKannaSystemPromptAppend([], { memory })).toContain("- package-manager [feedback]: This repository uses pnpm")
+    expect(buildCodexDeveloperInstructions({ memory })).toContain("- package-manager [feedback]: This repository uses pnpm")
+    expect(buildKannaSystemPromptAppend([], {})).not.toContain("## Memory")
+    expect(buildCodexDeveloperInstructions({ globalPromptAppend: "Always TDD." })).not.toContain("## Memory")
+  })
+})

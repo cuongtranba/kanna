@@ -1,3 +1,5 @@
+import type { MemoryAccess } from "#server/memory/memory-access.ts"
+import { MEMORY_TOOL_SPECS } from "#server/memory/memory-tools.ts"
 import { z } from "zod"
 import { renderJsonSchema } from "#shared/commands/index.ts"
 import type { JsonValue } from "#shared/json.ts"
@@ -110,11 +112,20 @@ async function runPeerTool(
   return waitForChatMessage(messenger, chatId, parsed.data)
 }
 
-export function createCodexKannaTools(messenger: PeerMessenger, skills?: McpSkillTools): CodexKannaTools {
+export interface ChatMemoryTools {
+  access: MemoryAccess
+  projectIdOf(chatId: string): string | null
+}
+
+export function createCodexKannaTools(messenger: PeerMessenger, skills?: McpSkillTools, memory?: ChatMemoryTools): CodexKannaTools {
+  const fixedSpecs = skills ? [...PEER_TOOL_SPECS, ...MCP_SKILL_TOOL_SPECS] : PEER_TOOL_SPECS
   return {
-    specs: skills ? [...PEER_TOOL_SPECS, ...MCP_SKILL_TOOL_SPECS] : PEER_TOOL_SPECS,
+    get specs() {
+      return memory?.access.enabled() ? [...fixedSpecs, ...MEMORY_TOOL_SPECS] : fixedSpecs
+    },
     call: async (chatId, tool, args) =>
       (await runPeerTool(messenger, chatId, tool, args))
-      ?? (skills ? await callMcpSkillTool(skills, tool, args) : null),
+      ?? (skills ? await callMcpSkillTool(skills, tool, args) : null)
+      ?? (memory ? await memory.access.call({ projectId: memory.projectIdOf(chatId), writable: true }, tool, args) : null),
   }
 }

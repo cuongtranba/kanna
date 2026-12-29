@@ -17,9 +17,10 @@ interface Props {
   unit?: string
   ariaLabel?: string
   bordered?: boolean
+  pending?: boolean
 }
 
-export function SettingsNumberRow({ title, description, min, max, step, value, onValueChange, onCommit, hint, unit, ariaLabel, bordered }: Props) {
+export function SettingsNumberRow({ title, description, min, max, step, value, onValueChange, onCommit, hint, unit, ariaLabel, bordered, pending = false }: Props) {
   const input = (
     <Input
       type="number"
@@ -35,6 +36,8 @@ export function SettingsNumberRow({ title, description, min, max, step, value, o
         unit ? "tabular-nums md:w-24 md:text-right" : "md:w-28 md:text-right",
       )}
       aria-label={ariaLabel ?? title}
+      readOnly={pending}
+      aria-busy={pending || undefined}
     />
   )
   return (

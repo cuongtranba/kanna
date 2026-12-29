@@ -11,6 +11,7 @@ import { DEFAULT_TERMINAL_MIN_COLUMN_WIDTH } from "#shared/terminal-column-width
 import { DEFAULT_TERMINAL_SCROLLBACK } from "#shared/terminal-scrollback.ts"
 import type { ChatSoundId, ChatSoundPreference, EditorPreset } from "#shared/core-types.ts"
 import type { InstalledPluginConfig } from "#shared/plugins/settings.ts"
+import { MEMORY_SETTINGS_DEFAULTS, type MemorySettings } from "#shared/settings/memory.ts"
 import { REMOTE_MCP_SETTINGS_DEFAULTS, type RemoteMcpSettings } from "#shared/settings/remote-mcp.ts"
 import { RENDERING_SETTINGS_DEFAULTS, type RenderingSettings } from "#shared/settings/rendering.ts"
 
@@ -75,6 +76,9 @@ export const selectInstalledPlugins = (state: AppSettingsStoreState): readonly I
 
 export const selectRemoteMcpSettings = (state: AppSettingsStoreState): RemoteMcpSettings =>
   state.settings?.remoteMcp ?? REMOTE_MCP_SETTINGS_DEFAULTS
+
+export const selectMemorySettings = (state: AppSettingsStoreState): MemorySettings =>
+  state.settings?.memory ?? MEMORY_SETTINGS_DEFAULTS
 
 export function useRenderingFlag(flag: keyof RenderingSettings): boolean {
   return useAppSettingsStore((state) => state.settings?.rendering[flag] ?? RENDERING_SETTINGS_DEFAULTS[flag])

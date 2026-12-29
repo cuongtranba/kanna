@@ -1,3 +1,5 @@
+import { renderMemoryPromptSection } from "#shared/memory/prompt.ts"
+import type { MemoryPromptAccess, MemoryPromptOptions } from "#shared/memory/prompt.ts"
 import type { JsonValue } from "#shared/json.ts"
 import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "#server/harness-types.ts"
 import type { CodexAppServerManager } from "#server/codex-app-server.ts"
@@ -80,6 +82,7 @@ export interface BuildSubagentProviderRunArgs {
   globalPromptAppend?: string
   boundProjects?: ResolvedProjectBinding[]
   instructions?: Omit<KannaSystemPromptOptions, "boundProjects" | "globalPromptAppend">
+  memoryPrompt?: (access: MemoryPromptAccess) => Promise<MemoryPromptOptions | undefined>
 }
 
 function subagentPromptOptions(args: BuildSubagentProviderRunArgs): KannaSystemPromptOptions {
@@ -100,19 +103,22 @@ export function buildSubagentProviderRun(args: BuildSubagentProviderRunArgs): Pr
     nativeMaxTurns: args.subagent.provider === "claude",
     authReady: async () => args.authReady(args.subagent.provider),
     async start(onChunk, onEntry, opts) {
+      const runsOnClaudeSdk = args.subagent.provider === "claude" || isEndpointProvider(args.subagent.provider)
+      const memory = await args.memoryPrompt?.(runsOnClaudeSdk ? "read" : "none")
+      const run: BuildSubagentProviderRunArgs = { ...args, instructions: { ...args.instructions, memory } }
       const initialPrompt = composeInitialPrompt(args.subagent, args.primer, args.userInstruction, {
         background: opts?.background === true,
         stallLimitMs: opts?.stallLimitMs,
       })
       const keepAlive = Boolean(opts?.keepAlive) && args.subagent.provider === "claude"
-      if (args.subagent.provider === "claude" || isEndpointProvider(args.subagent.provider)) {
+      if (runsOnClaudeSdk) {
         const endpoint = await args.resolveEndpoint?.(args.subagent.provider, args.subagent.model) ?? null
-        return runClaudeSubagent({ args, initialPrompt, onChunk, onEntry, keepAlive, endpoint, injection: opts?.injection })
+        return runClaudeSubagent({ args: run, initialPrompt, onChunk, onEntry, keepAlive, endpoint, injection: opts?.injection })
       }
       if (args.subagent.provider === "antigravity") {
-        return runAntigravitySubagent({ args, initialPrompt, onChunk, onEntry })
+        return runAntigravitySubagent({ args: run, initialPrompt, onChunk, onEntry })
       }
-      return runCodexSubagent({ args, initialPrompt, onChunk, onEntry })
+      return runCodexSubagent({ args: run, initialPrompt, onChunk, onEntry })
     },
   }
 }
@@ -127,6 +133,7 @@ export function composeSubagentSystemPrompt(
     subagentSystemPrompt,
     instructionSections.join("\n"),
     boundProjectsBlock,
+    options.memory ? renderMemoryPromptSection(options.memory) : "",
   )
 }
 

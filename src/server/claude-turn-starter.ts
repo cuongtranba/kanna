@@ -416,6 +416,7 @@ async function startTurnAfterTurnStarted(
         mcpSkills: await deps.mcpSkills?.roster(args.chatId),
         genui: isGenUIEnabled(),
         peerMessaging: deps.antigravityManager.offersKannaTools,
+        memory: await deps.memory?.prompt(project.id, deps.antigravityManager.offersKannaTools ? "write" : "none"),
       }),
     })
     if (pendingForkToken && session.sessionToken) {
@@ -463,6 +464,7 @@ async function startTurnAfterTurnStarted(
         genui: isGenUIEnabled(),
         planProgress: true,
         peerMessaging: deps.codexManager.offersKannaTools,
+        memory: await deps.memory?.prompt(project.id, deps.codexManager.offersKannaTools ? "write" : "none"),
       }),
     })
     if (pendingForkToken && sessionToken) {

@@ -1,3 +1,4 @@
+import { buildMemoryToolList, type MemoryToolBinding } from "#server/memory/memory-tools.ts"
 import { projectWorktreeRoot } from "#server/loop-template-io.adapter.ts"
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk"
 import type { ResumeLoopResult } from "#server/loop-wake-recovery.ts"
@@ -47,8 +48,7 @@ import { computeWorkspaceDigest, runVerifyCommand } from "#server/loop-verify-io
 import { getCachedVerify, setCachedVerify } from "#server/loop-verify-cache.ts"
 import { parseMermaid } from "#server/mermaid-parse.adapter.ts"
 import { buildValidateUiToolList } from "#server/genui/validate-ui-tool.ts"
-import { validateMermaid } from "#shared/mermaid-validate.ts"
-import { formatMermaidDefect } from "#shared/mermaid-report.ts"
+import { buildValidateMermaidToolList } from "#server/kanna-mcp-tools/validate-mermaid.ts"
 import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
 import type { ToolCallbackService } from "#server/tool-callback.ts"
 import { POLICY_DEFAULT, type ChatPermissionPolicy } from "#shared/permission-policy.ts"
@@ -82,6 +82,7 @@ export interface KannaMcpArgs extends OfferDownloadArgs {
   beaconToolsAllowed?: boolean
   peerMessenger?: PeerMessenger
   mcpSkills?: McpSkillTools
+  memory?: MemoryToolBinding["access"]
   sessionId?: string
   tunnelGateway?: TunnelGateway | null
   toolCallback?: ToolCallbackService
@@ -701,37 +702,6 @@ function buildRunVerifyToolList(args: {
 
 const VERIFY_TOOL_TIMEOUT_MS = 900_000
 
-const VALIDATE_MERMAID_DESCRIPTION =
-  "Check that a Mermaid diagram parses BEFORE you put it in a message. Kanna "
-  + "renders mermaid inline, so a syntax error reaches the user as a broken "
-  + "diagram. Pass the diagram source without the ``` fence; a rejection comes "
-  + "back with the offending line, mermaid's own caret excerpt, and what to "
-  + "change. Cheap (a few milliseconds) — call it for every diagram you write."
-
-function buildValidateMermaidToolList(args: {
-  chatId: string | null
-  parse: MermaidParsePort
-}): KannaSdkToolList {
-  if (!args.chatId) return []
-  const parse = args.parse
-  return [
-    tool(
-      "validate_mermaid",
-      VALIDATE_MERMAID_DESCRIPTION,
-      {
-        source: z
-          .string()
-          .describe("The complete diagram source, without the surrounding ``` fence."),
-      },
-      async (input) => {
-        const validation = await validateMermaid(parse, input.source)
-        if (validation.ok) return ok("VALID")
-        return fail(formatMermaidDefect(validation.defect))
-      },
-    ),
-  ]
-}
-
 const VALIDATE_CRON_DESCRIPTION =
   "Check a `/cron` line BEFORE you schedule anything with it. Pass the complete "
   + "line (`/cron <instruction> inline|spawn <schedule>`) and get back the "
@@ -889,6 +859,11 @@ export function buildKannaMcpTools(args: KannaMcpArgs): KannaSdkToolList {
     }, tool),
     ...buildPeerToolList<KannaSdkTool>(args.peerMessenger, chatId, args.delegationContext, tool),
     ...buildMcpSkillToolList<KannaSdkTool>(args.mcpSkills, tool),
+    ...buildMemoryToolList<KannaSdkTool>(
+      args.memory &&
+        { access: args.memory, context: { projectId: args.projectId ?? null, writable: (args.delegationContext?.depth ?? 0) === 0 } },
+      tool,
+    ),
     ...buildPluginToolList<KannaSdkTool>(getPluginService(), chatId, args.delegationContext?.depth ?? 0, tool),
     ...buildLoopIntegrateToolList({ chatId, loopTasks: args.loopTasks, getArmedLoop: args.getArmedLoop }),
     ...buildRunVerifyToolList({ chatId, cwd, getArmedLoop: args.getArmedLoop }),

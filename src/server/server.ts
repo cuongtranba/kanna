@@ -1,3 +1,4 @@
+import { startMemory } from "#server/memory/memory-boot.ts"
 import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import type { AgentProvider } from "#shared/core-types.ts"
 import { wireRunEnvironments } from "#server/run-scheduler/wire-run-environments.ts"
@@ -57,19 +58,11 @@ import { readGitHubCliToken } from "#server/github-cli.adapter.ts"
 import { UpdateManager } from "#server/update-manager.ts"
 import { PackageUpdateManager } from "#server/package-update-manager.ts"
 import { createSkillUpdateChecker } from "#server/skill-update-checker.adapter.ts"
-import {
-  createClaudePluginUpdateChecker,
-  buildClaudePluginCheckerDeps,
-  findClaudeBinary,
-} from "#server/claude-plugin-update-checker.adapter.ts"
-import {
-  createCodexPluginUpdateChecker,
-  buildCodexPluginCheckerDepsForEnv,
-} from "#server/codex-plugin-update-checker.adapter.ts"
+import { createClaudePluginUpdateChecker, buildClaudePluginCheckerDeps, findClaudeBinary } from "#server/claude-plugin-update-checker.adapter.ts"
+import { createCodexPluginUpdateChecker, buildCodexPluginCheckerDepsForEnv } from "#server/codex-plugin-update-checker.adapter.ts"
 import { buildPackageUpdateAppliers } from "#server/package-update-appliers-boot.adapter.ts"
 import { readPackageInventory as readHostPackageInventory } from "#server/package-inventory-io.adapter.ts"
-import type { UpdateInstallAttemptResult } from "#server/cli-runtime.ts"
-import { compareVersions } from "#server/cli-runtime.ts"
+import { compareVersions, type UpdateInstallAttemptResult } from "#server/cli-runtime.ts"
 import { createUpdateStrategy } from "#server/update-strategy.ts"
 import { startProjectRouter } from "#server/project-router-boot.ts"
 import { createWsRouter } from "#server/ws-router.ts"
@@ -401,6 +394,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     onChange: () => router.scheduleBroadcast(),
     lifetime,
   })
+  const memory = startMemory({ appSettings, store, env: process.env, oauthPool })
   const getRunVariables = (provider: AgentProvider) => appSettings.getRunVariables(LOCAL_ENVIRONMENT_ID, provider)
   const { agentToolsBridge, ...peerMessaging } = createPeerMessaging(
     store,
@@ -409,11 +403,13 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     resolveCustomMcpServers,
     getRunVariables,
     mcpSkills.host,
+    memory.access,
   )
   agent = new AgentCoordinator({
     store,
     ...peerMessaging,
     mcpSkills,
+    memory: memory.access,
     scheduleManager,
     cronScheduler,
     runtimeConfig: resolveAgentRuntimeConfig(process.env),
@@ -433,7 +429,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     localCatalog,
     cliCommands,
     genuiDatasets,
-    onTurnOutcome: (chatId, outcome) => pushManager.noteTurnOutcome(chatId, outcome),
+    onTurnOutcome: (chatId, outcome) => { pushManager.noteTurnOutcome(chatId, outcome); memory.noteTurnOutcome(chatId, outcome) },
     chatPolicy: { ...POLICY_DEFAULT, defaultAction: "auto-allow" },
     getSubagents: () => {
       const { subagents, customModels } = appSettings.getSnapshot()
@@ -577,6 +573,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     packageUpdateManager,
     genuiDatasets,
     projectRouter: startProjectRouter(store, oauthPool),
+    memory,
     webhooks: webhooks.registry,
     inbox,
     mcpSources,

@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:5bce53b0fcce67acf05e0a551f17b70b6d35cde18e9d95ca4a889c23e7331415 -->
+<!-- hash: sha256:18ce191ecc85f10fc1c56087c05e63e0ca72938de120871c6e2f9d163f39c0cf -->
 
 ## c3-0 — Kanna (system)
 
@@ -117,7 +117,7 @@ files: .github/workflows/server-build.yml, scripts/aot-build.ts, scripts/build-s
 ## c3-202 — http-ws-server (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data, ref-ws-subscription
-files: src/server/analytics.ts, src/server/app-settings-boolean.ts, src/server/app-settings-claude-session.ts, src/server/app-settings-io.adapter.ts, src/server/app-settings.ts, src/server/beacon-connection.test.ts, src/server/beacon-connection.ts, src/server/beacon-crypto.test.ts, src/server/beacon-crypto.ts, src/server/beacon-pairing-host.ts, src/server/beacon-pairing.test.ts, src/server/beacon-pairing.ts, src/server/beacon-registry.test.ts, src/server/beacon-registry.ts, src/server/beacon-services.test.ts, src/server/beacon-services.ts, src/server/beacon-settings.test.ts, src/server/beacon-settings.ts, src/server/beacon-transfer-files.adapter.ts, src/server/beacon-transfer-files.ts, src/server/beacon-transfer-http.adapter.ts, src/server/beacon-transfer-http.test.ts, src/server/beacon-transfer-tickets.ts, src/server/custom-providers-settings.ts, src/server/env-int.test.ts, src/server/env-int.ts, src/server/fs-stat.adapter.ts, src/server/http-api-routes.ts, src/server/http-dispatcher.ts, src/server/http-route-inventory.test.ts, src/server/http-static.ts, src/server/input-validation.ts, src/server/json-boundary.ts, src/server/json-settings-file.adapter.ts, src/server/lifetime.test.ts, src/server/lifetime.ts, src/server/request-origin-guard.test.ts, src/server/request-origin-guard.ts, src/server/router-housekeeping.ts, src/server/run-environments-settings.test.ts, src/server/run-environments-settings.ts, src/server/scheduled-work-rehydrate.ts, src/server/server-data-dir.test.ts, src/server/server-io.adapter.ts, src/server/server.ts, src/server/settings-collection.ts, src/server/test-helpers/offline-server.ts
+files: src/server/analytics.ts, src/server/app-settings-boolean.ts, src/server/app-settings-claude-session.ts, src/server/app-settings-file.ts, src/server/app-settings-io.adapter.ts, src/server/app-settings.ts, src/server/beacon-connection.test.ts, src/server/beacon-connection.ts, src/server/beacon-crypto.test.ts, src/server/beacon-crypto.ts, src/server/beacon-pairing-host.ts, src/server/beacon-pairing.test.ts, src/server/beacon-pairing.ts, src/server/beacon-registry.test.ts, src/server/beacon-registry.ts, src/server/beacon-services.test.ts, src/server/beacon-services.ts, src/server/beacon-settings.test.ts, src/server/beacon-settings.ts, src/server/beacon-transfer-files.adapter.ts, src/server/beacon-transfer-files.ts, src/server/beacon-transfer-http.adapter.ts, src/server/beacon-transfer-http.test.ts, src/server/beacon-transfer-tickets.ts, src/server/custom-providers-settings.ts, src/server/env-int.test.ts, src/server/env-int.ts, src/server/fs-stat.adapter.ts, src/server/http-api-routes.ts, src/server/http-dispatcher.ts, src/server/http-route-inventory.test.ts, src/server/http-static.ts, src/server/input-validation.ts, src/server/json-boundary.ts, src/server/json-settings-file.adapter.ts, src/server/lifetime.test.ts, src/server/lifetime.ts, src/server/request-origin-guard.test.ts, src/server/request-origin-guard.ts, src/server/router-housekeeping.ts, src/server/run-environments-settings.test.ts, src/server/run-environments-settings.ts, src/server/scheduled-work-rehydrate.ts, src/server/server-data-dir.test.ts, src/server/server-io.adapter.ts, src/server/server.ts, src/server/settings-collection.ts, src/server/test-helpers/offline-server.ts
 
 ## c3-203 — auth (component)
 container: c3-2 | context: c3-0
@@ -360,6 +360,11 @@ container: c3-2 | context: c3-0
 refs: ref-event-sourcing, ref-provider-adapter, ref-side-effect-adapter, rule-strong-typing
 files: src/server/cloud-runs/cloud-branch.ts, src/server/cloud-runs/cloud-cli.adapter.ts, src/server/cloud-runs/cloud-cli.ts, src/server/cloud-runs/cloud-report.ts, src/server/cloud-runs/cloud-run-refused.ts, src/server/cloud-runs/cloud-runs.test.ts, src/server/cloud-runs/cloud-runs.ts, src/server/codex-one-shot-rpc.ts, src/server/run-quotas/claude-quota.adapter.ts, src/server/run-quotas/claude-quota.ts, src/server/run-quotas/codex-quota.ts, src/server/run-quotas/run-quotas.ts, src/server/run-scheduler/chat-runs.test.ts, src/server/run-scheduler/chat-runs.ts, src/server/run-scheduler/chat-worktrees.test.ts, src/server/run-scheduler/chat-worktrees.ts, src/server/run-scheduler/plan-runs.test.ts, src/server/run-scheduler/plan-runs.ts, src/server/run-scheduler/run-placement.ts, src/server/run-scheduler/run-scheduler.test.ts, src/server/run-scheduler/run-scheduler.ts, src/server/run-scheduler/wire-run-environments.ts, src/server/signed-in-claude.adapter.ts, src/server/test-helpers/run-scheduler.ts, src/shared/run-environments/cloud-run.ts, src/shared/run-environments/run-origin.ts, src/shared/run-environments/runs-snapshot.ts, src/shared/run-environments/wait-reason.ts
 
+## c3-252 — memory (component)
+container: c3-2 | context: c3-0
+refs: ref-local-first-data, ref-side-effect-adapter, ref-strong-typing
+files: src/client/app/MemoryNoteEditor.tsx, src/client/app/MemoryNotesSection.test.tsx, src/client/app/MemoryNotesSection.tsx, src/client/app/MemorySettingsBranch.tsx, src/client/app/MemorySettingsRows.test.tsx, src/client/app/MemorySettingsRows.tsx, src/client/lib/memoryNotes.ts, src/client/stores/memorySectionStore.ts, src/server/memory/memory-access.test.ts, src/server/memory/memory-access.ts, src/server/memory/memory-boot.ts, src/server/memory/memory-eval.live.test.ts, src/server/memory/memory-eval.test.ts, src/server/memory/memory-files.adapter.ts, src/server/memory/memory-passes.test.ts, src/server/memory/memory-passes.ts, src/server/memory/memory-store.test.ts, src/server/memory/memory-store.ts, src/server/memory/memory-tools.ts, src/server/memory/test-helpers/in-memory-memory-files.ts, src/server/ws-router-memory.test.ts, src/server/ws-router-memory.ts, src/shared/memory/document.test.ts, src/shared/memory/document.ts, src/shared/memory/memory.schema.ts, src/shared/memory/prompt.ts, src/shared/memory/vocabulary.ts
+
 ## c3-3 — Shared (container)
 context: c3-0
 
@@ -436,20 +441,20 @@ reverse deps: c3-205, c3-206, c3-210, c3-227, c3-228, c3-229, c3-233, c3-238, c3
 citers: c3-205, c3-206, c3-210, c3-227, c3-228, c3-229, c3-233, c3-238, c3-244, c3-246, c3-247, c3-251
 
 ## ref-local-first-data — Local-First Data (ref)
-reverse deps: c3-116, c3-117, c3-201, c3-202, c3-203, c3-204, c3-206, c3-214, c3-217, c3-218, c3-221, c3-222, c3-224, c3-226, c3-228, c3-231, c3-232, c3-234, c3-235, c3-243, c3-244, c3-305
-citers: c3-116, c3-117, c3-201, c3-202, c3-203, c3-204, c3-206, c3-214, c3-217, c3-218, c3-221, c3-222, c3-224, c3-226, c3-228, c3-231, c3-232, c3-234, c3-235, c3-243, c3-244, c3-305
+reverse deps: c3-116, c3-117, c3-201, c3-202, c3-203, c3-204, c3-206, c3-214, c3-217, c3-218, c3-221, c3-222, c3-224, c3-226, c3-228, c3-231, c3-232, c3-234, c3-235, c3-243, c3-244, c3-252, c3-305
+citers: c3-116, c3-117, c3-201, c3-202, c3-203, c3-204, c3-206, c3-214, c3-217, c3-218, c3-221, c3-222, c3-224, c3-226, c3-228, c3-231, c3-232, c3-234, c3-235, c3-243, c3-244, c3-252, c3-305
 
 ## ref-provider-adapter — Provider Adapter (ref)
 reverse deps: c3-113, c3-115, c3-210, c3-211, c3-212, c3-213, c3-229, c3-248, c3-250, c3-251
 citers: c3-113, c3-115, c3-210, c3-211, c3-212, c3-213, c3-229, c3-248, c3-250, c3-251
 
 ## ref-side-effect-adapter — side-effect-adapter (ref)
-reverse deps: c3-228, c3-229, c3-230, c3-231, c3-232, c3-236, c3-237, c3-238, c3-240, c3-241, c3-242, c3-243, c3-244, c3-246, c3-247, c3-248, c3-249, c3-250, c3-251, c3-312, c3-313
-citers: c3-228, c3-229, c3-230, c3-231, c3-232, c3-236, c3-237, c3-238, c3-240, c3-241, c3-242, c3-243, c3-244, c3-246, c3-247, c3-248, c3-249, c3-250, c3-251, c3-312, c3-313
+reverse deps: c3-228, c3-229, c3-230, c3-231, c3-232, c3-236, c3-237, c3-238, c3-240, c3-241, c3-242, c3-243, c3-244, c3-246, c3-247, c3-248, c3-249, c3-250, c3-251, c3-252, c3-312, c3-313
+citers: c3-228, c3-229, c3-230, c3-231, c3-232, c3-236, c3-237, c3-238, c3-240, c3-241, c3-242, c3-243, c3-244, c3-246, c3-247, c3-248, c3-249, c3-250, c3-251, c3-252, c3-312, c3-313
 
 ## ref-strong-typing — Strong Typing Policy (ref)
-reverse deps: c3-101, c3-102, c3-103, c3-104, c3-114, c3-119, c3-121, c3-126, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-228, c3-229, c3-230, c3-232, c3-236, c3-238, c3-239, c3-242, c3-243, c3-246, c3-247, c3-248, c3-249, c3-250, c3-301, c3-302, c3-303, c3-304, c3-306, c3-307, c3-310, c3-312, c3-313
-citers: c3-101, c3-102, c3-103, c3-104, c3-114, c3-119, c3-121, c3-126, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-228, c3-229, c3-230, c3-232, c3-236, c3-238, c3-239, c3-242, c3-243, c3-246, c3-247, c3-248, c3-249, c3-250, c3-301, c3-302, c3-303, c3-304, c3-306, c3-307, c3-310, c3-312, c3-313
+reverse deps: c3-101, c3-102, c3-103, c3-104, c3-114, c3-119, c3-121, c3-126, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-228, c3-229, c3-230, c3-232, c3-236, c3-238, c3-239, c3-242, c3-243, c3-246, c3-247, c3-248, c3-249, c3-250, c3-252, c3-301, c3-302, c3-303, c3-304, c3-306, c3-307, c3-310, c3-312, c3-313
+citers: c3-101, c3-102, c3-103, c3-104, c3-114, c3-119, c3-121, c3-126, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-228, c3-229, c3-230, c3-232, c3-236, c3-238, c3-239, c3-242, c3-243, c3-246, c3-247, c3-248, c3-249, c3-250, c3-252, c3-301, c3-302, c3-303, c3-304, c3-306, c3-307, c3-310, c3-312, c3-313
 
 ## ref-tool-hydration — Tool Call Hydration (ref)
 reverse deps: c3-113, c3-114, c3-210, c3-215, c3-226, c3-229, c3-303
@@ -810,6 +815,7 @@ src/types/bun-process-signals.d.ts → c3-201
 src/server/analytics.ts → c3-202
 src/server/app-settings-boolean.ts → c3-202
 src/server/app-settings-claude-session.ts → c3-202
+src/server/app-settings-file.ts → c3-202
 src/server/app-settings-io.adapter.ts → c3-202
 src/server/app-settings.ts → c3-202
 src/server/beacon-connection.test.ts → c3-202
@@ -1518,6 +1524,33 @@ src/shared/run-environments/cloud-run.ts → c3-251
 src/shared/run-environments/run-origin.ts → c3-251
 src/shared/run-environments/runs-snapshot.ts → c3-251
 src/shared/run-environments/wait-reason.ts → c3-251
+src/client/app/MemoryNoteEditor.tsx → c3-252
+src/client/app/MemoryNotesSection.test.tsx → c3-252
+src/client/app/MemoryNotesSection.tsx → c3-252
+src/client/app/MemorySettingsBranch.tsx → c3-252
+src/client/app/MemorySettingsRows.test.tsx → c3-252
+src/client/app/MemorySettingsRows.tsx → c3-252
+src/client/lib/memoryNotes.ts → c3-252
+src/client/stores/memorySectionStore.ts → c3-252
+src/server/memory/memory-access.test.ts → c3-252
+src/server/memory/memory-access.ts → c3-252
+src/server/memory/memory-boot.ts → c3-252
+src/server/memory/memory-eval.live.test.ts → c3-252
+src/server/memory/memory-eval.test.ts → c3-252
+src/server/memory/memory-files.adapter.ts → c3-252
+src/server/memory/memory-passes.test.ts → c3-252
+src/server/memory/memory-passes.ts → c3-252
+src/server/memory/memory-store.test.ts → c3-252
+src/server/memory/memory-store.ts → c3-252
+src/server/memory/memory-tools.ts → c3-252
+src/server/memory/test-helpers/in-memory-memory-files.ts → c3-252
+src/server/ws-router-memory.test.ts → c3-252
+src/server/ws-router-memory.ts → c3-252
+src/shared/memory/document.test.ts → c3-252
+src/shared/memory/document.ts → c3-252
+src/shared/memory/memory.schema.ts → c3-252
+src/shared/memory/prompt.ts → c3-252
+src/shared/memory/vocabulary.ts → c3-252
 src/shared/analytics.ts → c3-301
 src/shared/app-settings-types.ts → c3-301
 src/shared/builtin-commands.ts → c3-301

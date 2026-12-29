@@ -6,6 +6,7 @@ import {
   Blocks,
   BookText,
   Bot,
+  Brain,
   CircleArrowUp,
   Command,
   Code,
@@ -41,6 +42,7 @@ import { KannaPluginsSettingsBranch } from "#client/app/KannaPluginsSettingsBran
 import { KeybindingsSection } from "#client/app/KeybindingsSection.tsx"
 import { KANNA_PLUGINS_SECTION, RUN_ENVIRONMENTS_SECTION, SETTINGS_SECTIONS, resolveSettingsSectionId, settingsNavGroups, settingsSectionPath, visibleSettingsSidebarItems, type SettingsSectionId } from "#client/app/settingsSections.ts"
 import { McpServersSettingsBranch } from "#client/app/McpServersSection.tsx"
+import { MemorySettingsBranch } from "#client/app/MemorySettingsBranch.tsx"
 import { McpSourcesSettingsBranch } from "#client/app/McpSourcesSection.tsx"
 import { ModelsSettingsBranch } from "#client/app/ModelsSection.tsx"
 import { ProvidersSettingsBranch } from "#client/app/ProvidersSettingsBranch.tsx"
@@ -71,6 +73,7 @@ const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
   models: Cpu,
   subagents: Bot,
   [RUN_ENVIRONMENTS_SECTION]: Server,
+  memory: Brain,
   "mcp-servers": Plug,
   "mcp-sources": Antenna,
   "remote-mcp": Network,
@@ -90,6 +93,7 @@ const SETTINGS_PAGES: Record<SettingsSectionId, ComponentType<{ state: KannaStat
   models: ModelsSettingsBranch,
   subagents: SubagentsSettingsBranch,
   [RUN_ENVIRONMENTS_SECTION]: RunEnvironmentsSection,
+  memory: MemorySettingsBranch,
   "mcp-servers": McpServersSettingsBranch,
   "mcp-sources": McpSourcesSettingsBranch,
   "remote-mcp": RemoteMcpSection,

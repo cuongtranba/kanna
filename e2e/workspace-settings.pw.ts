@@ -8,6 +8,7 @@ const SECTIONS: ReadonlyArray<[group: string, id: string, label: string]> = [
   ["Agents", "providers", "Providers"],
   ["Agents", "models", "Models"],
   ["Agents", "subagents", "Subagents"],
+  ["Agents", "memory", "Memory"],
   ["Authoring", "skills", "Skills"],
   ["Authoring", "snippets", "Text snippets"],
   ["Authoring", "instructions", "Instructions"],

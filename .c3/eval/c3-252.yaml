@@ -1,0 +1,30 @@
+fact: c3-252
+claim: "the memory layer is implemented at src/server/memory/ with the note format, tool schemas and prompt section in src/shared/memory/, the note commands in src/server/ws-router-memory.ts and the Settings page in src/client/app/Memory*.tsx"
+code:
+  - src/server/memory/memory-access.test.ts
+  - src/server/memory/memory-access.ts
+  - src/server/memory/memory-boot.ts
+  - src/server/memory/memory-eval.live.test.ts
+  - src/server/memory/memory-eval.test.ts
+  - src/server/memory/memory-files.adapter.ts
+  - src/server/memory/memory-passes.test.ts
+  - src/server/memory/memory-passes.ts
+  - src/server/memory/memory-store.test.ts
+  - src/server/memory/memory-store.ts
+  - src/server/memory/memory-tools.ts
+  - src/server/memory/test-helpers/in-memory-memory-files.ts
+  - src/server/ws-router-memory.test.ts
+  - src/server/ws-router-memory.ts
+  - src/shared/memory/document.test.ts
+  - src/shared/memory/document.ts
+  - src/shared/memory/memory.schema.ts
+  - src/shared/memory/prompt.ts
+  - src/shared/memory/vocabulary.ts
+  - src/client/app/MemoryNoteEditor.tsx
+  - src/client/app/MemoryNotesSection.test.tsx
+  - src/client/app/MemoryNotesSection.tsx
+  - src/client/app/MemorySettingsBranch.tsx
+  - src/client/app/MemorySettingsRows.test.tsx
+  - src/client/app/MemorySettingsRows.tsx
+  - src/client/lib/memoryNotes.ts
+  - src/client/stores/memorySectionStore.ts

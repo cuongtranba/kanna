@@ -1,3 +1,4 @@
+import { isAppSettingsFile, type AppSettingsFile } from "#server/app-settings-file.ts"
 import { randomUUID } from "node:crypto"
 import { homedir } from "node:os"
 import path from "node:path"
@@ -12,7 +13,7 @@ import { clampScrollback } from "#shared/terminal-scrollback.ts"
 import { clampTerminalMinColumnWidth } from "#shared/terminal-column-width.ts"
 import { applyMcpSourceSetters, checkMcpSourceServers, MCP_SOURCE_CRUD, normalizeMcpSources } from "#server/mcp-sources-settings.ts"
 import { normalizeBooleanSetting } from "#server/app-settings-boolean.ts"
-import { normalizeClaudeSessionSettings, type ClaudeSessionSettingsFile } from "#server/app-settings-claude-session.ts"
+import { normalizeClaudeSessionSettings } from "#server/app-settings-claude-session.ts"
 import { normalizePackageUpdateSettings } from "#server/app-settings-package-updates.ts"
 import { mergeInstalledPluginsPatch, normalizePluginState } from "#server/plugins/plugin-settings.ts"
 import {
@@ -29,7 +30,6 @@ import {
   normalizeDefaultProvider,
   normalizeProviderDefaults,
   normalizeSubagentModelSelection,
-  type RawProviderDefaults,
 } from "#shared/settings/provider-defaults.ts"
 import {
   CLAUDE_AUTH_DEFAULTS,
@@ -95,6 +95,7 @@ import { oneOf } from "#shared/vocab.ts"
 import { normalizePeerInbound } from "#shared/peer-messaging/inbound.ts"
 import { normalizeAuthSettings } from "#shared/settings/auth.ts"
 import { normalizeRenderingSettings } from "#shared/settings/rendering.ts"
+import { normalizeMemorySettings } from "#shared/settings/memory.ts"
 import { normalizeUploadSettings } from "#shared/settings/uploads.ts"
 import { readSettingsSection } from "#shared/settings/read-fields.ts"
 import {
@@ -106,66 +107,11 @@ import {
   SUBAGENT_RUN_TIMEOUT_MS_BOUND,
   SUBAGENT_RUN_TIMEOUT_MS_DEFAULT,
 } from "#shared/settings/bounds.ts"
-import type { JsonArray, JsonObject } from "#shared/json.ts"
+import type { JsonObject } from "#shared/json.ts"
 
 type StatusPatch = Partial<Pick<OAuthTokenEntry,
   "status" | "limitedUntil" | "lastUsedAt" | "lastErrorAt" | "lastErrorMessage"
 >>
-
-interface AppSettingsFile extends ClaudeSessionSettingsFile {
-  analyticsEnabled?: boolean
-  analyticsUserId?: string
-  theme?: string
-  typography?: { scale?: string }
-  chatSoundPreference?: string
-  chatSoundId?: string
-  terminal?: {
-    scrollbackLines?: number
-    minColumnWidth?: number
-  }
-  panes?: {
-    tabMinWidth?: number
-  }
-  editor?: {
-    preset?: string
-    commandTemplate?: string
-  }
-  defaultProvider?: string
-  providerDefaults?: RawProviderDefaults
-  cloudflareTunnel?: JsonObject
-  push?: JsonObject
-  telemetry?: JsonObject
-  auth?: JsonObject
-  claudeAuth?: JsonObject
-  uploads?: JsonObject
-  subagents?: JsonArray
-  customMcpServers?: JsonArray
-  customBeacons?: JsonArray
-  customModels?: JsonArray
-  mcpSources?: JsonArray
-  customProviders?: JsonArray
-  runEnvironments?: JsonArray
-  runQuotaPause?: JsonObject
-  seededBuiltinModels?: JsonArray
-  textSnippets?: JsonArray
-  claudeDriver?: JsonObject
-  globalPromptAppend?: string
-  shareDefaultTtlHours?: number
-  peerMessagesInbound?: string
-  subagentRuntime?: {
-    runTimeoutMs?: number
-    defaultLoopSubagentId?: string | null
-  }
-  packageUpdates?: JsonObject
-  plugins?: JsonObject
-  installedPlugins?: JsonArray
-  remoteMcp?: JsonObject
-  rendering?: JsonObject
-}
-
-function isAppSettingsFile<T>(value: T): value is T & AppSettingsFile {
-  return isRecord(value)
-}
 
 function isMcpOAuthState<T>(value: T): value is T & McpOAuthState {
   return isRecord(value)
@@ -710,6 +656,7 @@ function normalizeAppSettings<T>(
     ...pluginState,
     remoteMcp: normalizeRemoteMcpSettings(source?.remoteMcp, warnings),
     rendering: normalizeRenderingSettings(source?.rendering, warnings),
+    memory: normalizeMemorySettings(source?.memory, warnings),
   }
 
   const filePayload = toFilePayload(state)

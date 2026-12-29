@@ -1,3 +1,4 @@
+import type { MemoryAccess } from "#server/memory/memory-access.ts"
 import type { RunVariables } from "#shared/run-environments/settings.ts"
 import { claudeAutoCompactWindowOf, claudeCodeModeOf, type AgentAppSettingsView } from "#server/agent-app-settings-view.ts"
 import type { SlashCommand } from "@anthropic-ai/claude-agent-sdk"
@@ -94,6 +95,7 @@ export interface SpawnClaudeTurnDeps {
   beaconRegistry?: BeaconRegistry
   peerMessenger?: PeerMessenger
   mcpSkills?: McpSkillAccess
+  memory?: MemoryAccess
   getBeacons?: () => readonly BeaconConfig[]
   closeClaudeSession: (chatId: string, session: ClaudeSessionState) => void
   enforceClaudeSessionBudget: (protectedChatId?: string) => void
@@ -231,6 +233,7 @@ export async function spawnClaudeTurn(
       genui: isGenUIEnabled(),
       peerMessaging: deps.peerMessenger !== undefined,
       mcpSkills: await deps.mcpSkills?.roster(args.chatId),
+      memory: await deps.memory?.prompt(args.projectId, "write"),
     })
     const chatIdForCtx = args.chatId
     const delegationContext: KannaMcpDelegationContext = {
@@ -299,6 +302,7 @@ export async function spawnClaudeTurn(
           getBeacons: deps.getBeacons,
           peerMessenger: deps.peerMessenger,
           mcpSkills: deps.mcpSkills?.host,
+          memory: deps.memory,
         },
         toolCallback: deps.toolCallback ?? undefined,
         chatPolicy: deps.resolveChatPolicy(args.chatId),

@@ -19,6 +19,7 @@ export const sidebar = [
       { label: 'Chats Across Projects', slug: 'features/multi-project-chats' },
       { label: 'Run Environments', slug: 'features/run-environments' },
       { label: 'Slash Commands', slug: 'features/slash-commands' },
+      { label: 'Memory', slug: 'features/memory' },
       { label: 'Cron Jobs', slug: 'features/cron-jobs' },
       { label: 'Loops', slug: 'features/loops' },
       { label: 'Beacons', slug: 'features/beacons' },

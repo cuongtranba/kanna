@@ -1,3 +1,4 @@
+import type { MemoryAccess } from "#server/memory/memory-access.ts"
 import type {
   AgentProvider,
   ChatAttachment,
@@ -82,6 +83,7 @@ export interface StartTurnDeps {
   getAppSettingsSnapshot: () => StartTurnAppSettings
   listSkills: (chatId: string) => SkillRosterEntry[]
   mcpSkills?: McpSkillAccess
+  memory?: MemoryAccess
   generateTitleInBackground: (chatId: string, content: string, localPath: string, optimisticTitle: string) => Promise<void>
   pendingTools: PendingToolSlots
   runs: Pick<RunScheduler, "whileBlocked">

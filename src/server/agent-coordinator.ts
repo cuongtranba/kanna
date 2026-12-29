@@ -10,8 +10,7 @@ import type {
 } from "#shared/types.ts"
 import type { ClientCommand } from "#shared/protocol.ts"
 import { EventStore, type TurnOutcome } from "#server/event-store.ts"
-import type { AnalyticsReporter } from "#server/analytics.ts"
-import { NoopAnalyticsReporter } from "#server/analytics.ts"
+import { NoopAnalyticsReporter, type AnalyticsReporter } from "#server/analytics.ts"
 import { CodexAppServerManager } from "#server/codex-app-server.ts"
 import { AntigravityAcpManager } from "#server/antigravity-acp.ts"
 import { generateTitleForChatDetailed } from "#server/generate-title.ts"
@@ -360,6 +359,7 @@ export class AgentCoordinator {
       beaconRegistry: this.beaconRegistry ?? undefined,
       peerMessenger: this.peerMessenger ?? undefined,
       mcpSkills: this.mcpSkills ?? undefined,
+      memory: args.memory,
       claudeLimitDetector: args.claudeLimitDetector ?? new ClaudeLimitDetector(),
       claudeAuthErrorDetector: new ClaudeAuthErrorDetector(),
       chatPolicy: args.chatPolicy ?? POLICY_DEFAULT,

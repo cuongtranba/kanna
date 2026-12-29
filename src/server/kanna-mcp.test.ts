@@ -1,3 +1,7 @@
+import { createMemoryAccess } from "#server/memory/memory-access.ts"
+import { MemoryStore } from "#server/memory/memory-store.ts"
+import { createInMemoryMemoryFiles } from "#server/memory/test-helpers/in-memory-memory-files.ts"
+import { MEMORY_SETTINGS_DEFAULTS } from "#shared/settings/memory.ts"
 import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test"
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
@@ -960,5 +964,28 @@ describe("expose_port registration", () => {
       tunnelGateway: gateway,
     })
     expect(tools.map((t) => t.name)).toContain("expose_port")
+  })
+})
+
+describe("memory tools", () => {
+  const baseArgs = { projectId: "p", localPath: "/tmp", chatId: "c", sessionId: "s", chatPolicy: POLICY_DEFAULT, tunnelGateway: null } as const
+  const memoryTools = (tools: ReturnType<typeof buildKannaMcpTools>) => tools.map((t) => t.name).filter((name) => name.startsWith("memory_"))
+  const memoryWith = (enabled: boolean) =>
+    createMemoryAccess(new MemoryStore(createInMemoryMemoryFiles()), () => ({ ...MEMORY_SETTINGS_DEFAULTS, enabled }), false)
+  const subagentContext: KannaMcpDelegationContext = {
+    parentSubagentId: "sub-1",
+    parentRunId: "run-1",
+    ancestorSubagentIds: ["sub-1"],
+    depth: 1,
+    getParentUserMessageId: () => null,
+    getMentionedSubagentIds: () => [],
+  }
+
+  test("a main chat can save and forget, a subagent can only read, and nothing is offered while memory is off", () => {
+    expect(memoryTools(buildKannaMcpTools({ ...baseArgs, memory: memoryWith(true) })))
+      .toEqual(["memory_save", "memory_forget", "memory_read", "memory_search"])
+    expect(memoryTools(buildKannaMcpTools({ ...baseArgs, memory: memoryWith(true), delegationContext: subagentContext })))
+      .toEqual(["memory_read", "memory_search"])
+    expect(memoryTools(buildKannaMcpTools({ ...baseArgs, memory: memoryWith(false) }))).toEqual([])
   })
 })

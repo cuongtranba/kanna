@@ -16,6 +16,7 @@ export type SettingsSections = Pick<
   | "plugins"
   | "remoteMcp"
   | "rendering"
+  | "memory"
   | "claudeDriver"
   | "globalPromptAppend"
   | "shareDefaultTtlHours"
@@ -64,6 +65,7 @@ export function mergeSettingsSections(current: SettingsSections, patch: AppSetti
     plugins: { ...current.plugins, ...patch.plugins },
     remoteMcp: { ...current.remoteMcp, ...patch.remoteMcp },
     rendering: { ...current.rendering, ...patch.rendering },
+    memory: { ...current.memory, ...patch.memory },
     claudeDriver: { lifecycle: { ...current.claudeDriver.lifecycle, ...patch.claudeDriver?.lifecycle } },
     globalPromptAppend: patch.globalPromptAppend ?? current.globalPromptAppend,
     shareDefaultTtlHours: patch.shareDefaultTtlHours ?? current.shareDefaultTtlHours,
