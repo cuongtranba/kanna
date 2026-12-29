@@ -64,6 +64,7 @@ export const PLUGIN_RELOAD_TOOL_NAME = kannaToolName("plugin_reload")
 export const ASK_USER_QUESTION_TOOL_NAME = kannaToolName("ask_user_question")
 export const EXIT_PLAN_MODE_TOOL_NAME = kannaToolName("exit_plan_mode")
 export const CLAUDE_ASK_USER_QUESTION_TOOL_NAME = "AskUserQuestion"
+export const CLAUDE_ENTER_PLAN_MODE_TOOL_NAME = "EnterPlanMode"
 export const CLAUDE_EXIT_PLAN_MODE_TOOL_NAME = "ExitPlanMode"
 export const CLAUDE_TODO_WRITE_TOOL_NAME = "TodoWrite"
 export const CLAUDE_TASK_CREATE_TOOL_NAME = "TaskCreate"
