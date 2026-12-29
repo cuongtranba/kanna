@@ -397,7 +397,7 @@ export function createWsRouter({
           removeWorktree: (repoRoot, worktreePath) => removeWorktree(repoRoot, worktreePath, { force: true }),
           removeProjectKannaFiles,
           send: sendToClient,
-          broadcastSidebar: () => broadcast.broadcastFilteredSnapshots({ includeSidebar: true }),
+          broadcastProjectLists: () => broadcast.broadcastFilteredSnapshots({ includeSidebar: true, includeLocalProjects: true }),
         },
         command,
         id,
