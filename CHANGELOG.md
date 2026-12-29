@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.152.3](https://github.com/cuongtranba/kanna/compare/v1.152.2...v1.152.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **chat:** keep the row being read in place across the phone breakpoint ([#1927](https://github.com/cuongtranba/kanna/issues/1927)) ([b469007](https://github.com/cuongtranba/kanna/commit/b469007a288c9982e77a77e4bb8d70c34ba7f12b))
+
 ## [1.152.2](https://github.com/cuongtranba/kanna/compare/v1.152.1...v1.152.2) (2026-12-29)
 
 
