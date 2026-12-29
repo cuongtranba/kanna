@@ -8,6 +8,26 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.149.0](https://github.com/cuongtranba/kanna/compare/v1.148.0...v1.149.0) (2026-12-29)
+
+
+### Features
+
+* **memory:** add a memory layer that every provider shares ([#1906](https://github.com/cuongtranba/kanna/issues/1906)) ([aec8443](https://github.com/cuongtranba/kanna/commit/aec844319a42b0050cac753162cac4786c823736))
+* **runs:** every turn and subagent run takes a slot of its environment ([#1899](https://github.com/cuongtranba/kanna/issues/1899)) ([4dcbb18](https://github.com/cuongtranba/kanna/commit/4dcbb1820e34fa5249c9d8f0568c4af6a6dd09b3))
+* **runs:** pause automatic runs when a provider's quota is nearly used ([#1902](https://github.com/cuongtranba/kanna/issues/1902)) ([622bd85](https://github.com/cuongtranba/kanna/commit/622bd85aa3ebefee4b85b07dd8339109197989a9))
+* **runs:** plan which runs start from slots, provider limits, folders and quota ([#1897](https://github.com/cuongtranba/kanna/issues/1897)) ([d73d28c](https://github.com/cuongtranba/kanna/commit/d73d28ce354ee10a59066c762e2c31b97a1365eb))
+* **runs:** run a chat in Claude cloud and bring the result back ([#1901](https://github.com/cuongtranba/kanna/issues/1901)) ([0f0fffe](https://github.com/cuongtranba/kanna/commit/0f0fffee2398200a953feb07d55699376c23c9b8))
+* **settings:** run environments page, environment picker and waiting line ([#1903](https://github.com/cuongtranba/kanna/issues/1903)) ([a6b6f0a](https://github.com/cuongtranba/kanna/commit/a6b6f0af1805619ba39ed0eced81fd99f049cf3b))
+* **settings:** store run environments with slots, provider limits, variables and warm processes ([#1898](https://github.com/cuongtranba/kanna/issues/1898)) ([f648290](https://github.com/cuongtranba/kanna/commit/f648290b705ad02b6c5d19b7a1c77223a0cf9a65))
+
+
+### Bug Fixes
+
+* **openrouter:** move the default off the retiring kimi-k2.5 and migrate stored copies ([#1896](https://github.com/cuongtranba/kanna/issues/1896)) ([fb5d643](https://github.com/cuongtranba/kanna/commit/fb5d643f0ee2ba4e25d51f2e22bae29a83da2820)), refs [#1895](https://github.com/cuongtranba/kanna/issues/1895)
+* **runs:** keep waiting runs through a shutdown and start them when settings change ([a6b6f0a](https://github.com/cuongtranba/kanna/commit/a6b6f0af1805619ba39ed0eced81fd99f049cf3b))
+* **runs:** show normal cloud progress as information, not as a warning ([a6b6f0a](https://github.com/cuongtranba/kanna/commit/a6b6f0af1805619ba39ed0eced81fd99f049cf3b))
+
 ## [1.148.0](https://github.com/cuongtranba/kanna/compare/v1.147.2...v1.148.0) (2026-12-28)
 
 
