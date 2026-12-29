@@ -28,6 +28,7 @@ export {
   HOME_PATH,
   PLUGIN_PAGE_ROUTE_PATTERN,
   PROJECT_SECTIONS,
+  WORLD_PATH,
   PROJECTS_PATH,
   chatPath,
   fallbackPathAfterClose,

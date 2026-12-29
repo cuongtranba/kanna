@@ -12,6 +12,7 @@ const WorkflowsPage = lazy(() => import("#client/app/WorkflowsPage.tsx").then((m
 const WebhooksPage = lazy(() => import("#client/app/WebhooksPage.tsx").then((module) => ({ default: module.WebhooksPage })))
 const InboxPage = lazy(() => import("#client/app/InboxPage.tsx").then((module) => ({ default: module.InboxPage })))
 const CronJobsPage = lazy(() => import("#client/app/CronJobsPage.tsx").then((module) => ({ default: module.CronJobsPage })))
+const WorldPage = lazy(() => import("#client/app/WorldPage.tsx").then((module) => ({ default: module.WorldPage })))
 const PluginPage = lazy(() => import("#client/app/PluginPage.tsx").then((module) => ({ default: module.PluginPage })))
 
 function PageTabFallback() {
@@ -47,6 +48,8 @@ function PageBody({ target }: { target: PageTabTarget }) {
       return <BoardsRoutePage projectId={params.projectId ?? ""} />
     case "plugin":
       return <PluginPage pluginId={params.pluginId ?? ""} surfaceId={params.surfaceId ?? ""} />
+    case "world":
+      return <WorldPage />
   }
 }
 

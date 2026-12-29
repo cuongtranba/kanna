@@ -5,6 +5,7 @@ import {
   PanelRight,
   House,
   Inbox,
+  Map as MapIcon,
   MessageSquare,
   Settings,
   SquareKanban,
@@ -62,6 +63,7 @@ const PAGE_PRESENTATION: Readonly<Record<PageKind, { label: string; icon: Lucide
   workflows: { label: "Workflows", icon: Workflow },
   boards: { label: "Boards", icon: SquareKanban },
   plugin: { label: "Plugin", icon: Blocks },
+  world: { label: "World", icon: MapIcon },
 }
 
 function pageTitleOverride(target: PageTabTarget, context: TabPresentationContext): { label: string } | Record<string, never> {

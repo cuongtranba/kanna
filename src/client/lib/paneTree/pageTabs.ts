@@ -18,6 +18,7 @@ export function chatPath(chatId: string): string {
 export const HOME_PATH = "/"
 export const PROJECTS_PATH = "/projects"
 export const AUTOMATIONS_PATH = "/automations"
+export const WORLD_PATH = "/world"
 export const AUTOMATION_PATH_PREFIXES: readonly string[] = [AUTOMATIONS_PATH, "/cron", "/webhooks", "/workflows"]
 
 export const PROJECT_SECTIONS = ["overview", "sessions", "changes"] as const
@@ -58,6 +59,7 @@ const PAGE_ROUTE_PATTERNS: ReadonlyArray<{ page: PageKind; pattern: string }> = 
   { page: "workflows", pattern: "/workflows/:chatId" },
   { page: "boards", pattern: "/boards/:projectId" },
   { page: "plugin", pattern: PLUGIN_PAGE_ROUTE_PATTERN },
+  { page: "world", pattern: WORLD_PATH },
 ]
 
 export const FIXED_PAGE_PATHS: readonly string[] = PAGE_ROUTE_PATTERNS

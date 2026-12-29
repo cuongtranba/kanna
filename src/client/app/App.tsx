@@ -58,7 +58,7 @@ import { fetchAuthStatus, postAuthLogin, type AuthLoginOutcome, type AuthStatusR
 import { runDetached } from "#client/lib/runDetached.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { createChatKey, openProjectKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
-import { chatPath, CHAT_ROUTE_PATTERN, PLUGIN_PAGE_ROUTE_PATTERN } from "#client/lib/paneTree/index.ts"
+import { chatPath, CHAT_ROUTE_PATTERN, PLUGIN_PAGE_ROUTE_PATTERN, WORLD_PATH } from "#client/lib/paneTree/index.ts"
 import { withScopedStoreInit } from "#client/lib/createScopedStore.tsx"
 
 const drawerVisual = createDrawerVisual()
@@ -86,6 +86,7 @@ const WORKSPACE_PATHS = [
   "/boards/:projectId",
   "/boards/:projectId/:boardId",
   PLUGIN_PAGE_ROUTE_PATTERN,
+  WORLD_PATH,
 ] as const
 const WorkspacePage = lazy(() => import("#client/app/ChatPage/index.tsx").then((module) => ({ default: module.WorkspacePage })))
 const NotFoundPage = lazy(() => import("#client/app/MissingPage.tsx").then((module) => ({ default: module.NotFoundPage })))
