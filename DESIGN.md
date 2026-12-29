@@ -318,6 +318,9 @@ Content is flat. Inside a surface, depth comes from spacing, a 1px border and a 
 
 - **Rail** (`KannaSidebar`): `--shell` background, 13px headings, 9px-cornered rows at least 37px tall (`rail/railButton.ts`). A session row is one line: a 16px state icon (pinned, running, waiting, done), the title, then badges. The icon changes shape with the state; the elapsed time is in its tooltip.
 - **Active state:** the row fills with `--selected`, weight steps to 550. No left-border stripe.
+- **New session** is the rail's one outlined row (`--card` fill, 1px `--card-border`, weight 550), set apart from the rows under it by a wider gap. It is never a `--primary` fill: on the shell a filled slab outweighs every destination below it.
+- **Every destination is a labelled row.** Home, Inbox, Projects and Automations share one shape; a count (Inbox unread) trails the label as a small `--primary` pill and never floats over an icon.
+- **List controls share one toolbar** above Settings (`RailToolbar`): the Sessions and By project switch, then Collapse all (By project only) and Select as 28px icon buttons. No control floats above the list.
 - **Tab strip** (`PaneTabStrip`): on the shell, one 1px bottom border, `SHELL_TOP_BAND_CLASS` tall.
 - **Header** (`WorkspaceHeader`): 58px, no border. A breadcrumb on the left; the page's own controls and the **Needs you** bell on the right. Tooltips use the project `Tooltip` component, **never** native `title`.
 

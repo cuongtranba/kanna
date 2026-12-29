@@ -9,13 +9,31 @@ const RAIL_VIEWS: readonly { view: RailView; label: string }[] = [
   { view: "projects", label: "By project" },
 ]
 
+export interface RailFold {
+  readonly allCollapsed: boolean
+  readonly onToggle: () => void
+}
+
+function RailFoldButton({ allCollapsed, onToggle }: RailFold) {
+  const label = allCollapsed ? "Expand all" : "Collapse all"
+  const Icon = allCollapsed ? UnfoldVertical : FoldVertical
+  return (
+    <HoverHint label={`${label} projects`}>
+      <button type="button" onClick={onToggle} aria-label={label} className={cn(RAIL_CHIP_CLASS, "ml-auto size-7 shrink-0 justify-center px-0")}>
+        <Icon aria-hidden strokeWidth={1.7} className="size-4" />
+      </button>
+    </HoverHint>
+  )
+}
+
 export interface RailToolbarProps {
+  readonly fold: RailFold | null
   readonly canSelect: boolean
   readonly isSelecting: boolean
   readonly onToggleSelecting: () => void
 }
 
-export function RailToolbar({ canSelect, isSelecting, onToggleSelecting }: RailToolbarProps) {
+export function RailToolbar({ fold, canSelect, isSelecting, onToggleSelecting }: RailToolbarProps) {
   const railView = useKannaSidebarStore((state) => state.railView)
   const setRailView = useKannaSidebarStore((state) => state.setRailView)
   const selectLabel = isSelecting ? "Cancel" : "Select"
@@ -34,6 +52,7 @@ export function RailToolbar({ canSelect, isSelecting, onToggleSelecting }: RailT
           </button>
         ))}
       </div>
+      {fold ? <RailFoldButton allCollapsed={fold.allCollapsed} onToggle={fold.onToggle} /> : null}
       {canSelect ? (
         <HoverHint label={isSelecting ? "Cancel selection" : "Select sessions"}>
           <button
@@ -41,30 +60,12 @@ export function RailToolbar({ canSelect, isSelecting, onToggleSelecting }: RailT
             onClick={onToggleSelecting}
             aria-pressed={isSelecting}
             aria-label={selectLabel}
-            className={cn(RAIL_CHIP_CLASS, "ml-auto size-7 shrink-0 justify-center px-0")}
+            className={cn(RAIL_CHIP_CLASS, "size-7 shrink-0 justify-center px-0", !fold && "ml-auto")}
           >
             <CheckSquare aria-hidden strokeWidth={1.7} className="size-4" />
           </button>
         </HoverHint>
       ) : null}
-    </div>
-  )
-}
-
-export interface RailCollapseAllProps {
-  readonly allCollapsed: boolean
-  readonly onToggle: () => void
-}
-
-export function RailCollapseAll({ allCollapsed, onToggle }: RailCollapseAllProps) {
-  return (
-    <div className="flex justify-end">
-      <button type="button" onClick={onToggle} aria-pressed={allCollapsed} className={RAIL_CHIP_CLASS}>
-        {allCollapsed
-          ? <UnfoldVertical aria-hidden strokeWidth={1.7} className="size-4 shrink-0" />
-          : <FoldVertical aria-hidden strokeWidth={1.7} className="size-4 shrink-0" />}
-        <span className="truncate">{allCollapsed ? "Expand all" : "Collapse all"}</span>
-      </button>
     </div>
   )
 }
