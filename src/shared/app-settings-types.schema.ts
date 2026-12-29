@@ -26,6 +26,7 @@ import {
   authSettingsSchema,
   cloudflareTunnelSettingsSchema,
   installedPluginConfigSchema,
+  memorySettingsSchema,
   pluginSettingsSchema,
   pushSettingsSchema,
   remoteMcpSettingsSchema,
@@ -163,6 +164,7 @@ export const appSettingsPatchSchema = z.object({
   plugins: pluginSettingsSchema.partial().optional(),
   remoteMcp: remoteMcpSettingsSchema.partial().optional(),
   rendering: renderingSettingsSchema.partial().optional(),
+  memory: memorySettingsSchema.partial().optional(),
   installedPlugins: z
     .object(
       collectionPatchShape(
@@ -222,6 +224,7 @@ export const appSettingsSnapshotSchema = z.object({
   installedPlugins: z.array(installedPluginConfigSchema),
   remoteMcp: remoteMcpSettingsSchema,
   rendering: renderingSettingsSchema,
+  memory: memorySettingsSchema,
 })
 
 assertParity<z.output<typeof claudeAuthSettingsSchema>, ClaudeAuthSettings>()

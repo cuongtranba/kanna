@@ -95,6 +95,7 @@ import { oneOf } from "#shared/vocab.ts"
 import { normalizePeerInbound } from "#shared/peer-messaging/inbound.ts"
 import { normalizeAuthSettings } from "#shared/settings/auth.ts"
 import { normalizeRenderingSettings } from "#shared/settings/rendering.ts"
+import { normalizeMemorySettings } from "#shared/settings/memory.ts"
 import { normalizeUploadSettings } from "#shared/settings/uploads.ts"
 import { readSettingsSection } from "#shared/settings/read-fields.ts"
 import {
@@ -161,6 +162,7 @@ interface AppSettingsFile extends ClaudeSessionSettingsFile {
   installedPlugins?: JsonArray
   remoteMcp?: JsonObject
   rendering?: JsonObject
+  memory?: JsonObject
 }
 
 function isAppSettingsFile<T>(value: T): value is T & AppSettingsFile {
@@ -710,6 +712,7 @@ function normalizeAppSettings<T>(
     ...pluginState,
     remoteMcp: normalizeRemoteMcpSettings(source?.remoteMcp, warnings),
     rendering: normalizeRenderingSettings(source?.rendering, warnings),
+    memory: normalizeMemorySettings(source?.memory, warnings),
   }
 
   const filePayload = toFilePayload(state)

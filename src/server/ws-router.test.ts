@@ -1,3 +1,4 @@
+import { MEMORY_SETTINGS_DEFAULTS } from "#shared/settings/memory.ts"
 import { describe, expect, test } from "vite-plus/test"
 import { defaultRunEnvironment, RUN_QUOTA_PAUSE_DEFAULTS } from "#shared/run-environments/settings.ts"
 import { DEFAULT_KEYBINDINGS } from "#shared/types.ts"
@@ -142,6 +143,7 @@ const DEFAULT_APP_SETTINGS_SNAPSHOT: AppSettingsSnapshot = {
   plugins: PLUGIN_SETTINGS_DEFAULTS,
   remoteMcp: REMOTE_MCP_SETTINGS_DEFAULTS,
   rendering: { holdHiddenLiveText: false, highlightInWorker: false, terminalWebgl: false },
+  memory: MEMORY_SETTINGS_DEFAULTS,
   installedPlugins: [],
 }
 

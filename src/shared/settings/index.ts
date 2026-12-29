@@ -28,6 +28,15 @@ export {
   normalizeRemoteMcpSettings,
 } from "#shared/settings/remote-mcp.ts"
 
+export type { MemorySettings } from "#shared/settings/memory.ts"
+export {
+  MEMORY_DISABLE_ENV,
+  MEMORY_DREAM_MIN_HOURS_BOUND,
+  MEMORY_DREAM_MIN_SESSIONS_BOUND,
+  MEMORY_SETTINGS_DEFAULTS,
+  normalizeMemorySettings,
+} from "#shared/settings/memory.ts"
+
 export type { RenderingSettings } from "#shared/settings/rendering.ts"
 export { RENDERING_SETTINGS_DEFAULTS, normalizeRenderingSettings } from "#shared/settings/rendering.ts"
 

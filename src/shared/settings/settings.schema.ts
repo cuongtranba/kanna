@@ -25,6 +25,14 @@ export const renderingSettingsSchema = z.object({
   highlightInWorker: z.boolean(),
   terminalWebgl: z.boolean(),
 })
+export const memorySettingsSchema = z.object({
+  enabled: z.boolean(),
+  directory: z.string(),
+  extractionEnabled: z.boolean(),
+  dreamEnabled: z.boolean(),
+  dreamMinHours: z.number(),
+  dreamMinSessions: z.number(),
+})
 export const pluginSettingsSchema = z.object({ enabled: z.boolean() })
 
 export const installedPluginConfigSchema = z.object({

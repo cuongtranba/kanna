@@ -42,7 +42,7 @@ describe("normalizeMemorySettings", () => {
     expect(warnings).toEqual([
       "memory.enabled must be a boolean",
       "memory.directory must be a string",
-      `memory.dreamMinHours must be between ${MEMORY_DREAM_MIN_HOURS_BOUND.min} and ${MEMORY_DREAM_MIN_HOURS_BOUND.max}`,
+      `memory.dreamMinHours must be an integer between ${MEMORY_DREAM_MIN_HOURS_BOUND.min} and ${MEMORY_DREAM_MIN_HOURS_BOUND.max}`,
     ])
   })
 })
