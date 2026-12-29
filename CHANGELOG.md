@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.152.0](https://github.com/cuongtranba/kanna/compare/v1.151.1...v1.152.0) (2026-12-29)
+
+
+### Features
+
+* **chat:** give the transcript more of the pane ([#1914](https://github.com/cuongtranba/kanna/issues/1914)) ([59aa8dc](https://github.com/cuongtranba/kanna/commit/59aa8dc91f24fb8b11fa8f48cddca1945c98691c))
+* **rail:** quiet the primary navigation ([#1917](https://github.com/cuongtranba/kanna/issues/1917)) ([58eaee7](https://github.com/cuongtranba/kanna/commit/58eaee72fa35cad7030aa68e6220c92e8c073f47))
+
 ## [1.151.1](https://github.com/cuongtranba/kanna/compare/v1.151.0...v1.151.1) (2026-12-29)
 
 
