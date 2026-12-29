@@ -96,6 +96,7 @@ export function makeDeps(overrides: Partial<LoopCommandDeps> = {}): LoopCommandD
       overrides.runVerifyCommand
       ?? (async () => ({ exitCode: 1, output: "not done", timedOut: false, durationMs: 1 })),
     readOracleScript: overrides.readOracleScript ?? (async () => null),
+    writeSubagentReply: overrides.writeSubagentReply ?? (async ({ runId }) => `/data/${runId}.txt`),
   }
 }
 

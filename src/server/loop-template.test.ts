@@ -4,6 +4,7 @@ import {
   CLAUDE_TASK_LIST_TOOL_NAME,
   CLAUDE_TASK_UPDATE_TOOL_NAME,
   INTEGRATE_LOOP_BRANCHES_TOOL_NAME,
+  RUN_VERIFY_TOOL_NAME,
 } from "#shared/tools.ts"
 import {
   auditOracle,
@@ -280,6 +281,21 @@ describe("renderLoopPrompt structural invariants", () => {
   test("an unset integration branch never reaches the prompt as undefined", () => {
     const prompt = __testing.renderLoopPrompt({ ...BASE, parallelism: 2 })
     expect(prompt).not.toContain("undefined")
+  })
+
+  test("regression: a stalled worker is not reported as work that was never attempted", () => {
+    for (const parallelism of [1, 2]) {
+      const prompt = __testing.renderLoopPrompt({ ...BASE, parallelism })
+      expect(prompt).toMatch(/TIMEOUT \(the run stalled\): the worker started and may have left partial/)
+      expect(prompt).not.toMatch(/INFRA \([^)]*timeout/i)
+    }
+  })
+
+  test("regression: the orchestrator checks the oracle through the cached run_verify tool", () => {
+    for (const parallelism of [1, 2]) {
+      const prompt = __testing.renderLoopPrompt({ ...BASE, parallelism })
+      expect(prompt).toContain(`(the ORACLE): call ${RUN_VERIFY_TOOL_NAME}({})`)
+    }
   })
 
   test("a non-default workdir is named as the verify + work directory", () => {

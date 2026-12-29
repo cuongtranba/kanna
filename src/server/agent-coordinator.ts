@@ -151,10 +151,8 @@ import {
 } from "#server/claude-session-state-queries.ts"
 import { ensureFreshMcpToken } from "#server/mcp-oauth.adapter.ts"
 import { realpathAdapter } from "#server/paths-fs.adapter.ts"
-import {
-  isWorktreeOfSameRepo,
-  readOracleScript,
-} from "#server/loop-template-io.adapter.ts"
+import { isWorktreeOfSameRepo, readOracleScript } from "#server/loop-template-io.adapter.ts"
+import { writeSubagentReply } from "#server/subagent-entry-cap.adapter.ts"
 import { currentBranchName, mergeLoopBranch } from "#server/loop-integrate-io.adapter.ts"
 import { runVerifyCommand } from "#server/loop-verify-io.adapter.ts"
 import { resetClaudeTaskList } from "#server/claude-task-list.adapter.ts"
@@ -385,6 +383,7 @@ export class AgentCoordinator {
       currentBranchName,
       runVerifyCommand,
       readOracleScript,
+      writeSubagentReply: (reply) => writeSubagentReply({ ...reply, kannaRoot: this.store.dataDir }),
       isClaudeSdkProvider: (provider) => isClaudeSdkProvider(provider),
       ensureFreshToken: (server, opts) => ensureFreshMcpToken(server, opts),
       now: () => Date.now(),

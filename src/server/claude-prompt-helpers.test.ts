@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import {
   buildAttachmentHintText,
+  buildBackgroundTaskWakePrompt,
   buildPromptText,
   isPromptTooLongMessage,
   isUnresumableSessionMessage,
@@ -287,5 +288,17 @@ describe("backgroundTaskLaunchesFromToolResult: every Claude Code 2.1.332 Bash l
     const refusal =
       "Not started: this same command, in this directory, was moved to the background and has been running for 300s (ID: b7x2k9q1). Its output is being written to: /tmp/b7x2k9q1.output. Let it finish."
     expect(backgroundTaskLaunchesFromToolResult(refusal)).toEqual([])
+  })
+})
+
+describe("buildBackgroundTaskWakePrompt", () => {
+  test("regression: only the last check warns that Kanna closes the session, instead of promising another check", () => {
+    const earlier = buildBackgroundTaskWakePrompt(["task-1"], 2, 3)
+    const last = buildBackgroundTaskWakePrompt(["task-1"], 3, 3)
+
+    expect(earlier).toContain("or at the next check")
+    expect(earlier).not.toContain("this is the last check")
+    expect(last).toContain("this is the last check")
+    expect(last).not.toContain("or at the next check")
   })
 })

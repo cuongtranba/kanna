@@ -43,8 +43,8 @@ Runs fail with a machine-readable code, so the reason is never guesswork:
 | `DEPTH_EXCEEDED` | The chain went deeper than one level: a subagent may delegate to another subagent, but that one may not delegate further |
 | `MANUAL_ONLY` | The subagent is manual-trigger and your message did not @-mention it |
 | `CAP_EXCEEDED` | Too many live keep-alive sessions for this chat (`KANNA_SUBAGENT_MAX_LIVE`, default 5) |
-| `MAX_TURNS` | The run used more tool calls than the subagent's own limit. Claude subagents stop at the limit on their own and complete with the output they have, so they never report this code |
-| `TIMEOUT` | The run showed no activity for the whole stall timeout |
+| `MAX_TURNS` | The run used more tool calls than the subagent's own limit. Claude subagents stop at the limit on their own and complete with the output they have, plus a line saying the run stopped at its turn limit, so they never report this code |
+| `TIMEOUT` | The run showed no activity for the whole stall timeout. While a tool call is still running, the run gets 15 more minutes |
 | `AUTH_REQUIRED` | The subagent's provider has no usable credentials |
 | `PROVIDER_ERROR` | The provider ended the run with an error, for example `Selected model is at capacity`. The message is the provider's own error text; any partial reply stays in the run's transcript and is not returned as a result |
 | `INTERRUPTED` | The server restarted while the run was in progress; the run is not resumed |

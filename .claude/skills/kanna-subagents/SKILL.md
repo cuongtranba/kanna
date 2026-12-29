@@ -35,8 +35,9 @@ reply into its own response.
   Used by the MCP tool; also exposed via
   `AgentCoordinator.getSubagentOrchestrator()` for tests.
 - **Time limits shown to the run.** `runTimeoutMs` is a stall watchdog, not a
-  total deadline (Settings → Subagents → **Stall timeout**, default 600 s): `PausableTimeout` resets on every chunk or entry and pauses
-  while a tool waits for the user's answer. Claude Code opens parallel
+  total deadline (Settings → Subagents → **Stall timeout**, default 600 s): `StallTimeout` resets on every chunk or entry and pauses
+  while a tool waits for the user's answer. While a tool call has no result yet the
+  limit grows by `VERIFY_TOOL_TIMEOUT_MS` (15 min), because a quiet tool is not a stall. Claude Code opens parallel
   `AskUserQuestion` calls together, so `buildSubagentProviderRunForChat` puts a run's
   questions to the user one at a time: `run.pendingTool` and the pause each hold
   one. The orchestrator passes the limit to
@@ -44,6 +45,9 @@ reply into its own response.
   (`subagentTimeLimitNotice`, `src/shared/run-time.ts`) for every provider. Every
   finished run carries `durationMs` (`BackgroundRunOutcome`), surfaced as "ran 4m
   12s" in `delegate_subagent` results and `<task-notification>` summaries.
+- **A run never ends silently.** `drainOneTurn` fails a run whose last word is a
+  `policy_refusal`, and adds a `[Kanna: …]` line to a reply that is empty or was cut
+  at the turn limit (`ResultEntry.reachedMaxTurns`).
 - **Claude subagents keep the `claude_code` preset.** `runClaudeSubagent` passes the
   composed role, instructions and bound projects as `systemPromptAppend`, so the session
   sets `{type:"preset", preset:"claude_code", append}` and the subagent has the
@@ -177,7 +181,8 @@ delivery is provider-agnostic. See
   un-armed ad-hoc delivery clears NOTHING: main keeps its session token and warm
   session, so a conversation that launched a background researcher is still
   there when it reports back. It includes the subagent's `<result>` body
-  (over 4k chars, the first 1k and the last 3k are kept) and a short "decide the next action" sentence, and
+  (over 4k chars, the first 1k and the last 3k are kept, and the cut names the file
+  `writeSubagentReply` saved the whole reply to) and a short "decide the next action" sentence, and
   never claims the context was cleared. Main's context grows with each
   un-armed delivery; the CLI's auto-compaction bounds it. See
   `adr-20261008-unarmed-delivery-keeps-context`. `fireAutoContinue` →

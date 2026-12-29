@@ -198,9 +198,16 @@ function apiRetryText(message: ClaudeRawSdkMessage): string {
   return `Claude API ${apiRetryCause(message)}, retrying in ${secondsOf(message.retry_delay_ms)} s${attemptNote}`
 }
 
+function reachedMaxTurns(message: ClaudeRawSdkMessage): boolean {
+  return message.subtype === "error_max_turns"
+}
+
+function turnLimitMark(message: ClaudeRawSdkMessage): { reachedMaxTurns?: true } {
+  return reachedMaxTurns(message) ? { reachedMaxTurns: true } : {}
+}
+
 function isFailedResult(message: ClaudeRawSdkMessage): boolean {
-  const reachedMaxTurnsGracefully = message.subtype === "error_max_turns"
-  return Boolean(message.is_error) && !reachedMaxTurnsGracefully
+  return Boolean(message.is_error) && !reachedMaxTurns(message)
 }
 
 export function parseCompactMetadata(
@@ -421,6 +428,7 @@ function normalizeClaudeMessage(
         durationMs: durationMsOf(message),
         result: resultTextOf(message),
         ...(startupFailureReason !== undefined ? { startupFailureReason } : {}),
+        ...turnLimitMark(message),
         debugRaw,
       }),
     ]

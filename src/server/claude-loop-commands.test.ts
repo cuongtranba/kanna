@@ -330,6 +330,24 @@ describe("deliverSubagentToMain — naming the plan when no loop is armed", () =
     expect(wake.prompt).toContain("#2 Dead work — owner run-dead (finished)")
   })
 
+  test("regression: a cut background reply names the file that holds all of it", async () => {
+    const saved: string[] = []
+    const text = "x".repeat(5_000)
+    const emitted: ChatAutomationEvent[] = []
+    const deps = makeDeps({
+      emitAutoContinueEvent: async (e) => { emitted.push(e) },
+      writeSubagentReply: async (reply) => {
+        saved.push(reply.text)
+        return "/data/run-1/reply.txt"
+      },
+    })
+    await deliverSubagentToMain(deps, "chat-1", "run-1", { status: "completed", runId: "run-1", text, durationMs: 1_000 })
+    const wake = emitted.find((e) => e.kind === "auto_continue_accepted")
+    if (wake?.kind !== "auto_continue_accepted") throw new Error("expected a wake")
+    expect(wake.prompt).toContain("1000 chars truncated; full result: /data/run-1/reply.txt")
+    expect(saved).toEqual([text])
+  })
+
   test("names no loop plan when the chat never ran a loop", async () => {
     const prompt = await deliver([])
     expect(prompt).not.toContain("TaskList")

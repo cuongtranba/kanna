@@ -262,12 +262,12 @@ records each iteration; `deriveLoopState` folds it into `consecutiveFailures`
 (reset by `loop_armed` and by any success). At `loopFailureBudget(parallelism)`
 (3 for a serial loop) the host emits `loop_disarmed` with reason
 `repeated_failures`. This is what lets the prompt safely tell the model to
-RETRY infra failures (`AUTH_REQUIRED`, `CAP_EXCEEDED`, timeouts) instead of
+RETRY infra failures (`AUTH_REQUIRED`, `CAP_EXCEEDED`) and stalled runs instead of
 calling `stop_loop`, so one transient auth error does not park the run until a
 human notices.
 
-**`run_verify` (oracle memoization).** The rendered prompts run the oracle with Bash;
-`run_verify` is the cached way to run the same command. The gate ran twice per productive
+**`run_verify` (oracle memoization).** The orchestrator prompts run the oracle through
+`run_verify`, the cached way to run the verify command; workers run it with Bash. The gate ran twice per productive
 iteration (orchestrator, then worker) at ~65s each, and again on iterations
 where nothing could have changed. `mcp__kanna__run_verify` runs the armed
 loop's command and caches the result on a workspace digest (`git rev-parse
@@ -439,7 +439,8 @@ per-agent-definition frontmatter `maxTurns` (NOT a global setting there
 either; CC hardcodes 200 only for its fork agent). Enforcement:
 
 - **Claude SDK runs:** threaded natively into `query()` `options.maxTurns` —
-  the SDK stops gracefully at the limit and the accumulated output is kept
+  the SDK stops gracefully at the limit and the accumulated output is kept, with a
+  line saying the run stopped at its turn limit
   (CC's `max_turns_reached` semantics).
 - **Every other provider** (Codex, OpenRouter, custom endpoints, Antigravity): no native bound — `SubagentOrchestrator`
   applies a host-side backstop (`ProviderRunStart.maxTurns` +

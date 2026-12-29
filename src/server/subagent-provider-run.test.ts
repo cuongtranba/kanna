@@ -778,6 +778,41 @@ describe("drainOneTurn", () => {
     expect(out.sawResult).toBe(true)
   })
 
+  let nextId = 0
+  const entry = (fields: Partial<TranscriptEntry>): HarnessEvent => ({
+    type: "transcript",
+    entry: { _id: `x${nextId++}`, createdAt: 1, ...fields } as TranscriptEntry,
+  })
+  const result = (fields: Partial<TranscriptEntry> = {}) =>
+    entry({ kind: "result", subtype: "success", isError: false, durationMs: 5, result: "", ...fields } as Partial<TranscriptEntry>)
+  const drain = (events: HarnessEvent[]) => drainOneTurn(makeIterator(events), () => {}, () => {}, "claude")
+
+  test("regression: a run cut off at its turn limit says so after its partial output", async () => {
+    const out = await drain([
+      entry({ kind: "assistant_text", text: "half done" }),
+      result({ reachedMaxTurns: true } as Partial<TranscriptEntry>),
+    ])
+    expect(out.text).toMatch(/^half done\n\n\[Kanna: this run stopped at its turn limit/)
+  })
+
+  test("regression: a refusal fails the run with the refusal text instead of completing empty", async () => {
+    await expect(drain([entry({ kind: "policy_refusal", text: "blocked by policy" }), result()]))
+      .rejects.toThrow("The model declined this request: blocked by policy")
+  })
+
+  test("a refusal followed by a fallback model's reply completes with that reply", async () => {
+    const out = await drain([
+      entry({ kind: "policy_refusal", text: "blocked by policy" }),
+      entry({ kind: "assistant_text", text: "fallback answer" }),
+      result(),
+    ])
+    expect(out.text).toBe("fallback answer")
+  })
+
+  test("regression: a finished run with no text says there was no reply", async () => {
+    expect((await drain([result()])).text).toBe("[Kanna: the run ended without a reply.]")
+  })
+
   test("empty/premature-close: done before any result → not a successful turn", async () => {
     const it = makeIterator([])
     const out = await drainOneTurn(it, () => {}, () => {}, "claude")

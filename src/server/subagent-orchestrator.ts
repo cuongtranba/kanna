@@ -24,7 +24,7 @@ import type { EventStore } from "#server/event-store.ts"
 import { buildHistoryPrimer, extractPreviousAssistantReply } from "#server/history-primer.ts"
 import { parseMentions, type ParsedMention } from "#server/mention-parser.ts"
 import { SUBAGENT_RUN_TIMEOUT_MS_DEFAULT } from "#shared/settings/bounds.ts"
-import { PausableTimeout } from "#server/subagent-pausable-timeout.ts"
+import { StallTimeout, type PausableTimeout } from "#server/subagent-pausable-timeout.ts"
 import { RunInjection, type UndeliveredPeerMessage } from "#server/subagent-run-injection.ts"
 import type { PeerChatOrigin } from "#shared/command-origin.ts"
 import type { BlockedRun, LiveRun, RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
@@ -347,7 +347,7 @@ export class SubagentOrchestrator {
     chatId: string,
     runId: string,
     hooks: {
-      onActivity?: () => void
+      onActivity?: (entry?: TranscriptEntry) => void
       beforeEntry?: (entry: TranscriptEntry) => void
       afterEntry?: (entry: TranscriptEntry) => void
     } = {},
@@ -376,7 +376,7 @@ export class SubagentOrchestrator {
         }, CHUNK_PROGRESS_THROTTLE_MS)
       },
       onEntry: (entry) => {
-        hooks.onActivity?.()
+        hooks.onActivity?.(entry)
         hooks.beforeEntry?.(entry)
         this.deps.store
           .appendSubagentEvent({
@@ -732,7 +732,7 @@ export class SubagentOrchestrator {
       const maxTurnsRejection = createDeferred<never>()
 
       const sink = this.createRunSink(args.chatId, runId, {
-        onActivity: () => runState.timeout?.reset(),
+        onActivity: (entry) => pausable.activity(entry),
         beforeEntry: (entry) => {
           if (hostMaxTurns !== null && entry.kind === "tool_call") {
             toolCallCount += 1
@@ -745,7 +745,7 @@ export class SubagentOrchestrator {
         afterEntry: args.onEntry,
       })
       const timeoutRejection = createDeferred<never>()
-      const pausable = new PausableTimeout(this.timeoutMs(), () => {
+      const pausable = new StallTimeout(this.timeoutMs(), () => {
         timeoutRejection.reject(new RunStopped("timeout"))
         runState.abortController.abort()
       })
@@ -778,7 +778,7 @@ export class SubagentOrchestrator {
         if (reason === null) {
           return await this.failRun(args.chatId, runId, "PROVIDER_ERROR", error.message)
         }
-        const { code, message } = stopReasonToFailure(reason, { started: true, timeoutMs: this.timeoutMs(), maxTurns: hostMaxTurns })
+        const { code, message } = stopReasonToFailure(reason, { started: true, timeoutMs: pausable.limitMs, maxTurns: hostMaxTurns })
         return await this.failRun(args.chatId, runId, code, message)
       } finally {
         pausable.clear()

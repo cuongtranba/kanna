@@ -1,4 +1,5 @@
 import type { NumericBound } from "#shared/numeric.ts"
+import { VERIFY_TOOL_TIMEOUT_MS } from "#shared/settings/bounds.ts"
 
 export const TIME_BUDGET_MINUTES_BOUND = {
   path: "time budget (minutes)",
@@ -31,7 +32,8 @@ function describeApproxDuration(ms: number): string {
 }
 
 export function subagentTimeLimitNotice(stallLimitMs: number): string {
-  return `Kanna stops this run if it goes about ${describeApproxDuration(stallLimitMs)} without any output or tool activity.`
+  return `Kanna stops this run if it goes about ${describeApproxDuration(stallLimitMs)} without any output or tool activity,`
+    + ` or about ${describeApproxDuration(stallLimitMs + VERIFY_TOOL_TIMEOUT_MS)} while a tool call is still running.`
     + " If you cannot finish the task, return what is done and what remains instead of running on."
 }
 

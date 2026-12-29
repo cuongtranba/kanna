@@ -124,12 +124,15 @@ export function buildBackgroundTaskWakePrompt(
   maxWakes: number,
 ): string {
   const ids = taskIds.join(", ")
+  const isLastCheck = wakeNumber >= maxWakes
   return [
     "<background-task-check>",
     `Background task(s) still pending: ${ids}. Kanna woke this session to keep them alive and keep the user informed (check ${wakeNumber} of ${maxWakes} before the session is reclaimed).`,
     "Check each task's status now (use TaskOutput with block=false, or Read its output file).",
     "- If a task has finished: deliver its results to the user now.",
-    "- If it is still running and making progress: post a one-line progress update for the user, then end your turn — you will be woken again when it completes or at the next check.",
+    isLastCheck
+      ? "- If it is still running and making progress: tell the user what is still running and how to pick it up, then end your turn. You will be woken if it completes, but this is the last check: if it is still running when the next one would be due, Kanna closes this session and the task with it."
+      : "- If it is still running and making progress: post a one-line progress update for the user, then end your turn — you will be woken again when it completes or at the next check.",
     "- If it looks stuck or pointless: stop it with TaskStop and tell the user what happened and what you recommend instead.",
     "</background-task-check>",
   ].join("\n")

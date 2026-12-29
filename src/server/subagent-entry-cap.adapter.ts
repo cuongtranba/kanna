@@ -49,12 +49,20 @@ function shortContentHash(serialized: string): string {
   return createHash("sha256").update(serialized).digest("hex").slice(0, 8)
 }
 
-function dirFor(args: CapArgs): string {
+function dirFor(args: Omit<CapArgs, "entry">): string {
   return subagentResultsDir(args.kannaRoot, args.projectId, args.chatId, args.runId)
 }
 
 function isToolResultEntry(entry: TranscriptEntry): entry is ToolResultEntry {
   return entry.kind === "tool_result"
+}
+
+export async function writeSubagentReply(args: Omit<CapArgs, "entry"> & { text: string }): Promise<string> {
+  const dir = dirFor(args)
+  await mkdir(dir, { recursive: true })
+  const filePath = path.join(dir, `reply.${shortContentHash(args.text)}.txt`)
+  await writeFile(filePath, args.text, "utf-8")
+  return filePath
 }
 
 export async function capTranscriptEntry(args: CapArgs): Promise<TranscriptEntry> {
