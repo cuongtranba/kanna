@@ -17,11 +17,11 @@ const PNPM_NOTE = {
 }
 
 function memory(options: { enabled?: boolean; disabledByEnv?: boolean } = {}) {
-  return createMemoryAccess({
-    store: new MemoryStore(createInMemoryMemoryFiles()),
-    settings: () => ({ ...MEMORY_SETTINGS_DEFAULTS, enabled: options.enabled ?? true }),
-    disabledByEnv: options.disabledByEnv ?? false,
-  })
+  return createMemoryAccess(
+    new MemoryStore(createInMemoryMemoryFiles()),
+    () => ({ ...MEMORY_SETTINGS_DEFAULTS, enabled: options.enabled ?? true }),
+    options.disabledByEnv ?? false,
+  )
 }
 
 describe("memory access", () => {

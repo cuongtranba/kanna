@@ -893,3 +893,15 @@ describe("buildSubagentProviderRun – Antigravity", () => {
     expect(agent.killed).toBe(true)
   })
 })
+
+describe("subagent memory", () => {
+  test("a subagent's prompt lists the notes as read-only", () => {
+    const out = composeSubagentSystemPrompt("You are alpha.", {
+      memory: { projectIndex: "- package-manager [feedback]: This repository uses pnpm", globalIndex: "", access: "read" },
+    })
+
+    expect(out).toContain("package-manager")
+    expect(out).toContain("not change them")
+    expect(out).not.toContain("memory_save")
+  })
+})

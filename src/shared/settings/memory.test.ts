@@ -33,6 +33,12 @@ describe("normalizeMemorySettings", () => {
     expect(warnings).toHaveLength(0)
   })
 
+  test("a relative directory is refused, so notes never land under the server's working directory", () => {
+    const warnings: string[] = []
+    expect(normalizeMemorySettings({ directory: "notes/memory" }, warnings).directory).toBe("")
+    expect(warnings).toEqual(["memory.directory must be an absolute path, or empty for Kanna's data folder"])
+  })
+
   test("a malformed field falls back to its default and is reported", () => {
     const warnings: string[] = []
     const result = normalizeMemorySettings({ enabled: "yes", directory: 7, dreamMinHours: 0 }, warnings)
