@@ -66,6 +66,7 @@ export function createFakeStore() {
     async setChatProvider(_chatId: string, provider: "claude" | "codex") {
       chat.provider = provider
     },
+    async setCloudRun() {},
     async setPlanMode(_chatId: string, planMode: boolean) {
       chat.planMode = planMode
     },

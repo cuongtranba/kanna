@@ -166,8 +166,9 @@ import { createCronRepair } from "#server/cron/repair.ts"
 import { createCronConfirm } from "#server/cron/confirm.ts"
 import { createModelEscalation, type ModelEscalation } from "#server/model-escalation.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
+import { createChatPlacement, createRunPlacement } from "#server/run-scheduler/run-placement.ts"
 import type { RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
-import { chatRun, createChatRunScheduler, subagentRun } from "#server/run-scheduler/chat-runs.ts"
+import { createChatRunScheduler, subagentRun } from "#server/run-scheduler/chat-runs.ts"
 import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
 import { createLocalSkillAccess } from "#server/skill-invocation.ts"
 import { readCatalogFileBody } from "#server/local-catalog-io.adapter.ts"
@@ -217,6 +218,7 @@ export class AgentCoordinator {
   readonly getSubagents: () => Subagent[]
   readonly getAppSettingsSnapshot: NonNullable<AgentCoordinatorArgs["getAppSettingsSnapshot"]>
   readonly runs: RunScheduler
+  readonly placement = createChatPlacement(() => this.registry)
   private readonly subagentOrchestrator: SubagentOrchestrator
   getSubagentOrchestrator(): SubagentOrchestrator {
     return this.subagentOrchestrator
@@ -340,9 +342,7 @@ export class AgentCoordinator {
       claudeSessions: this.claudeSessions,
       drainingStreams: this.drainingStreams,
       runs: this.runs,
-      getRunVariables: args.getRunVariables ?? (() => ({})),
-      chatWorktrees: args.chatWorktrees ?? null,
-      describeTurn: (chatId, provider, origin) => chatRun(this.store, chatId, provider, origin),
+      ...createRunPlacement(args, () => this.registry),
       mentionedSubagentIdsByChat: new Map(),
       autoResumeByChat: this.autoResumeByChat,
       tokenRotationDedupe: new Map(),
@@ -529,10 +529,6 @@ export class AgentCoordinator {
           }
         : undefined,
     })
-  }
-
-  getActiveTurnChatIds(): string[] {
-    return [...this.activeTurns.keys()]
   }
 
   getClaudeSessionMap(): Map<string, ClaudeSessionState> { return this.claudeSessions }

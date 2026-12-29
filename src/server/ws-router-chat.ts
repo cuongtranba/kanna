@@ -29,7 +29,7 @@ export interface ChatToolCallbackServiceDep {
 
 export type ChatAgentDep = Pick<
   AgentCoordinator,
-  | "send" | "forkChat" | "cancel" | "cancelAutoContinue" | "listLiveSchedules"
+  | "send" | "placement" | "forkChat" | "cancel" | "cancelAutoContinue" | "listLiveSchedules"
   | "disarmCronJobsForChat" | "closeChat" | "stopDraining" | "respondTool" | "respondSubagentTool" | "cancelSubagentRun"
 > & {
   getActiveTurnProfile(
@@ -118,6 +118,16 @@ export const handleChatCommand = commandHandler<ChatCommandDeps>({
   },
   "chat.setPeerInbound": async ({ store, send, broadcastChatAndSidebar }, command, id) => {
     await store.setChatPeerInbound(command.chatId, command.peerInbound)
+    send(ackResult(id, command))
+    await broadcastChatAndSidebar(command.chatId)
+  },
+  "chat.setEnvironment": async ({ agent, send, broadcastChatAndSidebar }, command, id) => {
+    await agent.placement.choose(command.chatId, command.environmentId)
+    send(ackResult(id, command))
+    await broadcastChatAndSidebar(command.chatId)
+  },
+  "chat.continueHere": async ({ agent, send, broadcastChatAndSidebar }, command, id) => {
+    await agent.placement.continueHere(command.chatId)
     send(ackResult(id, command))
     await broadcastChatAndSidebar(command.chatId)
   },

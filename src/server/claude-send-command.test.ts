@@ -114,6 +114,7 @@ function makeDeps(opts: DepsOptions = {}): SendCommandDeps & { startTurnCalled: 
     describeTurn: (chatId, provider, origin) => ({ runId: chatId, chatId, environmentId: "local", provider, folder: null, origin }),
     proactiveCompactEnabled: opts.proactiveCompactEnabled ?? false,
     store: {
+      setChatEnvironment: async () => {},
       createChat: async (projectId: string) => {
         const id = `chat-new-${projectId}`
         createdChats.push(id)

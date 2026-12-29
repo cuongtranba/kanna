@@ -37,6 +37,8 @@ function chatSnapshot(overrides: Partial<ChatSnapshot>): ChatSnapshot {
       policyOverride: null,
       sessionState: "cold",
       backgroundTasks: [],
+      environmentId: "local",
+      cloudRun: null,
     },
     queuedMessages: [],
     messages: [],

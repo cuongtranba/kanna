@@ -21,6 +21,8 @@ export const STORE_EVENT_SUBJECT = {
   chat_model_set: BUS_SUBJECT_SUFFIX.chatModel,
   chat_plan_mode_set: BUS_SUBJECT_SUFFIX.chatPlanMode,
   chat_policy_override_set: BUS_SUBJECT_SUFFIX.chatPolicy,
+  chat_environment_set: null,
+  chat_cloud_run_set: null,
   chat_read_state_set: null,
   chat_peer_inbound_set: null,
   chat_source_hash_set: null,

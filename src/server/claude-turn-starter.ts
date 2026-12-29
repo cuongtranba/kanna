@@ -21,6 +21,7 @@ import type {
   StartTurnDeps,
   StartTurnForChatArgs,
 } from "#server/claude-turn-starter-types.ts"
+import { CloudRunRefused } from "#server/cloud-runs/cloud-run-refused.ts"
 import { OAuthPoolUnavailableError } from "#server/oauth-errors.ts"
 import { buildPromptText } from "#server/claude-prompt-helpers.ts"
 import { withBeaconMentions } from "#server/beacon-mention-prompt.ts"
@@ -100,6 +101,7 @@ async function startTurnForChatOuter(
     startedAt: Date.now(),
     cancelRequested: false,
     runOrigin: runOriginOf(args),
+    environmentId: deps.environmentOf(args.chatId).id,
   }
   deps.startingTurns.set(args.chatId, starting)
   deps.emitStateChange(args.chatId, { immediate: true })
@@ -236,7 +238,7 @@ async function startTurnForChatInner(
     })
   } catch (error) {
     const message = errorMessage(error)
-    const isOAuthRefusal = error instanceof OAuthPoolUnavailableError
+    const isRefusal = error instanceof OAuthPoolUnavailableError || error instanceof CloudRunRefused
     log.error(`${LOG_PREFIX} startTurnForChat failed after turn_started`, {
       chatId: args.chatId,
       provider: args.provider,
@@ -244,9 +246,9 @@ async function startTurnForChatInner(
       planMode: args.planMode,
       error: message,
       stack: error instanceof Error ? error.stack : undefined,
-      kind: isOAuthRefusal ? "oauth_pool_unavailable" : "unknown",
+      kind: isRefusal ? error.name : "unknown",
     })
-    if (isOAuthRefusal) {
+    if (isRefusal) {
       try {
         await appendTurnError(deps.store, args.chatId, message)
       } catch (appendErr) {
@@ -266,11 +268,32 @@ async function startTurnForChatInner(
     }
     deps.activeTurns.delete(args.chatId)
     deps.emitStateChange(args.chatId, { immediate: true })
-    if (isOAuthRefusal) {
+    if (isRefusal) {
       return
     }
     throw error
   }
+}
+
+async function startCloudTurn(
+  deps: StartTurnDeps,
+  { args, starting, loadExistingMessages }: StartTurnAfterTurnStartedCtx,
+  text: string,
+): Promise<HarnessTurn> {
+  if (!deps.cloudRuns) throw new CloudRunRefused("Claude cloud is not available in this Kanna.")
+  if (args.compactionTurn) throw new CloudRunRefused("A cloud session manages its own context, so there is nothing to compact.")
+  if (args.planMode) throw new CloudRunRefused("Plan mode needs you to approve the plan while the agent waits, which works only on This machine. Turn plan mode off to run this in Claude cloud.")
+  if (args.attachments.length > 0) {
+    throw new CloudRunRefused("Attached files stay on this machine, so the cloud session could not read them. Commit them to the repository, or run this on This machine.")
+  }
+  deps.closeLocalSession(args.chatId)
+  return deps.cloudRuns.startTurn({
+    chatId: args.chatId,
+    text,
+    withHistory: (request) => buildHistoryPrimer(loadExistingMessages(), request) ?? request,
+    model: args.model,
+    runOrigin: starting.runOrigin,
+  })
 }
 
 async function startTurnAfterTurnStarted(
@@ -341,9 +364,13 @@ async function startTurnAfterTurnStarted(
   const refusal = boundaryRefusal(boundary, args.provider)
   if (refusal !== null) throw new Error(refusal)
 
+  const inCloud = deps.environmentOf(args.chatId).kind === "cloud"
   let turn: HarnessTurn
   let promptContent: string
-  if (isClaudeSdkProvider(args.provider)) {
+  if (inCloud) {
+    promptContent = userPromptText
+    turn = await startCloudTurn(deps, ctx, userPromptText)
+  } else if (isClaudeSdkProvider(args.provider)) {
     promptContent = promptFor(pendingForkToken != null)
     logSendToStartingProfile(args.profile, "start_turn.provider_boot.begin", {
       chatId: args.chatId,
@@ -483,7 +510,7 @@ async function startTurnAfterTurnStarted(
     effort: args.effort,
     serviceTier: args.serviceTier,
     planMode: args.planMode,
-    status: args.provider === "claude" ? "running" : "starting",
+    status: args.provider === "claude" || inCloud ? "running" : "starting",
     postToolFollowUp: null,
     hasFinalResult: false,
     cancelRequested: false,
@@ -493,10 +520,11 @@ async function startTurnAfterTurnStarted(
     waitStartedAt: null,
     cronRun: args.cronRun,
     runOrigin: starting.runOrigin,
+    environmentId: starting.environmentId,
     compactionTurn: args.compactionTurn,
     userMessageId: appendedUserMessageId ?? deps.findLastUserMessageId(args.chatId),
     scheduleId: args.autoContinue?.scheduleId,
-    ...(isClaudeSdkProvider(args.provider) && (pendingForkToken ?? existingToken) !== null
+    ...(!inCloud && isClaudeSdkProvider(args.provider) && (pendingForkToken ?? existingToken) !== null
       ? {
           retryOnFreshSession: () =>
             startTurnForChat(deps, { ...args, appendUserPrompt: false, onTurnRecorded: undefined, profile: null }),
@@ -556,7 +584,7 @@ async function startTurnAfterTurnStarted(
       .catch(() => undefined)
   }
 
-  if (providerUsesSdkSession(args.provider)) {
+  if (!inCloud && providerUsesSdkSession(args.provider)) {
     const session = deps.claudeSessions.get(args.chatId)
     if (!session) {
       throw new Error("SDK session was not initialized")

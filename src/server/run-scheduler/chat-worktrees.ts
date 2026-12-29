@@ -2,9 +2,10 @@ import { join } from "node:path"
 import { errorMessage } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
 import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
-import { localEnvironmentOf, type RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
+import type { RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 import { cardWorktreeDir } from "#server/board-start-work.ts"
+import { chatEnvironment } from "#server/run-scheduler/chat-runs.ts"
 import type { ChatRecord } from "#server/events.ts"
 import type { EventStore } from "#server/event-store.ts"
 import { addWorktree, isDirty, listWorktrees, readCheckout, resolveDefaultWorktreePath } from "#server/worktree-store.adapter.ts"
@@ -62,7 +63,8 @@ export function createChatWorktrees(
       const project = chat && store.getProject(chat.projectId)
       if (!chat || !project) return
       if (SHARES_PROJECT_FOLDER.has(origin) || hasRunBefore(chat) || (chat.stackBindings?.length ?? 0) > 0) return
-      if (localEnvironmentOf(environments())?.folderPolicy !== "worktree") return
+      const environment = chatEnvironment(chat, environments())
+      if (environment.kind === "cloud" || environment.folderPolicy !== "worktree") return
       const work = open(chatId, project.id, project.localPath)
         .catch((error: Error) => {
           log.warn("[kanna/runs] opening a worktree failed, using the project folder", { chatId, error: errorMessage(error) })

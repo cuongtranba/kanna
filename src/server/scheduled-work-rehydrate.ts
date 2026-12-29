@@ -27,10 +27,10 @@ export function rehydrateScheduledWork(services: {
     log.error("[kanna/cron] boot reconciliation failed:", String(error))
   })
 
-  void recoverQueuedMessages({
+  void agent.placement.resumeCloudTurns().then(() => recoverQueuedMessages({
     listChatsWithQueuedMessages: () => store.listChatsWithQueuedMessages(),
     maybeStartNextQueuedMessage: (chatId, opts) => agent.maybeStartNextQueuedMessage(chatId, opts),
-  }).then(async (recovered) => {
+  })).then(async (recovered) => {
     if (recovered.length > 0) {
       log.info("[kanna] resumed queued messages after restart", { chats: recovered.length })
     }

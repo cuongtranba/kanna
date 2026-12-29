@@ -1,3 +1,4 @@
+import { defaultRunEnvironment } from "#shared/run-environments/settings.ts"
 import { describe, test, expect, vi } from "vite-plus/test"
 import { testRunScheduler } from "#server/test-helpers/run-scheduler.ts"
 import { startTurnForChat, type StartClaudeTurnArgs, type StartTurnDeps, type StartTurnForChatArgs } from "#server/claude-turn-starter.ts"
@@ -107,6 +108,9 @@ function makeDeps(
     getAppSettingsSnapshot: vi.fn(() => ({ globalPromptAppend: undefined })),
     listSkills: vi.fn(() => []),
     generateTitleInBackground: vi.fn(async () => {}),
+    environmentOf: () => defaultRunEnvironment("local"),
+    cloudRuns: null,
+    closeLocalSession: () => {},
     pendingTools: new PendingToolSlots(),
     runs: testRunScheduler(),
     startClaudeTurn: vi.fn(async () => fakeTurn),
@@ -431,6 +435,7 @@ describe("startTurnForChat — starting-turn marker", () => {
       startedAt: Date.now(),
       cancelRequested: false,
       runOrigin: "user",
+      environmentId: "local",
     })
 
     await expect(startTurnForChat(deps, makeArgs())).rejects.toThrow("Chat is already running")
@@ -492,6 +497,7 @@ describe("startTurnForChat — starting-turn marker", () => {
       startedAt: Date.now(),
       cancelRequested: false,
       runOrigin: "user",
+      environmentId: "local",
     }
     deps.startingTurns.set("chat-1", second)
 

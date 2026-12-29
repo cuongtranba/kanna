@@ -33,6 +33,8 @@ export const EVENT_ROUTES = {
   chat_provider_set: { log: "chats", family: "chat", replayPriority: 2 },
   chat_model_set: { log: "chats", family: "chat", replayPriority: 2 },
   chat_plan_mode_set: { log: "chats", family: "chat", replayPriority: 2 },
+  chat_environment_set: { log: "chats", family: "chat", replayPriority: 2 },
+  chat_cloud_run_set: { log: "chats", family: "chat", replayPriority: 2 },
   message_appended: { log: "messages", family: "message", replayPriority: 3 },
   queued_message_enqueued: { log: "queued-messages", family: "chat", replayPriority: 4 },
   queued_message_removed: { log: "queued-messages", family: "chat", replayPriority: 4 },

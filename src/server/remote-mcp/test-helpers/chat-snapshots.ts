@@ -66,6 +66,8 @@ function emptyChatSnapshot(): ChatSnapshot {
       policyOverride: null,
       sessionState: "cold",
       backgroundTasks: [],
+      environmentId: "local",
+      cloudRun: null,
     },
     queuedMessages: [],
     messages: [],

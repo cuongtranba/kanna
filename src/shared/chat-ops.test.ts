@@ -26,6 +26,8 @@ function makeRuntime(overrides?: Partial<ChatRuntime>): ChatRuntime {
     policyOverride: null,
     sessionState: "cold",
     backgroundTasks: [],
+    environmentId: "local",
+    cloudRun: null,
     ...overrides,
   }
 }

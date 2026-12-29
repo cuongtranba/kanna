@@ -1,7 +1,6 @@
-import type { AgentProvider, Subagent } from "#shared/types.ts"
+import type { Subagent } from "#shared/types.ts"
 import { FALLBACK_AGENT_PROVIDER } from "#shared/types.ts"
-import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
-import { defaultRunEnvironment, LOCAL_ENVIRONMENT_ID, type RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
+import { defaultRunEnvironment, LOCAL_ENVIRONMENT_ID, localEnvironmentOf, type RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
 import type { ActiveTurn, StartingTurn } from "#server/claude-session-state.ts"
 import { resolveChatCwd, type ChatCwdStore } from "#server/claude-session-config.ts"
 import type { ChatRecord } from "#server/events.ts"
@@ -11,19 +10,32 @@ import { recordTurnError, type TurnErrorStore } from "#server/claude-turn-outcom
 import { defaultSchedule } from "#server/service-bus/scheduler.ts"
 import { log } from "#shared/log.ts"
 
-const BUILT_IN_ENVIRONMENTS: readonly RunEnvironmentPublic[] = [defaultRunEnvironment("local")]
+const THIS_MACHINE: RunEnvironmentPublic = defaultRunEnvironment("local")
+
+export function chatEnvironment(
+  chat: Pick<ChatRecord, "environmentId"> | null | undefined,
+  environments: readonly RunEnvironmentPublic[] = [],
+): RunEnvironmentPublic {
+  return environments.find((environment) => environment.id === chat?.environmentId)
+    ?? localEnvironmentOf(environments)
+    ?? THIS_MACHINE
+}
 
 interface ChatRunStore extends ChatCwdStore {
   getChat(chatId: string): Pick<ChatRecord, "id" | "projectId" | "stackBindings" | "provider"> | null | undefined
 }
 
-export function chatRun(store: ChatRunStore, chatId: string, provider: AgentProvider, origin: RunOrigin): LiveRun {
+export function chatRun(
+  store: ChatRunStore,
+  chatId: string,
+  { provider, origin, environmentId }: Pick<LiveRun, "provider" | "origin" | "environmentId">,
+): LiveRun {
   return {
     runId: chatId,
     chatId,
-    environmentId: LOCAL_ENVIRONMENT_ID,
+    environmentId,
     provider,
-    folder: resolveChatCwd(store, chatId) ?? null,
+    folder: environmentId === LOCAL_ENVIRONMENT_ID ? resolveChatCwd(store, chatId) ?? null : null,
     origin,
   }
 }
@@ -54,21 +66,25 @@ function subagentFolder(chatFolder: string, subagent: Subagent, realpath: Realpa
 
 interface LiveChats {
   readonly store: ChatRunStore & TurnErrorStore
-  readonly activeTurns: ReadonlyMap<string, Pick<ActiveTurn, "provider" | "runOrigin">>
-  readonly startingTurns: ReadonlyMap<string, Pick<StartingTurn, "provider" | "runOrigin">>
+  readonly activeTurns: ReadonlyMap<string, Pick<ActiveTurn, "provider" | "runOrigin" | "environmentId">>
+  readonly startingTurns: ReadonlyMap<string, Pick<StartingTurn, "provider" | "runOrigin" | "environmentId">>
   readonly claudeSessions: ReadonlyMap<string, { selfWakeActive: boolean; injectedPromptIds: ReadonlySet<string> }>
 }
 
 function liveChatRuns(chats: LiveChats): LiveRun[] {
-  const turns = new Map<string, { provider: AgentProvider; origin: RunOrigin }>()
+  const turns = new Map<string, Pick<LiveRun, "provider" | "origin" | "environmentId">>()
   for (const [chatId, session] of chats.claudeSessions) {
     if (!session.selfWakeActive && session.injectedPromptIds.size === 0) continue
-    turns.set(chatId, { provider: chats.store.getChat(chatId)?.provider ?? FALLBACK_AGENT_PROVIDER, origin: "agent" })
+    turns.set(chatId, { provider: chats.store.getChat(chatId)?.provider ?? FALLBACK_AGENT_PROVIDER, origin: "agent", environmentId: LOCAL_ENVIRONMENT_ID })
   }
   for (const [chatId, turn] of [...chats.startingTurns, ...chats.activeTurns]) {
-    turns.set(chatId, { provider: turn.provider, origin: turn.runOrigin ?? "agent" })
+    turns.set(chatId, {
+      provider: turn.provider,
+      origin: turn.runOrigin ?? "agent",
+      environmentId: turn.environmentId ?? LOCAL_ENVIRONMENT_ID,
+    })
   }
-  return [...turns].map(([chatId, { provider, origin }]) => chatRun(chats.store, chatId, provider, origin))
+  return [...turns].map(([chatId, turn]) => chatRun(chats.store, chatId, turn))
 }
 
 export function createChatRunScheduler(args: {
@@ -78,7 +94,7 @@ export function createChatRunScheduler(args: {
   readonly emitStateChange: (chatId: string) => void
 }): RunScheduler {
   return new RunScheduler({
-    environments: () => args.settings().runEnvironments ?? BUILT_IN_ENVIRONMENTS,
+    environments: () => args.settings().runEnvironments ?? [THIS_MACHINE],
     quotas: () => ({}),
     liveTurns: () => liveChatRuns(args.chats()),
     nextTurn: args.nextTurn,

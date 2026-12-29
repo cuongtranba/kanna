@@ -59,6 +59,7 @@ function makeHarness(options?: {
           tokenWrites.push({ provider, token })
         },
         appendMessage: async (_chatId, entry) => { appended.push(entry) },
+        setCloudRun: async () => {},
       },
       claudeSessions: { get: () => session },
       activeTurns: { has: () => options?.hasActiveTurn === true },

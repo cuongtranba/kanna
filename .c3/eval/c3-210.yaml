@@ -121,3 +121,13 @@ code:
   - src/server/run-scheduler/chat-worktrees.test.ts
   - src/server/stdio-session-reuse.ts
   - src/server/test-helpers/run-scheduler.ts
+  - src/server/run-scheduler/run-placement.ts
+  - src/server/run-scheduler/wire-run-environments.ts
+  - src/server/cloud-runs/cloud-runs.ts
+  - src/server/cloud-runs/cloud-runs.test.ts
+  - src/server/cloud-runs/cloud-branch.ts
+  - src/server/cloud-runs/cloud-report.ts
+  - src/server/cloud-runs/cloud-cli.ts
+  - src/server/cloud-runs/cloud-cli.adapter.ts
+  - src/server/cloud-runs/cloud-run-refused.ts
+  - src/shared/run-environments/cloud-run.ts
