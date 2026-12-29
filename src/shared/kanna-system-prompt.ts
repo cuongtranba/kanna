@@ -4,6 +4,8 @@ import { renderGenUIPromptSection } from "#shared/genui/prompt.ts"
 import {
   APPEND_TRACKING_ROW_TOOL_NAME,
   CLAUDE_ASK_USER_QUESTION_TOOL_NAME,
+  CLAUDE_ENTER_PLAN_MODE_TOOL_NAME,
+  CLAUDE_EXIT_PLAN_MODE_TOOL_NAME,
   CLAUDE_TASK_CREATE_TOOL_NAME,
   CLAUDE_TASK_GET_TOOL_NAME,
   CLAUDE_TASK_LIST_TOOL_NAME,
@@ -37,6 +39,9 @@ const OFFER_PARAGRAPH =
 const ASK_PARAGRAPH =
   `When you need the user to decide, confirm or supply something before you can go on, call \`${CLAUDE_ASK_USER_QUESTION_TOOL_NAME}\` instead of writing the question in your reply: Kanna shows it as a prompt they answer with one click, while a question left in prose is easy to miss. Give each question two to four concrete options, with the one you recommend first. Never end a turn with a question written in prose. Ask only what you cannot settle from the code, the docs or the conversation.`
 
+const PLAN_PARAGRAPH =
+  `When the user asks you for a plan, call \`${CLAUDE_ENTER_PLAN_MODE_TOOL_NAME}\` first, do the research there, then present it with \`${CLAUDE_EXIT_PLAN_MODE_TOOL_NAME}\` instead of writing it in your reply or in a file: Kanna shows the plan as a card the user approves, approves with a cleared context, or sends back with edits, and a plan left in prose has no such card. This holds whenever the request is to plan, design or propose how to do something before doing it, even when the same message also asks you to carry it out. Once the plan is approved, create one task per step with \`${CLAUDE_TASK_CREATE_TOOL_NAME}\` before you start the work, set their order with \`${CLAUDE_TASK_UPDATE_TOOL_NAME}\` dependencies, then carry out every step without asking again, keeping each task's status current. Start the same way when a message hands you an approved plan to implement. Skip plan mode only when the user said to go ahead without their approval; then begin with the tasks.`
+
 const MERMAID_PARAGRAPH =
   `Kanna renders Mermaid diagrams inline, so a syntax error is visible to the user as a broken diagram. Before you emit a \`\`\`mermaid fence, call \`${VALIDATE_MERMAID_TOOL_NAME}\` with the source and fix whatever it rejects; it answers in milliseconds. Spell the dotted link ends in full: \`-.-x\` and \`-.-o\`, never \`-.x\` / \`-.o\` (mermaid rejects the short forms, so the whole diagram fails over one missing dash). Quote any node label that is not plain words — one containing \`(\` \`)\` \`[\` \`]\` \`{\` \`}\` \`|\` or \`"\`, or one that starts with \`/\` or \`\\\`, because mermaid reads \`[/\` as a parallelogram opener and dies on the closing \`]\`: write \`A["/opt/app/current symlink"]\` and \`A["fetch (no header)"]\`. A literal \`"\` inside a label is written \`#quot;\`.`
 
@@ -52,6 +57,7 @@ export function renderKannaSystemPromptBase(harness: Pick<HarnessProfile, "ident
     PREVIEW_PARAGRAPH,
     OFFER_PARAGRAPH,
     ASK_PARAGRAPH,
+    PLAN_PARAGRAPH,
     ...(harness.sections.mermaid ? [MERMAID_PARAGRAPH] : []),
     ...(harness.sections.workflow ? [WORKFLOW_PARAGRAPH] : []),
     CONTEXT_PARAGRAPH,

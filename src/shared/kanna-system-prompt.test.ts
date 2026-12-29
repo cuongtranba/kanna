@@ -2,6 +2,9 @@ import { describe, test, expect } from "vite-plus/test"
 import {
   APPEND_TRACKING_ROW_TOOL_NAME,
   CLAUDE_ASK_USER_QUESTION_TOOL_NAME,
+  CLAUDE_ENTER_PLAN_MODE_TOOL_NAME,
+  CLAUDE_EXIT_PLAN_MODE_TOOL_NAME,
+  CLAUDE_TASK_CREATE_TOOL_NAME,
   DELEGATE_SUBAGENT_TOOL_NAME,
   OFFER_DOWNLOAD_TOOL_NAME,
   PREVIEW_FILE_TOOL_NAME,
@@ -162,6 +165,14 @@ describe("buildKannaSystemPromptAppend", () => {
   test("KANNA_SYSTEM_PROMPT_BASE tells the agent to ask the user through AskUserQuestion, not in prose", () => {
     expect(KANNA_SYSTEM_PROMPT_BASE).toContain(`call \`${CLAUDE_ASK_USER_QUESTION_TOOL_NAME}\` instead of writing the question in your reply`)
     expect(KANNA_SYSTEM_PROMPT_BASE).toContain("Never end a turn with a question written in prose.")
+  })
+
+  test("KANNA_SYSTEM_PROMPT_BASE sends a request for a plan into plan mode, and an approved plan into tasks", () => {
+    const planRule = KANNA_SYSTEM_PROMPT_BASE.split("\n\n").find((paragraph) => paragraph.includes(`\`${CLAUDE_ENTER_PLAN_MODE_TOOL_NAME}\``))
+    expect(planRule).toContain(`When the user asks you for a plan, call \`${CLAUDE_ENTER_PLAN_MODE_TOOL_NAME}\` first`)
+    expect(planRule).toContain(`present it with \`${CLAUDE_EXIT_PLAN_MODE_TOOL_NAME}\` instead of writing it in your reply or in a file`)
+    expect(planRule).toContain(`Once the plan is approved, create one task per step with \`${CLAUDE_TASK_CREATE_TOOL_NAME}\``)
+    expect(planRule).toContain("carry out every step without asking again")
   })
 
   test("KANNA_SYSTEM_PROMPT_BASE names the mermaid link spellings that parse", () => {
