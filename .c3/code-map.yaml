@@ -454,6 +454,10 @@ c3-210:
   - src/server/test-helpers/sdk-tool.ts
   - src/server/harness-problem-reporter.ts
   - src/server/harness-problem-reporter.test.ts
+  - src/server/run-scheduler/plan-runs.ts
+  - src/server/run-scheduler/plan-runs.test.ts
+  - src/shared/run-environments/run-origin.ts
+  - src/shared/run-environments/wait-reason.ts
 c3-211:
   - src/server/codex-dynamic-tool-call.ts
   - src/server/codex-approval-request.ts
@@ -489,6 +493,7 @@ c3-212:
   - src/shared/custom-provider-presets.ts
   - src/shared/anthropic-base-url.ts
   - src/shared/anthropic-base-url.test.ts
+  - src/shared/run-environments/provider-traits.ts
 c3-213:
   - src/server/generate-commit-message.test.ts
   - src/server/generate-commit-message.ts

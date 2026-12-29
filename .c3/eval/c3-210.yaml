@@ -109,3 +109,7 @@ code:
   - src/server/test-helpers/sdk-tool.ts
   - src/server/harness-problem-reporter.ts
   - src/server/harness-problem-reporter.test.ts
+  - src/server/run-scheduler/plan-runs.ts
+  - src/server/run-scheduler/plan-runs.test.ts
+  - src/shared/run-environments/run-origin.ts
+  - src/shared/run-environments/wait-reason.ts

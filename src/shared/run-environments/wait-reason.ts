@@ -1,0 +1,13 @@
+import type { RunHarness } from "#shared/run-environments/provider-traits.ts"
+
+export const QUOTA_WINDOWS = ["fiveHour", "weekly"] as const
+export type QuotaWindowId = (typeof QUOTA_WINDOWS)[number]
+
+export type RunWaitReason =
+  | { kind: "slots_full"; sharedSlots: number }
+  | { kind: "provider_limit"; harness: RunHarness; limit: number }
+  | { kind: "provider_not_allowed"; harness: RunHarness }
+  | { kind: "folder_busy"; heldByChatId: string }
+  | { kind: "quota_paused"; harness: RunHarness; window: QuotaWindowId; usedPercent: number }
+  | { kind: "quota_reached"; harness: RunHarness; window: QuotaWindowId }
+  | { kind: "needs_answer" }
