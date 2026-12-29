@@ -1,9 +1,8 @@
 import type { AgentProvider } from "#shared/core-types.ts"
 import { PROVIDER_RUN_TRAITS, type RunHarness } from "#shared/run-environments/provider-traits.ts"
 import { isTypedRun, type RunOrigin } from "#shared/run-environments/run-origin.ts"
+import type { SlotClass } from "#shared/run-environments/runs-snapshot.ts"
 import type { QuotaWindow, RunWaitReason } from "#shared/run-environments/wait-reason.ts"
-
-export type SlotClass = "shared" | "kept"
 
 export interface EnvironmentCapacity {
   readonly id: string

@@ -16,6 +16,7 @@ import {
   Plug,
   Network,
   Radio,
+  Server,
   Settings2,
   LogOut,
   Type,
@@ -38,11 +39,12 @@ import { GeneralSettingsBranch } from "#client/app/GeneralSettingsBranch.tsx"
 import { GlobalInstructionsSection } from "#client/app/GlobalInstructionsSection.tsx"
 import { KannaPluginsSettingsBranch } from "#client/app/KannaPluginsSettingsBranch.tsx"
 import { KeybindingsSection } from "#client/app/KeybindingsSection.tsx"
-import { KANNA_PLUGINS_SECTION, SETTINGS_SECTIONS, resolveSettingsSectionId, settingsNavGroups, settingsSectionPath, visibleSettingsSidebarItems, type SettingsSectionId } from "#client/app/settingsSections.ts"
+import { KANNA_PLUGINS_SECTION, RUN_ENVIRONMENTS_SECTION, SETTINGS_SECTIONS, resolveSettingsSectionId, settingsNavGroups, settingsSectionPath, visibleSettingsSidebarItems, type SettingsSectionId } from "#client/app/settingsSections.ts"
 import { McpServersSettingsBranch } from "#client/app/McpServersSection.tsx"
 import { McpSourcesSettingsBranch } from "#client/app/McpSourcesSection.tsx"
 import { ModelsSettingsBranch } from "#client/app/ModelsSection.tsx"
 import { ProvidersSettingsBranch } from "#client/app/ProvidersSettingsBranch.tsx"
+import { RunEnvironmentsHeader, RunEnvironmentsSection } from "#client/app/run-environments/RunEnvironmentsSection.tsx"
 import { SkillsSection } from "#client/app/SkillsSection.tsx"
 import { SubagentsSettingsBranch } from "#client/app/SubagentsSection.tsx"
 import { TextSnippetsSettingsBranch } from "#client/app/TextSnippetsSection.tsx"
@@ -68,6 +70,7 @@ const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
   providers: MessageSquareQuote,
   models: Cpu,
   subagents: Bot,
+  [RUN_ENVIRONMENTS_SECTION]: Server,
   "mcp-servers": Plug,
   "mcp-sources": Antenna,
   "remote-mcp": Network,
@@ -86,6 +89,7 @@ const SETTINGS_PAGES: Record<SettingsSectionId, ComponentType<{ state: KannaStat
   providers: ProvidersSettingsBranch,
   models: ModelsSettingsBranch,
   subagents: SubagentsSettingsBranch,
+  [RUN_ENVIRONMENTS_SECTION]: RunEnvironmentsSection,
   "mcp-servers": McpServersSettingsBranch,
   "mcp-sources": McpSourcesSettingsBranch,
   "remote-mcp": RemoteMcpSection,
@@ -94,6 +98,10 @@ const SETTINGS_PAGES: Record<SettingsSectionId, ComponentType<{ state: KannaStat
   instructions: GlobalInstructionsSection,
   keybindings: KeybindingsSection,
   changelog: ChangelogSettingsBranch,
+}
+
+const SECTION_HEADERS: Partial<Record<SettingsSectionId, ComponentType<{ state: KannaState }>>> = {
+  [RUN_ENVIRONMENTS_SECTION]: RunEnvironmentsHeader,
 }
 
 function SectionIcon({ id }: { id: SettingsSectionId }) {
@@ -113,6 +121,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
   const setAuthEnabled = useAuthStatusStore((s) => s.setAuthEnabled)
   const selectedPage = resolveSettingsSectionId(sectionId) ?? "general"
   const SelectedPage = SETTINGS_PAGES[selectedPage]
+  const SelectedHeader = SECTION_HEADERS[selectedPage]
   const appSettingsLoading = useAppSettingsStore((s) => s.hydrationStatus === "loading" && s.settings === null)
   const isConnecting = state.connectionStatus === "connecting" || !state.localProjectsReady || appSettingsLoading
   const openingKeybindings = usePendingAction("keybindings.openEditor")
@@ -258,6 +267,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
               </div>
             ) : (
               <div className="mx-auto max-w-4xl kanna-settings-section-in" key={selectedPage}>
+                {SelectedHeader ? <SelectedHeader state={state} /> : (
                 <div className="pb-6">
                   <div className="flex min-h-[34px] items-center justify-between gap-[9px]">
                     <h1 className={PAGE_SECTION_TITLE_CLASS}>
@@ -286,6 +296,7 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                     {selectedSectionSubtitle}
                   </div>
                 </div>
+                )}
 
                 <SelectedPage state={state} />
               </div>

@@ -654,7 +654,7 @@ describe("SubagentOrchestrator", () => {
 
     await waitFor(() => providerStarted, 5_000, "the provider run to start")
     const { runId } = harness.providerStarts[0]
-    await harness.orchestrator.whileRunBlocked(harness.chatId, runId, () => new Promise((r) => setTimeout(r, 200)))
+    await harness.orchestrator.whileRunBlocked(harness.chatId, runId, "needs_run", () => new Promise((r) => setTimeout(r, 200)))
 
     startResolve({ text: "done after pause" })
 
@@ -688,7 +688,7 @@ describe("SubagentOrchestrator", () => {
     const run = () => Object.values(harness.store.getSubagentRuns(harness.chatId))[0]
 
     await waitFor(() => providerStarted, 5_000, "the provider run to start")
-    await harness.orchestrator.whileRunBlocked(harness.chatId, run().runId, async () => {})
+    await harness.orchestrator.whileRunBlocked(harness.chatId, run().runId, "needs_run", async () => {})
 
     await waitFor(() => run().status === "failed", 5_000, "the stalled run to time out")
     expect(run().error?.code).toBe("TIMEOUT")

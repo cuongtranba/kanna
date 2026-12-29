@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:1d3f4fc5268c5dcd4b63cab06804e5b8d0787f2f7aab5ea801ce289727f2fa86 -->
+<!-- hash: sha256:5bce53b0fcce67acf05e0a551f17b70b6d35cde18e9d95ca4a889c23e7331415 -->
 
 ## c3-0 — Kanna (system)
 
@@ -59,7 +59,7 @@ files: src/client/components/chat-ui/**/*.ts, src/client/components/chat-ui/**/*
 ## c3-116 — settings-page (component)
 container: c3-1 | context: c3-0
 refs: ref-local-first-data, ref-zustand-store, rule-zustand-store
-files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResumeToggleSection.tsx, src/client/app/BeaconAliasEditor.tsx, src/client/app/BeaconScopeEditor.tsx, src/client/app/BeaconsSection.test.tsx, src/client/app/BeaconsSection.tsx, src/client/app/ChangelogSection.test.tsx, src/client/app/ChangelogSection.tsx, src/client/app/ChangelogSettingsBranch.tsx, src/client/app/CustomProvidersSection.test.tsx, src/client/app/CustomProvidersSection.tsx, src/client/app/GeneralAppearanceRows.test.tsx, src/client/app/GeneralAppearanceRows.tsx, src/client/app/GeneralPrivacyRows.tsx, src/client/app/GeneralRenderingRows.tsx, src/client/app/GeneralSettingsBranch.tsx, src/client/app/GeneralShareRow.tsx, src/client/app/GeneralTerminalRows.tsx, src/client/app/GeneralTunnelRows.tsx, src/client/app/GlobalInstructionsSection.tsx, src/client/app/KeybindingsSection.tsx, src/client/app/McpOAuthSignInPanel.tsx, src/client/app/McpServerRow.tsx, src/client/app/McpServersSection.test.tsx, src/client/app/McpServersSection.tsx, src/client/app/ModelsSection.test.tsx, src/client/app/ModelsSection.tsx, src/client/app/PendingSegmentedControl.tsx, src/client/app/ProvidersSettingsBranch.tsx, src/client/app/QuickResponseRow.tsx, src/client/app/SettingsNumberRow.test.tsx, src/client/app/SettingsNumberRow.tsx, src/client/app/SettingsPage.tsx, src/client/app/SkillsSection.tsx, src/client/app/SubagentFormRow.tsx, src/client/app/SubagentScopeFields.tsx, src/client/app/SubagentsSection.test.tsx, src/client/app/SubagentsSection.tsx, src/client/app/TextSnippetsSection.test.tsx, src/client/app/TextSnippetsSection.tsx, src/client/app/appSettingsCrud.ts, src/client/app/settingsEditorForm.ts, src/client/app/settingsSections.ts, src/client/app/useAppSettingsWriter.ts, src/client/app/useChangelog.ts, src/client/app/useProviderCatalog.ts, src/client/app/usePushDeviceActions.ts, src/client/components/settings/CliPluginPackagesSection.tsx, src/client/components/settings/PackageUpdateBadge.tsx, src/client/components/settings/PushNotificationsSection.tsx, src/client/components/settings/SettingsList.test.tsx, src/client/components/settings/SettingsList.tsx, src/client/components/settings/SkillCard.tsx, src/client/lib/customProviderDraft.ts, src/client/lib/llmProviderDraft.ts, src/client/stores/beaconsStore.test.ts, src/client/stores/beaconsStore.ts, src/client/stores/customProvidersSectionStore.ts
+files: src/client/app/AutoResumeToggleSection.test.tsx, src/client/app/AutoResumeToggleSection.tsx, src/client/app/BeaconAliasEditor.tsx, src/client/app/BeaconScopeEditor.tsx, src/client/app/BeaconsSection.test.tsx, src/client/app/BeaconsSection.tsx, src/client/app/ChangelogSection.test.tsx, src/client/app/ChangelogSection.tsx, src/client/app/ChangelogSettingsBranch.tsx, src/client/app/CustomProvidersSection.test.tsx, src/client/app/CustomProvidersSection.tsx, src/client/app/GeneralAppearanceRows.test.tsx, src/client/app/GeneralAppearanceRows.tsx, src/client/app/GeneralPrivacyRows.tsx, src/client/app/GeneralRenderingRows.tsx, src/client/app/GeneralSettingsBranch.tsx, src/client/app/GeneralShareRow.tsx, src/client/app/GeneralTerminalRows.tsx, src/client/app/GeneralTunnelRows.tsx, src/client/app/GlobalInstructionsSection.tsx, src/client/app/KeybindingsSection.tsx, src/client/app/McpOAuthSignInPanel.tsx, src/client/app/McpServerRow.tsx, src/client/app/McpServersSection.test.tsx, src/client/app/McpServersSection.tsx, src/client/app/ModelsSection.test.tsx, src/client/app/ModelsSection.tsx, src/client/app/PendingSegmentedControl.tsx, src/client/app/ProvidersSettingsBranch.tsx, src/client/app/QuickResponseRow.tsx, src/client/app/SettingsNumberRow.test.tsx, src/client/app/SettingsNumberRow.tsx, src/client/app/SettingsPage.tsx, src/client/app/SkillsSection.tsx, src/client/app/SubagentFormRow.tsx, src/client/app/SubagentScopeFields.tsx, src/client/app/SubagentsSection.test.tsx, src/client/app/SubagentsSection.tsx, src/client/app/TextSnippetsSection.test.tsx, src/client/app/TextSnippetsSection.tsx, src/client/app/appSettingsCrud.ts, src/client/app/run-environments/EnvironmentBlock.tsx, src/client/app/run-environments/EnvironmentTable.tsx, src/client/app/run-environments/EnvironmentVariables.store.ts, src/client/app/run-environments/EnvironmentVariables.tsx, src/client/app/run-environments/NumberField.tsx, src/client/app/run-environments/ProviderQuotaTable.tsx, src/client/app/run-environments/RunEnvironmentPage.tsx, src/client/app/run-environments/RunEnvironmentsList.tsx, src/client/app/run-environments/RunEnvironmentsSection.test.tsx, src/client/app/run-environments/RunEnvironmentsSection.tsx, src/client/app/run-environments/RunInCloudButton.tsx, src/client/app/run-environments/useRunQuotas.ts, src/client/app/run-environments/useWaitingLine.ts, src/client/app/settingsEditorForm.ts, src/client/app/settingsSections.ts, src/client/app/useAppSettingsWriter.ts, src/client/app/useChangelog.ts, src/client/app/useProviderCatalog.ts, src/client/app/usePushDeviceActions.ts, src/client/components/settings/CliPluginPackagesSection.tsx, src/client/components/settings/PackageUpdateBadge.tsx, src/client/components/settings/PushNotificationsSection.tsx, src/client/components/settings/SettingsList.test.tsx, src/client/components/settings/SettingsList.tsx, src/client/components/settings/SkillCard.tsx, src/client/lib/customProviderDraft.ts, src/client/lib/llmProviderDraft.ts, src/client/stores/beaconsStore.test.ts, src/client/stores/beaconsStore.ts, src/client/stores/customProvidersSectionStore.ts, src/client/stores/runEnvironmentsSectionStore.ts
 
 ## c3-117 — local-projects-page (component)
 container: c3-1 | context: c3-0
@@ -158,7 +158,7 @@ files: src/server/process-utils.adapter.ts, src/server/process-utils.test.ts, sr
 container: c3-2 | context: c3-0
 refs: ref-colocated-bun-test, ref-event-sourcing, ref-provider-adapter, ref-tool-hydration, rule-colocated-bun-test
 reverse deps: adr-20260617-subagent-id-or-name-resolution, adr-20260617-subagent-trigger-mode
-files: src/server/agent-app-settings-view.ts, src/server/agent-coordinator-types.ts, src/server/agent-coordinator.ts, src/server/agent-runtime-config.test.ts, src/server/agent-runtime-config.ts, src/server/agent.test.ts, src/server/background-task-output-io.adapter.ts, src/server/background-task-output-registry.ts, src/server/beacon-mention-prompt.test.ts, src/server/beacon-mention-prompt.ts, src/server/chat-teardown.test.ts, src/server/chat-teardown.ts, src/server/chat-tool-events.test.ts, src/server/claude-autocontinue-commands.ts, src/server/claude-boundary-fs.adapter.ts, src/server/claude-boundary.ts, src/server/claude-bypass-permissions.adapter.ts, src/server/claude-cancel-handler.ts, src/server/claude-chat-management.ts, src/server/claude-context-commands.test.ts, src/server/claude-context-commands.ts, src/server/claude-harness-stream.ts, src/server/claude-inbox-guard.test.ts, src/server/claude-inbox-guard.ts, src/server/claude-live-block.ts, src/server/claude-live-publisher.ts, src/server/claude-loop-commands.ts, src/server/claude-message-normalizer.ts, src/server/claude-prompt-helpers.ts, src/server/claude-sandbox-support.adapter.ts, src/server/claude-sdk-queue.ts, src/server/claude-send-command.test.ts, src/server/claude-send-command.ts, src/server/claude-session-config-helpers.ts, src/server/claude-session-error-handler.ts, src/server/claude-session-lifecycle.test.ts, src/server/claude-session-lifecycle.ts, src/server/claude-session-runner.test.ts, src/server/claude-session-runner.ts, src/server/claude-session-spawner.ts, src/server/claude-session-start.ts, src/server/claude-session-state-queries.test.ts, src/server/claude-session-state-queries.ts, src/server/claude-session-state.ts, src/server/claude-spawn-helpers.ts, src/server/claude-steer-log.ts, src/server/claude-subagent-tool-response.ts, src/server/claude-subagent-wiring.ts, src/server/claude-task-list.adapter.ts, src/server/claude-tool-respond.ts, src/server/claude-turn-failure.test.ts, src/server/claude-turn-failure.ts, src/server/claude-turn-outcome.ts, src/server/claude-turn-runner.ts, src/server/claude-turn-starter-types.ts, src/server/claude-turn-starter.ts, src/server/claude-usage-math.ts, src/server/cloud-runs/cloud-branch.ts, src/server/cloud-runs/cloud-cli.adapter.ts, src/server/cloud-runs/cloud-cli.ts, src/server/cloud-runs/cloud-report.ts, src/server/cloud-runs/cloud-run-refused.ts, src/server/cloud-runs/cloud-runs.test.ts, src/server/cloud-runs/cloud-runs.ts, src/server/codex-one-shot-rpc.ts, src/server/compaction.test.ts, src/server/compaction.ts, src/server/context-usage-snapshot.ts, src/server/detached-work.ts, src/server/harness-boundary.test.ts, src/server/harness-boundary.ts, src/server/harness-problem-reporter.test.ts, src/server/harness-problem-reporter.ts, src/server/history-primer.test.ts, src/server/history-primer.ts, src/server/loop-integrate-io.adapter.ts, src/server/loop-prompt-parallel.ts, src/server/loop-template-io.adapter.ts, src/server/loop-template.ts, src/server/loop-verify-cache.ts, src/server/loop-verify-io.adapter.ts, src/server/loop-wake-prompt.ts, src/server/loop-wake-recovery.test.ts, src/server/loop-wake-recovery.ts, src/server/mention-parser.test.ts, src/server/mention-parser.ts, src/server/mermaid-guard.ts, src/server/mermaid-parse.adapter.ts, src/server/model-escalation.ts, src/server/pending-tool-slot.ts, src/server/proactive-compact.test.ts, src/server/proactive-compact.ts, src/server/project-mention-attach.test.ts, src/server/project-mention-attach.ts, src/server/project-process-env.ts, src/server/queued-message-recovery.ts, src/server/run-quotas/claude-quota.adapter.ts, src/server/run-quotas/claude-quota.ts, src/server/run-quotas/codex-quota.ts, src/server/run-quotas/run-quotas.ts, src/server/run-scheduler/chat-runs.test.ts, src/server/run-scheduler/chat-runs.ts, src/server/run-scheduler/chat-worktrees.test.ts, src/server/run-scheduler/chat-worktrees.ts, src/server/run-scheduler/plan-runs.test.ts, src/server/run-scheduler/plan-runs.ts, src/server/run-scheduler/run-placement.ts, src/server/run-scheduler/run-scheduler.test.ts, src/server/run-scheduler/run-scheduler.ts, src/server/run-scheduler/wire-run-environments.ts, src/server/serial-lane.test.ts, src/server/serial-lane.ts, src/server/signed-in-claude.adapter.ts, src/server/stdio-session-reuse.ts, src/server/subagent-entry-cap.adapter.ts, src/server/subagent-entry-cap.test.ts, src/server/subagent-orchestrator.test.ts, src/server/subagent-orchestrator.ts, src/server/subagent-pausable-timeout.ts, src/server/subagent-provider-run.test.ts, src/server/subagent-provider-run.ts, src/server/subagent-run-injection.ts, src/server/subagent-transcript-io.adapter.ts, src/server/subagent-transcript-registry.ts, src/server/test-helpers/failing-claude-session.ts, src/server/test-helpers/fake-chat-store.ts, src/server/test-helpers/fake-claude-session.ts, src/server/test-helpers/offline-coordinator.ts, src/server/test-helpers/parking-claude-session.ts, src/server/test-helpers/run-scheduler.ts, src/server/test-helpers/sdk-tool.ts, src/server/turn-end-guards.ts, src/server/turn-metrics.ts, src/shared/run-environments/cloud-run.ts, src/shared/run-environments/run-origin.ts, src/shared/run-environments/wait-reason.ts
+files: src/server/agent-app-settings-view.ts, src/server/agent-coordinator-types.ts, src/server/agent-coordinator.ts, src/server/agent-runtime-config.test.ts, src/server/agent-runtime-config.ts, src/server/agent.test.ts, src/server/background-task-output-io.adapter.ts, src/server/background-task-output-registry.ts, src/server/beacon-mention-prompt.test.ts, src/server/beacon-mention-prompt.ts, src/server/chat-teardown.test.ts, src/server/chat-teardown.ts, src/server/chat-tool-events.test.ts, src/server/claude-autocontinue-commands.ts, src/server/claude-boundary-fs.adapter.ts, src/server/claude-boundary.ts, src/server/claude-bypass-permissions.adapter.ts, src/server/claude-cancel-handler.ts, src/server/claude-chat-management.ts, src/server/claude-context-commands.test.ts, src/server/claude-context-commands.ts, src/server/claude-harness-stream.ts, src/server/claude-inbox-guard.test.ts, src/server/claude-inbox-guard.ts, src/server/claude-live-block.ts, src/server/claude-live-publisher.ts, src/server/claude-loop-commands.ts, src/server/claude-message-normalizer.ts, src/server/claude-prompt-helpers.ts, src/server/claude-sandbox-support.adapter.ts, src/server/claude-sdk-queue.ts, src/server/claude-send-command.test.ts, src/server/claude-send-command.ts, src/server/claude-session-config-helpers.ts, src/server/claude-session-error-handler.ts, src/server/claude-session-lifecycle.test.ts, src/server/claude-session-lifecycle.ts, src/server/claude-session-runner.test.ts, src/server/claude-session-runner.ts, src/server/claude-session-spawner.ts, src/server/claude-session-start.ts, src/server/claude-session-state-queries.test.ts, src/server/claude-session-state-queries.ts, src/server/claude-session-state.ts, src/server/claude-spawn-helpers.ts, src/server/claude-steer-log.ts, src/server/claude-subagent-tool-response.ts, src/server/claude-subagent-wiring.ts, src/server/claude-task-list.adapter.ts, src/server/claude-tool-respond.ts, src/server/claude-turn-failure.test.ts, src/server/claude-turn-failure.ts, src/server/claude-turn-outcome.ts, src/server/claude-turn-runner.ts, src/server/claude-turn-starter-types.ts, src/server/claude-turn-starter.ts, src/server/claude-usage-math.ts, src/server/compaction.test.ts, src/server/compaction.ts, src/server/context-usage-snapshot.ts, src/server/detached-work.ts, src/server/harness-boundary.test.ts, src/server/harness-boundary.ts, src/server/harness-problem-reporter.test.ts, src/server/harness-problem-reporter.ts, src/server/history-primer.test.ts, src/server/history-primer.ts, src/server/loop-integrate-io.adapter.ts, src/server/loop-prompt-parallel.ts, src/server/loop-template-io.adapter.ts, src/server/loop-template.ts, src/server/loop-verify-cache.ts, src/server/loop-verify-io.adapter.ts, src/server/loop-wake-prompt.ts, src/server/loop-wake-recovery.test.ts, src/server/loop-wake-recovery.ts, src/server/mention-parser.test.ts, src/server/mention-parser.ts, src/server/mermaid-guard.ts, src/server/mermaid-parse.adapter.ts, src/server/model-escalation.ts, src/server/pending-tool-slot.ts, src/server/proactive-compact.test.ts, src/server/proactive-compact.ts, src/server/project-mention-attach.test.ts, src/server/project-mention-attach.ts, src/server/project-process-env.ts, src/server/queued-message-recovery.ts, src/server/serial-lane.test.ts, src/server/serial-lane.ts, src/server/stdio-session-reuse.ts, src/server/subagent-entry-cap.adapter.ts, src/server/subagent-entry-cap.test.ts, src/server/subagent-orchestrator.test.ts, src/server/subagent-orchestrator.ts, src/server/subagent-pausable-timeout.ts, src/server/subagent-provider-run.test.ts, src/server/subagent-provider-run.ts, src/server/subagent-run-injection.ts, src/server/subagent-transcript-io.adapter.ts, src/server/subagent-transcript-registry.ts, src/server/test-helpers/failing-claude-session.ts, src/server/test-helpers/fake-chat-store.ts, src/server/test-helpers/fake-claude-session.ts, src/server/test-helpers/offline-coordinator.ts, src/server/test-helpers/parking-claude-session.ts, src/server/test-helpers/sdk-tool.ts, src/server/turn-end-guards.ts, src/server/turn-metrics.ts
 
 ## c3-211 — codex-app-server (component)
 container: c3-2 | context: c3-0
@@ -355,6 +355,11 @@ container: c3-2 | context: c3-0
 refs: ref-provider-adapter, ref-side-effect-adapter, ref-strong-typing, rule-strong-typing
 files: src/server/agent-tools-bridge.test.ts, src/server/agent-tools-bridge.ts, src/server/antigravity-acp-protocol.ts, src/server/antigravity-acp-translator.ts, src/server/antigravity-acp.test.ts, src/server/antigravity-acp.ts, src/server/antigravity-spawn.adapter.ts
 
+## c3-251 — run-environments (component)
+container: c3-2 | context: c3-0
+refs: ref-event-sourcing, ref-provider-adapter, ref-side-effect-adapter, rule-strong-typing
+files: src/server/cloud-runs/cloud-branch.ts, src/server/cloud-runs/cloud-cli.adapter.ts, src/server/cloud-runs/cloud-cli.ts, src/server/cloud-runs/cloud-report.ts, src/server/cloud-runs/cloud-run-refused.ts, src/server/cloud-runs/cloud-runs.test.ts, src/server/cloud-runs/cloud-runs.ts, src/server/codex-one-shot-rpc.ts, src/server/run-quotas/claude-quota.adapter.ts, src/server/run-quotas/claude-quota.ts, src/server/run-quotas/codex-quota.ts, src/server/run-quotas/run-quotas.ts, src/server/run-scheduler/chat-runs.test.ts, src/server/run-scheduler/chat-runs.ts, src/server/run-scheduler/chat-worktrees.test.ts, src/server/run-scheduler/chat-worktrees.ts, src/server/run-scheduler/plan-runs.test.ts, src/server/run-scheduler/plan-runs.ts, src/server/run-scheduler/run-placement.ts, src/server/run-scheduler/run-scheduler.test.ts, src/server/run-scheduler/run-scheduler.ts, src/server/run-scheduler/wire-run-environments.ts, src/server/signed-in-claude.adapter.ts, src/server/test-helpers/run-scheduler.ts, src/shared/run-environments/cloud-run.ts, src/shared/run-environments/run-origin.ts, src/shared/run-environments/runs-snapshot.ts, src/shared/run-environments/wait-reason.ts
+
 ## c3-3 — Shared (container)
 context: c3-0
 
@@ -427,20 +432,20 @@ reverse deps: c3-110, c3-111, c3-112, c3-207, c3-208, c3-219, c3-223, c3-227, c3
 citers: c3-110, c3-111, c3-112, c3-207, c3-208, c3-219, c3-223, c3-227, c3-228, c3-229, c3-230, c3-232, c3-233
 
 ## ref-event-sourcing — Event Sourcing (ref)
-reverse deps: c3-205, c3-206, c3-210, c3-227, c3-228, c3-229, c3-233, c3-238, c3-244, c3-246, c3-247
-citers: c3-205, c3-206, c3-210, c3-227, c3-228, c3-229, c3-233, c3-238, c3-244, c3-246, c3-247
+reverse deps: c3-205, c3-206, c3-210, c3-227, c3-228, c3-229, c3-233, c3-238, c3-244, c3-246, c3-247, c3-251
+citers: c3-205, c3-206, c3-210, c3-227, c3-228, c3-229, c3-233, c3-238, c3-244, c3-246, c3-247, c3-251
 
 ## ref-local-first-data — Local-First Data (ref)
 reverse deps: c3-116, c3-117, c3-201, c3-202, c3-203, c3-204, c3-206, c3-214, c3-217, c3-218, c3-221, c3-222, c3-224, c3-226, c3-228, c3-231, c3-232, c3-234, c3-235, c3-243, c3-244, c3-305
 citers: c3-116, c3-117, c3-201, c3-202, c3-203, c3-204, c3-206, c3-214, c3-217, c3-218, c3-221, c3-222, c3-224, c3-226, c3-228, c3-231, c3-232, c3-234, c3-235, c3-243, c3-244, c3-305
 
 ## ref-provider-adapter — Provider Adapter (ref)
-reverse deps: c3-113, c3-115, c3-210, c3-211, c3-212, c3-213, c3-229, c3-248, c3-250
-citers: c3-113, c3-115, c3-210, c3-211, c3-212, c3-213, c3-229, c3-248, c3-250
+reverse deps: c3-113, c3-115, c3-210, c3-211, c3-212, c3-213, c3-229, c3-248, c3-250, c3-251
+citers: c3-113, c3-115, c3-210, c3-211, c3-212, c3-213, c3-229, c3-248, c3-250, c3-251
 
 ## ref-side-effect-adapter — side-effect-adapter (ref)
-reverse deps: c3-228, c3-229, c3-230, c3-231, c3-232, c3-236, c3-237, c3-238, c3-240, c3-241, c3-242, c3-243, c3-244, c3-246, c3-247, c3-248, c3-249, c3-250, c3-312, c3-313
-citers: c3-228, c3-229, c3-230, c3-231, c3-232, c3-236, c3-237, c3-238, c3-240, c3-241, c3-242, c3-243, c3-244, c3-246, c3-247, c3-248, c3-249, c3-250, c3-312, c3-313
+reverse deps: c3-228, c3-229, c3-230, c3-231, c3-232, c3-236, c3-237, c3-238, c3-240, c3-241, c3-242, c3-243, c3-244, c3-246, c3-247, c3-248, c3-249, c3-250, c3-251, c3-312, c3-313
+citers: c3-228, c3-229, c3-230, c3-231, c3-232, c3-236, c3-237, c3-238, c3-240, c3-241, c3-242, c3-243, c3-244, c3-246, c3-247, c3-248, c3-249, c3-250, c3-251, c3-312, c3-313
 
 ## ref-strong-typing — Strong Typing Policy (ref)
 reverse deps: c3-101, c3-102, c3-103, c3-104, c3-114, c3-119, c3-121, c3-126, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-228, c3-229, c3-230, c3-232, c3-236, c3-238, c3-239, c3-242, c3-243, c3-246, c3-247, c3-248, c3-249, c3-250, c3-301, c3-302, c3-303, c3-304, c3-306, c3-307, c3-310, c3-312, c3-313
@@ -467,8 +472,8 @@ reverse deps: c3-232
 citers: c3-232
 
 ## rule-strong-typing — strong-typing (rule)
-reverse deps: c3-101, c3-102, c3-103, c3-114, c3-120, c3-123, c3-124, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-229, c3-233, c3-242, c3-250, c3-301, c3-302, c3-303, c3-304, c3-306, c3-310, c3-311, c3-315
-citers: c3-101, c3-102, c3-103, c3-114, c3-120, c3-123, c3-124, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-229, c3-233, c3-242, c3-250, c3-301, c3-302, c3-303, c3-304, c3-306, c3-310, c3-311, c3-315
+reverse deps: c3-101, c3-102, c3-103, c3-114, c3-120, c3-123, c3-124, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-229, c3-233, c3-242, c3-250, c3-251, c3-301, c3-302, c3-303, c3-304, c3-306, c3-310, c3-311, c3-315
+citers: c3-101, c3-102, c3-103, c3-114, c3-120, c3-123, c3-124, c3-205, c3-207, c3-209, c3-211, c3-219, c3-223, c3-224, c3-226, c3-227, c3-229, c3-233, c3-242, c3-250, c3-251, c3-301, c3-302, c3-303, c3-304, c3-306, c3-310, c3-311, c3-315
 
 ## rule-zustand-store — zustand-store (rule)
 reverse deps: c3-102, c3-111, c3-115, c3-116, c3-118, c3-119, c3-120, c3-121, c3-123, c3-124, c3-125, c3-126, c3-229
@@ -626,6 +631,19 @@ src/client/app/SubagentsSection.tsx → c3-116
 src/client/app/TextSnippetsSection.test.tsx → c3-116
 src/client/app/TextSnippetsSection.tsx → c3-116
 src/client/app/appSettingsCrud.ts → c3-116
+src/client/app/run-environments/EnvironmentBlock.tsx → c3-116
+src/client/app/run-environments/EnvironmentTable.tsx → c3-116
+src/client/app/run-environments/EnvironmentVariables.store.ts → c3-116
+src/client/app/run-environments/EnvironmentVariables.tsx → c3-116
+src/client/app/run-environments/NumberField.tsx → c3-116
+src/client/app/run-environments/ProviderQuotaTable.tsx → c3-116
+src/client/app/run-environments/RunEnvironmentPage.tsx → c3-116
+src/client/app/run-environments/RunEnvironmentsList.tsx → c3-116
+src/client/app/run-environments/RunEnvironmentsSection.test.tsx → c3-116
+src/client/app/run-environments/RunEnvironmentsSection.tsx → c3-116
+src/client/app/run-environments/RunInCloudButton.tsx → c3-116
+src/client/app/run-environments/useRunQuotas.ts → c3-116
+src/client/app/run-environments/useWaitingLine.ts → c3-116
 src/client/app/settingsEditorForm.ts → c3-116
 src/client/app/settingsSections.ts → c3-116
 src/client/app/useAppSettingsWriter.ts → c3-116
@@ -643,6 +661,7 @@ src/client/lib/llmProviderDraft.ts → c3-116
 src/client/stores/beaconsStore.test.ts → c3-116
 src/client/stores/beaconsStore.ts → c3-116
 src/client/stores/customProvidersSectionStore.ts → c3-116
+src/client/stores/runEnvironmentsSectionStore.ts → c3-116
 src/client/app/HomePage.tsx → c3-117
 src/client/app/LocalProjectsPage.tsx → c3-117
 src/client/app/ProjectPage.tsx → c3-117
@@ -971,14 +990,6 @@ src/server/claude-turn-runner.ts → c3-210
 src/server/claude-turn-starter-types.ts → c3-210
 src/server/claude-turn-starter.ts → c3-210
 src/server/claude-usage-math.ts → c3-210
-src/server/cloud-runs/cloud-branch.ts → c3-210
-src/server/cloud-runs/cloud-cli.adapter.ts → c3-210
-src/server/cloud-runs/cloud-cli.ts → c3-210
-src/server/cloud-runs/cloud-report.ts → c3-210
-src/server/cloud-runs/cloud-run-refused.ts → c3-210
-src/server/cloud-runs/cloud-runs.test.ts → c3-210
-src/server/cloud-runs/cloud-runs.ts → c3-210
-src/server/codex-one-shot-rpc.ts → c3-210
 src/server/compaction.test.ts → c3-210
 src/server/compaction.ts → c3-210
 src/server/context-usage-snapshot.ts → c3-210
@@ -1010,23 +1021,8 @@ src/server/project-mention-attach.test.ts → c3-210
 src/server/project-mention-attach.ts → c3-210
 src/server/project-process-env.ts → c3-210
 src/server/queued-message-recovery.ts → c3-210
-src/server/run-quotas/claude-quota.adapter.ts → c3-210
-src/server/run-quotas/claude-quota.ts → c3-210
-src/server/run-quotas/codex-quota.ts → c3-210
-src/server/run-quotas/run-quotas.ts → c3-210
-src/server/run-scheduler/chat-runs.test.ts → c3-210
-src/server/run-scheduler/chat-runs.ts → c3-210
-src/server/run-scheduler/chat-worktrees.test.ts → c3-210
-src/server/run-scheduler/chat-worktrees.ts → c3-210
-src/server/run-scheduler/plan-runs.test.ts → c3-210
-src/server/run-scheduler/plan-runs.ts → c3-210
-src/server/run-scheduler/run-placement.ts → c3-210
-src/server/run-scheduler/run-scheduler.test.ts → c3-210
-src/server/run-scheduler/run-scheduler.ts → c3-210
-src/server/run-scheduler/wire-run-environments.ts → c3-210
 src/server/serial-lane.test.ts → c3-210
 src/server/serial-lane.ts → c3-210
-src/server/signed-in-claude.adapter.ts → c3-210
 src/server/stdio-session-reuse.ts → c3-210
 src/server/subagent-entry-cap.adapter.ts → c3-210
 src/server/subagent-entry-cap.test.ts → c3-210
@@ -1043,13 +1039,9 @@ src/server/test-helpers/fake-chat-store.ts → c3-210
 src/server/test-helpers/fake-claude-session.ts → c3-210
 src/server/test-helpers/offline-coordinator.ts → c3-210
 src/server/test-helpers/parking-claude-session.ts → c3-210
-src/server/test-helpers/run-scheduler.ts → c3-210
 src/server/test-helpers/sdk-tool.ts → c3-210
 src/server/turn-end-guards.ts → c3-210
 src/server/turn-metrics.ts → c3-210
-src/shared/run-environments/cloud-run.ts → c3-210
-src/shared/run-environments/run-origin.ts → c3-210
-src/shared/run-environments/wait-reason.ts → c3-210
 src/server/async-queue.ts → c3-211
 src/server/codex-app-server-decode.ts → c3-211
 src/server/codex-app-server-protocol.ts → c3-211
@@ -1498,6 +1490,34 @@ src/server/antigravity-acp-translator.ts → c3-250
 src/server/antigravity-acp.test.ts → c3-250
 src/server/antigravity-acp.ts → c3-250
 src/server/antigravity-spawn.adapter.ts → c3-250
+src/server/cloud-runs/cloud-branch.ts → c3-251
+src/server/cloud-runs/cloud-cli.adapter.ts → c3-251
+src/server/cloud-runs/cloud-cli.ts → c3-251
+src/server/cloud-runs/cloud-report.ts → c3-251
+src/server/cloud-runs/cloud-run-refused.ts → c3-251
+src/server/cloud-runs/cloud-runs.test.ts → c3-251
+src/server/cloud-runs/cloud-runs.ts → c3-251
+src/server/codex-one-shot-rpc.ts → c3-251
+src/server/run-quotas/claude-quota.adapter.ts → c3-251
+src/server/run-quotas/claude-quota.ts → c3-251
+src/server/run-quotas/codex-quota.ts → c3-251
+src/server/run-quotas/run-quotas.ts → c3-251
+src/server/run-scheduler/chat-runs.test.ts → c3-251
+src/server/run-scheduler/chat-runs.ts → c3-251
+src/server/run-scheduler/chat-worktrees.test.ts → c3-251
+src/server/run-scheduler/chat-worktrees.ts → c3-251
+src/server/run-scheduler/plan-runs.test.ts → c3-251
+src/server/run-scheduler/plan-runs.ts → c3-251
+src/server/run-scheduler/run-placement.ts → c3-251
+src/server/run-scheduler/run-scheduler.test.ts → c3-251
+src/server/run-scheduler/run-scheduler.ts → c3-251
+src/server/run-scheduler/wire-run-environments.ts → c3-251
+src/server/signed-in-claude.adapter.ts → c3-251
+src/server/test-helpers/run-scheduler.ts → c3-251
+src/shared/run-environments/cloud-run.ts → c3-251
+src/shared/run-environments/run-origin.ts → c3-251
+src/shared/run-environments/runs-snapshot.ts → c3-251
+src/shared/run-environments/wait-reason.ts → c3-251
 src/shared/analytics.ts → c3-301
 src/shared/app-settings-types.ts → c3-301
 src/shared/builtin-commands.ts → c3-301

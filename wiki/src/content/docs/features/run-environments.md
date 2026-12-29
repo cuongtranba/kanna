@@ -1,0 +1,97 @@
+---
+title: Run environments
+description: Choose how many agents work at once, which providers may run, and send a Claude Code run to Claude cloud so it does not use this machine.
+---
+
+Every run in Kanna works in a **run environment**: a place where agents run,
+with a number of **slots**. A slot is held by one run while it works, whichever
+provider it uses. When no slot is free, the next run waits in line and Kanna
+says why. Open **Settings → Agents → Run environments** to see what is running,
+what is waiting, and to change the numbers.
+
+There are two environments. **This machine** is always there. **Claude cloud**
+appears after you choose **Add environment**.
+
+## Slots
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Run slots | 3 | How many runs work here at once. 1 or more, with no upper limit. |
+| Slots kept for your chats | 1 | Only a message you type can use these. Between 0 and one less than the slots. |
+| Slot limit, per provider | 3 | How many shared slots one provider can hold. |
+| Allowed, per provider | On | Turn a provider off and its runs wait instead of starting here. |
+| Warm processes | 4 | Claude processes kept in memory, working or idle. Never fewer than the slots. |
+
+OpenRouter and custom endpoints run through Claude Code, so they count against
+its limit.
+
+A message you type takes a shared slot when one is free and its provider is
+under its limit. Otherwise it takes a kept slot, and otherwise it waits ahead of
+every automatic run. Loops, scheduled runs, subagents, webhooks and board runs
+only use shared slots.
+
+A run that asks for your approval, or asks you a question, **gives its slot
+back**. Once you answer, it goes first in line.
+
+## Why a run waits
+
+- Every slot it may use is taken.
+- Its provider is at its limit, or is not allowed in that environment.
+- Another run works in the same folder. Two runs never work in one folder at the
+  same time, even when slots are free.
+- Its provider reached its quota, or the percentage where you pause automatic
+  runs. Kanna shows the start time when the provider reports it.
+
+The line survives a restart of Kanna.
+
+## Working folder
+
+With **One worktree per run**, a new chat in a git project works in a worktree
+of its own, so chats in one project can work side by side. A worktree starts
+from the last commit: uncommitted files and ignored folders such as
+`node_modules` are not in it. Kanna does not delete worktrees. Scheduled runs
+and webhook chats stay in the project folder.
+
+With **The project folder**, chats share the folder and take turns.
+
+## Environment variables
+
+Variables are set for every run on this machine, or for one provider. A name
+that looks like a secret (`..._TOKEN`, `..._KEY` and similar) is treated as one:
+Kanna never sends its value back to the browser or to MCP clients. Type a new
+value to replace it. The agent itself can read every variable of its run.
+
+## Provider quota
+
+The table shows the usage each provider reports. **Not reported** means the
+provider gives no figure; Kanna does not estimate one. Loops, scheduled runs and
+subagents pause at the percentage you set. Chats you type in continue until the
+provider refuses.
+
+## Claude cloud
+
+A cloud run works on Anthropic's servers in a Claude Code session. No agent
+process stays on this machine while it works.
+
+You need:
+
+- the Claude Code CLI signed in with a Claude account that can use cloud
+  sessions;
+- a project whose `origin` is a GitHub repository that account can reach;
+- a chat that uses Claude Code. Codex and Antigravity have no cloud here.
+
+Choose **Claude cloud** in the composer, or **Run in Claude cloud** on a waiting
+run. Kanna pushes a task branch, starts the session, and then watches the branch
+with short `git` calls. When the run is done, its answer, commits and changes
+appear in the chat. The bar above the composer links to the session in Claude.
+
+- A follow-up message continues the same session.
+- **Continue here** brings the branch and the conversation back to this machine,
+  in a worktree.
+- The choice stays with the chat until you change it.
+- Only commits go to the cloud. Uncommitted changes and your environment
+  variables do not.
+- **Stop** asks the session to stop; no documented command ends it at once, so
+  it can still finish the step it is on.
+- Cloud runs use the quota of the account signed in to the CLI, not the OAuth
+  token pool.

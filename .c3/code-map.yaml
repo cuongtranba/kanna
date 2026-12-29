@@ -166,6 +166,20 @@ c3-116:
   - src/client/app/useAppSettingsWriter.ts
   - src/client/app/useChangelog.ts
   - src/client/components/settings/PackageUpdateBadge.tsx
+  - src/client/app/run-environments/EnvironmentBlock.tsx
+  - src/client/app/run-environments/EnvironmentTable.tsx
+  - src/client/app/run-environments/EnvironmentVariables.store.ts
+  - src/client/app/run-environments/EnvironmentVariables.tsx
+  - src/client/app/run-environments/NumberField.tsx
+  - src/client/app/run-environments/ProviderQuotaTable.tsx
+  - src/client/app/run-environments/RunEnvironmentPage.tsx
+  - src/client/app/run-environments/RunEnvironmentsList.tsx
+  - src/client/app/run-environments/RunEnvironmentsSection.test.tsx
+  - src/client/app/run-environments/RunEnvironmentsSection.tsx
+  - src/client/app/run-environments/RunInCloudButton.tsx
+  - src/client/app/run-environments/useRunQuotas.ts
+  - src/client/app/run-environments/useWaitingLine.ts
+  - src/client/stores/runEnvironmentsSectionStore.ts
 c3-117:
   - src/client/app/HomePage.tsx
   - src/client/app/ProjectsDirectoryPage.tsx
@@ -457,34 +471,7 @@ c3-210:
   - src/server/test-helpers/sdk-tool.ts
   - src/server/harness-problem-reporter.ts
   - src/server/harness-problem-reporter.test.ts
-  - src/server/run-scheduler/plan-runs.ts
-  - src/server/run-scheduler/plan-runs.test.ts
-  - src/shared/run-environments/run-origin.ts
-  - src/shared/run-environments/wait-reason.ts
-  - src/server/run-scheduler/run-scheduler.ts
-  - src/server/run-scheduler/run-scheduler.test.ts
-  - src/server/run-scheduler/chat-runs.ts
-  - src/server/run-scheduler/chat-runs.test.ts
-  - src/server/run-scheduler/chat-worktrees.ts
-  - src/server/run-scheduler/chat-worktrees.test.ts
   - src/server/stdio-session-reuse.ts
-  - src/server/test-helpers/run-scheduler.ts
-  - src/server/run-scheduler/run-placement.ts
-  - src/server/run-scheduler/wire-run-environments.ts
-  - src/server/cloud-runs/cloud-runs.ts
-  - src/server/cloud-runs/cloud-runs.test.ts
-  - src/server/cloud-runs/cloud-branch.ts
-  - src/server/cloud-runs/cloud-report.ts
-  - src/server/cloud-runs/cloud-cli.ts
-  - src/server/cloud-runs/cloud-cli.adapter.ts
-  - src/server/cloud-runs/cloud-run-refused.ts
-  - src/shared/run-environments/cloud-run.ts
-  - src/server/run-quotas/run-quotas.ts
-  - src/server/run-quotas/claude-quota.ts
-  - src/server/run-quotas/claude-quota.adapter.ts
-  - src/server/run-quotas/codex-quota.ts
-  - src/server/codex-one-shot-rpc.ts
-  - src/server/signed-in-claude.adapter.ts
 c3-211:
   - src/server/codex-dynamic-tool-call.ts
   - src/server/codex-approval-request.ts
@@ -1153,3 +1140,32 @@ c3-250:
   - src/server/antigravity-acp.test.ts
   - src/server/agent-tools-bridge.ts
   - src/server/agent-tools-bridge.test.ts
+c3-251:
+  - src/server/run-scheduler/plan-runs.ts
+  - src/server/run-scheduler/plan-runs.test.ts
+  - src/shared/run-environments/run-origin.ts
+  - src/shared/run-environments/wait-reason.ts
+  - src/server/run-scheduler/run-scheduler.ts
+  - src/server/run-scheduler/run-scheduler.test.ts
+  - src/server/run-scheduler/chat-runs.ts
+  - src/server/run-scheduler/chat-runs.test.ts
+  - src/server/run-scheduler/chat-worktrees.ts
+  - src/server/run-scheduler/chat-worktrees.test.ts
+  - src/server/test-helpers/run-scheduler.ts
+  - src/server/run-scheduler/run-placement.ts
+  - src/server/run-scheduler/wire-run-environments.ts
+  - src/server/cloud-runs/cloud-runs.ts
+  - src/server/cloud-runs/cloud-runs.test.ts
+  - src/server/cloud-runs/cloud-branch.ts
+  - src/server/cloud-runs/cloud-report.ts
+  - src/server/cloud-runs/cloud-cli.ts
+  - src/server/cloud-runs/cloud-cli.adapter.ts
+  - src/server/cloud-runs/cloud-run-refused.ts
+  - src/shared/run-environments/cloud-run.ts
+  - src/server/run-quotas/run-quotas.ts
+  - src/server/run-quotas/claude-quota.ts
+  - src/server/run-quotas/claude-quota.adapter.ts
+  - src/server/run-quotas/codex-quota.ts
+  - src/server/codex-one-shot-rpc.ts
+  - src/server/signed-in-claude.adapter.ts
+  - src/shared/run-environments/runs-snapshot.ts

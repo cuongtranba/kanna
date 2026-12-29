@@ -30,6 +30,7 @@ import { NEW_CHAT_COMPOSER_ID, useChatPreferencesStore } from "#client/stores/ch
 import { Composer, type ComposerFiles } from "#client/components/chat-ui/Composer.tsx"
 import type { ComposerEditorHandle } from "#client/components/chat-ui/ComposerEditorPlugins.tsx"
 import { composerProvider, type ComposerPreferences } from "#client/components/chat-ui/ComposerPreferences.tsx"
+import { useChatEnvironmentChoice } from "#client/components/chat-ui/EnvironmentPicker.tsx"
 import { useComposerArrival } from "#client/components/chat-ui/ComposerArrival.tsx"
 import { useComposerUploads } from "#client/components/chat-ui/useComposerUploads.ts"
 import { HeldSends } from "#client/components/chat-ui/HeldSends.tsx"
@@ -95,6 +96,7 @@ interface Props {
   autoFocus?: boolean
   activeProvider: AgentProvider | null
   chatModel?: ChatModelSelection | null
+  environmentId?: string | null
   availableProviders: ProviderCatalogEntry[]
   contextWindowSnapshot?: ContextWindowSnapshot | null
   sessionTotals?: SessionTotals | null
@@ -123,6 +125,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     autoFocus = true,
     activeProvider,
     chatModel = null,
+    environmentId = null,
     availableProviders,
     contextWindowSnapshot = null,
     sessionTotals = null,
@@ -169,9 +172,10 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
   const providerPrefs = composerState
   const customModels = useAppSettingsStore(selectCustomModels)
 
+  const environment = useChatEnvironmentChoice(commands, chatId ?? null, environmentId)
   const preferences = useMemo<ComposerPreferences>(
-    () => ({ state: composerState, availableProviders, chooseModel, modelLock: hasUnpausedCronJob ? CRON_MODEL_LOCK : null }),
-    [composerState, availableProviders, chooseModel, hasUnpausedCronJob],
+    () => ({ state: composerState, availableProviders, chooseModel, modelLock: hasUnpausedCronJob ? CRON_MODEL_LOCK : null, environment }),
+    [composerState, availableProviders, chooseModel, hasUnpausedCronJob, environment],
   )
   const showPlanMode = composerProvider(preferences)?.supportsPlanMode ?? false
 

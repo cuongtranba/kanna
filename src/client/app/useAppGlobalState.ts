@@ -18,6 +18,7 @@ import type { InboxSnapshot } from "#shared/inbox/types.ts"
 import type { WebhooksSnapshot } from "#shared/webhooks/types.ts"
 import type { McpSourcesSnapshot } from "#shared/mcp-sources/types.ts"
 import type { BeaconsSnapshot } from "#shared/beacon-status.ts"
+import type { RunsSnapshot } from "#shared/run-environments/runs-snapshot.ts"
 import type { PackageUpdateSnapshot } from "#shared/packages/types.ts"
 import { useFollowedSessionsStore } from "#client/stores/followedSessionsStore.ts"
 import { useCronJobsStore } from "#client/stores/cronJobsStore.ts"
@@ -25,6 +26,7 @@ import { useInboxStore } from "#client/stores/inboxStore.ts"
 import { useWebhooksStore } from "#client/stores/webhooksStore.ts"
 import { useMcpSourcesStore } from "#client/stores/mcpSourcesStore.ts"
 import { useBeaconsStore } from "#client/stores/beaconsStore.ts"
+import { useRunsStore } from "#client/stores/runsStore.ts"
 import { usePackageInventoryStore } from "#client/stores/packageInventoryStore.ts"
 import { useOpenRouterModelsStore } from "#client/stores/openrouterModelsStore.ts"
 import { useLiveModelsStore } from "#client/stores/liveModelsStore.ts"
@@ -152,6 +154,7 @@ function subscribeAppTopics(socket: KannaSocket): () => void {
     socket.subscribe<WebhooksSnapshot>({ type: "webhooks" }, (snapshot) => { useWebhooksStore.getState().setHooks(snapshot.hooks) }),
     socket.subscribe<InboxSnapshot>({ type: "inbox" }, (snapshot) => { useInboxStore.getState().applySnapshot(snapshot) }),
     socket.subscribe<McpSourcesSnapshot>({ type: "mcp-sources" }, (snapshot) => { useMcpSourcesStore.getState().setStatuses(snapshot.sources) }),
+    socket.subscribe<RunsSnapshot>({ type: "runs" }, (snapshot) => { useRunsStore.getState().setRuns(snapshot) }),
     socket.subscribe<BeaconsSnapshot>({ type: "beacons" }, (snapshot) => { useBeaconsStore.getState().setRows(snapshot.beacons) }),
     socket.subscribe<PackageUpdateSnapshot>({ type: "package-updates" }, (snapshot) => { usePackageInventoryStore.getState().setUpdateSnapshot(snapshot) }),
   ]

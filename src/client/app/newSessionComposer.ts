@@ -3,11 +3,13 @@ import { harnessOf, type HarnessProfile } from "#shared/harness-profile.ts"
 import { projectGroupIn } from "#shared/sidebar-data.ts"
 import type { SidebarData } from "#shared/types.ts"
 import type { ComposerPreferences } from "#client/components/chat-ui/ComposerPreferences.tsx"
+import type { EnvironmentChoice } from "#client/components/chat-ui/EnvironmentPicker.tsx"
 import { useSeededComposer } from "#client/components/chat-ui/useComposerState.ts"
 import { catalogWithProvider, useLiveProviderCatalog, useProviderCatalog } from "#client/app/useProviderCatalog.ts"
 import { chooseSeededModel, seededComposerState } from "#client/lib/harnessDefaults.ts"
 import { newSessionComposerId, type ComposerState } from "#client/stores/chatPreferencesStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { selectNewSessionEnvironment, useNewSessionStore } from "#client/stores/newSessionStore.ts"
 
 function harnessIn(sidebarData: SidebarData, projectId: string): HarnessProfile {
   return harnessOf(projectGroupIn(sidebarData, projectId))
@@ -27,8 +29,13 @@ export function useNewSessionPreferences(owner: string): ComposerPreferences {
     (model: string) => chooseSeededModel(composerId, harness, provider, model),
     [composerId, harness, provider],
   )
+  const environmentId = useNewSessionStore(selectNewSessionEnvironment(owner))
+  const environment = useMemo<EnvironmentChoice>(
+    () => ({ environmentId, pending: false, choose: (next) => useNewSessionStore.getState().chooseEnvironment(owner, next) }),
+    [environmentId, owner],
+  )
   return useMemo(
-    () => ({ state, availableProviders: catalogWithProvider(catalog, provider), chooseModel }),
-    [state, catalog, provider, chooseModel],
+    () => ({ state, availableProviders: catalogWithProvider(catalog, provider), chooseModel, environment }),
+    [state, catalog, provider, chooseModel, environment],
   )
 }

@@ -85,7 +85,10 @@ describe("chat runs", () => {
       await send(asking, "ask me something")
       await waitFor(() => coordinator.runs.runningRuns().length === 0, 2000, "the slot of the asking chat")
       await send(other, "work meanwhile")
-      expect(coordinator.runs.runningRuns()).toMatchObject([{ chatId: other }])
+      expect(coordinator.placement.runsSnapshot()).toMatchObject({
+        running: [{ chatId: other, origin: "user", slot: "shared" }],
+        waiting: [{ chatId: asking, reason: { kind: "needs_answer" } }],
+      })
 
       await coordinator.respondTool({
         type: "chat.respondTool",

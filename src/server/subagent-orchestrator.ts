@@ -27,7 +27,7 @@ import { SUBAGENT_RUN_TIMEOUT_MS_DEFAULT } from "#shared/settings/bounds.ts"
 import { PausableTimeout } from "#server/subagent-pausable-timeout.ts"
 import { RunInjection, type UndeliveredPeerMessage } from "#server/subagent-run-injection.ts"
 import type { PeerChatOrigin } from "#shared/command-origin.ts"
-import type { LiveRun, RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
+import type { BlockedRun, LiveRun, RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
 
 type RunStopReason = "timeout" | "max_turns" | "user_cancelled" | "chat_cancelled"
 
@@ -316,14 +316,14 @@ export class SubagentOrchestrator {
     return { ...(await this.failRun(ctx.chatId, runId, code, message)), durationMs: 0 }
   }
 
-  async whileRunBlocked<T>(chatId: string, runId: string | null, work: () => Promise<T>): Promise<T> {
+  async whileRunBlocked<T>(chatId: string, runId: string | null, reason: BlockedRun["reason"]["kind"], work: () => Promise<T>): Promise<T> {
     const state = runId === null ? undefined : this.runStateByRunId.get(runId)
     if (state) {
       state.blockedCount += 1
       state.timeout?.pause()
     }
     try {
-      return await this.deps.runs.whileBlocked(runId ?? chatId, work)
+      return await this.deps.runs.whileBlocked(runId ?? chatId, reason, work)
     } finally {
       if (state) {
         state.blockedCount -= 1
@@ -578,7 +578,7 @@ export class SubagentOrchestrator {
         })
       return { status: "async_launched", runId }
     }
-    const outcome = await this.whileRunBlocked(args.chatId, args.parentRunId, () => this.spawnRun({
+    const outcome = await this.whileRunBlocked(args.chatId, args.parentRunId, "needs_run", () => this.spawnRun({
       subagent,
       chatId: args.chatId,
       parentUserMessageId: args.parentUserMessageId,
@@ -883,7 +883,7 @@ export class SubagentOrchestrator {
     session.queuedTurns += 1
     const turn = session.turnChain.then(() => this.runLiveTurn(session, prompt))
     session.turnChain = turn.then(() => {})
-    return this.whileRunBlocked(session.chatId, session.parentRunId, () => turn)
+    return this.whileRunBlocked(session.chatId, session.parentRunId, "needs_run", () => turn)
   }
 
   private async runLiveTurn(session: LiveSession, prompt: string): Promise<BackgroundRunOutcome> {

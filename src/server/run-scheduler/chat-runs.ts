@@ -113,7 +113,7 @@ export function createChatRunScheduler(
     },
     liveTurns: () => liveChatRuns(chats()),
     nextTurn,
-    onWaitChanged: (chatId) => { onStateChange(chatId) },
+    onRunsChanged: (chatId) => { onStateChange(chatId) },
     onStartFailed: (chatId, error) => {
       recordTurnError(chats().store, chatId, error.message)
         .then(() => { onStateChange(chatId) })
@@ -122,6 +122,9 @@ export function createChatRunScheduler(
     now: Date.now,
     after: (delayMs, run) => defaultSchedule(run, delayMs),
   })
-  runQuotas?.onChange(() => { scheduler.notify() })
+  runQuotas?.onChange(() => {
+    scheduler.notify()
+    onStateChange()
+  })
   return scheduler
 }

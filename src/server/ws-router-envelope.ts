@@ -265,6 +265,10 @@ export function createEnvelopeBuilder(deps: EnvelopeDeps): EnvelopeBuilder {
         return { type: "inbox", data: deps.inbox?.snapshot() ?? { threads: [], items: [], unreadCount: 0, total: 0 } }
       case "mcp-sources":
         return { type: "mcp-sources", data: deps.mcpSources?.snapshot() ?? { sources: [] } }
+      case "runs":
+        return { type: "runs", data: deps.agent.placement.runsSnapshot() }
+      case "run-quotas":
+        return { type: "run-quotas", data: deps.agent.placement.quotasSnapshot() }
       case "beacons":
         return {
           type: "beacons",

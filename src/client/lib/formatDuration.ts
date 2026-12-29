@@ -36,3 +36,16 @@ export function formatLiveDuration(ms: number): string {
   const s = totalSec % 60
   return `${m}:${s.toString().padStart(2, "0")}`
 }
+
+export function formatTurnDuration(ms: number): string {
+  if (ms < 1000) return `${ms}ms`
+
+  const totalSeconds = Math.floor(ms / 1000)
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+
+  if (hours > 0) return `${hours}h${minutes > 0 ? ` ${minutes}m` : ""}`
+  if (minutes > 0) return `${minutes}m${seconds > 0 ? ` ${seconds}s` : ""}`
+  return `${seconds}s`
+}

@@ -59,7 +59,7 @@ function makeDeps(overrides: Partial<SubagentWiringDeps> = {}): SubagentWiringDe
     },
     startClaudeSessionFn: async (_a) => fakeSession as never,
     subagentOrchestrator: {
-      whileRunBlocked: (_chatId: string, _runId: string | null, work: () => Promise<void>) => work(),
+      whileRunBlocked: (_chatId: string, _runId: string | null, _reason: "needs_answer" | "needs_run", work: () => Promise<void>) => work(),
     } as never,
     codexManager: {} as never,
     antigravityManager: new AntigravityAcpManager(),
@@ -491,7 +491,7 @@ describe("the kanna tools a Claude subagent session receives", () => {
     enqueue: async (chatId, content, origin) => { sent.push({ chatId, content, origin }); return "q-1" },
     startNextQueued: async () => {},
     injectMidTurn: async () => false,
-    whileBlocked: (_runId, work) => work(),
+    whileBlocked: (_runId, _reason, work) => work(),
     after: () => () => {},
     now: () => 0,
     newId: () => "msg-1",

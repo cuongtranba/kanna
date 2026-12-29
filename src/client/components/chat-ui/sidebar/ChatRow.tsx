@@ -8,11 +8,12 @@ import { SessionMark } from "#client/components/ui/session-mark.tsx"
 import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { formatCompactDuration, formatLiveDuration } from "#client/lib/formatDuration.ts"
-import { statusLabel, statusMotionClass } from "#client/lib/statusLabel.ts"
+import { IN_LINE_LABEL, statusLabel, statusMotionClass } from "#client/lib/statusLabel.ts"
 import { formatBackgroundWork } from "#shared/background-work.ts"
 import { chatStatusIndicator, sessionStateBadge } from "#client/lib/chatStatusIndicator.ts"
 import { selectIsSpawning, useNewSessionStore } from "#client/stores/newSessionStore.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { useIsInLine } from "#client/stores/runsStore.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 import { RAIL_BUTTON_CLASS } from "#client/app/rail/railButton.ts"
@@ -83,7 +84,8 @@ function ChatRowImpl({
   ownerVisible = false,
   duplicateTag,
 }: Props) {
-  const isLiveState = (chat.status === "running" || chat.status === "waiting_for_user") && chat.stateEnteredAt != null
+  const inLine = useIsInLine(chat.chatId, chat.status)
+  const isLiveState = !inLine && (chat.status === "running" || chat.status === "waiting_for_user") && chat.stateEnteredAt != null
   const indicator = chatStatusIndicator(chat)
   const backgroundWork = formatBackgroundWork(chat.activity)
   const backgroundLabel = !isLiveState && backgroundWork !== null && indicator?.label === backgroundWork
@@ -92,6 +94,8 @@ function ChatRowImpl({
   let stampLabel: string
   if (isLiveState && chat.stateEnteredAt != null) {
     stampLabel = `${statusLabel(chat.status)} ${formatLiveDuration(nowMs - chat.stateEnteredAt)}`
+  } else if (inLine) {
+    stampLabel = IN_LINE_LABEL
   } else if (backgroundLabel) {
     stampLabel = backgroundLabel
   } else {
@@ -102,7 +106,7 @@ function ChatRowImpl({
   const isActive = activeChatId === chat.chatId
   const taggedTitle = duplicateTag ? `${chat.title} ${duplicateTag}` : chat.title
   const rowName = ownerLabel ? `${taggedTitle} (${ownerLabel})` : taggedTitle
-  const statusHint = isLiveState || backgroundLabel ? stampLabel : [indicator?.label, stampLabel].filter(Boolean).join(" · ")
+  const statusHint = isLiveState || inLine || backgroundLabel ? stampLabel : [indicator?.label, stampLabel].filter(Boolean).join(" · ")
   const hint = [ownerLabel, statusHint].filter(Boolean).join(" · ")
   const shownStatus = railStatus(chat, backgroundWork)
 
@@ -166,7 +170,7 @@ function ChatRowImpl({
         >
           {chat.pinnedAt !== undefined
             ? <WorkspaceIcon name="pin" className="size-4" />
-            : <WorkspaceIcon name={RAIL_STATE_ICONS[shownStatus]} className={cn("size-4", statusMotionClass(shownStatus))} />}
+            : <WorkspaceIcon name={inLine ? "wait" : RAIL_STATE_ICONS[shownStatus]} className={cn("size-4", !inLine && statusMotionClass(shownStatus))} />}
         </span>
       </HoverHint>
     )

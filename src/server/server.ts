@@ -196,7 +196,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     serverSecret: process.env.KANNA_SERVER_SECRET ?? crypto.randomUUID(),
     onStateChange: (chatId) => broadcastChatState?.(chatId),
     getBeacons: () => appSettings.getSnapshot().customBeacons,
-    whileBlocked: (runId, work) => agent.runs.whileBlocked(runId, work),
+    whileBlocked: (...run) => agent.runs.whileBlocked(...run),
   })
 
   store.recoverDanglingChatTools(Date.now())

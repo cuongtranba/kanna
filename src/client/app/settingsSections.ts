@@ -1,4 +1,5 @@
 export const KANNA_PLUGINS_SECTION = "kanna-plugins"
+export const RUN_ENVIRONMENTS_SECTION = "run-environments"
 
 export const SETTINGS_SECTIONS = [
   {
@@ -35,6 +36,11 @@ export const SETTINGS_SECTIONS = [
     id: "subagents",
     label: "Subagents",
     subtitle: "Define reusable agent personas. Mention them in chat with @agent/<name>.",
+  },
+  {
+    id: RUN_ENVIRONMENTS_SECTION,
+    label: "Run environments",
+    subtitle: "Where agents run and how many runs work at once.",
   },
   {
     id: "mcp-servers",
@@ -102,7 +108,7 @@ export interface SettingsNavGroup {
 
 const SETTINGS_GROUPS: ReadonlyArray<{ label: string; ids: readonly SettingsSectionId[] }> = [
   { label: "Workspace", ids: ["general", "keybindings", "changelog"] },
-  { label: "Agents", ids: ["providers", "models", "subagents"] },
+  { label: "Agents", ids: ["providers", "models", "subagents", RUN_ENVIRONMENTS_SECTION] },
   { label: "Authoring", ids: ["skills", "snippets", "instructions"] },
   { label: "Extensions", ids: ["plugins", KANNA_PLUGINS_SECTION] },
   { label: "Connections", ids: ["mcp-servers", "mcp-sources", "remote-mcp", "beacons"] },

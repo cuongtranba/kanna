@@ -1,0 +1,31 @@
+fact: c3-251
+claim: "Run admission is planned in src/server/run-scheduler/plan-runs.ts and held by run-scheduler.ts, quota readings are in src/server/run-quotas, and cloud runs are in src/server/cloud-runs"
+code:
+  - src/server/run-scheduler/plan-runs.ts
+  - src/server/run-scheduler/plan-runs.test.ts
+  - src/shared/run-environments/run-origin.ts
+  - src/shared/run-environments/wait-reason.ts
+  - src/server/run-scheduler/run-scheduler.ts
+  - src/server/run-scheduler/run-scheduler.test.ts
+  - src/server/run-scheduler/chat-runs.ts
+  - src/server/run-scheduler/chat-runs.test.ts
+  - src/server/run-scheduler/chat-worktrees.ts
+  - src/server/run-scheduler/chat-worktrees.test.ts
+  - src/server/test-helpers/run-scheduler.ts
+  - src/server/run-scheduler/run-placement.ts
+  - src/server/run-scheduler/wire-run-environments.ts
+  - src/server/cloud-runs/cloud-runs.ts
+  - src/server/cloud-runs/cloud-runs.test.ts
+  - src/server/cloud-runs/cloud-branch.ts
+  - src/server/cloud-runs/cloud-report.ts
+  - src/server/cloud-runs/cloud-cli.ts
+  - src/server/cloud-runs/cloud-cli.adapter.ts
+  - src/server/cloud-runs/cloud-run-refused.ts
+  - src/shared/run-environments/cloud-run.ts
+  - src/server/run-quotas/run-quotas.ts
+  - src/server/run-quotas/claude-quota.ts
+  - src/server/run-quotas/claude-quota.adapter.ts
+  - src/server/run-quotas/codex-quota.ts
+  - src/server/codex-one-shot-rpc.ts
+  - src/server/signed-in-claude.adapter.ts
+  - src/shared/run-environments/runs-snapshot.ts
