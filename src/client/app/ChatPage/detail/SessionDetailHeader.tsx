@@ -86,7 +86,7 @@ export function SessionDetailHeader() {
   const showsOwner = inspectorSection !== null && (place !== null || branch !== null)
 
   return (
-    <header aria-labelledby={titleId} className="@container pt-2">
+    <header aria-labelledby={titleId} className="@container pt-2 max-md:pt-1">
       <div className="mb-2 flex items-center gap-[9px] max-md:mb-3">
         <ProjectBadge projectId={projectId} className="max-roomy:size-[31px]" />
         <div className="flex min-w-0 flex-col">
