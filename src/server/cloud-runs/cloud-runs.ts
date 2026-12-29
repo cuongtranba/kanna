@@ -50,8 +50,8 @@ function watchDelay(watchedMs: number): number {
   return watchedMs < FAST_WATCH_MS ? 15_000 : 60_000
 }
 
-function status(text: string): HarnessEvent {
-  return { type: "transcript", entry: timestamped({ kind: "status", status: text, persistent: true }) }
+function status(text: string, tone?: "info"): HarnessEvent {
+  return { type: "transcript", entry: timestamped({ kind: "status", status: text, persistent: true, tone }) }
 }
 
 function result(text: string, isError: boolean, durationMs: number): HarnessEvent {
@@ -108,6 +108,7 @@ export class CloudRuns {
       kind: "status",
       status: `This chat continues on this machine, on branch ${run.branch}, at ${here.folder}.`,
       persistent: true,
+      tone: "info",
     }))
   }
 
@@ -148,7 +149,7 @@ export class CloudRuns {
       const run: CloudRun = { ...launching, state: "working", sessionId: session.sessionId, sessionUrl: session.url }
       await store.setCloudRun(chat.id, run)
       await store.setSessionTokenForProvider(chat.id, "claude", null)
-      await this.note(chat.id, `Running in Claude cloud on branch ${branch}. No agent runs on this machine meanwhile.`)
+      await this.note(chat.id, `Running in Claude cloud on branch ${branch}. No agent runs on this machine meanwhile.`, "info")
       return run
     } catch (error) {
       await store.setCloudRun(chat.id, null)
@@ -190,8 +191,8 @@ export class CloudRuns {
     return { runId, baseSha: sha, seenSha: sha, startedAt: now, lastPushAt: now, model: request.model, runOrigin: request.runOrigin }
   }
 
-  private async note(chatId: string, text: string): Promise<void> {
-    await this.ports.store.appendMessage(chatId, timestamped({ kind: "status", status: text, persistent: true }))
+  private async note(chatId: string, text: string, tone?: "info"): Promise<void> {
+    await this.ports.store.appendMessage(chatId, timestamped({ kind: "status", status: text, persistent: true, tone }))
   }
 
   private watch(chatId: string, run: CloudRun): HarnessTurn {
@@ -259,7 +260,7 @@ export class CloudRuns {
         if (signal.aborted) return
         if (commits === null) continue
         quietNoted = false
-        if (commits.length > 0) yield status(pushedNotice(commits))
+        if (commits.length > 0) yield status(pushedNotice(commits), "info")
         const report = reportIn(commits, run.runId)
         const pushed = { seenSha: heads.branchHead, lastPushAt: now() }
         if (!report) {

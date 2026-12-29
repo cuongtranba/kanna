@@ -52,6 +52,7 @@ export function createChatWorktrees(
       kind: "status",
       status: openingNotice(branch, worktree.path, fileCount),
       persistent: true,
+      tone: "info",
     }))
   }
 
