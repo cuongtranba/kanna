@@ -7,7 +7,11 @@ import {
   normalizeDefaultProvider,
   normalizeProviderDefaults,
 } from "#shared/settings/provider-defaults.ts"
-import type { CustomModelEntry } from "#shared/provider-model-types.ts"
+import {
+  DEFAULT_OPENROUTER_SDK_MODEL,
+  RETIRED_OPENROUTER_DEFAULT_MODELS,
+  type CustomModelEntry,
+} from "#shared/provider-model-types.ts"
 
 describe("normalizeDefaultProvider", () => {
   test("accepts every agent provider and last_used is the fallback", () => {
@@ -22,6 +26,20 @@ describe("normalizeDefaultProvider", () => {
 describe("normalizeProviderDefaults", () => {
   test("an absent value normalizes to the defaults", () => {
     expect(normalizeProviderDefaults(undefined)).toEqual(createDefaultProviderDefaults())
+  })
+
+  test("a stored retired OpenRouter default migrates to the current default", () => {
+    expect(normalizeProviderDefaults({ openrouter: { model: "moonshotai/kimi-k2.5:nitro" } }).openrouter.model)
+      .toBe(DEFAULT_OPENROUTER_SDK_MODEL)
+  })
+
+  test("a stored OpenRouter model that was never a Kanna default is kept", () => {
+    expect(normalizeProviderDefaults({ openrouter: { model: "qwen/qwen3.7-plus" } }).openrouter.model)
+      .toBe("qwen/qwen3.7-plus")
+  })
+
+  test("the current OpenRouter default is not a retired default", () => {
+    expect(RETIRED_OPENROUTER_DEFAULT_MODELS).not.toContain(DEFAULT_OPENROUTER_SDK_MODEL)
   })
 
   test("the legacy effort field is used when modelOptions carries no valid effort", () => {
