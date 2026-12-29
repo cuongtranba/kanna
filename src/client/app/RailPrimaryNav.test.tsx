@@ -58,6 +58,12 @@ describe("RailPrimaryNav", () => {
     }
   })
 
+  test("Inbox draws its name like every other destination, and with nothing unread no row in the rail is a filled slab", () => {
+    const markup = render()
+    expect(markup).toMatch(/<span class="min-w-0 flex-1 truncate">Inbox</)
+    expect(markup).not.toContain("bg-primary")
+  })
+
   test("contributes nothing when no plugin supplied a sidebar item", () => {
     expect(render()).not.toContain("plugin-sidebar-items")
   })
