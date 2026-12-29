@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.152.2](https://github.com/cuongtranba/kanna/compare/v1.152.1...v1.152.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **cloud:** accept the Claude CLI trust prompt when a cloud run starts ([#1925](https://github.com/cuongtranba/kanna/issues/1925)) ([b93a688](https://github.com/cuongtranba/kanna/commit/b93a688d8c0b319bd5589cf97e675b51b6e9ac8f))
+
 ## [1.152.1](https://github.com/cuongtranba/kanna/compare/v1.152.0...v1.152.1) (2026-12-29)
 
 
