@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.152.1](https://github.com/cuongtranba/kanna/compare/v1.152.0...v1.152.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ksep:** let research reach the Antigravity changelog ([#1921](https://github.com/cuongtranba/kanna/issues/1921)) ([62f97c3](https://github.com/cuongtranba/kanna/commit/62f97c32ec17c45c203490955c88afae4b1777e3)), refs [#1918](https://github.com/cuongtranba/kanna/issues/1918)
+
 ## [1.152.0](https://github.com/cuongtranba/kanna/compare/v1.151.1...v1.152.0) (2026-12-29)
 
 
