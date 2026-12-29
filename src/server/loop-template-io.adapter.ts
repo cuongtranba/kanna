@@ -20,6 +20,12 @@ export async function isWorktreeOfSameRepo(projectCwd: string, workdir: string):
   return path.resolve(project.stdout) === path.resolve(target.stdout)
 }
 
+export async function projectWorktreeRoot(projectCwd: string, folder: string): Promise<string | null> {
+  if (!(await isWorktreeOfSameRepo(projectCwd, folder))) return null
+  const root = await git(["rev-parse", "--show-toplevel"], folder)
+  return root.ok && root.stdout !== "" ? root.stdout : null
+}
+
 export async function readOracleScript(
   workdirAbs: string,
   scriptPath: string,

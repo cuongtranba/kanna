@@ -196,7 +196,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     serverSecret: process.env.KANNA_SERVER_SECRET ?? crypto.randomUUID(),
     onStateChange: (chatId) => broadcastChatState?.(chatId),
     getBeacons: () => appSettings.getSnapshot().customBeacons,
-    whileBlocked: (runId, work) => agent.runs.whileBlocked(runId, work),
+    whileBlocked: (...run) => agent.runs.whileBlocked(...run),
   })
 
   store.recoverDanglingChatTools(Date.now())
@@ -441,7 +441,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     },
     getAppSettingsSnapshot,
     getRunVariables,
-    ...wireRunEnvironments(store, getAppSettingsSnapshot, oauthPool),
+    ...wireRunEnvironments(store, appSettings, oauthPool),
     persistOAuthState,
     readLlmProvider: llmProvider.read,
     getCustomProviderCredential: (id) => appSettings.getCustomProviderCredential(id),
@@ -587,7 +587,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   lifetime.defer("teardown", () => router.dispose())
   lifetime.defer("teardown", () => agent.dispose())
   lifetime.defer("settle", async () => {
-    for (const chatId of agent.placement.localTurnChatIds()) {
+    for (const chatId of agent.placement.beginShutdown()) {
       await agent.cancel(chatId)
     }
     await agent.drainCronOutcomes()

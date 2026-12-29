@@ -1,7 +1,7 @@
 ---
 id: c3-206
 c3-version: 4
-c3-seal: 4173660b2e65d483240ad12d15ca0d5ae91ee958acd6e77191fbca16aedf382f
+c3-seal: 8ba0d78122d57b4f9d11d7a814e0cffabaf7054793cb64ee2a0544919eb8efa6
 title: event-store
 type: component
 category: foundation
@@ -73,6 +73,7 @@ Owns the JSONL event logs: append-only writes, in-order replay on boot, and snap
 | snapshotAndTruncateLogs() | OUT | Writes snapshot.json + truncates the replayed JSONL logs; transcripts are left alone | c3-206 | src/server/event-store.ts |
 | tap (EventStoreTap) | OUT | Optional slot called after applyStoreEvent for every applied event and after the transcript write for every appended entry; set by server boot after initialize so replay publishes nothing | c3-246 | src/server/event-store.ts |
 | Log catalogue and route table | OUT | event-logs.ts names every log (REPLAYED_LOGS, PERIPHERAL_LOGS) and its on-disk layout; event-routes.ts maps each event family to its log and replay priority; event-store-writer.ts LogWriter serializes appends through one serial queue | c3-207 | src/server/event-routes.ts |
+| Run records | IN | A queued message carries its run origin; a chat carries its run environment and its cloud run, so the line and the cloud watch survive a restart | c3-251 | src/server/event-store.ts |
 
 ## Change Safety
 

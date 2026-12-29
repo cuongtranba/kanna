@@ -29,14 +29,14 @@ export class RunQuotas {
     this.now = ports.now ?? Date.now
   }
 
-  signedInAccount(harness: RunHarness): readonly QuotaWindow[] {
+  signedInAccount(harness: RunHarness): readonly QuotaWindow[] | null {
     const reading = this.readings.get(harness)
     if (!reading || this.now() - reading.checkedAt >= QUOTA_TTL_MS) void this.refresh(harness)
-    return (reading?.windows ?? []).filter(({ resetsAt }) => resetsAt === null || resetsAt > this.now())
+    return reading === undefined ? null : reading.windows.filter(({ resetsAt }) => resetsAt === null || resetsAt > this.now())
   }
 
   covering(harness: RunHarness, kind: RunEnvironmentPublic["kind"]): readonly QuotaWindow[] {
-    return kind === "local" && this.ports.localRunsUseOtherAccount(harness) ? [] : this.signedInAccount(harness)
+    return kind === "local" && this.ports.localRunsUseOtherAccount(harness) ? [] : this.signedInAccount(harness) ?? []
   }
 
   onChange(listener: () => void): () => void {

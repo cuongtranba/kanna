@@ -1,10 +1,10 @@
 ---
 id: adr-20261229-run-environments
-c3-seal: 203e9cfec6b77a85470420616efdaca59d26f4885c80ca53cc70af1abb1ce64d
+c3-seal: 9ac82944b6fc8a6b446f6f59f166d08cadf800e7bc21c00e0fbe427e70868e56
 title: run-environments
 type: adr
 goal: 'Give Kanna run environments: a place where agents run, with a number of run slots shared by every provider, so the owner decides how much works at once on the machine and can send a run to Claude cloud where it executes with no agent process left on the machine. One scheduler decides which run starts, on which slot, and tells every other run why it waits.'
-status: proposed
+status: done
 date: "2026-12-29"
 ---
 

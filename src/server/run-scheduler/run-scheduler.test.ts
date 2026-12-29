@@ -39,7 +39,7 @@ function office({ slots, keptSlots = 0 }: { slots: number; keptSlots?: number })
         },
       }
     },
-    onWaitChanged: () => {},
+    onRunsChanged: () => {},
     onStartFailed: (chatId) => { failures.push(chatId) },
     now: () => state.clock,
     after: (delayMs, callback) => {
@@ -112,9 +112,10 @@ describe("RunScheduler", () => {
     const answer = gate()
     await ask("asking", { origin: "loop" })
     await ask("next", { origin: "user" })
-    const resumed = scheduler.whileBlocked("asking", () => answer.opened)
+    const resumed = scheduler.whileBlocked("asking", "needs_answer", () => answer.opened)
     await settle()
     expect(working()).toEqual(["asking", "next"])
+    expect(scheduler.blockedRuns().map(({ runId, reason }) => [runId, reason.kind])).toEqual([["asking", "needs_answer"]])
 
     await ask("later", { origin: "user" })
     answer.open()
@@ -137,7 +138,7 @@ describe("RunScheduler", () => {
       release?.()
       return whileWorking
     }
-    const seen = scheduler.whileBlocked("parent", child)
+    const seen = scheduler.whileBlocked("parent", "needs_run", child)
     await settle()
 
     expect(await seen).toEqual(["child"])
@@ -160,7 +161,7 @@ describe("RunScheduler", () => {
     const { scheduler, ask, finish, settle, working } = office({ slots: 1 })
     const answer = gate()
     await ask("cancelled", { origin: "user" })
-    const blocked = scheduler.whileBlocked("cancelled", () => answer.opened)
+    const blocked = scheduler.whileBlocked("cancelled", "needs_answer", () => answer.opened)
     await finish("cancelled")
     answer.open()
     await settle()

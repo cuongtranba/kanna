@@ -9,7 +9,7 @@ export function testRunScheduler(slots = 50, ports: Partial<RunSchedulerPorts> =
     quotaOf: () => null,
     liveTurns: () => [],
     nextTurn: () => null,
-    onWaitChanged: () => {},
+    onRunsChanged: () => {},
     onStartFailed: () => {},
     now: Date.now,
     after: (delayMs, run) => {

@@ -1,7 +1,7 @@
 ---
 id: c3-210
 c3-version: 4
-c3-seal: dd3c5a662093f701d9db462c85f2b2de65ea5537572bba440f24bf72dcc2255f
+c3-seal: 8ef82e83384b36aefceab4b8a3b1e2c44da6bd26b99ad97d3d823ca5809fd4a6
 title: agent-coordinator
 type: component
 category: feature
@@ -51,7 +51,7 @@ Owns the agent turn lifecycle: receives `chat.send` commands, picks the provider
 | Aspect | Detail | Reference |
 | --- | --- | --- |
 | Outcome | UI streams a coherent turn from any supported provider | c3-101 |
-| Primary path | chat.send → start session → stream events → finalize turn | c3-208 |
+| Primary path | chat.send → admitted to a slot of the chat's run environment → start session → stream events → finalize turn; a message that is not admitted stays queued with its reason (c3-251) | c3-208 |
 | Subagent live progress | onEntry fires onRunProgress directly (not chained on write chain) so UI updates synchronously with in-memory state; onChunk fires a debounced onRunProgress 100 ms after the last chunk for streaming text visibility. See adr-20260519-subagent-live-progress-decouple. | c3-207 |
 | Alternate — cancel | chat.cancel propagates to provider; reaches a turn at any lifecycle point (booting / active / self-wake) | c3-211 |
 | Alternate — resume | Resume reuses live session if available | c3-211 |

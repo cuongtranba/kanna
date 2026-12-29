@@ -16,7 +16,7 @@ import { useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
 import { WrongProjectButton } from "#client/app/ChatPage/detail/WrongProjectButton.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { CARD_GHOST_ACTION, TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
-import { SessionStatus } from "#client/app/project/SessionStatus.tsx"
+import { ChatSessionStatus } from "#client/app/project/SessionStatus.tsx"
 import { ChatTabScopedStore, type SessionDetailView } from "#client/stores/chatTabScopedStore.ts"
 
 const TAB_CLASS = cn("flex shrink-0 items-center gap-[7px] rounded-[8px] max-roomy:whitespace-nowrap px-3 py-1.5 text-sm leading-[1.45] max-roomy:p-1.5 max-roomy:text-13", TOUCH_HIT_AREA)
@@ -112,7 +112,7 @@ export function SessionDetailHeader() {
           </Button>
         ) : null}
         <span aria-hidden className="ml-auto" />
-        <SessionStatus status={status} />
+        <ChatSessionStatus chatId={chatId} status={status} />
         <Button
           variant="none"
           size="none"

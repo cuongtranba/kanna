@@ -66,7 +66,7 @@ export function localEnvironmentOf<E extends { readonly id: string }>(environmen
 }
 
 const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
-const SECRET_NAME = /key|token|secret|pass|credential|auth|private|dsn|cookie|connection|database_url/i
+const SECRET_NAME = /key|token|secret|pass|credential|auth|private|dsn|cookie|connection|webhook|ur[il]$|(?:^|_)pat(?:$|_)/i
 
 export function variableNameViolation(name: string): string | null {
   return VARIABLE_NAME.test(name) ? null : "A variable name uses letters, digits and underscores, and does not start with a digit."

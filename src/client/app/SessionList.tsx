@@ -18,7 +18,7 @@ import { cn } from "#client/lib/utils.ts"
 import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
 import { getProviderCatalog } from "#shared/provider-model-types.ts"
 import { DEFAULT_SCOPE_VIEW, useSessionScopeStore, type ScopeView, type SessionDensity } from "#client/stores/sessionScopeStore.ts"
-import { SessionStatus } from "#client/app/project/SessionStatus.tsx"
+import { ChatSessionStatus } from "#client/app/project/SessionStatus.tsx"
 
 const NO_MUTED: ReadonlySet<string> = new Set()
 
@@ -173,7 +173,7 @@ export function SessionListRow({ entry, nowMs, muted, density = "comfortable", o
       <span aria-hidden className="ml-auto" />
       {muted ? <BellOff aria-label="Silenced" className="size-3.5 shrink-0 text-muted-foreground" /> : null}
       {entry.row.hasProblem ? <TriangleAlert aria-label="Has a problem" className="size-3.5 shrink-0 text-warning-text" /> : null}
-      <SessionStatus status={entry.status} />
+      <ChatSessionStatus chatId={entry.chatId} status={entry.status} />
       <span className="w-[65px] shrink-0 text-right text-13 text-row-meta max-roomy:hidden">{age}</span>
     </button>
   )

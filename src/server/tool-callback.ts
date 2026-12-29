@@ -226,7 +226,7 @@ export function createToolCallbackService(opts: ToolCallbackServiceArgs): ToolCa
         void persistPut(req)
         return pending
       }
-      return opts.whileBlocked ? opts.whileBlocked(args.runId ?? args.chatId, answer) : answer()
+      return opts.whileBlocked ? opts.whileBlocked(args.runId ?? args.chatId, "needs_answer", answer) : answer()
     },
 
     async answer(id, decision) {

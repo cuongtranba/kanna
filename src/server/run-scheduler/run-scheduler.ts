@@ -2,14 +2,14 @@ import { log } from "#shared/log.ts"
 import { errorMessage } from "#shared/errors.ts"
 import type { AgentProvider } from "#shared/core-types.ts"
 import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
-import type { RunWaitReason } from "#shared/run-environments/wait-reason.ts"
+import type { SlotClass } from "#shared/run-environments/runs-snapshot.ts"
+import type { BlockedReason, RunWaitReason } from "#shared/run-environments/wait-reason.ts"
 import {
   planRuns,
   type EnvironmentCapacity,
   type PlannedRun,
   type QuotaLookup,
   type RunningRun,
-  type SlotClass,
   type WaitingRun,
 } from "#server/run-scheduler/plan-runs.ts"
 
@@ -34,7 +34,7 @@ export interface RunSchedulerPorts {
   readonly quotaOf: QuotaLookup
   liveTurns(): readonly LiveRun[]
   nextTurn(chatId: string, wish: TurnWish): NextTurn | null
-  onWaitChanged(chatId: string): void
+  onRunsChanged(chatId: string): void
   onStartFailed(chatId: string, error: Error): void
   now(): number
   after(delayMs: number, run: () => void): () => void
@@ -52,6 +52,15 @@ export interface RunInLine {
   readonly startsAt: number | null
 }
 
+export interface OccupiedSlot extends RunningRun {
+  readonly origin: RunOrigin
+  readonly startedAt: number | null
+}
+
+export interface BlockedRun extends LiveRun {
+  readonly reason: BlockedReason
+}
+
 interface LineEntry {
   readonly wish: TurnWish
   readonly since: number
@@ -66,20 +75,21 @@ const MAX_TIMER_MS = 2_147_483_647
 const QUOTA_RECHECK_MS = 5 * 60_000
 
 function nextLook({ reason, startsAt }: RunInLine, now: number): number[] {
-  if (startsAt !== null) return [startsAt]
-  return reason.kind === "quota_paused" || reason.kind === "quota_reached" ? [now + QUOTA_RECHECK_MS] : []
+  const recheck = reason.kind === "quota_paused" || reason.kind === "quota_reached" ? [now + QUOTA_RECHECK_MS] : []
+  return startsAt === null ? recheck : [startsAt, ...recheck]
 }
 
 export class RunScheduler {
   private readonly line = new Map<string, LineEntry>()
   private readonly starting = new Map<string, LiveRun>()
   private readonly leases = new Map<string, WaitingRun>()
-  private readonly blockers = new Map<string, number>()
+  private readonly blockers = new Map<string, { count: number; reason: BlockedReason }>()
   private readonly seekers = new Map<string, SlotSeeker>()
-  private readonly slotClasses = new Map<string, SlotClass>()
+  private readonly slots = new Map<string, { slot: SlotClass; startedAt: number }>()
   private inLine: readonly RunInLine[] = []
   private cancelPump: (() => void) | null = null
   private cancelWake: (() => void) | null = null
+  private closed = false
 
   constructor(private readonly ports: RunSchedulerPorts) {}
 
@@ -119,6 +129,7 @@ export class RunScheduler {
         if (this.leases.get(run.runId) !== request) return
         this.leases.delete(run.runId)
         this.pumpSoon()
+        this.ports.onRunsChanged(run.chatId)
       }
     })
   }
@@ -131,19 +142,20 @@ export class RunScheduler {
     this.pumpSoon()
   }
 
-  async whileBlocked<T>(runId: string, work: () => Promise<T>): Promise<T> {
+  async whileBlocked<T>(runId: string, reason: BlockedReason["kind"], work: () => Promise<T>): Promise<T> {
     const run = this.occupants().get(runId)
     if (!run) return work()
-    this.blockers.set(runId, (this.blockers.get(runId) ?? 0) + 1)
+    this.blockers.set(runId, { count: (this.blockers.get(runId)?.count ?? 0) + 1, reason: { kind: reason } })
     this.seekers.get(runId)?.settle(true)
     this.seekers.delete(runId)
     this.pumpSoon()
+    this.ports.onRunsChanged(run.chatId)
     try {
       return await work()
     } finally {
-      const left = (this.blockers.get(runId) ?? 1) - 1
-      if (this.blockers.has(runId)) this.blockers.set(runId, left)
-      if (left === 0 && this.blockers.has(runId)) await this.seek({ ...run, resuming: true, since: this.ports.now() })
+      const blocker = this.blockers.get(runId)
+      if (blocker) blocker.count -= 1
+      if (blocker?.count === 0) await this.seek({ ...run, resuming: true, since: this.ports.now() })
     }
   }
 
@@ -155,11 +167,23 @@ export class RunScheduler {
     return this.inLine
   }
 
-  runningRuns(): readonly RunningRun[] {
+  runningRuns(): readonly OccupiedSlot[] {
     return this.working(this.occupants())
   }
 
+  blockedRuns(): readonly BlockedRun[] {
+    return [...this.occupants().values()].flatMap((run) => {
+      const blocker = this.blockers.get(run.runId)
+      return blocker && blocker.count > 0 ? [{ ...run, reason: blocker.reason }] : []
+    })
+  }
+
+  close(): void {
+    this.closed = true
+  }
+
   dispose(): void {
+    this.close()
     this.cancelPump?.()
     this.cancelWake?.()
     this.cancelPump = null
@@ -191,15 +215,15 @@ export class RunScheduler {
     return runs
   }
 
-  private working(occupants: ReadonlyMap<string, LiveRun>): RunningRun[] {
+  private working(occupants: ReadonlyMap<string, LiveRun>): OccupiedSlot[] {
     return [...occupants.values()]
       .filter((run) => !this.blockers.has(run.runId))
-      .map((run) => ({ ...run, slot: this.slotClasses.get(run.runId) ?? "shared" }))
+      .map((run) => ({ ...run, slot: "shared", startedAt: null, ...this.slots.get(run.runId) }))
   }
 
   private forgetEndedRuns(occupants: ReadonlyMap<string, LiveRun>): void {
-    for (const runId of this.slotClasses.keys()) {
-      if (!occupants.has(runId)) this.slotClasses.delete(runId)
+    for (const runId of this.slots.keys()) {
+      if (!occupants.has(runId)) this.slots.delete(runId)
     }
     for (const runId of this.blockers.keys()) {
       if (occupants.has(runId)) continue
@@ -214,6 +238,7 @@ export class RunScheduler {
     this.cancelPump = null
     const occupants = this.occupants()
     this.forgetEndedRuns(occupants)
+    if (this.closed) return { launched: new Map(), admitted: false }
 
     const launched = new Map<string, Promise<void>>()
     const turns = new Map<string, NextTurn & { run: LiveRun }>()
@@ -241,7 +266,7 @@ export class RunScheduler {
 
     let admitted = false
     for (const { runId, slot } of plan.admitted) {
-      this.slotClasses.set(runId, slot)
+      this.slots.set(runId, { slot, startedAt: this.slots.get(runId)?.startedAt ?? this.ports.now() })
       const seeker = this.seekers.get(runId)
       const turn = turns.get(runId)
       if (seeker) {
@@ -249,6 +274,7 @@ export class RunScheduler {
         if (seeker.run.resuming) this.blockers.delete(runId)
         else this.leases.set(runId, seeker.run)
         seeker.settle(true)
+        this.ports.onRunsChanged(seeker.run.chatId)
       } else if (candidate?.runId === runId) {
         admitted = true
       } else if (turn) {
@@ -274,7 +300,7 @@ export class RunScheduler {
     this.wakeAtFirstStart(next)
     const changed = [...before.values(), ...after.values()].filter(({ runId }) =>
       JSON.stringify(before.get(runId)) !== JSON.stringify(after.get(runId)))
-    for (const chatId of new Set(changed.map((run) => run.chatId))) this.ports.onWaitChanged(chatId)
+    for (const chatId of new Set(changed.map((run) => run.chatId))) this.ports.onRunsChanged(chatId)
   }
 
   private wakeAtFirstStart(line: readonly RunInLine[]): void {

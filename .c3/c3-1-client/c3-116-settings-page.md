@@ -1,7 +1,7 @@
 ---
 id: c3-116
 c3-version: 4
-c3-seal: 69b3ffb4869b42bfba4602395136f9723bbf652cd15642f55ad1679df845de8e
+c3-seal: 429839fd507a0242e75084606f22e230b47a01e0d87ed68845704bab16cb2013
 title: settings-page
 type: component
 category: feature
@@ -73,6 +73,7 @@ Typography scale is a root-font-size UI zoom: the row writes `typography.scale` 
 | Share expiry row | IN/OUT | "Public share links" row: default expiry in hours, wired through settings.writeAppSettingsPatch | c3-228 | src/client/app/GeneralShareRow.tsx |
 | Typography Scale row | IN/OUT | Five-step UI zoom (sm/md/lg/xl/xxl). Shows the effective step, flags a device override, offers "Use account default". Writes the account default via settings.writeAppSettingsPatch ({ typography: { scale } }) | c3-102 | src/client/app/GeneralAppearanceRows.tsx |
 | Plugins section | IN/OUT | Lists installed Claude Code and Codex plugins by source with update availability from c3-237; Refresh sends packages.checkUpdates and a per-plugin button sends packages.update | c3-237 | src/client/components/settings/CliPluginPackagesSection.tsx |
+| Run environments section | IN/OUT | Lists environments with their slots, the waiting runs with reason and quota per provider from the runs and run-quotas topics; the page of one environment writes slots, kept slots, provider limits, warm processes, variables and folder policy; a saved secret is never shown | c3-251 | src/client/app/run-environments/RunEnvironmentsSection.tsx |
 
 ## Change Safety
 

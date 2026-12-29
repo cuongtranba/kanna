@@ -59,3 +59,17 @@ code:
   - src/client/app/useAppSettingsWriter.ts
   - src/client/app/useChangelog.ts
   - src/client/components/settings/PackageUpdateBadge.tsx
+  - src/client/app/run-environments/EnvironmentBlock.tsx
+  - src/client/app/run-environments/EnvironmentTable.tsx
+  - src/client/app/run-environments/EnvironmentVariables.store.ts
+  - src/client/app/run-environments/EnvironmentVariables.tsx
+  - src/client/app/run-environments/NumberField.tsx
+  - src/client/app/run-environments/ProviderQuotaTable.tsx
+  - src/client/app/run-environments/RunEnvironmentPage.tsx
+  - src/client/app/run-environments/RunEnvironmentsList.tsx
+  - src/client/app/run-environments/RunEnvironmentsSection.test.tsx
+  - src/client/app/run-environments/RunEnvironmentsSection.tsx
+  - src/client/app/run-environments/RunInCloudButton.tsx
+  - src/client/app/run-environments/useRunQuotas.ts
+  - src/client/app/run-environments/useWaitingLine.ts
+  - src/client/stores/runEnvironmentsSectionStore.ts

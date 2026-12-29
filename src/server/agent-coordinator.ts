@@ -166,7 +166,7 @@ import { createCronRepair } from "#server/cron/repair.ts"
 import { createCronConfirm } from "#server/cron/confirm.ts"
 import { createModelEscalation, type ModelEscalation } from "#server/model-escalation.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
-import { createChatPlacement, createRunPlacement } from "#server/run-scheduler/run-placement.ts"
+import { createChatPlacement, createRunPlacement, type PlacedChats } from "#server/run-scheduler/run-placement.ts"
 import type { RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
 import { createChatRunScheduler, subagentRun } from "#server/run-scheduler/chat-runs.ts"
 import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
@@ -196,7 +196,7 @@ type SessionRegistry =
   & StartTurnDeps
   & SpawnClaudeTurnDeps
   & RunClaudeSessionDeps
-  & RunTurnDeps
+  & RunTurnDeps & Pick<PlacedChats, "runQuotas" | "runs">
 
 export class AgentCoordinator {
   readonly store: EventStore

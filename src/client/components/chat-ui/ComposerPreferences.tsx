@@ -3,6 +3,7 @@ import { Button } from "#client/components/ui/button.tsx"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "#client/components/ui/dialog.tsx"
 import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
 import { ChatPreferenceControls, ProviderModelLabel, modelLabelOf, type ModelLock, type ModelOptionChange } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { EnvironmentPicker, type EnvironmentChoice } from "#client/components/chat-ui/EnvironmentPicker.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { selectCustomModels, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
@@ -14,6 +15,7 @@ export interface ComposerPreferences {
   availableProviders: readonly ProviderCatalogEntry[]
   chooseModel: (model: string) => void
   modelLock?: ModelLock | null
+  environment?: EnvironmentChoice | null
 }
 
 function withModelOption(state: ComposerState, change: ModelOptionChange, customModels: readonly CustomModelEntry[]): ComposerState {
@@ -38,7 +40,7 @@ interface ComposerPreferencesProps {
 }
 
 export function ComposerPreferencesRow({ composerId, preferences, foldsEarly }: ComposerPreferencesProps) {
-  const { state, availableProviders, chooseModel, modelLock = null } = preferences
+  const { state, availableProviders, chooseModel, modelLock = null, environment = null } = preferences
   const open = ChatTabScopedStore.useScopedStore((store) => store.chatSettingsOpen)
   const setOpen = ChatTabScopedStore.useScopedStore((store) => store.setChatSettingsOpen)
   const customModels = useAppSettingsStore(selectCustomModels)
@@ -60,7 +62,9 @@ export function ComposerPreferencesRow({ composerId, preferences, foldsEarly }: 
       onPlanModeChange={(planMode) => setChatComposerPlanMode(composerId, planMode)}
       includePlanMode={provider?.supportsPlanMode ?? false}
       className={className}
-    />
+    >
+      {environment ? <EnvironmentPicker choice={environment} provider={provider?.id ?? state.provider} /> : null}
+    </ChatPreferenceControls>
   )
 
   return (
@@ -91,7 +95,7 @@ export function ComposerPreferencesRow({ composerId, preferences, foldsEarly }: 
         >
           <DialogHeader>
             <DialogTitle>Chat settings</DialogTitle>
-            <DialogDescription>Choose the provider, model, reasoning, context, and permission mode for this chat.</DialogDescription>
+            <DialogDescription>Choose the provider, model, reasoning, context, permission mode, and run environment for this chat.</DialogDescription>
           </DialogHeader>
           <DialogBody>{renderControls("flex-col items-stretch gap-2 *:min-h-11 *:bg-secondary")}</DialogBody>
         </DialogContent>

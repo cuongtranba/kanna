@@ -352,6 +352,7 @@ interface ChatPreferenceControlsProps {
   onPlanModeChange?: (planMode: boolean) => void
   includePlanMode?: boolean
   className?: string
+  children?: React.ReactNode
 }
 
 export function ChatPreferenceControls({
@@ -367,6 +368,7 @@ export function ChatPreferenceControls({
   onPlanModeChange,
   includePlanMode = true,
   className,
+  children,
 }: ChatPreferenceControlsProps) {
   const customModels = useAppSettingsStore(selectCustomModels)
   const providerConfig = availableProviders.find((provider) => provider.id === selectedProvider) ?? availableProviders[0]
@@ -526,6 +528,8 @@ export function ChatPreferenceControls({
           )}
         </InputPopover>
       ) : null}
+
+      {children}
     </div>
   )
 }

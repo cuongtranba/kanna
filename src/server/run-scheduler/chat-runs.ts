@@ -102,7 +102,7 @@ function pausePercent(harness: RunHarness, pause: RunQuotaPause = RUN_QUOTA_PAUS
 }
 
 export function createChatRunScheduler(
-  { getAppSettingsSnapshot = () => ({}), runQuotas, onStateChange }: Pick<AgentCoordinatorArgs, "getAppSettingsSnapshot" | "runQuotas" | "onStateChange">,
+  { getAppSettingsSnapshot = () => ({}), onAppSettingsChange, runQuotas, onStateChange }: Pick<AgentCoordinatorArgs, "getAppSettingsSnapshot" | "onAppSettingsChange" | "runQuotas" | "onStateChange">,
   { chats, nextTurn }: { readonly chats: () => LiveChats; readonly nextTurn: RunSchedulerPorts["nextTurn"] },
 ): RunScheduler {
   const scheduler = new RunScheduler({
@@ -113,7 +113,7 @@ export function createChatRunScheduler(
     },
     liveTurns: () => liveChatRuns(chats()),
     nextTurn,
-    onWaitChanged: (chatId) => { onStateChange(chatId) },
+    onRunsChanged: (chatId) => { onStateChange(chatId) },
     onStartFailed: (chatId, error) => {
       recordTurnError(chats().store, chatId, error.message)
         .then(() => { onStateChange(chatId) })
@@ -122,6 +122,10 @@ export function createChatRunScheduler(
     now: Date.now,
     after: (delayMs, run) => defaultSchedule(run, delayMs),
   })
-  runQuotas?.onChange(() => { scheduler.notify() })
+  onAppSettingsChange?.(() => { scheduler.notify() })
+  runQuotas?.onChange(() => {
+    scheduler.notify()
+    onStateChange()
+  })
   return scheduler
 }

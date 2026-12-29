@@ -89,7 +89,7 @@ function createPeerMessenger(
     injectMidTurn: (chatId, queuedMessageId) => agent().midTurnDelivery.injectQueuedMessage(chatId, queuedMessageId),
     deliverToRun: (chatId, runId, content, origin) =>
       Promise.resolve(agent().getSubagentOrchestrator().deliverToRun(chatId, runId, content, origin)),
-    whileBlocked: (runId, work) => agent().runs.whileBlocked(runId, work),
+    whileBlocked: (...run) => agent().runs.whileBlocked(...run),
     after: (delayMs, run) => {
       const timer = setTimeout(run, delayMs)
       return () => clearTimeout(timer)

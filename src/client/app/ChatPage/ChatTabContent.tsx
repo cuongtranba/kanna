@@ -21,6 +21,7 @@ import { EMPTY_CRON_JOBS, EMPTY_SCHEDULES } from "#client/app/KannaTranscript.ts
 import { findRetryPromptForResult } from "#client/lib/retryPrompt.ts"
 import { useChatShares } from "#client/components/share/useChatShares.ts"
 import { COMPOSE_CHAT_KEY } from "#client/app/useAppGlobalState.ts"
+import { ChatRunNotice } from "#client/app/ChatPage/ChatRunNotice.tsx"
 import { ChatTranscriptViewport } from "#client/app/ChatPage/ChatTranscriptViewport.tsx"
 import { SessionDetailHeader } from "#client/app/ChatPage/detail/SessionDetailHeader.tsx"
 import { SessionActivity } from "#client/app/ChatPage/detail/SessionActivity.tsx"
@@ -639,6 +640,7 @@ export function ChatTabContent({
       </CardContent>
 
       <div className="relative z-20 shrink-0 bg-background">
+          {state.runtime ? <ChatRunNotice runtime={state.runtime} /> : null}
           <ChatInput
             ref={chatInputRef}
             inputElementRef={chatInputElementRef}
@@ -653,6 +655,7 @@ export function ChatTabContent({
             harness={projectHarness}
             activeProvider={state.runtime?.provider ?? null}
             chatModel={state.runtime?.modelSelection ?? null}
+            environmentId={state.runtime?.environmentId ?? null}
             availableProviders={state.availableProviders}
             contextWindowSnapshot={contextWindowSnapshot}
             sessionTotals={sessionTotals}
