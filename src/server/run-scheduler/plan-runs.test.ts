@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   planRuns,
   type EnvironmentCapacity,
+  type QuotaLookup,
   type RunningRun,
   type RunPlanInput,
   type WaitingRun,
@@ -49,7 +50,7 @@ function running(runId: string, overrides: Partial<RunningRun> = {}): RunningRun
 }
 
 function plan(overrides: Partial<RunPlanInput>) {
-  return planRuns({ environments: [machine()], running: [], waiting: [], quotas: {}, now: NOW, ...overrides })
+  return planRuns({ environments: [machine()], running: [], waiting: [], quotaOf: () => null, now: NOW, ...overrides })
 }
 
 describe("planRuns", () => {
@@ -106,19 +107,20 @@ describe("planRuns", () => {
   })
 
   test("a quota over its threshold holds automatic runs until the reset and lets typed chats through", () => {
-    const quotas = { claude: { pauseAtPercent: 80, windows: [{ id: "fiveHour" as const, usedPercent: 82, resetsAt: NOW + 60_000 }] } }
-    const result = plan({ quotas, waiting: [waiting("loop"), waiting("mine", { origin: "user" }), waiting("codex", { provider: "codex" })] })
+    const quotaOf: QuotaLookup = (harness) =>
+      harness === "claude" ? { pauseAtPercent: 80, windows: [{ id: "fiveHour", usedPercent: 82, resetsAt: NOW + 60_000 }] } : null
+    const result = plan({ quotaOf, waiting: [waiting("loop"), waiting("mine", { origin: "user" }), waiting("codex", { provider: "codex" })] })
     expect(result.admitted.map((run) => run.runId)).toEqual(["mine", "codex"])
     expect(result.waiting).toEqual([
       { runId: "loop", reason: { kind: "quota_paused", harness: "claude", window: "fiveHour", usedPercent: 82 }, startsAt: NOW + 60_000 },
     ])
-    expect(plan({ quotas, now: NOW + 60_000, waiting: [waiting("loop")] }).admitted).toHaveLength(1)
+    expect(plan({ quotaOf, now: NOW + 60_000, waiting: [waiting("loop")] }).admitted).toHaveLength(1)
   })
 
   test("a cloud run waits at a used-up quota even when it was typed", () => {
     const result = plan({
       environments: [machine({ id: "cloud", kind: "cloud" })],
-      quotas: { claude: { pauseAtPercent: 80, windows: [{ id: "weekly", usedPercent: 100, resetsAt: null }] } },
+      quotaOf: () => ({ pauseAtPercent: 80, windows: [{ id: "weekly", usedPercent: 100, resetsAt: null }] }),
       waiting: [waiting("mine", { origin: "user", environmentId: "cloud", folder: null })],
     })
     expect(result.waiting[0]?.reason).toEqual({ kind: "quota_reached", harness: "claude", window: "weekly" })

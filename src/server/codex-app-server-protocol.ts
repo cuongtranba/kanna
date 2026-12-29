@@ -551,6 +551,7 @@ export interface ErrorNotification {
 export interface RateLimitWindow {
   usedPercent: number
   resetsAt?: number | null
+  windowDurationMins?: number | null
 }
 
 export interface RateLimitSnapshot {

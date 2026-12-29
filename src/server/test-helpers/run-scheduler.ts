@@ -6,7 +6,7 @@ export function testRunScheduler(slots = 50, ports: Partial<RunSchedulerPorts> =
   const rule = { allowed: true, slotLimit: slots }
   return new RunScheduler({
     environments: () => [{ ...environment, slots, keptSlots: 0, providers: { claude: rule, codex: rule, antigravity: rule } }],
-    quotas: () => ({}),
+    quotaOf: () => null,
     liveTurns: () => [],
     nextTurn: () => null,
     onWaitChanged: () => {},

@@ -19,6 +19,7 @@ import type { EventStore } from "#server/event-store.ts"
 import type { LimitDetector } from "#server/auto-continue/limit-detector.ts"
 import type { ScheduleManager } from "#server/auto-continue/schedule-manager.ts"
 import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
+import type { RunQuotas } from "#server/run-quotas/run-quotas.ts"
 import type { OAuthTokenPool } from "#server/oauth-pool/oauth-token-pool.ts"
 import type { ToolCallbackService } from "#server/tool-callback.ts"
 import type { ChatPermissionPolicy } from "#shared/permission-policy.ts"
@@ -51,6 +52,7 @@ export interface AgentCoordinatorArgs {
   getRunVariables?: (provider: AgentProvider) => RunVariables
   chatWorktrees?: ChatWorktrees
   cloudRuns?: CloudRuns
+  runQuotas?: RunQuotas
   oauthPool?: OAuthTokenPool
   toolCallback?: ToolCallbackService
   chatPolicy?: ChatPermissionPolicy

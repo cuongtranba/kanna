@@ -1,7 +1,7 @@
 import type { AgentProvider } from "#shared/core-types.ts"
 import { PROVIDER_RUN_TRAITS, type RunHarness } from "#shared/run-environments/provider-traits.ts"
 import { isTypedRun, type RunOrigin } from "#shared/run-environments/run-origin.ts"
-import type { QuotaWindowId, RunWaitReason } from "#shared/run-environments/wait-reason.ts"
+import type { QuotaWindow, RunWaitReason } from "#shared/run-environments/wait-reason.ts"
 
 export type SlotClass = "shared" | "kept"
 
@@ -33,14 +33,16 @@ export interface WaitingRun extends PlannedRun {
 
 export interface QuotaReading {
   readonly pauseAtPercent: number
-  readonly windows: readonly { readonly id: QuotaWindowId; readonly usedPercent: number; readonly resetsAt: number | null }[]
+  readonly windows: readonly QuotaWindow[]
 }
+
+export type QuotaLookup = (harness: RunHarness, kind: EnvironmentCapacity["kind"]) => QuotaReading | null
 
 export interface RunPlanInput {
   readonly environments: readonly EnvironmentCapacity[]
   readonly running: readonly RunningRun[]
   readonly waiting: readonly WaitingRun[]
-  readonly quotas: Readonly<Partial<Record<RunHarness, QuotaReading>>>
+  readonly quotaOf: QuotaLookup
   readonly now: number
 }
 
@@ -73,11 +75,11 @@ function quotaHold(
   input: RunPlanInput,
 ): Omit<StillWaiting, "runId"> | null {
   const { harness, drawsHarnessQuota } = PROVIDER_RUN_TRAITS[run.provider]
-  const quota = drawsHarnessQuota && !run.resuming ? input.quotas[harness] : undefined
-  if (!quota) return null
   const automatic = !isTypedRun(run.origin)
+  const canBeHeld = drawsHarnessQuota && !run.resuming && (automatic || environment.kind === "cloud")
+  const quota = canBeHeld ? input.quotaOf(harness, environment.kind) : null
+  if (!quota) return null
   const threshold = automatic ? quota.pauseAtPercent : FULL_QUOTA_PERCENT
-  if (!automatic && environment.kind !== "cloud") return null
   const over = quota.windows
     .filter((window) => window.usedPercent >= threshold && (window.resetsAt === null || window.resetsAt > input.now))
     .sort((a, b) => (b.resetsAt ?? Infinity) - (a.resetsAt ?? Infinity))

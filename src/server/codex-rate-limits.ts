@@ -8,7 +8,7 @@ import type { RateLimitSnapshot, RateLimitWindow, ServerNotification } from "#se
 
 export const RATE_LIMITS_READ_TIMEOUT_MS = 5_000
 
-const RATE_LIMITS_READ = "account/rateLimits/read"
+export const RATE_LIMITS_READ = "account/rateLimits/read"
 
 const EXHAUSTED_PERCENT = 100
 
@@ -55,7 +55,7 @@ export class CodexRateLimits {
     })
     try {
       const response = await Promise.race([this.request(RATE_LIMITS_READ), timeout])
-      return response !== null && isJsonObject(response) ? rateLimitSnapshotOf(response.rateLimits) : null
+      return rateLimitSnapshotOf(response)
     } catch (error) {
       log.warn("[kanna/codex] account/rateLimits/read failed; the usage limit gets no resume time:", toError(error).message)
       return null
@@ -77,8 +77,9 @@ function exhaustedResetSeconds(window: RateLimitWindow | null | undefined): numb
   return typeof window.resetsAt === "number" && Number.isFinite(window.resetsAt) ? [window.resetsAt] : []
 }
 
-function rateLimitSnapshotOf(value: JsonValue | undefined): RateLimitSnapshot | null {
-  if (value === undefined || !isJsonObject(value)) return null
+export function rateLimitSnapshotOf(response: JsonValue): RateLimitSnapshot | null {
+  const value = isJsonObject(response) ? response.rateLimits : null
+  if (!isJsonObject(value)) return null
   return {
     primary: rateLimitWindowOf(value.primary),
     secondary: rateLimitWindowOf(value.secondary),
@@ -88,5 +89,9 @@ function rateLimitSnapshotOf(value: JsonValue | undefined): RateLimitSnapshot | 
 
 function rateLimitWindowOf(value: JsonValue | undefined): RateLimitWindow | null {
   if (value === undefined || !isJsonObject(value) || typeof value.usedPercent !== "number") return null
-  return { usedPercent: value.usedPercent, resetsAt: typeof value.resetsAt === "number" ? value.resetsAt : null }
+  return {
+    usedPercent: value.usedPercent,
+    resetsAt: typeof value.resetsAt === "number" ? value.resetsAt : null,
+    windowDurationMins: typeof value.windowDurationMins === "number" ? value.windowDurationMins : null,
+  }
 }

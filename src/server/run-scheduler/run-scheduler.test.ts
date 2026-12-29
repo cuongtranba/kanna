@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { defaultRunEnvironment } from "#shared/run-environments/settings.ts"
 import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
 import { RunScheduler, type LiveRun } from "#server/run-scheduler/run-scheduler.ts"
-import type { RunPlanInput } from "#server/run-scheduler/plan-runs.ts"
+import type { QuotaReading } from "#server/run-scheduler/plan-runs.ts"
 
 interface QueuedTurn {
   origin: RunOrigin
@@ -15,7 +15,7 @@ function office({ slots, keptSlots = 0 }: { slots: number; keptSlots?: number })
   const working = new Map<string, LiveRun>()
   const failures: string[] = []
   const timers: { due: number; run: () => void }[] = []
-  const state: { clock: number; quotas: RunPlanInput["quotas"] } = { clock: 1_000, quotas: {} }
+  const state: { clock: number; quota: QuotaReading | null } = { clock: 1_000, quota: null }
   const environment = defaultRunEnvironment("local")
   const rule = { allowed: true, slotLimit: slots }
 
@@ -24,7 +24,7 @@ function office({ slots, keptSlots = 0 }: { slots: number; keptSlots?: number })
 
   const scheduler = new RunScheduler({
     environments: () => [{ ...environment, slots, keptSlots, providers: { claude: rule, codex: rule, antigravity: rule } }],
-    quotas: () => state.quotas,
+    quotaOf: () => state.quota,
     liveTurns: () => [...working.values()],
     nextTurn: (chatId) => {
       const turn = queued.get(chatId)
@@ -79,7 +79,7 @@ function office({ slots, keptSlots = 0 }: { slots: number; keptSlots?: number })
       scheduler.notify()
       await settle()
     },
-    setQuota: (quotas: RunPlanInput["quotas"]) => { state.quotas = quotas },
+    setQuota: (quota: QuotaReading | null) => { state.quota = quota },
     advanceTo: async (time: number) => {
       state.clock = time
       await settle()
@@ -195,7 +195,7 @@ describe("RunScheduler", () => {
 
   test("starts a run paused by quota by itself when the window resets", async () => {
     const { ask, setQuota, advanceTo, working, waiting } = office({ slots: 2 })
-    setQuota({ claude: { pauseAtPercent: 80, windows: [{ id: "fiveHour", usedPercent: 85, resetsAt: 5_000 }] } })
+    setQuota({ pauseAtPercent: 80, windows: [{ id: "fiveHour", usedPercent: 85, resetsAt: 5_000 }] })
     await ask("typed", { origin: "user" })
     await ask("loop", { origin: "loop" })
     expect(working()).toEqual(["typed"])
@@ -203,5 +203,15 @@ describe("RunScheduler", () => {
 
     await advanceTo(5_000)
     expect(working()).toEqual(["loop", "typed"])
+  })
+
+  test("looks at the quota again when the provider gives no reset time", async () => {
+    const { ask, setQuota, advanceTo, working } = office({ slots: 2 })
+    setQuota({ pauseAtPercent: 80, windows: [{ id: "weekly", usedPercent: 85, resetsAt: null }] })
+    await ask("loop", { origin: "loop" })
+
+    setQuota({ pauseAtPercent: 80, windows: [{ id: "weekly", usedPercent: 2, resetsAt: null }] })
+    await advanceTo(24 * 60 * 60_000)
+    expect(working()).toEqual(["loop"])
   })
 })
