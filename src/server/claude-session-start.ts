@@ -38,7 +38,7 @@ import {
 import type { HarnessBoundary } from "#server/harness-boundary.ts"
 import { boundaryFsAdapter } from "#server/claude-boundary-fs.adapter.ts"
 import { buildInboxGuardMatcher, type InboxToolPolicy } from "#server/claude-inbox-guard.ts"
-import { withAdditionalDirectoryMemory, withChatTaskList, withStartupFailureResults } from "#server/claude-spawn-helpers.ts"
+import { withAdditionalDirectoryMemory, withChatTaskList, withKannaMemory, withStartupFailureResults } from "#server/claude-spawn-helpers.ts"
 import type { SdkEndpointEnv } from "#server/sdk-endpoint.ts"
 import { AsyncMessageQueue, toClaudeMessageStream, type ClaudeQueryPort } from "#server/claude-sdk-queue.ts"
 import { createClaudeHarnessStream } from "#server/claude-harness-stream.ts"
@@ -295,11 +295,14 @@ export async function startClaudeSession(
       env: withStartupFailureResults(
         withAdditionalDirectoryMemory(
           withChatTaskList(
-            _deps.buildClaudeEnv(
-              { ...process.env, ...args.variables },
-              args.oauthToken,
-              args.endpoint ?? null,
-              args.oauthBaseUrl,
+            withKannaMemory(
+              _deps.buildClaudeEnv(
+                { ...process.env, ...args.variables },
+                args.oauthToken,
+                args.endpoint ?? null,
+                args.oauthBaseUrl,
+              ),
+              args.kannaMcp?.memory?.enabled() === true,
             ),
             args.chatId,
           ),

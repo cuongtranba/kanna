@@ -85,6 +85,7 @@ export interface SubagentWiringDeps {
   getCustomProviderCredential: (id: string) => CustomProviderCredential | null
   getArmedLoop?: (chatId: string) => ArmedLoopInfo | null
   peerMessenger?: KannaMcpArgs["peerMessenger"]
+  memory?: KannaMcpArgs["memory"]
   beaconRegistry?: BeaconRegistry
   getBeacons?: () => readonly BeaconConfig[]
   toolCallback?: ToolCallbackService | null
@@ -137,6 +138,7 @@ export function buildClaudeSubagentStarter(
           ...(scope.delegationContext.parentRunId === null ? {} : { runId: scope.delegationContext.parentRunId }),
         }),
         peerMessenger: deps.peerMessenger,
+        memory: a.restrictedAllowedPaths?.length ? undefined : deps.memory,
         beaconRegistry: deps.beaconRegistry,
         getBeacons: deps.getBeacons,
         beaconToolsAllowed: scope.beaconToolsAllowed,
@@ -242,6 +244,7 @@ export function buildSubagentProviderRunForChat(
       }),
     },
     allowedPaths: restriction?.allowedPaths,
+    memoryPrompt: restriction ? undefined : (access) => deps.memory?.prompt(project.id, access) ?? Promise.resolve(undefined),
     projectId: project.id,
     startClaudeSession: buildClaudeSubagentStarter(deps, {
       chatId: args.chatId,

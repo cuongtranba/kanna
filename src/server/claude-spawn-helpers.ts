@@ -117,6 +117,10 @@ export function withChatTaskList(env: NodeJS.ProcessEnv, chatId: string | undefi
   return chatId === undefined ? rest : { ...rest, CLAUDE_CODE_TASK_LIST_ID: claudeTaskListId(chatId) }
 }
 
+export function withKannaMemory(env: NodeJS.ProcessEnv, kannaMemoryOn: boolean): NodeJS.ProcessEnv {
+  return kannaMemoryOn ? { ...env, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" } : env
+}
+
 export function withAdditionalDirectoryMemory(
   env: NodeJS.ProcessEnv,
   additionalDirectories: readonly string[] | undefined,

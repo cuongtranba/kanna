@@ -1,3 +1,4 @@
+import { renderMemoryPromptSection, type MemoryPromptOptions } from "#shared/memory/prompt.ts"
 import type { ProjectInstructionBlock, ResolvedProjectBinding, Subagent } from "#shared/types.ts"
 import { renderGenUIPromptSection } from "#shared/genui/prompt.ts"
 import {
@@ -185,6 +186,8 @@ export function buildCodexDeveloperInstructions(
 
   if (args.peerMessaging) sections.push(PEER_MESSAGING_SECTION)
 
+  if (args.memory) sections.push(renderMemoryPromptSection(args.memory))
+
   const skillBlock = renderSkillRosterBlock(args.skills ?? [])
   if (skillBlock) sections.push(skillBlock)
 
@@ -234,6 +237,8 @@ export interface KannaSystemPromptOptions {
   planProgress?: boolean
 
   peerMessaging?: boolean
+
+  memory?: MemoryPromptOptions
 }
 
 export function buildKannaSystemPromptAppend(
@@ -261,6 +266,8 @@ export function buildKannaSystemPromptAppend(
   if (options.peerMessaging) {
     sections.push("", PEER_MESSAGING_SECTION)
   }
+
+  if (options.memory) sections.push("", renderMemoryPromptSection(options.memory))
 
   const mcpSkillBlock = renderMcpSkillRosterBlock(options.mcpSkills ?? [])
   if (mcpSkillBlock) sections.push("", mcpSkillBlock)

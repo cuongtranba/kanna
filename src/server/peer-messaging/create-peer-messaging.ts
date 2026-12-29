@@ -1,3 +1,4 @@
+import type { MemoryAccess } from "#server/memory/memory-access.ts"
 import type { RunVariables } from "#shared/run-environments/settings.ts"
 import { randomUUID } from "node:crypto"
 import type { KannaStatus } from "#shared/core-types.ts"
@@ -46,9 +47,14 @@ export function createPeerMessaging(
   resolveCustomMcpServers: ResolveCustomMcpServers,
   getRunVariables: (harness: "codex" | "antigravity") => RunVariables,
   mcpSkills?: McpSkillTools,
+  memory?: MemoryAccess,
 ): PeerMessagingServices {
   const peerMessenger = createPeerMessenger(store, agent, globalInbound)
-  const kannaTools = createCodexKannaTools(peerMessenger, mcpSkills)
+  const kannaTools = createCodexKannaTools(
+    peerMessenger,
+    mcpSkills,
+    memory && { access: memory, projectIdOf: (chatId) => store.getChat(chatId)?.projectId ?? null },
+  )
   const agentToolsBridge = new AgentToolsBridge(kannaTools)
   return {
     peerMessenger,

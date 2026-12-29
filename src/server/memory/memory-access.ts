@@ -36,12 +36,6 @@ export interface MemoryAccess {
   call<T>(context: MemoryToolContext, tool: string, args: T): Promise<MemoryToolOutcome | null>
 }
 
-export interface MemoryAccessDeps {
-  store: MemoryStore
-  settings: () => MemorySettings
-  disabledByEnv: boolean
-}
-
 const MEMORY_OFF = "Memory is turned off in Kanna's settings."
 const READ_ONLY = "This run can read memory but not change it."
 const NO_PROJECT = "This chat has no project, so it has no project memory. Use the global store."
@@ -72,9 +66,8 @@ function isMemoryTool(tool: string, names: readonly string[]): boolean {
   return names.includes(tool)
 }
 
-export function createMemoryAccess(deps: MemoryAccessDeps): MemoryAccess {
-  const { store } = deps
-  const enabled = () => !deps.disabledByEnv && deps.settings().enabled
+export function createMemoryAccess(store: MemoryStore, settings: () => MemorySettings, disabledByEnv: boolean): MemoryAccess {
+  const enabled = () => !disabledByEnv && settings().enabled
 
   async function save<T>(context: MemoryToolContext, args: T): Promise<MemoryToolOutcome> {
     const parsed = memorySaveInputSchema.safeParse(args)
@@ -119,7 +112,7 @@ export function createMemoryAccess(deps: MemoryAccessDeps): MemoryAccess {
 
   return {
     store,
-    settings: deps.settings,
+    settings,
     enabled,
     async prompt(projectId, access) {
       if (!enabled()) return undefined

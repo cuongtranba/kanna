@@ -61,6 +61,7 @@ export interface AgentCoordinatorArgs {
   beaconRegistry?: import("#server/beacon-registry.ts").BeaconRegistry
   peerMessenger?: import("#server/peer-messaging/peer-messenger.ts").PeerMessenger
   mcpSkills?: import("#server/mcp-skills/mcp-skill-access.ts").McpSkillAccess
+  memory?: import("#server/memory/memory-access.ts").MemoryAccess
   getBeacons?: () => readonly import("#shared/beacon-config.ts").BeaconConfig[]
   subagentTranscriptRegistry?: import("#server/subagent-transcript-registry.ts").SubagentTranscriptRegistry
   readLlmProvider?: () => Promise<LlmProviderSnapshot>
