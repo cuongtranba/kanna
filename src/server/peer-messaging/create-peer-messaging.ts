@@ -1,3 +1,4 @@
+import type { RunVariables } from "#shared/run-environments/settings.ts"
 import { randomUUID } from "node:crypto"
 import type { KannaStatus } from "#shared/core-types.ts"
 import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
@@ -9,6 +10,7 @@ import { AntigravityAcpManager } from "#server/antigravity-acp.ts"
 import type { ResolveCustomMcpServers } from "#server/claude-session-config-helpers.ts"
 import { CodexAppServerManager } from "#server/codex-app-server.ts"
 import type { SubagentOrchestrator } from "#server/subagent-orchestrator.ts"
+import type { RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
 import type { MidTurnDelivery } from "#server/peer-messaging/mid-turn-delivery.ts"
 import { PeerMessenger, type PeerChatInfo } from "#server/peer-messaging/peer-messenger.ts"
 import { createCodexKannaTools } from "#server/peer-messaging/peer-tools.ts"
@@ -26,6 +28,7 @@ export interface PeerAgentView {
   enqueueMessage(chatId: string, content: string, attachments: [], options: SendMessageOptions): Promise<QueuedChatMessage>
   maybeStartNextQueuedMessage(chatId: string): Promise<boolean>
   readonly midTurnDelivery: Pick<MidTurnDelivery, "injectQueuedMessage">
+  readonly runs: Pick<RunScheduler, "whileBlocked">
   getSubagentOrchestrator(): Pick<SubagentOrchestrator, "deliverToRun">
 }
 
@@ -41,6 +44,7 @@ export function createPeerMessaging(
   agent: () => PeerAgentView,
   globalInbound: () => PeerInboundMode,
   resolveCustomMcpServers: ResolveCustomMcpServers,
+  getRunVariables: (harness: "codex" | "antigravity") => RunVariables,
   mcpSkills?: McpSkillTools,
 ): PeerMessagingServices {
   const peerMessenger = createPeerMessenger(store, agent, globalInbound)
@@ -48,8 +52,8 @@ export function createPeerMessaging(
   const agentToolsBridge = new AgentToolsBridge(kannaTools)
   return {
     peerMessenger,
-    codexManager: new CodexAppServerManager({ kannaTools, resolveCustomMcpServers }),
-    antigravityManager: new AntigravityAcpManager({ toolBridge: agentToolsBridge, resolveCustomMcpServers }),
+    codexManager: new CodexAppServerManager({ kannaTools, resolveCustomMcpServers, getRunVariables: () => getRunVariables("codex") }),
+    antigravityManager: new AntigravityAcpManager({ toolBridge: agentToolsBridge, resolveCustomMcpServers, getRunVariables: () => getRunVariables("antigravity") }),
     agentToolsBridge,
   }
 }
@@ -85,6 +89,7 @@ function createPeerMessenger(
     injectMidTurn: (chatId, queuedMessageId) => agent().midTurnDelivery.injectQueuedMessage(chatId, queuedMessageId),
     deliverToRun: (chatId, runId, content, origin) =>
       Promise.resolve(agent().getSubagentOrchestrator().deliverToRun(chatId, runId, content, origin)),
+    whileBlocked: (runId, work) => agent().runs.whileBlocked(runId, work),
     after: (delayMs, run) => {
       const timer = setTimeout(run, delayMs)
       return () => clearTimeout(timer)

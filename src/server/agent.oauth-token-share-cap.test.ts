@@ -22,7 +22,7 @@ function createMultiChatStore(chatIds: string[]) {
   for (const id of chatIds) {
     chats.set(id, {
       id,
-      projectId: "project-1",
+      projectId: `project-${id}`,
       title: `Chat ${id}`,
       provider: null,
       planMode: false,
@@ -32,7 +32,6 @@ function createMultiChatStore(chatIds: string[]) {
       pendingForkSessionToken: null,
     })
   }
-  const project = { id: "project-1", localPath: "/tmp/project" }
   return {
     chats,
     messages: [] as TranscriptEntry[],
@@ -65,8 +64,8 @@ function createMultiChatStore(chatIds: string[]) {
     getChat(chatId: string) {
       return chats.get(chatId) ?? null
     },
-    getProject(_projectId: string) {
-      return project
+    getProject(projectId: string) {
+      return { id: projectId, localPath: `/tmp/${projectId}` }
     },
     getMessages() {
       return this.messages

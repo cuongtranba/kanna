@@ -1,3 +1,5 @@
+import type { RunVariables } from "#shared/run-environments/settings.ts"
+import { servesNextTurn, variablesKeyOf } from "#server/stdio-session-reuse.ts"
 import { randomUUID } from "node:crypto"
 import { resolveModelPrice } from "#shared/token-pricing.ts"
 import { DEFAULT_CODEX_CHAT_MODEL } from "#shared/provider-model-types.ts"
@@ -43,7 +45,7 @@ import { AsyncQueue } from "#server/async-queue.ts"
 import type { PendingTurn } from "#server/codex-pending-turn.ts"
 import { CodexLiveBlocks } from "#server/codex-live-block.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
-import { errorMessage as sharedErrorMessage, toError } from "#shared/errors.ts"
+import { toError } from "#shared/errors.ts"
 import type { JsonObject, JsonValue } from "#shared/json.ts"
 import { log } from "#shared/log.ts"
 import type { CustomMcpServerGrant, ResolveCustomMcpServers } from "#server/claude-session-config-helpers.ts"
@@ -66,11 +68,11 @@ import { answersFor, codexApprovalDecision, codexApprovalQuestion, codexBoundary
 import { answerApprovalRequest, refuseUnknownServerRequest } from "#server/codex-approval-request.ts"
 import type { HarnessBoundary } from "#server/harness-boundary.ts"
 import { answerDynamicToolCall, type CodexKannaTools } from "#server/codex-dynamic-tool-call.ts"
-import { decodeNestedId, type CodexRequestParams, type OutgoingCodexMessage } from "#server/codex-app-server-decode.ts"
+import { decodeNestedId, type CodexRequestParams, type OutgoingCodexMessage, isRecoverableResumeError } from "#server/codex-app-server-decode.ts"
 import { CodexRateLimits } from "#server/codex-rate-limits.ts"
 export { normalizeCodexTokenUsage } from "#server/codex-transcript-translator.ts"
 
-export type SpawnCodexAppServer = (cwd: string) => StdioProcess
+export type SpawnCodexAppServer = (cwd: string, variables: RunVariables) => StdioProcess
 
 const CODEX_THREAD_CONFIG: JsonObject = { "tools.update_plan": { enabled: true } }
 
@@ -113,6 +115,7 @@ interface SessionContext {
   chatId: string
   scope: CodexSessionScope
   cwd: string
+  variablesKey: string
   projectId: string | null
   child: StdioProcess
   pendingRequests: Map<CodexRequestId, PendingRequest<JsonValue>>
@@ -167,19 +170,12 @@ function notificationThreadId(notification: ServerNotification): string | null {
   return "threadId" in notification.params ? notification.params.threadId ?? null : null
 }
 
-function isRecoverableResumeError(error: Error): boolean {
-  const message = sharedErrorMessage(error).toLowerCase()
-  if (!message.includes("thread/resume")) return false
-  return ["not found", "missing thread", "no such thread", "unknown thread", "does not exist"].some((snippet) =>
-    message.includes(snippet)
-  )
-}
-
 export class CodexAppServerManager {
   private readonly sessions = new Map<string, SessionContext>()
   private readonly spawnProcess: SpawnCodexAppServer
   private readonly kannaTools: CodexKannaTools | undefined
   private readonly resolveCustomMcpServers: ResolveCustomMcpServers | undefined
+  private readonly getRunVariables: () => RunVariables
   private readonly now: () => number
 
   private static keyFor(chatId: string, scope: CodexSessionScope = "main"): string {
@@ -194,12 +190,14 @@ export class CodexAppServerManager {
       spawnProcess?: SpawnCodexAppServer
       kannaTools?: CodexKannaTools
       resolveCustomMcpServers?: ResolveCustomMcpServers
+      getRunVariables?: () => RunVariables
       now?: () => number
     } = {},
   ) {
     this.spawnProcess = args.spawnProcess ?? defaultSpawnCodexAppServer
     this.kannaTools = args.kannaTools
     this.resolveCustomMcpServers = args.resolveCustomMcpServers
+    this.getRunVariables = args.getRunVariables ?? (() => ({}))
     this.now = args.now ?? Date.now
   }
 
@@ -211,13 +209,12 @@ export class CodexAppServerManager {
     const scope: CodexSessionScope = args.scope ?? "main"
     const key = CodexAppServerManager.keyFor(args.chatId, scope)
     const existing = this.sessions.get(key)
+    const variables = this.getRunVariables()
     if (
       existing
-      && !existing.closed
-      && existing.cwd === args.cwd
+      && servesNextTurn(existing, { cwd: args.cwd, variables }, this.now())
       && codexBoundaryKey(existing.boundary) === codexBoundaryKey(args.boundary)
       && !args.pendingForkSessionToken
-      && (existing.pendingTurn !== null || existing.mcpUsableUntil === null || this.now() < existing.mcpUsableUntil)
     ) {
       return
     }
@@ -226,11 +223,12 @@ export class CodexAppServerManager {
       this.stopSession(args.chatId, scope)
     }
 
-    const child = this.spawnProcess(args.cwd)
+    const child = this.spawnProcess(args.cwd, variables)
     const context: SessionContext = {
       chatId: args.chatId,
       scope,
       cwd: args.cwd,
+      variablesKey: variablesKeyOf(variables),
       projectId: args.projectId ?? null,
       child,
       pendingRequests: new Map(),

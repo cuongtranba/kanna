@@ -11,7 +11,6 @@ export interface SubagentToolResponseDeps {
   >
   store: { appendSubagentEvent(event: SubagentRunEvent): Promise<void> }
   subagentOrchestrator: {
-    notifySubagentToolResolved(runId: string): void
     cancelRun(chatId: string, runId: string): void
   }
   emitStateChange: (chatId: string) => void
@@ -96,7 +95,6 @@ export async function respondSubagentTool(
     result: command.result,
     resolution: "user",
   })
-  deps.subagentOrchestrator.notifySubagentToolResolved(command.runId)
   resolver.resolve(command.result)
   deps.emitStateChange(command.chatId)
 }

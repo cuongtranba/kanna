@@ -1,3 +1,6 @@
+import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
+import type { AgentProvider } from "#shared/core-types.ts"
+import { createChatWorktrees } from "#server/run-scheduler/chat-worktrees.ts"
 import { homedir } from "node:os"
 import path from "node:path"
 import type { Server } from "bun"
@@ -193,6 +196,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     serverSecret: process.env.KANNA_SERVER_SECRET ?? crypto.randomUUID(),
     onStateChange: (chatId) => broadcastChatState?.(chatId),
     getBeacons: () => appSettings.getSnapshot().customBeacons,
+    whileBlocked: (runId, work) => agent.runs.whileBlocked(runId, work),
   })
 
   store.recoverDanglingChatTools(Date.now())
@@ -397,11 +401,13 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     onChange: () => router.scheduleBroadcast(),
     lifetime,
   })
+  const getRunVariables = (provider: AgentProvider) => appSettings.getRunVariables(LOCAL_ENVIRONMENT_ID, provider)
   const { agentToolsBridge, ...peerMessaging } = createPeerMessaging(
     store,
     () => agent,
     () => appSettings.getSnapshot().peerMessagesInbound,
     resolveCustomMcpServers,
+    getRunVariables,
     mcpSkills.host,
   )
   agent = new AgentCoordinator({
@@ -434,6 +440,8 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
       return subagents.map((subagent) => withResolvedClaudeModel(subagent, customModels, liveModels()))
     },
     getAppSettingsSnapshot,
+    getRunVariables,
+    chatWorktrees: createChatWorktrees(store, () => getAppSettingsSnapshot().runEnvironments),
     persistOAuthState,
     readLlmProvider: llmProvider.read,
     getCustomProviderCredential: (id) => appSettings.getCustomProviderCredential(id),
@@ -473,7 +481,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     addWorktree,
     createChat: (projectId, chatOptions) => store.createChat(projectId, chatOptions),
     sendPrompt: async (chatId, content) => {
-      await agent.send({ type: "chat.send", chatId, content })
+      await agent.send({ type: "chat.send", chatId, content }, "board")
     },
   }
   const startWork = (cardId: string) => runStartWork(startWorkDeps, cardId)

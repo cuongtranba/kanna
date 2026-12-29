@@ -27,6 +27,7 @@ import { SUBAGENT_RUN_TIMEOUT_MS_DEFAULT } from "#shared/settings/bounds.ts"
 import { PausableTimeout } from "#server/subagent-pausable-timeout.ts"
 import { RunInjection, type UndeliveredPeerMessage } from "#server/subagent-run-injection.ts"
 import type { PeerChatOrigin } from "#shared/command-origin.ts"
+import type { LiveRun, RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
 
 type RunStopReason = "timeout" | "max_turns" | "user_cancelled" | "chat_cancelled"
 
@@ -105,6 +106,8 @@ export interface OrchestratorAppSettings {
 export interface SubagentOrchestratorDeps {
   store: EventStore
   appSettings: OrchestratorAppSettings
+  runs: Pick<RunScheduler, "acquire" | "abandon" | "whileBlocked">
+  describeRun: (args: { runId: string; chatId: string; subagent: Subagent; worktree?: string }) => LiveRun
   startProviderRun: (args: {
     subagent: Subagent
     chatId: string
@@ -115,20 +118,19 @@ export interface SubagentOrchestratorDeps {
     depth: number
     ancestorSubagentIds: string[]
     parentUserMessageId: string
+    worktree?: string
   }) => ProviderRunStart
   onRunTerminal?: (chatId: string, runId: string, reason: "failed" | "completed") => void
   onRunProgress?: (chatId: string, runId: string) => void
   onBackgroundRunComplete?: (chatId: string, runId: string, outcome: BackgroundRunOutcome) => void
   redeliverPeerMessage?: (chatId: string, content: string, origin: PeerChatOrigin) => Promise<void>
   now?: () => number
-  maxParallel?: number
   maxChainDepth?: number
   runTimeoutMs?: number
   maxLive?: number
   liveIdleTimeoutMs?: number
 }
 
-const DEFAULT_MAX_PARALLEL = 4
 const DEFAULT_MAX_CHAIN_DEPTH = 1
 const DEFAULT_MAX_LIVE = 5
 const DEFAULT_LIVE_IDLE_TIMEOUT_MS = 300_000
@@ -174,7 +176,8 @@ function subagentIdentity(subagent: Subagent): RefusedSubagent {
 interface LiveSession {
   chatId: string
   runId: string
-  subagentId: string
+  subagent: Subagent
+  worktree?: string
   parentRunId: string | null
   live: LiveTurnSource
   idleTimer: ReturnType<typeof setTimeout> | null
@@ -190,8 +193,8 @@ interface RunState {
   abortController: AbortController
   timeout: PausableTimeout | null
   cancelled: boolean
-  pendingAcquire: boolean
-  permitWaiter: { resolve: () => void; reject: (e: Error) => void } | null
+  seekingSlot: boolean
+  blockedCount: number
 }
 
 interface SpawnRunArgs {
@@ -206,11 +209,10 @@ interface SpawnRunArgs {
   keepAlive?: boolean
   background?: boolean
   runId?: string
+  worktree?: string
 }
 
 export class SubagentOrchestrator {
-  private permits: number
-  private readonly waiters: Array<{ chatId: string; resolve: () => void; reject: (err: Error) => void }> = []
   private readonly cancelledChats = new Set<string>()
   private readonly runStateByRunId = new Map<string, RunState>()
   private readonly liveSessions = new Map<string, LiveSession>()
@@ -219,7 +221,6 @@ export class SubagentOrchestrator {
   private readonly recoveryPromise: Promise<void>
 
   constructor(private readonly deps: SubagentOrchestratorDeps) {
-    this.permits = this.maxParallel()
     this.recoveryPromise = this.recoverInterruptedRuns()
   }
 
@@ -251,7 +252,6 @@ export class SubagentOrchestrator {
     }
   }
 
-  private maxParallel() { return this.deps.maxParallel ?? DEFAULT_MAX_PARALLEL }
   private maxDepth() { return this.deps.maxChainDepth ?? DEFAULT_MAX_CHAIN_DEPTH }
   private timeoutMs() { return this.deps.runTimeoutMs ?? DEFAULT_RUN_TIMEOUT_MS }
   private now() { return this.deps.now?.() ?? Date.now() }
@@ -316,52 +316,31 @@ export class SubagentOrchestrator {
     return { ...(await this.failRun(ctx.chatId, runId, code, message)), durationMs: 0 }
   }
 
-  activePermitCount() {
-    return this.maxParallel() - this.permits
-  }
-
-  notifySubagentToolPending(runId: string): void {
-    this.runStateByRunId.get(runId)?.timeout?.pause()
-  }
-
-  notifySubagentToolResolved(runId: string): void {
-    this.runStateByRunId.get(runId)?.timeout?.resume()
-  }
-
-  private async acquire(chatId: string, runId: string): Promise<void> {
-    if (this.cancelledChats.has(chatId)) {
-      throw new RunStopped("chat_cancelled")
-    }
-    if (this.permits > 0) {
-      this.permits -= 1
-      const state = this.runStateByRunId.get(runId)
-      if (state) state.pendingAcquire = false
-      return
-    }
-    const { promise, resolve, reject } = Promise.withResolvers<void>()
-    const state = this.runStateByRunId.get(runId)
+  async whileRunBlocked<T>(chatId: string, runId: string | null, work: () => Promise<T>): Promise<T> {
+    const state = runId === null ? undefined : this.runStateByRunId.get(runId)
     if (state) {
-      state.permitWaiter = { resolve, reject }
+      state.blockedCount += 1
+      state.timeout?.pause()
     }
-    this.waiters.push({ chatId, resolve, reject })
     try {
-      await promise
+      return await this.deps.runs.whileBlocked(runId ?? chatId, work)
     } finally {
       if (state) {
-        state.permitWaiter = null
-        state.pendingAcquire = false
+        state.blockedCount -= 1
+        if (state.blockedCount === 0) state.timeout?.resume()
       }
     }
   }
 
-  private async acquireSlot(chatId: string, runId: string): Promise<() => void> {
-    await this.acquire(chatId, runId)
-    let released = false
-    return () => {
-      if (released) return
-      released = true
-      this.release()
-    }
+  private async acquireSlot(run: LiveRun): Promise<() => void> {
+    const { chatId, runId } = run
+    if (this.cancelledChats.has(chatId)) throw new RunStopped("chat_cancelled")
+    const state = this.runStateByRunId.get(runId)
+    if (state) state.seekingSlot = true
+    const release = await this.deps.runs.acquire(run)
+    if (state) state.seekingSlot = false
+    if (!release) throw new RunStopped(this.cancelledChats.has(chatId) ? "chat_cancelled" : "user_cancelled")
+    return release
   }
 
   private createRunSink(
@@ -429,27 +408,12 @@ export class SubagentOrchestrator {
     }
   }
 
-  private release(): void {
-    const next = this.waiters.shift()
-    if (next) {
-      next.resolve()
-      return
-    }
-    this.permits += 1
-  }
-
   clearChatCancellation(chatId: string): void {
     this.cancelledChats.delete(chatId)
   }
 
   cancelChat(chatId: string): void {
     this.cancelledChats.add(chatId)
-    for (let i = this.waiters.length - 1; i >= 0; i -= 1) {
-      const w = this.waiters[i]
-      if (w.chatId !== chatId) continue
-      this.waiters.splice(i, 1)
-      w.reject(new RunStopped("chat_cancelled"))
-    }
     const runIds: string[] = []
     for (const [runId, state] of this.runStateByRunId) {
       if (state.chatId === chatId) runIds.push(runId)
@@ -469,12 +433,8 @@ export class SubagentOrchestrator {
     for (const childRunId of [...state.childRunIds]) {
       this.cancelRun(chatId, childRunId)
     }
-    if (state.pendingAcquire && state.permitWaiter) {
-      const idx = this.waiters.findIndex((w) => w.resolve === state.permitWaiter!.resolve)
-      if (idx >= 0) this.waiters.splice(idx, 1)
-      const reject = state.permitWaiter.reject
-      state.permitWaiter = null
-      reject(new RunStopped("user_cancelled"))
+    if (state.seekingSlot) {
+      this.deps.runs.abandon(runId)
     } else {
       state.abortController.abort()
     }
@@ -550,6 +510,7 @@ export class SubagentOrchestrator {
     onEntry?: (entry: TranscriptEntry) => void
     keepAlive?: boolean
     background?: boolean
+    worktree?: string
   }): Promise<DelegationOutcome> {
     await this.recoveryPromise
     const refusalContext: RefusalContext = {
@@ -603,6 +564,7 @@ export class SubagentOrchestrator {
         onEntry: args.onEntry,
         background: true,
         runId,
+        worktree: args.worktree,
       })
         .then((outcome) => {
           try {
@@ -616,7 +578,7 @@ export class SubagentOrchestrator {
         })
       return { status: "async_launched", runId }
     }
-    const outcome = await this.spawnRun({
+    const outcome = await this.whileRunBlocked(args.chatId, args.parentRunId, () => this.spawnRun({
       subagent,
       chatId: args.chatId,
       parentUserMessageId: args.parentUserMessageId,
@@ -626,7 +588,8 @@ export class SubagentOrchestrator {
       userInstruction: args.prompt,
       onEntry: args.onEntry,
       keepAlive: args.keepAlive,
-    })
+      worktree: args.worktree,
+    }))
     log.info("[kanna/subagent] delegateRun outcome", {
       chatId: args.chatId,
       subagentId: args.subagentId,
@@ -692,8 +655,8 @@ export class SubagentOrchestrator {
       abortController: new AbortController(),
       timeout: null,
       cancelled: false,
-      pendingAcquire: true,
-      permitWaiter: null,
+      seekingSlot: false,
+      blockedCount: 0,
     }
     this.runStateByRunId.set(runId, runState)
     const injection = new RunInjection((message) => this.redeliverToChat(args.chatId, message))
@@ -704,7 +667,7 @@ export class SubagentOrchestrator {
 
     let releaseSlot: () => void
     try {
-      releaseSlot = await this.acquireSlot(args.chatId, runId)
+      releaseSlot = await this.acquireSlot(this.deps.describeRun({ runId, chatId: args.chatId, subagent: args.subagent, worktree: args.worktree }))
     } catch (err) {
       const reason = err instanceof RunStopped ? err.reason : "chat_cancelled"
       const { code, message } = stopReasonToFailure(reason, { started: false, timeoutMs: this.timeoutMs(), maxTurns: null })
@@ -741,6 +704,7 @@ export class SubagentOrchestrator {
           depth: args.depth,
           ancestorSubagentIds: args.ancestorSubagentIds,
           parentUserMessageId: args.parentUserMessageId,
+          worktree: args.worktree,
         })
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
@@ -883,7 +847,8 @@ export class SubagentOrchestrator {
         const session: LiveSession = {
           chatId: args.chatId,
           runId,
-          subagentId: args.subagent.id,
+          subagent: args.subagent,
+          worktree: args.worktree,
           parentRunId: args.parentRunId,
           live: liveHandle,
           idleTimer: null,
@@ -918,7 +883,7 @@ export class SubagentOrchestrator {
     session.queuedTurns += 1
     const turn = session.turnChain.then(() => this.runLiveTurn(session, prompt))
     session.turnChain = turn.then(() => {})
-    return turn
+    return this.whileRunBlocked(session.chatId, session.parentRunId, () => turn)
   }
 
   private async runLiveTurn(session: LiveSession, prompt: string): Promise<BackgroundRunOutcome> {
@@ -930,7 +895,7 @@ export class SubagentOrchestrator {
     if (session.idleTimer) { clearTimeout(session.idleTimer); session.idleTimer = null }
     let releaseSlot: (() => void) | null = null
     try {
-      releaseSlot = await this.acquireSlot(chatId, runId)
+      releaseSlot = await this.acquireSlot(this.deps.describeRun({ runId, chatId, subagent: session.subagent, worktree: session.worktree }))
       const sink = this.createRunSink(chatId, runId)
 
       let turn: { text: string; usage?: ProviderUsage }
@@ -975,6 +940,7 @@ export class SubagentOrchestrator {
     const s = this.liveSessions.get(runId)
     if (!s) return
     this.liveSessions.delete(runId)
+    this.deps.runs.abandon(runId)
     if (s.idleTimer) { clearTimeout(s.idleTimer); s.idleTimer = null }
     try { await s.live.close() } catch (err) {
       log.warn(`${LOG_PREFIX} live close failed`, { chatId, runId, reason, err })

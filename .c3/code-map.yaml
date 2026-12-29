@@ -461,6 +461,14 @@ c3-210:
   - src/server/run-scheduler/plan-runs.test.ts
   - src/shared/run-environments/run-origin.ts
   - src/shared/run-environments/wait-reason.ts
+  - src/server/run-scheduler/run-scheduler.ts
+  - src/server/run-scheduler/run-scheduler.test.ts
+  - src/server/run-scheduler/chat-runs.ts
+  - src/server/run-scheduler/chat-runs.test.ts
+  - src/server/run-scheduler/chat-worktrees.ts
+  - src/server/run-scheduler/chat-worktrees.test.ts
+  - src/server/stdio-session-reuse.ts
+  - src/server/test-helpers/run-scheduler.ts
 c3-211:
   - src/server/codex-dynamic-tool-call.ts
   - src/server/codex-approval-request.ts

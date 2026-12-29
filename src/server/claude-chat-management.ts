@@ -58,11 +58,11 @@ export interface ChatManagementDeps {
   emitStateChange(chatId: string): void
   generateTitle(messageContent: string, cwd: string): Promise<GenerateChatTitleResult>
   reportBackgroundError: ((message: string) => void) | null
-  dequeueAndStartQueuedMessage(
+  startQueuedMessageFirst(
     chatId: string,
     queuedMessage: QueuedChatMessage,
     options?: { steered?: boolean },
-  ): Promise<void>
+  ): Promise<boolean>
 }
 
 
@@ -113,7 +113,7 @@ export async function steer(
     throw new Error("Chat is still running")
   }
 
-  await deps.dequeueAndStartQueuedMessage(command.chatId, queuedMessage, { steered: true })
+  await deps.startQueuedMessageFirst(command.chatId, queuedMessage, { steered: true })
 }
 
 export async function dequeue(

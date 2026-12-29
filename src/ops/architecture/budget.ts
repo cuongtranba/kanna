@@ -4,12 +4,12 @@ export const MODULE_LINE_THRESHOLD = 700
 export const MODULE_ALLOWANCES: Readonly<Record<string, number>> = {
   "src/client/app/useKannaState.ts": 790,
   "src/client/components/chat-ui/RightSidebar.tsx": 1975,
-  "src/server/agent-coordinator.ts": 849,
+  "src/server/agent-coordinator.ts": 848,
   "src/server/app-settings.ts": 1421,
   "src/server/board-store.adapter.ts": 1294,
-  "src/server/codex-app-server.ts": 957,
-  "src/server/kanna-mcp.ts": 966,
-  "src/server/subagent-orchestrator.ts": 1036,
+  "src/server/codex-app-server.ts": 953,
+  "src/server/kanna-mcp.ts": 928,
+  "src/server/subagent-orchestrator.ts": 992,
 }
 
 export const PRODUCTION_EXCLUDES: readonly string[] = [
@@ -153,7 +153,7 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
     id: "test-mock-functions",
     include: TEST_SCOPE,
     pattern: "(^|[^.\\w])mock\\(|\\bjest\\.fn\\b|(?<!typeof )\\bvi\\.(fn|spyOn)\\b(?!\\s*[>,)\\]])",
-    max: 458,
+    max: 456,
     issue: 1375,
     rationale:
       "A mock function or spy asserts that a call happened, not that the user-visible result did, so it keeps passing when the real collaborator breaks and fails when an equivalent refactor reorders calls. Hand the code a real, in-memory, or deterministic fake through a parameter and assert the public outcome; a callback recorder is a plain array the fake pushes into. Re-baselined 516 → 519 when the suite moved to Vitest: the pattern now counts generic vi.fn<T>( and vi.spyOn( mocks that the bun spelling never matched.",

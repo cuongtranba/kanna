@@ -82,6 +82,7 @@ function makeDeps(overrides: Partial<SpawnClaudeTurnDeps> = {}): SpawnClaudeTurn
     getSubagents: () => [],
     getAppSettingsSnapshot: () => ({}),
     getEnabledCustomMcpServers: () => [],
+    getRunVariables: () => ({}),
     buildOAuthBearers: async () => ({ byServerId: new Map(), usableUntil: null }),
     setupLoop: async () => ({ ok: false as const, errors: [] }),
     stopLoop: async () => {},

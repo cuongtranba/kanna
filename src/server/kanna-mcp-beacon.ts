@@ -37,6 +37,7 @@ export interface BeaconDispatchOutcome {
 
 export interface BeaconApproval {
   toolCallback: ToolCallbackService
+  runId?: string
   sessionId: string
   cwd: string
   chatPolicy: ChatPermissionPolicy
@@ -175,6 +176,7 @@ export function buildBeaconToolList<TTool, TExtra>(
     if (!approval) return `Beacon ${describeBeacon(beacon)}: no approval service is available, so ${name} was not run`
     const decision = await approval.toolCallback.submit({
       chatId: owner,
+      ...(approval.runId ? { runId: approval.runId } : {}),
       sessionId: approval.sessionId,
       toolUseId: randomUUID(),
       toolName: kannaToolName(name),

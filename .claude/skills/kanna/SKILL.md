@@ -25,7 +25,7 @@ to the repo root, so `Read` works even if the skill does not auto-trigger.
 | Writing a test, running tests, a green-locally-red-on-CI failure, lint / ast-grep / design-gate errors, "how do I verify this" | `.claude/skills/kanna-test/SKILL.md` |
 | Where new code belongs, module and interface design, a structural review, a `check:arch` breach | `.claude/skills/kanna-design/SKILL.md` |
 | `/loop`, `setup_loop`, `run_verify`, the native Claude task list (`TaskCreate`/`TaskList`) and Kanna's read-only projection of it, the Tasks card, an armed loop, a loop that stalled or declared GOAL MET too early | `.claude/skills/kanna-loop/SKILL.md` |
-| `delegate_subagent`, `keep_alive` / `run_in_background`, a run that failed `AUTH_REQUIRED` / `CAP_EXCEEDED` / `MAX_TURNS`, the permit pool | `.claude/skills/kanna-subagents/SKILL.md` |
+| `delegate_subagent`, `keep_alive` / `run_in_background`, a run that failed `AUTH_REQUIRED` / `CAP_EXCEEDED` / `MAX_TURNS`, a run waiting for a slot | `.claude/skills/kanna-subagents/SKILL.md` |
 | Session/turn lifecycle: `/clear` `/compact`, compaction, a chat stuck busy, a lost queued message, background-task keep-alive, live blocks, the idle reaper, which native tools a Claude session gets (`claudeToolOptions`), a `PROGRESS.md` tracking document (`append_tracking_row` and friends) | `.claude/skills/kanna-sessions/SKILL.md` |
 | `/cron`, `arm_cron`, a cron job that never fired or stayed running | `.claude/skills/kanna-cron/SKILL.md` |
 | Model catalog, custom Anthropic-compatible endpoints, a wrong context window, a Codex turn failure, Antigravity (`agy`) | `.claude/skills/kanna-providers/SKILL.md` |

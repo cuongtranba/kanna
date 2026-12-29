@@ -64,7 +64,7 @@ has a parked slot — the worker is blocked inside `canUseTool`, so
 **Busy derivation is single-sourced:** `isChatBusy`
 (`claude-session-state-queries.ts`) = live turn ∨ booting turn ∨ parked
 slot ∨ streaming self-wake ∨ an injected prompt not yet echoed. The send gate and `maybeStartNextQueuedMessage`
-both consume it; never combine the underlying maps ad-hoc.
+both consume it, never the underlying maps. An idle chat still needs a slot: [references/run-slots.md](references/run-slots.md).
 
 ### The durable approval protocol is for beacon tools
 

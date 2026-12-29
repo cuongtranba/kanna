@@ -1,3 +1,4 @@
+import type { RunVariables } from "#shared/run-environments/settings.ts"
 import {
   query,
   type HookCallbackMatcher,
@@ -197,6 +198,7 @@ export interface StartClaudeSessionArgs {
   oauthBaseUrl?: string | null
   endpoint?: SdkEndpointEnv | null
   additionalDirectories?: string[]
+  variables?: RunVariables
   chatId?: string
   onToolRequest: (request: HarnessToolRequest) => Promise<JsonValue>
   systemPromptAppend?: string
@@ -294,7 +296,7 @@ export async function startClaudeSession(
         withAdditionalDirectoryMemory(
           withChatTaskList(
             _deps.buildClaudeEnv(
-              process.env,
+              { ...process.env, ...args.variables },
               args.oauthToken,
               args.endpoint ?? null,
               args.oauthBaseUrl,

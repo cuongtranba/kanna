@@ -18,7 +18,7 @@ interface EnqueuedRecord {
   options?: SendMessageOptions
 }
 
-function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; now?: number; chatProvider?: AgentProvider | null; projectBudgetMinutes?: number } = {}) {
+function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; now?: number; chatProvider?: AgentProvider | null; projectBudgetMinutes?: number; slotFree?: boolean } = {}) {
   const entries: Array<{ chatId: string; entry: TranscriptEntry }> = []
   const events: ChatAutomationEvent[] = []
   const cleared: string[] = []
@@ -97,11 +97,13 @@ function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; 
     },
     maybeStartNextQueuedMessage: async (chatId) => {
       drained.push(chatId)
+      if (opts.slotFree === false) return false
+      for (const message of queuedByChatId.get(chatId) ?? []) if (message.cronRun) budgetWatch.turnStarted(message.cronRun.runId)
       return true
     },
     getQueuedMessages: (chatId) => queuedByChatId.get(chatId) ?? [],
   }
-  return { deps, entries, events, cleared, tasksReset, enqueued, drained, createdChats, busy, background, clock, queuedByChatId, budgetTimers, cancelledTurns, activeTurns }
+  return { deps, entries, events, cleared, tasksReset, enqueued, drained, createdChats, busy, background, clock, queuedByChatId, budgetTimers, budgetWatch, cancelledTurns, activeTurns }
 }
 
 async function armJob(deps: CronFireDeps, line: string, model?: string, provider: AgentProvider = "claude") {
@@ -635,6 +637,17 @@ describe("a cron job with a time budget", () => {
     await fireCronJob(deps, CHAT, "cron-abc")
 
     expect(budgetTimers.map((timer) => timer.delayMs)).toEqual([30 * 60_000])
+  })
+
+  test("a run waiting for a slot does not use up its time budget before it starts", async () => {
+    const { deps, enqueued, budgetTimers, budgetWatch } = makeDeps({ projectBudgetMinutes: 20, slotFree: false })
+    await armJob(deps, "/cron check ci inline every 5m")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+    expect(budgetTimers).toEqual([])
+
+    budgetWatch.turnStarted(enqueued[0]!.options!.cronRun!.runId)
+    expect(budgetTimers.map((timer) => timer.delayMs)).toEqual([20 * 60_000])
   })
 
   test("a job with no budget starts no timer and its run is never cut", async () => {

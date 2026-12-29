@@ -150,7 +150,7 @@ function cronFailureCode(outcome: "failed" | "cancelled", cutForBudget: boolean)
 
 function watchBudget(deps: CronFireDeps, job: CronJobSnapshot, runId: string, runChatId: string): void {
   if (job.timeBudgetMinutes === undefined) return
-  deps.budgetWatch.start({ runId, chatId: runChatId, budgetMinutes: job.timeBudgetMinutes })
+  deps.budgetWatch.expect({ runId, chatId: runChatId, budgetMinutes: job.timeBudgetMinutes })
 }
 
 export async function reconcileCronRunsAtBoot(

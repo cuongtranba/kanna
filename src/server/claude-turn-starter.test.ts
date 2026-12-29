@@ -1,4 +1,5 @@
 import { describe, test, expect, vi } from "vite-plus/test"
+import { testRunScheduler } from "#server/test-helpers/run-scheduler.ts"
 import { startTurnForChat, type StartClaudeTurnArgs, type StartTurnDeps, type StartTurnForChatArgs } from "#server/claude-turn-starter.ts"
 import { OAuthPoolUnavailableError } from "#server/oauth-errors.ts"
 import { ClaudeSessionState, type ActiveTurn, type StartingTurn } from "#server/claude-session-state.ts"
@@ -107,6 +108,7 @@ function makeDeps(
     listSkills: vi.fn(() => []),
     generateTitleInBackground: vi.fn(async () => {}),
     pendingTools: new PendingToolSlots(),
+    runs: testRunScheduler(),
     startClaudeTurn: vi.fn(async () => fakeTurn),
     findLastUserMessageId: vi.fn(() => null),
     runTurn: vi.fn(() => {}),
@@ -428,6 +430,7 @@ describe("startTurnForChat — starting-turn marker", () => {
       provider: "codex",
       startedAt: Date.now(),
       cancelRequested: false,
+      runOrigin: "user",
     })
 
     await expect(startTurnForChat(deps, makeArgs())).rejects.toThrow("Chat is already running")
@@ -488,6 +491,7 @@ describe("startTurnForChat — starting-turn marker", () => {
       provider: "codex",
       startedAt: Date.now(),
       cancelRequested: false,
+      runOrigin: "user",
     }
     deps.startingTurns.set("chat-1", second)
 

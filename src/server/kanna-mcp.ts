@@ -1,3 +1,4 @@
+import { isWorktreeOfSameRepo } from "#server/loop-template-io.adapter.ts"
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk"
 import type { ResumeLoopResult } from "#server/loop-wake-recovery.ts"
 import { buildBoardToolList } from "#server/kanna-mcp-boards.ts"
@@ -260,12 +261,16 @@ function buildDelegateSubagentToolList(args: {
   orchestrator?: SubagentOrchestrator
   delegationContext?: KannaMcpDelegationContext
   chatId: string | null
+  localPath: string
 }): KannaSdkToolList {
   if (!args.orchestrator || !args.delegationContext || !args.chatId) return []
   const ctx = args.delegationContext
   const chatId = args.chatId
   const orchestrator = args.orchestrator
-  const delegate = createDelegateSubagentTool({ orchestrator })
+  const delegate = createDelegateSubagentTool({
+    orchestrator,
+    isProjectWorktree: (path) => isWorktreeOfSameRepo(args.localPath, path),
+  })
 
   return [
     tool(
@@ -862,6 +867,7 @@ export function buildKannaMcpTools(args: KannaMcpArgs): KannaSdkToolList {
       },
     ),
     ...buildDelegateSubagentToolList({
+      localPath: cwd,
       orchestrator: args.subagentOrchestrator,
       delegationContext: args.delegationContext,
       chatId,
@@ -878,7 +884,7 @@ export function buildKannaMcpTools(args: KannaMcpArgs): KannaSdkToolList {
       projectRoot: cwd,
       allowed: args.beaconToolsAllowed ?? (args.delegationContext?.depth ?? 0) === 0,
       approval: args.toolCallback
-        ? { toolCallback: args.toolCallback, sessionId, cwd, chatPolicy, restrictedAllowedPaths: args.restrictedAllowedPaths }
+        ? { toolCallback: args.toolCallback, runId: args.delegationContext?.parentRunId ?? undefined, sessionId, cwd, chatPolicy, restrictedAllowedPaths: args.restrictedAllowedPaths }
         : undefined,
     }, tool),
     ...buildPeerToolList<KannaSdkTool>(args.peerMessenger, chatId, args.delegationContext, tool),

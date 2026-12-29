@@ -1,11 +1,13 @@
 
 import { describe, test, expect, beforeEach } from "vite-plus/test"
+import { testRunScheduler } from "#server/test-helpers/run-scheduler.ts"
 import {
   resolveProvider,
   getProviderSettings,
   shouldInjectProactiveCompact,
   enqueueMessage,
   dequeueAndStartQueuedMessage,
+  nextQueuedTurn,
   maybeStartNextQueuedMessage,
   deliverPrompt,
   sendCommand,
@@ -104,8 +106,12 @@ function makeDeps(opts: DepsOptions = {}): SendCommandDeps & { startTurnCalled: 
   const analyticsEvents = opts.analyticsEvents ?? []
   const customModels = opts.customModels ?? []
 
-  return {
+  const deps: SendCommandDeps & { startTurnCalled: StartTurnForChatArgs[] } = {
     startTurnCalled,
+    runs: testRunScheduler(50, { nextTurn: (chatId, wish) => nextQueuedTurn(deps, chatId, wish) }),
+    chatWorktrees: null,
+    budgetWatch: { turnStarted: () => {} },
+    describeTurn: (chatId, provider, origin) => ({ runId: chatId, chatId, environmentId: "local", provider, folder: null, origin }),
     proactiveCompactEnabled: opts.proactiveCompactEnabled ?? false,
     store: {
       createChat: async (projectId: string) => {
@@ -200,6 +206,7 @@ function makeDeps(opts: DepsOptions = {}): SendCommandDeps & { startTurnCalled: 
       return prompt === undefined ? null : { prompt, name, kind: "skill" }
     },
   }
+  return deps
 }
 
 

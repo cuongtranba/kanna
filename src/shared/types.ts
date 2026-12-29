@@ -16,6 +16,7 @@ import type {
   skillUninstallResultSchema,
 } from "#shared/commands/results/packages.ts"
 import type { CommandOrigin } from "#shared/command-origin.ts"
+import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
 import type { ChatPermissionPolicyOverride } from "#shared/permission-policy.ts"
 import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
 import type { HarnessProfile } from "#shared/harness-profile.ts"
@@ -75,6 +76,7 @@ export interface QueuedChatMessage {
   cronRun?: import("#shared/cron/types.ts").CronRunTag
   origin?: CommandOrigin
   clientSendId?: string
+  runOrigin?: RunOrigin
 }
 
 export interface InternalUserAttachmentsData {

@@ -120,6 +120,7 @@ export function renderParallelLoopPrompt(args: ParallelPromptArgs): string {
     `     ${DELEGATE_SUBAGENT_TOOL_NAME}({`,
     `       subagent_id: "${subagentId}",`,
     "       run_in_background: true,",
+    "       worktree: \"<the task's worktree>\",",
     `       prompt: "${renderWorkerPrompt(args, integrationBranch)}",`,
     "     })",
     "",

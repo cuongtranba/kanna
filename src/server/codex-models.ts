@@ -122,7 +122,7 @@ export function fetchCodexModels(
   timeoutMs?: number,
 ): Promise<LiveModelCatalog | null> {
   return readModelList("codex", () => {
-    const rpc = new OneShotRpc(spawnProcess(cwd))
+    const rpc = new OneShotRpc(spawnProcess(cwd, {}))
     return {
       read: async () => codexModelCatalogOf(await readModelPages(rpc)),
       close: () => rpc.close(),

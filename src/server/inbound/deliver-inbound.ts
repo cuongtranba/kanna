@@ -117,6 +117,7 @@ export async function queueHandlerTurn(
 ): Promise<void> {
   await agent.enqueueMessage(chatId, prompt, [], {
     autoContinue: { scheduleId },
+    runOrigin: "webhook",
     ...(handler?.provider && handler.model ? { provider: handler.provider, model: handler.model } : {}),
   })
   await agent.maybeStartNextQueuedMessage(chatId)

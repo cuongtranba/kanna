@@ -33,7 +33,6 @@ function makeDeps(
       appendSubagentEvent: vi.fn(() => Promise.resolve()),
     },
     subagentOrchestrator: {
-      notifySubagentToolResolved: vi.fn(() => undefined),
       cancelRun: vi.fn(() => undefined),
     },
     emitStateChange: vi.fn(() => undefined),
@@ -126,7 +125,6 @@ describe("respondSubagentTool", () => {
         resolution: "user",
       }),
     )
-    expect(deps.subagentOrchestrator.notifySubagentToolResolved).toHaveBeenCalledWith("runY")
     expect(deps.emitStateChange).toHaveBeenCalledWith("chatX")
   })
 
@@ -142,7 +140,6 @@ describe("respondSubagentTool", () => {
     })
 
     expect(deps.store.appendSubagentEvent).not.toHaveBeenCalled()
-    expect(deps.subagentOrchestrator.notifySubagentToolResolved).not.toHaveBeenCalled()
     expect(deps.emitStateChange).not.toHaveBeenCalled()
   })
 })

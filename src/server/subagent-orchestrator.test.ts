@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
+import type { RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
+import { testRunScheduler } from "#server/test-helpers/run-scheduler.ts"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -69,6 +71,7 @@ interface OrchestratorHarness {
   store: EventStore
   appSettings: OrchestratorAppSettings
   orchestrator: SubagentOrchestrator
+  runs: RunScheduler
   chatId: string
   userMessageId: string
   programs: Map<string, ProviderProgram>
@@ -86,9 +89,12 @@ interface OrchestratorHarness {
   redelivered: Array<{ chatId: string; content: string; origin: PeerChatOrigin }>
 }
 
+const describeRun: SubagentOrchestratorDeps["describeRun"] = ({ runId, chatId, subagent }) =>
+  ({ runId, chatId, environmentId: "local", provider: subagent.provider, folder: null, origin: "subagent" })
+
 async function setupHarness(opts: {
   subagents: Subagent[]
-  maxParallel?: number
+  slots?: number
   maxChainDepth?: number
   runTimeoutMs?: number
   maxLive?: number
@@ -120,11 +126,13 @@ async function setupHarness(opts: {
   const redelivered: OrchestratorHarness["redelivered"] = []
 
   let nowCounter = chat.createdAt + 1
+  const runs = testRunScheduler(opts.slots)
   const orchestrator = new SubagentOrchestrator({
     store,
     appSettings,
     now: () => nowCounter++,
-    maxParallel: opts.maxParallel,
+    runs,
+    describeRun,
     maxChainDepth: opts.maxChainDepth,
     runTimeoutMs: opts.runTimeoutMs,
     maxLive: opts.maxLive,
@@ -183,6 +191,7 @@ async function setupHarness(opts: {
     store,
     appSettings,
     orchestrator,
+    runs,
     chatId: chat.id,
     userMessageId: "u1",
     programs,
@@ -266,9 +275,9 @@ describe("SubagentOrchestrator", () => {
     expect(runs[0].subagentId).toBeNull()
   })
 
-  test("parallel fan-out caps at maxParallel=2", async () => {
+  test("parallel fan-out caps at slots=2", async () => {
     const subagents = [1, 2, 3, 4].map((i) => makeSubagent({ id: `sa-${i}`, name: `a${i}` }))
-    const h = await setupHarness({ subagents, maxParallel: 2 })
+    const h = await setupHarness({ subagents, slots: 2 })
     for (const s of subagents) h.holdReply(s.id)
     const mentions = subagents.map((s) => ({ kind: "subagent" as const, subagentId: s.id, raw: `@agent/${s.name}` }))
     const promise = h.orchestrator.runMentionsForUserMessage({
@@ -435,7 +444,7 @@ describe("SubagentOrchestrator", () => {
   test("a queued run keeps the name its subagent had when mentioned, even if it is renamed before the run starts", async () => {
     const beta = makeSubagent({ id: "sa-b", name: "beta" })
     const subagents = [makeSubagent({ id: "sa-a", name: "alpha" }), beta]
-    const h = await setupHarness({ subagents, maxParallel: 1 })
+    const h = await setupHarness({ subagents, slots: 1 })
     h.holdReply("sa-a")
     const runPromise = h.orchestrator.runMentionsForUserMessage({
       chatId: h.chatId,
@@ -528,6 +537,8 @@ describe("SubagentOrchestrator", () => {
 
     let nowCounter = 1000
     const orchestrator = new SubagentOrchestrator({
+      runs: testRunScheduler(),
+      describeRun,
       store: harness.store,
       appSettings: harness.appSettings,
       now: () => nowCounter++,
@@ -617,7 +628,7 @@ describe("SubagentOrchestrator", () => {
     expect(run.entries.map((e) => e.kind)).toEqual(["assistant_text", "tool_call"])
   })
 
-  test("timeout does not fire while paused via notifySubagentToolPending, resumes and completes", async () => {
+  test("the stall limit does not run while a subagent waits for the user's answer", async () => {
     const harness = await setupHarness({
       subagents: [makeSubagent({ id: "sa-1", name: "alpha" })],
       runTimeoutMs: 100,
@@ -643,11 +654,7 @@ describe("SubagentOrchestrator", () => {
 
     await waitFor(() => providerStarted, 5_000, "the provider run to start")
     const { runId } = harness.providerStarts[0]
-    harness.orchestrator.notifySubagentToolPending(runId)
-
-    await new Promise((r) => setTimeout(r, 200))
-
-    harness.orchestrator.notifySubagentToolResolved(runId)
+    await harness.orchestrator.whileRunBlocked(harness.chatId, runId, () => new Promise((r) => setTimeout(r, 200)))
 
     startResolve({ text: "done after pause" })
 
@@ -681,8 +688,7 @@ describe("SubagentOrchestrator", () => {
     const run = () => Object.values(harness.store.getSubagentRuns(harness.chatId))[0]
 
     await waitFor(() => providerStarted, 5_000, "the provider run to start")
-    harness.orchestrator.notifySubagentToolPending(run().runId)
-    harness.orchestrator.notifySubagentToolResolved(run().runId)
+    await harness.orchestrator.whileRunBlocked(harness.chatId, run().runId, async () => {})
 
     await waitFor(() => run().status === "failed", 5_000, "the stalled run to time out")
     expect(run().error?.code).toBe("TIMEOUT")
@@ -711,6 +717,8 @@ describe("SubagentOrchestrator", () => {
       toolKind: "ask_user_question", input: {},
     })
     const orchestrator = new SubagentOrchestrator({
+      runs: testRunScheduler(),
+      describeRun,
       store,
       appSettings: { getSnapshot: () => ({ subagents: [] }) },
       startProviderRun: () => { throw new Error("should not start during recovery") },
@@ -737,6 +745,8 @@ describe("SubagentOrchestrator", () => {
       parentUserMessageId: "u1", parentRunId: null, depth: 0,
     })
     const orchestrator = new SubagentOrchestrator({
+      runs: testRunScheduler(),
+      describeRun,
       store,
       appSettings: { getSnapshot: () => ({ subagents: [] }) },
       startProviderRun: () => { throw new Error("should not start during recovery") },
@@ -750,7 +760,7 @@ describe("SubagentOrchestrator", () => {
   test("cancelRun on a queued run rejects its acquire and appends USER_CANCELLED", async () => {
     const h = await setupHarness({
       subagents: [makeSubagent({ id: "sa-a", name: "alpha" }), makeSubagent({ id: "sa-b", name: "beta" })],
-      maxParallel: 1,
+      slots: 1,
     })
     h.holdReply("sa-a")
     h.programReply("sa-b", "beta-reply")
@@ -789,6 +799,8 @@ describe("SubagentOrchestrator", () => {
     let signalCaptured: AbortSignal | null = null
 
     const orchestrator = new SubagentOrchestrator({
+      runs: testRunScheduler(),
+      describeRun,
       store,
       appSettings: { getSnapshot: () => ({ subagents: [makeSubagent({ id: "sa-a", name: "alpha" })] }) },
       startProviderRun: ({ abortSignal }): ProviderRunStart => {
@@ -825,6 +837,8 @@ describe("SubagentOrchestrator", () => {
 
   test("cancelRun on an unknown runId is a no-op", () => {
     const orchestrator = new SubagentOrchestrator({
+      runs: testRunScheduler(),
+      describeRun,
       store: { *runningSubagentRuns() {} } as never,
       appSettings: { getSnapshot: () => ({ subagents: [] }) },
       startProviderRun: () => { throw new Error("not used") },
@@ -835,7 +849,7 @@ describe("SubagentOrchestrator", () => {
 
   test("B1 — permit is not double-counted on waiter handoff", async () => {
     const subagents = [1, 2, 3].map((i) => makeSubagent({ id: `sa-${i}`, name: `a${i}` }))
-    const h = await setupHarness({ subagents, maxParallel: 1 })
+    const h = await setupHarness({ subagents, slots: 1 })
 
     for (const s of subagents) h.holdReply(s.id)
 
@@ -851,12 +865,12 @@ describe("SubagentOrchestrator", () => {
     }
 
     await promise
-    expect(h.orchestrator.activePermitCount()).toBe(0)
+    expect(h.runs.runningRuns().length).toBe(0)
     expect(h.activeStarts.max).toBe(1)
   })
 
   test("B2 — startProviderRun throw does not double-release the slot", async () => {
-    const h = await setupHarness({ subagents: [makeSubagent({})], maxParallel: 1 })
+    const h = await setupHarness({ subagents: [makeSubagent({})], slots: 1 })
     h.programs.set("sa-1", { bootError: "synthetic provider boot failure" })
 
     await h.orchestrator.runMentionsForUserMessage({
@@ -865,7 +879,7 @@ describe("SubagentOrchestrator", () => {
       mentions: [{ kind: "subagent", subagentId: "sa-1", raw: "@agent/alpha" }],
     })
 
-    expect(h.orchestrator.activePermitCount()).toBe(0)
+    expect(h.runs.runningRuns().length).toBe(0)
   })
 
   test("B3 — cancelChat does not block a future mention batch in the same chat", async () => {
@@ -942,7 +956,7 @@ describe("SubagentOrchestrator", () => {
     const h = await setupHarness({
       subagents: [alpha, beta, gamma],
       maxChainDepth: 2,
-      maxParallel: 3,
+      slots: 3,
     })
 
     h.programReply("sa-a", "delegate to @agent/beta")

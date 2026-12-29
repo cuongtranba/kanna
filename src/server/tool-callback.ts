@@ -12,6 +12,7 @@ import type { EventStore } from "#server/event-store.ts"
 import { log } from "#shared/log.ts"
 import type { JsonObject } from "#shared/json.ts"
 import type { BeaconConfig } from "#shared/beacon-config.ts"
+import type { RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
 
 export interface ToolCallbackServiceArgs {
   store: EventStore
@@ -19,10 +20,12 @@ export interface ToolCallbackServiceArgs {
   now: () => number
   onStateChange?: (chatId: string) => void
   getBeacons?: () => readonly BeaconConfig[]
+  whileBlocked?: RunScheduler["whileBlocked"]
 }
 
 export interface ToolCallbackSubmitArgs {
   chatId: string
+  runId?: string
   sessionId: string
   toolUseId: string
   toolName: string
@@ -218,9 +221,12 @@ export function createToolCallbackService(opts: ToolCallbackServiceArgs): ToolCa
 
       pendingByContent.set(cKey, id)
       contentKeyById.set(id, cKey)
-      const pendingPromise = waitFor(id)
-      void persistPut(req)
-      return pendingPromise
+      const answer = () => {
+        const pending = waitFor(id)
+        void persistPut(req)
+        return pending
+      }
+      return opts.whileBlocked ? opts.whileBlocked(args.runId ?? args.chatId, answer) : answer()
     },
 
     async answer(id, decision) {
@@ -267,6 +273,7 @@ export async function initToolCallbackOnBoot(args: {
   now?: () => number
   onStateChange?: (chatId: string) => void
   getBeacons?: () => readonly BeaconConfig[]
+  whileBlocked?: RunScheduler["whileBlocked"]
 }): Promise<ToolCallbackService> {
   const svc = createToolCallbackService({
     store: args.store,
@@ -274,6 +281,7 @@ export async function initToolCallbackOnBoot(args: {
     now: args.now ?? (() => Date.now()),
     onStateChange: args.onStateChange,
     getBeacons: args.getBeacons,
+    whileBlocked: args.whileBlocked,
   })
   await svc.recoverOnStartup()
   return svc

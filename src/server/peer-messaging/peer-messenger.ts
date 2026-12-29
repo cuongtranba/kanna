@@ -63,6 +63,7 @@ export interface PeerMessengerPorts {
   startNextQueued(chatId: string): Promise<void>
   injectMidTurn(chatId: string, queuedMessageId: string): Promise<boolean>
   deliverToRun?(chatId: string, runId: string, content: string, origin: PeerChatOrigin): Promise<boolean>
+  whileBlocked<T>(runId: string, work: () => Promise<T>): Promise<T>
   after(delayMs: number, run: () => void): () => void
   now(): number
   newId(): string
@@ -230,7 +231,7 @@ export class PeerMessenger {
     if (pending.length > 0) return this.pendingResult(request.chatId, pending)
     const key = waiterKey(request.chatId, request.runId)
     this.waiters.get(key)?.settle({ status: "timeout" })
-    return new Promise<PeerWaitResult>((resolve) => {
+    return this.ports.whileBlocked(request.runId ?? request.chatId, () => new Promise<PeerWaitResult>((resolve) => {
       const cancelTimer = this.ports.after(waitSeconds(request.timeoutSeconds) * 1000, () => waiter.settle({ status: "timeout" }))
       const waiter: MessageWaiter = {
         from: request.from,
@@ -241,7 +242,7 @@ export class PeerMessenger {
         },
       }
       this.waiters.set(key, waiter)
-    })
+    }))
   }
 
   async deliverToChat(chatId: string, message: string, origin: PeerChatOrigin): Promise<void> {

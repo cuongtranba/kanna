@@ -33,6 +33,7 @@ import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, reso
 import { boundaryRefusal, workspaceBoundary } from "#server/harness-boundary.ts"
 import { buildCodexDeveloperInstructions } from "#shared/kanna-system-prompt.ts"
 import { isPeerChatOrigin } from "#shared/command-origin.ts"
+import { runOriginOf } from "#shared/run-environments/run-origin.ts"
 import { renderPeerPrompt } from "#shared/peer-messaging/render-prompt.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 import { appendTurnError } from "#server/claude-turn-outcome.ts"
@@ -98,6 +99,7 @@ async function startTurnForChatOuter(
     provider: args.provider,
     startedAt: Date.now(),
     cancelRequested: false,
+    runOrigin: runOriginOf(args),
   }
   deps.startingTurns.set(args.chatId, starting)
   deps.emitStateChange(args.chatId, { immediate: true })
@@ -214,6 +216,7 @@ async function startTurnForChatInner(
     ...(args.effort !== undefined ? { effort: args.effort } : {}),
     ...(args.serviceTier !== undefined ? { serviceTier: args.serviceTier } : {}),
     planMode: args.planMode,
+    runOrigin: starting.runOrigin,
   })
   logSendToStartingProfile(args.profile, "start_turn.turn_started_recorded", {
     chatId: args.chatId,
@@ -287,7 +290,7 @@ async function startTurnAfterTurnStarted(
     }
     deps.emitStateChange(args.chatId)
 
-    return await new Promise<JsonValue>((resolve) => {
+    return deps.runs.whileBlocked(args.chatId, () => new Promise<JsonValue>((resolve) => {
       deps.pendingTools.park(args.chatId, {
         toolUseId: request.tool.toolId,
         provider: args.provider,
@@ -295,7 +298,7 @@ async function startTurnAfterTurnStarted(
         parkedAt: Date.now(),
         resolve,
       })
-    })
+    }))
   }
 
   const targetProvider: AgentProvider = args.provider
@@ -489,6 +492,7 @@ async function startTurnAfterTurnStarted(
     profilingStartedAt: args.profile?.startedAt,
     waitStartedAt: null,
     cronRun: args.cronRun,
+    runOrigin: starting.runOrigin,
     compactionTurn: args.compactionTurn,
     userMessageId: appendedUserMessageId ?? deps.findLastUserMessageId(args.chatId),
     scheduleId: args.autoContinue?.scheduleId,

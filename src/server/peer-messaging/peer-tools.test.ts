@@ -16,6 +16,7 @@ function idleMessenger(): PeerMessenger {
       queueMicrotask(run)
       return () => {}
     },
+    whileBlocked: (_runId, work) => work(),
     now: () => 0,
     newId: () => "id-1",
   })

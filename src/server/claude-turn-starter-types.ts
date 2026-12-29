@@ -9,6 +9,8 @@ import type {
 } from "#shared/types.ts"
 import type { BeaconConfig } from "#shared/beacon-config.ts"
 import type { CommandOrigin } from "#shared/command-origin.ts"
+import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
+import type { RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
 import type { CronRunTag } from "#shared/cron/types.ts"
 import type { JsonValue } from "#shared/json.ts"
 import type { KannaSystemPromptOptions, SkillRosterEntry } from "#shared/kanna-system-prompt.ts"
@@ -34,6 +36,7 @@ export interface SendMessageOptions {
   cronRun?: CronRunTag
   origin?: CommandOrigin
   clientSendId?: string
+  runOrigin?: RunOrigin
 }
 
 export interface StartClaudeTurnArgs {
@@ -79,6 +82,7 @@ export interface StartTurnDeps {
   mcpSkills?: McpSkillAccess
   generateTitleInBackground: (chatId: string, content: string, localPath: string, optimisticTitle: string) => Promise<void>
   pendingTools: PendingToolSlots
+  runs: Pick<RunScheduler, "whileBlocked">
   startClaudeTurn: (args: StartClaudeTurnArgs) => Promise<HarnessTurn>
   findLastUserMessageId: (chatId: string) => string | null
   runTurn: (active: ActiveTurn) => void
@@ -99,6 +103,7 @@ export interface StartTurnForChatArgs {
   cronRun?: CronRunTag
   origin?: CommandOrigin
   clientSendId?: string
+  runOrigin?: RunOrigin
   userClearedContext?: boolean
   profile?: SendToStartingProfile | null
   promptOverride?: string

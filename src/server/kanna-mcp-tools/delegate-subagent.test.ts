@@ -62,7 +62,7 @@ describe("createDelegateSubagentTool", () => {
       text: "sub said hi",
       durationMs: 252_000,
     })
-    const tool = createDelegateSubagentTool({ orchestrator: fake })
+    const tool = createDelegateSubagentTool({ orchestrator: fake, isProjectWorktree: async () => true })
     const result = await tool.handler(
       { subagent_id: "sa-1", prompt: "do the thing" },
       baseCtx(),
@@ -95,7 +95,7 @@ describe("createDelegateSubagentTool", () => {
       errorMessage: "boom",
       durationMs: 252_000,
     })
-    const tool = createDelegateSubagentTool({ orchestrator: fake })
+    const tool = createDelegateSubagentTool({ orchestrator: fake, isProjectWorktree: async () => true })
     const result = await tool.handler(
       { subagent_id: "sa-1", prompt: "go" },
       baseCtx(),
@@ -113,7 +113,7 @@ describe("createDelegateSubagentTool", () => {
 
   test("refuses to delegate when no active turn is bound (parentUserMessageId is null)", async () => {
     const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "x", text: "", durationMs: 1_000 })
-    const tool = createDelegateSubagentTool({ orchestrator: fake })
+    const tool = createDelegateSubagentTool({ orchestrator: fake, isProjectWorktree: async () => true })
     const result = await tool.handler(
       { subagent_id: "sa-1", prompt: "x" },
       { ...baseCtx(), getParentUserMessageId: () => null },
@@ -125,7 +125,7 @@ describe("createDelegateSubagentTool", () => {
 
   test("threads sub-spawn-sub context (depth, ancestor, parentRunId) into the orchestrator call", async () => {
     const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "r", text: "", durationMs: 1_000 })
-    const tool = createDelegateSubagentTool({ orchestrator: fake })
+    const tool = createDelegateSubagentTool({ orchestrator: fake, isProjectWorktree: async () => true })
     await tool.handler(
       { subagent_id: "sa-c", prompt: "child" },
       {
@@ -148,7 +148,7 @@ describe("createDelegateSubagentTool", () => {
 
   test("run_in_background forwards background:true and returns async_launched payload", async () => {
     const { fake, calls } = makeFakeOrchestrator({ status: "async_launched", runId: "run-bg" })
-    const tool = createDelegateSubagentTool({ orchestrator: fake })
+    const tool = createDelegateSubagentTool({ orchestrator: fake, isProjectWorktree: async () => true })
     const result = await tool.handler(
       { subagent_id: "sa-1", prompt: "long job", run_in_background: true },
       baseCtx(),
@@ -165,7 +165,7 @@ describe("createDelegateSubagentTool", () => {
       { status: "completed", runId: "x", text: "", durationMs: 1_000 },
       { unknownSubagent: true },
     )
-    const tool = createDelegateSubagentTool({ orchestrator: fake })
+    const tool = createDelegateSubagentTool({ orchestrator: fake, isProjectWorktree: async () => true })
     const result = await tool.handler(
       { subagent_id: "claude", prompt: "x" },
       baseCtx(),
@@ -178,7 +178,7 @@ describe("createDelegateSubagentTool", () => {
 
   test("rejects run_in_background combined with keep_alive without calling the orchestrator", async () => {
     const { fake, calls } = makeFakeOrchestrator({ status: "completed", runId: "x", text: "", durationMs: 1_000 })
-    const tool = createDelegateSubagentTool({ orchestrator: fake })
+    const tool = createDelegateSubagentTool({ orchestrator: fake, isProjectWorktree: async () => true })
     const result = await tool.handler(
       { subagent_id: "sa-1", prompt: "x", keep_alive: true, run_in_background: true },
       baseCtx(),
@@ -198,7 +198,7 @@ describe("createDelegateSubagentTool", () => {
       findSubagent: (id: string) => ({ id, name: id }),
       describeUnknownSubagent: (requested: string) => `Subagent "${requested}" not found.`,
     } as unknown as SubagentOrchestrator
-    const tool = createDelegateSubagentTool({ orchestrator })
+    const tool = createDelegateSubagentTool({ orchestrator, isProjectWorktree: async () => true })
     await tool.handler(
       { subagent_id: "sa-1", prompt: "x" },
       {
@@ -230,7 +230,7 @@ describe("createDelegateSubagentTool", () => {
       { status: "completed", runId: "r", text: "done", durationMs: 1_000 },
       { fireEntries: fakeEntries },
     )
-    const tool = createDelegateSubagentTool({ orchestrator: fake })
+    const tool = createDelegateSubagentTool({ orchestrator: fake, isProjectWorktree: async () => true })
     await tool.handler(
       { subagent_id: "sa-1", prompt: "p" },
       { ...baseCtx(), onEntry },
