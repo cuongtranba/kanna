@@ -171,6 +171,8 @@ const TOPIC_FILTER: TopicFilterTable = {
   "webhooks": REFRESHED_ON_EVERY_BROADCAST,
   "inbox": REFRESHED_ON_EVERY_BROADCAST,
   "mcp-sources": REFRESHED_ON_EVERY_BROADCAST,
+  "runs": REFRESHED_ON_EVERY_BROADCAST,
+  "run-quotas": REFRESHED_ON_EVERY_BROADCAST,
 }
 
 function matchesTopicFilter<K extends keyof TopicByType>(

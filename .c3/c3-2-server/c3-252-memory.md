@@ -1,6 +1,6 @@
 ---
-id: c3-251
-c3-seal: 35749ad649af0c871410e3f06dfb8e1fee68f148a33ae8c7136b01c4b8356fea
+id: c3-252
+c3-seal: cbf7522d2bd9b035b56b367562cf8c8cab6c7c08637de93a02264d03257e2a2d
 title: memory
 type: component
 category: feature
@@ -52,8 +52,8 @@ Owns the memory layer. Notes are markdown files with name, description, type (us
 
 | Material | Must derive from | Allowed variance | Evidence |
 | --- | --- | --- | --- |
-| wiki/src/content/docs/features/memory.md | c3-251 Contract | Wording is free; the off-by-default switch, the storage location, the caps, who can write, what triggers extraction and dream, and the kill switch must survive | wiki/src/content/docs/features/memory.md |
-| src/server/memory/memory-eval.live.test.ts | c3-251 Purpose | Scenarios may be added; none may be weakened to make a prompt change pass | src/server/memory/memory-eval.live.test.ts |
+| wiki/src/content/docs/features/memory.md | c3-252 Contract | Wording is free; the off-by-default switch, the storage location, the caps, who can write, what triggers extraction and dream, and the kill switch must survive | wiki/src/content/docs/features/memory.md |
+| src/server/memory/memory-eval.live.test.ts | c3-252 Purpose | Scenarios may be added; none may be weakened to make a prompt change pass | src/server/memory/memory-eval.live.test.ts |
 
 ## Change Safety
 
@@ -61,5 +61,5 @@ Owns the memory layer. Notes are markdown files with name, description, type (us
 | --- | --- | --- | --- |
 | A credential is written to disk in a note | Weakening secretIn or saving around MemoryStore.save | Store and command tests refuse a credential-shaped note | bun run test src/server/memory/memory-store.test.ts src/server/ws-router-memory.test.ts |
 | A subagent or a read-only run changes memory | Passing writable true for a delegated session | Tool-list and dispatch tests for depth above zero | bun run test src/server/kanna-mcp.test.ts src/server/memory/memory-access.test.ts |
-| Extraction or dream quality regresses after a prompt edit | Editing the prompts in memory-passes.ts | The live eval scores each scenario with the real model | bun run eval:memory |
+| Extraction or dream quality regresses after a prompt edit | Editing the prompts in memory-passes.ts | The live eval scores each scenario with the real model | KANNA_RUN_LIVE_MEMORY_EVAL=1 bun run test src/server/memory/memory-eval.live.test.ts |
 | One project reads another project's notes | Changing how the project id reaches the store reference | Access tests list and search across two projects | bun run test src/server/memory/memory-access.test.ts |

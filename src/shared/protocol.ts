@@ -31,6 +31,7 @@ import type { BoardOwnerKind, BoardSummary, BoardViewSnapshot } from "#shared/bo
 import type { WorkflowRunSummary } from "#shared/workflow-types.ts"
 import type { InboxSnapshot } from "#shared/inbox/types.ts"
 import type { McpSourcesSnapshot } from "#shared/mcp-sources/types.ts"
+import type { RunQuotasSnapshot, RunsSnapshot } from "#shared/run-environments/runs-snapshot.ts"
 import type { WebhooksSnapshot } from "#shared/webhooks/types.ts"
 
 export type { EditorPreset }
@@ -59,6 +60,8 @@ export type SubscriptionTopic =
   | { type: "webhooks" }
   | { type: "inbox" }
   | { type: "mcp-sources" }
+  | { type: "runs" }
+  | { type: "run-quotas" }
 
 export type TerminalSnapshot = z.output<typeof terminalSnapshotSchema>
 
@@ -127,6 +130,8 @@ export type ServerSnapshot =
   | { type: "webhooks"; data: WebhooksSnapshot }
   | { type: "inbox"; data: InboxSnapshot }
   | { type: "mcp-sources"; data: McpSourcesSnapshot }
+  | { type: "runs"; data: RunsSnapshot }
+  | { type: "run-quotas"; data: RunQuotasSnapshot }
 
 export interface BoardsSnapshot {
   ownerKind: BoardOwnerKind

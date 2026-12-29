@@ -1,6 +1,16 @@
 import type { Subagent } from "#shared/types.ts"
 import { FALLBACK_AGENT_PROVIDER } from "#shared/types.ts"
-import { defaultRunEnvironment, LOCAL_ENVIRONMENT_ID, localEnvironmentOf, type RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
+import type { RunHarness } from "#shared/run-environments/provider-traits.ts"
+import {
+  defaultRunEnvironment,
+  LOCAL_ENVIRONMENT_ID,
+  localEnvironmentOf,
+  RUN_QUOTA_PAUSE_BOUND,
+  RUN_QUOTA_PAUSE_DEFAULTS,
+  type RunEnvironmentPublic,
+  type RunQuotaPause,
+} from "#shared/run-environments/settings.ts"
+import type { AgentCoordinatorArgs } from "#server/agent-coordinator-types.ts"
 import type { ActiveTurn, StartingTurn } from "#server/claude-session-state.ts"
 import { resolveChatCwd, type ChatCwdStore } from "#server/claude-session-config.ts"
 import type { ChatRecord } from "#server/events.ts"
@@ -87,24 +97,35 @@ function liveChatRuns(chats: LiveChats): LiveRun[] {
   return [...turns].map(([chatId, turn]) => chatRun(chats.store, chatId, turn))
 }
 
-export function createChatRunScheduler(args: {
-  readonly chats: () => LiveChats
-  readonly settings: () => { runEnvironments?: readonly RunEnvironmentPublic[] }
-  readonly nextTurn: RunSchedulerPorts["nextTurn"]
-  readonly emitStateChange: (chatId: string) => void
-}): RunScheduler {
-  return new RunScheduler({
-    environments: () => args.settings().runEnvironments ?? [THIS_MACHINE],
-    quotas: () => ({}),
-    liveTurns: () => liveChatRuns(args.chats()),
-    nextTurn: args.nextTurn,
-    onWaitChanged: args.emitStateChange,
+function pausePercent(harness: RunHarness, pause: RunQuotaPause = RUN_QUOTA_PAUSE_DEFAULTS): number {
+  return harness === "antigravity" ? RUN_QUOTA_PAUSE_BOUND.max : pause[harness]
+}
+
+export function createChatRunScheduler(
+  { getAppSettingsSnapshot = () => ({}), onAppSettingsChange, runQuotas, onStateChange }: Pick<AgentCoordinatorArgs, "getAppSettingsSnapshot" | "onAppSettingsChange" | "runQuotas" | "onStateChange">,
+  { chats, nextTurn }: { readonly chats: () => LiveChats; readonly nextTurn: RunSchedulerPorts["nextTurn"] },
+): RunScheduler {
+  const scheduler = new RunScheduler({
+    environments: () => getAppSettingsSnapshot().runEnvironments ?? [THIS_MACHINE],
+    quotaOf: (harness, kind) => {
+      const windows = runQuotas?.covering(harness, kind) ?? []
+      return windows.length === 0 ? null : { pauseAtPercent: pausePercent(harness, getAppSettingsSnapshot().runQuotaPause), windows }
+    },
+    liveTurns: () => liveChatRuns(chats()),
+    nextTurn,
+    onRunsChanged: (chatId) => { onStateChange(chatId) },
     onStartFailed: (chatId, error) => {
-      recordTurnError(args.chats().store, chatId, error.message)
-        .then(() => { args.emitStateChange(chatId) })
+      recordTurnError(chats().store, chatId, error.message)
+        .then(() => { onStateChange(chatId) })
         .catch((failure: Error) => { log.error("[kanna/runs] recording a failed start failed", { chatId, message: failure.message }) })
     },
     now: Date.now,
     after: (delayMs, run) => defaultSchedule(run, delayMs),
   })
+  onAppSettingsChange?.(() => { scheduler.notify() })
+  runQuotas?.onChange(() => {
+    scheduler.notify()
+    onStateChange()
+  })
+  return scheduler
 }

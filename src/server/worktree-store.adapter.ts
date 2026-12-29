@@ -52,6 +52,10 @@ export async function readCheckout(folder: string): Promise<{ root: string; subf
   return { root: root.stdout.trim(), subfolder: prefix.stdout.trim() }
 }
 
+export async function branchHasFolder(root: string, ref: string, subfolder: string): Promise<boolean> {
+  return (await runGit(["cat-file", "-e", `${ref}:${subfolder}`], root)).exitCode === 0
+}
+
 export type AddWorktreeOpts =
   | { kind: "new-branch"; branch: string; path: string; base?: string }
   | { kind: "existing-branch"; branch: string; path: string }

@@ -1,0 +1,68 @@
+import { useMemo } from "react"
+import { Cloud, Monitor } from "lucide-react"
+import type { AgentProvider } from "#shared/core-types.ts"
+import { PROVIDER_RUN_TRAITS } from "#shared/run-environments/provider-traits.ts"
+import type { RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
+import { InputPopover, PopoverMenuItem } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import type { CommandPort } from "#client/ports/commandPort.ts"
+import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
+import { selectRunEnvironments, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+
+export interface EnvironmentChoice {
+  readonly environmentId: string
+  readonly pending: boolean
+  readonly choose: (environmentId: string) => void
+}
+
+export function useChatEnvironmentChoice(commands: CommandPort | null, chatId: string | null, environmentId: string | null): EnvironmentChoice | null {
+  const key = pendingActionKey("chat.setEnvironment", chatId ?? "")
+  const pending = usePendingAction(key)
+  return useMemo(() => {
+    if (chatId === null || environmentId === null) return null
+    return {
+      environmentId,
+      pending,
+      choose: (next) => runPendingAction(key, () => sendCommandWithFeedback(commands, { type: "chat.setEnvironment", chatId, environmentId: next })),
+    }
+  }, [chatId, commands, environmentId, key, pending])
+}
+
+const ENVIRONMENT_ICONS: Readonly<Record<RunEnvironmentPublic["kind"], typeof Cloud>> = { local: Monitor, cloud: Cloud }
+
+export function EnvironmentPicker({ choice, provider }: { readonly choice: EnvironmentChoice; readonly provider: AgentProvider }) {
+  const environments = useAppSettingsStore(selectRunEnvironments)
+  const current = environments.find((environment) => environment.id === choice.environmentId) ?? environments[0]
+  if (!current || environments.length < 2) return null
+  const CurrentIcon = ENVIRONMENT_ICONS[current.kind]
+  return (
+    <InputPopover
+      disabled={choice.pending}
+      trigger={(
+        <>
+          <CurrentIcon strokeWidth={1.7} className="size-[18px]" />
+          <span className="@max-[46rem]/composer:sr-only">{current.name}</span>
+        </>
+      )}
+    >
+      {(close) => environments.map((environment) => {
+        const Icon = ENVIRONMENT_ICONS[environment.kind]
+        const supported = environment.kind === "local" || PROVIDER_RUN_TRAITS[provider].runsInCloud
+        return (
+          <PopoverMenuItem
+            key={environment.id}
+            onClick={() => {
+              if (environment.id !== current.id) choice.choose(environment.id)
+              close()
+            }}
+            selected={environment.id === current.id}
+            disabled={!supported}
+            icon={<Icon className="size-4 shrink-0 text-muted-foreground" />}
+            label={environment.name}
+            description={environment.kind === "cloud" ? "On Anthropic's servers. Claude Code only" : "Local process"}
+          />
+        )
+      })}
+    </InputPopover>
+  )
+}

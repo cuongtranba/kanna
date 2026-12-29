@@ -52,7 +52,7 @@ const KEEP_ALIVE_HINT = (runId: string): string =>
 
 export function createDelegateSubagentTool(deps: {
   orchestrator: SubagentOrchestrator
-  isProjectWorktree: (path: string) => Promise<boolean>
+  worktreeRootOf: (path: string) => Promise<string | null>
 }): DelegateSubagentTool {
   return {
     name: "delegate_subagent",
@@ -77,7 +77,8 @@ export function createDelegateSubagentTool(deps: {
       if (input.keep_alive && subagent.provider !== "claude") {
         return fail("keep_alive is only supported for Claude subagents")
       }
-      if (input.worktree !== undefined && !(await deps.isProjectWorktree(input.worktree))) {
+      const worktree = input.worktree === undefined ? undefined : await deps.worktreeRootOf(input.worktree)
+      if (worktree === null) {
         return fail(`${input.worktree} is not a git worktree of this project. Create it with \`git worktree add\` first.`)
       }
       const outcome = await deps.orchestrator.delegateRun({
@@ -93,7 +94,7 @@ export function createDelegateSubagentTool(deps: {
         onEntry: ctx.onEntry,
         keepAlive: input.keep_alive,
         background: input.run_in_background,
-        worktree: input.worktree,
+        worktree,
       })
       if (outcome.status === "async_launched") {
         return ok(JSON.stringify({ status: "async_launched", run_id: outcome.runId }))

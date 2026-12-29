@@ -1,6 +1,6 @@
 ---
 id: adr-20261229-memory-layer
-c3-seal: 75bb631f700398c5a9e5ce6082cfdb48e3324c317ba765daa44d5b41bf25e29b
+c3-seal: 8c4f2a8d38527eedb17725a361f044b7645813c35171657bf83e4501b76f9715
 title: memory-layer
 type: adr
 goal: 'Give every agent Kanna runs a memory that Kanna owns: notes for a project and notes for all projects, kept as plain files, shown to the agent when a session starts, editable by the agent through tools on any provider, and kept current by background passes, without depending on Claude Code''s own memory.'
@@ -36,13 +36,13 @@ Settings follow Claude Code's shape: memory.enabled (off by default), memory.dir
 
 | Entity | Type | Why affected | Evidence | Governance review |
 | --- | --- | --- | --- | --- |
-| c3-251 | component | New component that owns the memory layer | c3-251#n16706@v1:sha256:bf4401f72a689dd6e8e6dceaa60acf4f64df8cb8f4829c1f419c301763ecf87e | ref-side-effect-adapter: only memory-files.adapter.ts touches the disk; ref-strong-typing: schemas own the types |
-| c3-210 | component | A session's instructions gain the memory section and a finished turn is reported to the memory passes | c3-210#n14561@v1:sha256:665854e925315d2fa9d4149dd4217fe6acb53b625fd6cc26cd6a06f52f22c20a | ref-provider-adapter: the section is built once and handed to every provider's instructions |
-| c3-226 | component | The Kanna MCP host registers the memory tools, read-only below depth zero | c3-226#n15331@v1:sha256:e14c7a5eda7625090863922ce33c4ae959723c87669ef63d8039c817df2abf79 | ref-strong-typing: tool inputs are the shared zod schemas |
-| c3-249 | component | The dynamic tool list for Codex and Antigravity main sessions gains the memory tools | c3-249#n16613@v1:sha256:c7eeb7d3718edd7ba14344e59b64960deb60f759db9bf15a59b8a6d27eda0eba | ref-strong-typing: the JSON schema is rendered from the same zod schema |
-| c3-213 | component | Extraction and dream are two more callers of generateStructured | c3-213#n14742@v1:sha256:e76da668e4bf69947454bd70a58d8bd602f806a5006f983d294795d6524bbcec | ref-provider-adapter: the passes take a model port and name no provider |
-| c3-202 | component | The app settings file it serves gains the memory section | c3-202#n14124@v1:sha256:47c2ab85a9d912d571841cb75c90a4d48b2d4e5698c5a7ffcac68c5bbf76bc8a | ref-strong-typing: the section has one schema and one normalizer |
-| c3-116 | component | Settings gains the Memory page with the note manager | c3-116#n13535@v1:sha256:1c5d8a9a14ec80d93f633ef1f3b0f812c227b8fe873544f12b236a45fcbec8bd | ref-cqrs-read-models: the page renders the settings snapshot and sends commands |
+| c3-252 | component | New component that owns the memory layer | c3-252#n17633@v1:sha256:bf4401f72a689dd6e8e6dceaa60acf4f64df8cb8f4829c1f419c301763ecf87e | ref-side-effect-adapter: only memory-files.adapter.ts touches the disk; ref-strong-typing: schemas own the types |
+| c3-210 | component | A session's instructions gain the memory section and a finished turn is reported to the memory passes | c3-210#n14566@v1:sha256:547618c94223b7be6a2906b966c40e1642037848e7967afe41ce5046c1a231c5 | ref-provider-adapter: the section is built once and handed to every provider's instructions |
+| c3-226 | component | The Kanna MCP host registers the memory tools, read-only below depth zero | c3-226#n15337@v1:sha256:4786065dce1ad3f824edecdb7713013d224c3e56963122d3ddd6d1d39e78fdd5 | ref-strong-typing: tool inputs are the shared zod schemas |
+| c3-249 | component | The dynamic tool list for Codex and Antigravity main sessions gains the memory tools | c3-249#n16617@v1:sha256:c7eeb7d3718edd7ba14344e59b64960deb60f759db9bf15a59b8a6d27eda0eba | ref-strong-typing: the JSON schema is rendered from the same zod schema |
+| c3-213 | component | Extraction and dream are two more callers of generateStructured | c3-213#n14748@v1:sha256:3eeb4ac39d81fc02f4f7b72be2288061673c43e0c4bbca5633c150e5744d2d1d | ref-provider-adapter: the passes take a model port and name no provider |
+| c3-202 | component | The app settings file it serves gains the memory section | c3-202#n14128@v1:sha256:2e868029505a294cb79ac3750f443e489fdca9fb37d30d865fbfc0e47ac582e0 | ref-strong-typing: the section has one schema and one normalizer |
+| c3-116 | component | Settings gains the Memory page with the note manager | c3-116#n13537@v1:sha256:1713c861cf8df0cc0bc633bdbaee1314c8183efb4ee8b97d09bad5d5c3a90112 | ref-cqrs-read-models: the page renders the settings snapshot and sends commands |
 
 ## Alternatives Considered
 

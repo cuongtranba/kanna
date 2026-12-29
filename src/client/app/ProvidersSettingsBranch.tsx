@@ -1,13 +1,6 @@
 import { useEffect } from "react"
 import { CLAUDE_IDLE_TIMEOUT_MS_BOUND } from "#shared/settings/bounds.ts"
 import {
-  effectiveWarmProcesses,
-  LOCAL_ENVIRONMENT_ID,
-  localEnvironmentOf,
-  WARM_PROCESSES_BOUND,
-  WARM_PROCESSES_DEFAULT,
-} from "#shared/run-environments/settings.ts"
-import {
   CLAUDE_AUTO_COMPACT_WINDOW_AUTO,
   CLAUDE_AUTO_COMPACT_WINDOW_CHOICES,
   type ClaudeAutoCompactWindow,
@@ -24,7 +17,7 @@ import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { resolveNumberCommit } from "#client/lib/numberDraft.ts"
-import { selectRunEnvironments, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
@@ -144,20 +137,12 @@ function ClaudeLifecycleRows({ state }: { state: Pick<KannaState, "handleWriteAp
   const lifecycle = useAppSettingsStore((s) => s.settings?.claudeDriver.lifecycle)
   const setAppSettingsError = useGeneralSettingsStore((s) => s.setAppSettingsError)
   const idleMinutes = Math.round((lifecycle?.idleTimeoutMs ?? CLAUDE_LIFECYCLE_DEFAULTS.idleTimeoutMs) / 60_000)
-  const localEnvironment = localEnvironmentOf(useAppSettingsStore(selectRunEnvironments))
-  const warmProcesses = localEnvironment ? effectiveWarmProcesses(localEnvironment) : WARM_PROCESSES_DEFAULT
   const idleDraft = useProvidersSectionStore((s) => s.claudeIdleMinutesDraft)
   const setIdleDraft = useProvidersSectionStore((s) => s.setClaudeIdleMinutesDraft)
-  const warmProcessesDraft = useProvidersSectionStore((s) => s.warmProcessesDraft)
-  const setWarmProcessesDraft = useProvidersSectionStore((s) => s.setWarmProcessesDraft)
 
   useEffect(() => {
     setIdleDraft(String(idleMinutes))
   }, [idleMinutes, setIdleDraft])
-
-  useEffect(() => {
-    setWarmProcessesDraft(String(warmProcesses))
-  }, [warmProcesses, setWarmProcessesDraft])
 
   function commitIdleMinutes() {
     const result = resolveNumberCommit(idleDraft, idleMinutes, IDLE_MINUTES_RANGE)
@@ -171,42 +156,18 @@ function ClaudeLifecycleRows({ state }: { state: Pick<KannaState, "handleWriteAp
     write({ claudeDriver: { lifecycle: { idleTimeoutMs: result.value * 60_000 } } })
   }
 
-  function commitWarmProcesses() {
-    const result = resolveNumberCommit(warmProcessesDraft, warmProcesses, WARM_PROCESSES_BOUND)
-    if (result.kind !== "write") {
-      setWarmProcessesDraft(String(warmProcesses))
-      if (result.kind === "invalid") {
-        setAppSettingsError(`Warm processes must be ${WARM_PROCESSES_BOUND.min} or more.`)
-      }
-      return
-    }
-    write({ runEnvironments: { update: { id: LOCAL_ENVIRONMENT_ID, patch: { warmProcesses: result.value } } } })
-  }
-
   return (
-    <>
-      <SettingsNumberRow
-        title="Claude session idle timeout"
-        description="Stop a Claude session after this many minutes without user activity. Lower values free memory sooner; higher values keep cold-start latency low."
-        min={MIN_IDLE_MINUTES}
-        max={MAX_IDLE_MINUTES}
-        step={1}
-        value={idleDraft}
-        onValueChange={setIdleDraft}
-        onCommit={commitIdleMinutes}
-        hint={`${MIN_IDLE_MINUTES}–${MAX_IDLE_MINUTES} min · default ${DEFAULT_IDLE_MINUTES}`}
-      />
-      <SettingsNumberRow
-        title="Warm processes"
-        description="Claude processes kept in memory, working or idle, so the next message starts fast. Never fewer than the run slots."
-        min={WARM_PROCESSES_BOUND.min}
-        step={1}
-        value={warmProcessesDraft}
-        onValueChange={setWarmProcessesDraft}
-        onCommit={commitWarmProcesses}
-        hint={`${WARM_PROCESSES_BOUND.min} or more · default ${WARM_PROCESSES_DEFAULT}`}
-      />
-    </>
+    <SettingsNumberRow
+      title="Claude session idle timeout"
+      description="Stop a Claude session after this many minutes without user activity. Lower values free memory sooner; higher values keep cold-start latency low."
+      min={MIN_IDLE_MINUTES}
+      max={MAX_IDLE_MINUTES}
+      step={1}
+      value={idleDraft}
+      onValueChange={setIdleDraft}
+      onCommit={commitIdleMinutes}
+      hint={`${MIN_IDLE_MINUTES}–${MAX_IDLE_MINUTES} min · default ${DEFAULT_IDLE_MINUTES}`}
+    />
   )
 }
 

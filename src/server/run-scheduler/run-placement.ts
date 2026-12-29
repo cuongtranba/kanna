@@ -9,19 +9,23 @@ import { recordTurnError } from "#server/claude-turn-outcome.ts"
 import type { CloudRuns } from "#server/cloud-runs/cloud-runs.ts"
 import type { EventStore } from "#server/event-store.ts"
 import { chatEnvironment, chatRun } from "#server/run-scheduler/chat-runs.ts"
-import type { LiveRun } from "#server/run-scheduler/run-scheduler.ts"
+import type { LiveRun, RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
+import type { RunQuotas } from "#server/run-quotas/run-quotas.ts"
+import type { RunQuotasSnapshot, RunsSnapshot } from "#shared/run-environments/runs-snapshot.ts"
 
 type PlacementArgs = Pick<
   AgentCoordinatorArgs,
-  "store" | "getAppSettingsSnapshot" | "getRunVariables" | "chatWorktrees" | "cloudRuns"
+  "store" | "getAppSettingsSnapshot" | "getRunVariables" | "chatWorktrees" | "cloudRuns" | "runQuotas"
 >
 
 const LOST_LAUNCH =
   "Kanna restarted while it was handing this run to Claude cloud, so it cannot tell whether the session started. Look at claude.ai/code before you send it again."
 
-interface PlacedChats {
+export interface PlacedChats {
   store: EventStore
   cloudRuns: CloudRuns | null
+  runQuotas: RunQuotas | null
+  runs: Pick<RunScheduler, "close" | "notify" | "runningRuns" | "waitingRuns" | "blockedRuns">
   activeTurns: Map<string, ActiveTurn>
   environmentOf: (chatId: string) => Pick<RunEnvironmentPublic, "id">
   findLastUserMessageId: (chatId: string) => string | null
@@ -44,6 +48,7 @@ export function createRunPlacement(args: PlacementArgs, chats: () => PlacedChats
     getRunVariables: args.getRunVariables ?? (() => ({})),
     chatWorktrees: args.chatWorktrees ?? null,
     cloudRuns: args.cloudRuns ?? null,
+    runQuotas: args.runQuotas ?? null,
     closeLocalSession: (chatId: string): void => {
       const { claudeSessions, closeClaudeSession, stopCodexSession, stopAntigravitySession } = chats()
       const session = claudeSessions.get(chatId)
@@ -93,7 +98,9 @@ async function resumeCloudTurns(chats: PlacedChats): Promise<void> {
 }
 
 export interface ChatPlacement {
-  localTurnChatIds(): string[]
+  beginShutdown(): string[]
+  runsSnapshot(): RunsSnapshot
+  quotasSnapshot(): RunQuotasSnapshot
   choose(chatId: string, environmentId: string): Promise<void>
   resumeCloudTurns(): Promise<void>
   continueHere(chatId: string): Promise<void>
@@ -102,12 +109,35 @@ export interface ChatPlacement {
 export function createChatPlacement(chats: () => PlacedChats): ChatPlacement {
   return {
     async choose(chatId, environmentId) {
-      const { store, emitStateChange } = chats()
+      const { store, runs, emitStateChange } = chats()
       await store.setChatEnvironment(chatId, environmentId)
+      runs.notify()
       emitStateChange(chatId)
     },
-    localTurnChatIds() {
-      const { activeTurns, store } = chats()
+    runsSnapshot() {
+      const { store, runs } = chats()
+      const row = ({ runId, chatId, provider, origin, environmentId }: LiveRun) =>
+        ({ runId, chatId, title: store.getChat(chatId)?.title ?? "", provider, origin, environmentId })
+      const running = runs.runningRuns()
+      const started = new Set(running.map((run) => run.runId))
+      return {
+        running: running.map((run) => ({ ...row(run), slot: run.slot, startedAt: run.startedAt })),
+        waiting: [
+          ...runs.blockedRuns().map((run) => ({ ...row(run), resuming: true, reason: run.reason, startsAt: null })),
+          ...runs.waitingRuns().filter((run) => !started.has(run.runId)).map((run) => ({ ...row({ ...run, folder: null }), resuming: run.resuming, reason: run.reason, startsAt: run.startsAt })),
+        ],
+      }
+    },
+    quotasSnapshot() {
+      const { runQuotas } = chats()
+      return runQuotas === null ? {} : {
+        claude: runQuotas.signedInAccount("claude"),
+        codex: runQuotas.signedInAccount("codex"),
+      }
+    },
+    beginShutdown() {
+      const { activeTurns, runs, store } = chats()
+      runs.close()
       return [...activeTurns.keys()].filter((chatId) => store.getChat(chatId)?.cloudRun?.state !== "working")
     },
     resumeCloudTurns: () => resumeCloudTurns(chats()),

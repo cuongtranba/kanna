@@ -313,7 +313,7 @@ async function startTurnAfterTurnStarted(
     }
     deps.emitStateChange(args.chatId)
 
-    return deps.runs.whileBlocked(args.chatId, () => new Promise<JsonValue>((resolve) => {
+    return deps.runs.whileBlocked(args.chatId, "needs_answer", () => new Promise<JsonValue>((resolve) => {
       deps.pendingTools.park(args.chatId, {
         toolUseId: request.tool.toolId,
         provider: args.provider,

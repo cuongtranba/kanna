@@ -1,5 +1,5 @@
 import { buildMemoryToolList, type MemoryToolBinding } from "#server/memory/memory-tools.ts"
-import { isWorktreeOfSameRepo } from "#server/loop-template-io.adapter.ts"
+import { projectWorktreeRoot } from "#server/loop-template-io.adapter.ts"
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk"
 import type { ResumeLoopResult } from "#server/loop-wake-recovery.ts"
 import { buildBoardToolList } from "#server/kanna-mcp-boards.ts"
@@ -270,7 +270,7 @@ function buildDelegateSubagentToolList(args: {
   const orchestrator = args.orchestrator
   const delegate = createDelegateSubagentTool({
     orchestrator,
-    isProjectWorktree: (path) => isWorktreeOfSameRepo(args.localPath, path),
+    worktreeRootOf: (path) => projectWorktreeRoot(args.localPath, path),
   })
 
   return [

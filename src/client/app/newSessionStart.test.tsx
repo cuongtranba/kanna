@@ -8,6 +8,9 @@ import { WORKSPACE_DATA } from "#client/lib/testing/workspaceFixture.ts"
 import { uploadFile } from "#client/lib/uploadFile.adapter.ts"
 import type { WebSocketLike, WebSocketPort } from "#client/ports/webSocketPort.ts"
 import { currentModelFor, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
+import { CLOUD_ENVIRONMENT_ID, defaultRunEnvironment } from "#shared/run-environments/settings.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { FULL_ACCESS_HARNESS } from "#shared/harness-profile.ts"
@@ -33,6 +36,7 @@ afterEach(() => {
   useSessionScopeStore.getState().reset()
   useKannaStateStore.setState(useKannaStateStore.getInitialState())
   useChatPreferencesStore.setState(useChatPreferencesStore.getInitialState())
+  useAppSettingsStore.setState(useAppSettingsStore.getInitialState())
   window.sessionStorage.clear()
 })
 
@@ -43,6 +47,7 @@ interface SentStart {
 }
 
 interface StartDetails {
+  environmentId?: string
   modelOptions?: Record<string, { reasoningEffort?: string }>
   planMode?: boolean
   attachments?: Array<{ displayName: string }>
@@ -60,7 +65,7 @@ function serverThatFinds(projectId: string) {
     if (command.type === "project.route") return { sure: true, projectIds: [projectId] }
     if (command.type !== "chat.send") return null
     starts.push({ projectId: command.projectId, provider: command.provider, model: command.model })
-    details.push({ modelOptions: command.modelOptions, planMode: command.planMode, attachments: command.attachments })
+    details.push({ environmentId: command.environmentId, modelOptions: command.modelOptions, planMode: command.planMode, attachments: command.attachments })
     return { chatId: "chat-1" }
   }
   const ws: WebSocketLike = {
@@ -198,4 +203,17 @@ test("a file that cannot be uploaded stops the start, names the file, and keeps 
   expect(container.querySelector('[role="alert"]')?.textContent).toContain("crash.log: disk full")
   expect(richTextOf(draftField(container))).toBe("Explain this crash")
   expect(buttonNamed(container, "Start and send").disabled).toBe(false)
+})
+
+test("a session started in Claude cloud runs there, and the next one is back on this machine", async () => {
+  useAppSettingsStore.getState().setFromServer({
+    ...defaultAppSettingsSnapshot(),
+    runEnvironments: [defaultRunEnvironment("local"), defaultRunEnvironment("cloud")],
+  })
+  const { container, details } = await mountHome("p-alpha")
+  await chooseProvider(container, "Claude")
+  await chooseSetting(container, "This machine", "Claude cloud")
+  await send(container, "first")
+  await send(container, "second")
+  expect(details.map((start) => start.environmentId)).toEqual([CLOUD_ENVIRONMENT_ID, undefined])
 })

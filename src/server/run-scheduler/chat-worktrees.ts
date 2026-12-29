@@ -8,7 +8,7 @@ import { cardWorktreeDir } from "#server/board-start-work.ts"
 import { chatEnvironment } from "#server/run-scheduler/chat-runs.ts"
 import type { ChatRecord } from "#server/events.ts"
 import type { EventStore } from "#server/event-store.ts"
-import { addWorktree, isDirty, listWorktrees, readCheckout, resolveDefaultWorktreePath } from "#server/worktree-store.adapter.ts"
+import { addWorktree, branchHasFolder, isDirty, listWorktrees, readCheckout, resolveDefaultWorktreePath } from "#server/worktree-store.adapter.ts"
 
 export interface ChatWorktrees {
   prepare(chatId: string, origin: RunOrigin): Promise<void>
@@ -39,7 +39,7 @@ export function createChatWorktrees(
 
   async function open(chatId: string, projectId: string, projectPath: string): Promise<void> {
     const checkout = await readCheckout(projectPath)
-    if (!checkout) return
+    if (!checkout || !(await branchHasFolder(checkout.root, "HEAD", checkout.subfolder))) return
     const branch = `kanna/chat-${chatId.slice(0, 8)}`
     const taken = new Set((await listWorktrees(checkout.root)).map((worktree) => worktree.path))
     const path = resolveDefaultWorktreePath(checkout.root, cardWorktreeDir(checkout.root), branch, taken)
@@ -52,6 +52,7 @@ export function createChatWorktrees(
       kind: "status",
       status: openingNotice(branch, worktree.path, fileCount),
       persistent: true,
+      tone: "info",
     }))
   }
 

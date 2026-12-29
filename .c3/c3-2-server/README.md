@@ -1,7 +1,7 @@
 ---
 id: c3-2
 c3-version: 4
-c3-seal: 44cb7913d124dd435fc0b238b2bfed42024c36dd5b6645f4827cdb8b9b836981
+c3-seal: a8a87c424f266494edcd03e7017c374244b96ca0911666ad3338a0b4caff05fe
 title: Server
 type: container
 boundary: service
@@ -76,4 +76,5 @@ Run the local Bun backend: serve HTTP+WebSocket on localhost, coordinate agent t
 | c3-248 | mcp-sources | feature | active | Let Kanna itself hold a long-lived connection to a user-configured MCP server and turn the messages that server exposes, by resource subscription or by polling a list tool, into inbox threads, so a conversation that happens on another service reaches the user and their agent without the model having to poll. |
 | c3-249 | peer-messaging | feature | active | Let an agent in one Kanna chat message an agent in another chat, in any project on this server, with the sender stamped by the server and the target protected by fixed guardrails. |
 | c3-250 | antigravity-acp | feature | active | Drive Google's agy CLI over the Agent Client Protocol on stdio: boot, run turns, translate ACP session updates into coordinator-friendly transcript entries, and expose Kanna's peer tools to agy through a token-gated loopback MCP endpoint. |
-| c3-251 | memory | feature | active | Give every agent Kanna runs, on any provider, notes that survive between chats: a project store and a global store that Kanna owns, reads into the instructions, lets the agent edit through tools, and keeps current with background model calls. |
+| c3-251 | run-environments | feature | active | Decide which run works, where and when: admit turns and subagent runs to the slots of a run environment, tell every other run why it waits, and carry out runs in Claude cloud through a watched git branch. |
+| c3-252 | memory | feature | active | Give every agent Kanna runs, on any provider, notes that survive between chats: a project store and a global store that Kanna owns, reads into the instructions, lets the agent edit through tools, and keeps current with background model calls. |

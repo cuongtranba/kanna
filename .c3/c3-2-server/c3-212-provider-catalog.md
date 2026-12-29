@@ -1,7 +1,7 @@
 ---
 id: c3-212
 c3-version: 4
-c3-seal: f5fa8071278b68ca2f40be8ea921a8b147da2285c80e2689071f63a36ef15f3e
+c3-seal: 31c6e3c416de61a6d2debda4375488a6ef458c5b864b885956a63da1128b5c50
 title: provider-catalog
 type: component
 category: feature
@@ -62,6 +62,7 @@ Serves the shared provider catalog (`PROVIDERS` in `src/shared/provider-model-ty
 | Catalog lookup | OUT | getServerProviderCatalog and normalizeServerModel resolve a provider entry and a model id; an unknown model falls back to the default, except a Codex id while no live list is loaded; a bare Claude alias and an unset Claude model resolve to what the account's live list says, and to the static table while none is loaded | c3-210 | src/server/provider-catalog.ts |
 | Catalog types | IN | ProviderCatalogEntry and the option types are declared in shared code; nothing is re-exported to the client | c3-301 | src/shared/provider-model-types.ts |
 | Custom Anthropic-compatible endpoints | IN/OUT | A model id provider-id/vendor-model resolves to an SdkEndpoint carrying its own base URL, API key, alias model and context window, and the session is respawned when that fingerprint changes | Credentials come from the settings custom providers list; a snapshot carries only a short API key hint, never the key | src/server/sdk-endpoint.ts |
+| Provider run traits | OUT | PROVIDER\_RUN\_TRAITS and HARNESS\_TRAITS declare the harness a provider runs through, whether its quota is readable, whether it can be confined and whether it runs in the cloud | c3-251 | src/shared/run-environments/provider-traits.ts |
 
 ## Change Safety
 

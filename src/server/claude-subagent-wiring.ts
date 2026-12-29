@@ -207,7 +207,7 @@ export function buildSubagentProviderRunForChat(
       deps.emitStateChange(args.chatId)
       await Promise.allSettled([answer.promise])
     })
-    const [result] = await deps.subagentOrchestrator.whileRunBlocked(args.chatId, args.runId, () => Promise.all([answer.promise, asked]))
+    const [result] = await deps.subagentOrchestrator.whileRunBlocked(args.chatId, args.runId, "needs_answer", () => Promise.all([answer.promise, asked]))
     return result
   }
 

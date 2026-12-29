@@ -18,6 +18,7 @@ import { renderPeerPrompt } from "#shared/peer-messaging/render-prompt.ts"
 import type { QueuedChatMessage } from "#shared/types.ts"
 import { log } from "#shared/log.ts"
 import { RateLimiter } from "#server/rate-limiter.ts"
+import type { RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
 
 export type PeerChatStatus = "idle" | "working" | "waiting_for_user"
 
@@ -63,7 +64,7 @@ export interface PeerMessengerPorts {
   startNextQueued(chatId: string): Promise<void>
   injectMidTurn(chatId: string, queuedMessageId: string): Promise<boolean>
   deliverToRun?(chatId: string, runId: string, content: string, origin: PeerChatOrigin): Promise<boolean>
-  whileBlocked<T>(runId: string, work: () => Promise<T>): Promise<T>
+  whileBlocked: RunScheduler["whileBlocked"]
   after(delayMs: number, run: () => void): () => void
   now(): number
   newId(): string
@@ -231,7 +232,7 @@ export class PeerMessenger {
     if (pending.length > 0) return this.pendingResult(request.chatId, pending)
     const key = waiterKey(request.chatId, request.runId)
     this.waiters.get(key)?.settle({ status: "timeout" })
-    return this.ports.whileBlocked(request.runId ?? request.chatId, () => new Promise<PeerWaitResult>((resolve) => {
+    return this.ports.whileBlocked(request.runId ?? request.chatId, "needs_run", () => new Promise<PeerWaitResult>((resolve) => {
       const cancelTimer = this.ports.after(waitSeconds(request.timeoutSeconds) * 1000, () => waiter.settle({ status: "timeout" }))
       const waiter: MessageWaiter = {
         from: request.from,
