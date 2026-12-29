@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.151.1](https://github.com/cuongtranba/kanna/compare/v1.151.0...v1.151.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **agents:** stop healthy subagent runs from being ended or reported wrongly ([#1911](https://github.com/cuongtranba/kanna/issues/1911)) ([bba50a0](https://github.com/cuongtranba/kanna/commit/bba50a0800d83e828e7f9792cf2b0c6f6befdfd5))
+* **oauth:** tell the user when a chat moves to another Claude account ([#1912](https://github.com/cuongtranba/kanna/issues/1912)) ([877d3fc](https://github.com/cuongtranba/kanna/commit/877d3fc3e6c6359ce11f2ea7111731ac04814ed2))
+
 ## [1.151.0](https://github.com/cuongtranba/kanna/compare/v1.150.0...v1.151.0) (2026-12-29)
 
 
