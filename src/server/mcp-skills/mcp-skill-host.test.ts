@@ -43,6 +43,29 @@ describe("McpSkillHost", () => {
     expect((await host.roster(new Set(["acme:refunds"]))).map((entry) => entry.name)).toEqual(["mcp:acme:refunds"])
   })
 
+  test("search finds a skill by words of its description, best match first, with the server and URI that load it", async () => {
+    const skill = (name: string, description: string) => ({ "SKILL.md": `---\nname: ${name}\ndescription: ${description}\n---\nbody` })
+    const spec: SkillServerSpec = {
+      skills: {
+        invoices: skill("invoices", "Send an invoice, or open a refund case."),
+        refund: skill("refund", "Give money back."),
+        travel: skill("travel", "Book a flight."),
+      },
+    }
+    const { host } = await hostFor({ acme: spec }, [stdioServer("acme")])
+
+    const found = await host.search("refund an order")
+
+    expect(found).toEqual({
+      ok: true,
+      text: [
+        "- acme:refund — Give money back. (acme, skill://refund/SKILL.md)",
+        "- acme:invoices — Send an invoice, or open a refund case. (acme, skill://invoices/SKILL.md)",
+      ].join("\n"),
+    })
+    expect(await host.search("kubernetes")).toEqual({ ok: true, text: 'No MCP skill matches "kubernetes".' })
+  })
+
   test("a server with skills switched off contributes nothing and is never contacted", async () => {
     const { host, port } = await hostFor({ acme: ACME, other: ACME }, [stdioServer("acme"), stdioServer("other", { skills: false })])
 

@@ -32,6 +32,7 @@ code:
   - src/shared/design/**/*.ts
   - src/shared/equality.ts
   - src/shared/errors.ts
+  - src/shared/text-rank.ts
   - src/shared/git-diff-types.ts
   - src/shared/lazyModule.ts
   - src/shared/log.ts

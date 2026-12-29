@@ -1,6 +1,7 @@
 import { SKILL_LIMITS, SkillVerificationError, type Skill } from "@modelcontextprotocol/client/ext/skills"
 import { toError } from "#shared/errors.ts"
-import type { McpSkillRosterEntry } from "#shared/kanna-system-prompt.ts"
+import { renderMcpSkillRow, type McpSkillRosterEntry } from "#shared/kanna-system-prompt.ts"
+import { rankByQuery } from "#shared/text-rank.ts"
 import { log } from "#shared/log.ts"
 import type { McpServerConfig } from "#shared/mcp-types.ts"
 import {
@@ -15,6 +16,8 @@ import { mcpServerKey } from "#server/genui/dataset-ports.ts"
 import type { McpSkillPort } from "#server/mcp-skills/mcp-skill-port.ts"
 
 export type McpSkillOutcome = { ok: true; text: string } | { ok: false; error: string }
+
+const SEARCH_RESULT_MAX = 5
 
 export type ReservedSkillNames = ReadonlySet<string>
 
@@ -177,6 +180,12 @@ export class McpSkillHost {
     if (this.inflight === null && this.isStale()) void this.refresh()
     await this.waitForRefresh(timeoutMs)
     return this.qualifiedEntries(reserved)
+  }
+
+  async search(query: string): Promise<McpSkillOutcome> {
+    const matches = rankByQuery(await this.roster(new Set()), (skill) => ({ headline: skill.name, body: skill.description }), query, SEARCH_RESULT_MAX)
+    if (matches.length === 0) return ok(`No MCP skill matches "${query}".`)
+    return ok(matches.map(renderMcpSkillRow).join("\n"))
   }
 
   resolve(name: string, reserved: ReservedSkillNames): McpSkillRosterEntry | null {

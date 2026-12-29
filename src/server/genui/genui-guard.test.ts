@@ -1,7 +1,8 @@
 import { expect, test } from "vite-plus/test"
 import { createModelEscalation } from "#server/model-escalation.ts"
+import { buildKannaSystemPromptAppend } from "#shared/kanna-system-prompt.ts"
 import { createGenUIGuard } from "#server/genui/genui-guard.ts"
-import { runValidateUi } from "#server/genui/validate-ui-tool.ts"
+import { buildGenUIToolList, runValidateUi } from "#server/genui/validate-ui-tool.ts"
 
 interface Enqueued {
   chatId: string
@@ -69,4 +70,13 @@ test("validate_ui answers VALID for a good spec and lists every problem otherwis
   const [message] = rejected.content
   expect(message?.text).toContain("elements.t.type: unknown component \"Iframe\"")
   expect(message?.text).toContain("elements.u.type: unknown component \"Marquee\"")
+})
+
+test("the view format the instructions point to is what ui_guide returns", async () => {
+  const instructions = buildKannaSystemPromptAppend([], { genui: true })
+  expect(instructions).toContain("mcp__kanna__ui_guide")
+  expect(instructions).not.toContain("FinancialChart")
+
+  const guide = buildGenUIToolList("chat", "/repo").find((entry) => entry.name === "ui_guide")
+  expect(await guide?.handler({ spec: "" }, {})).toEqual({ content: [{ type: "text", text: expect.stringContaining("FinancialChart") }] })
 })

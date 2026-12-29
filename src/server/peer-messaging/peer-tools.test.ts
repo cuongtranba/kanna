@@ -1,6 +1,8 @@
 import { expect, test } from "vite-plus/test"
 import { createCodexKannaTools } from "#server/peer-messaging/peer-tools.ts"
 import { PeerMessenger } from "#server/peer-messaging/peer-messenger.ts"
+import { McpSkillHost } from "#server/mcp-skills/mcp-skill-host.ts"
+import { ACME_REFUNDS, createInProcessSkillPort, manualClock, stdioServer } from "#server/mcp-skills/test-helpers/in-process-skill-port.ts"
 import { createMemoryAccess } from "#server/memory/memory-access.ts"
 import { MemoryStore } from "#server/memory/memory-store.ts"
 import { createInMemoryMemoryFiles } from "#server/memory/test-helpers/in-memory-memory-files.ts"
@@ -51,4 +53,15 @@ test("Codex and Antigravity chats get the memory tools only while memory is on, 
   })
   expect(saved).toEqual({ text: 'Saved project memory "package-manager".', isError: false })
   expect((await access.prompt("project-a", "write"))?.projectIndex).toContain("package-manager")
+})
+
+test("a Codex or Antigravity chat can search the MCP skills and load what it finds", async () => {
+  const port = await createInProcessSkillPort({ acme: ACME_REFUNDS })
+  const host = new McpSkillHost({ port, servers: async () => [stdioServer("acme")], clock: manualClock() })
+  const tools = createCodexKannaTools(idleMessenger(), host)
+  expect(tools.specs.map((spec) => spec.name)).toEqual(expect.arrayContaining(["search_skills", "read_skill", "read_resource"]))
+
+  const found = await tools.call("chat-1", "search_skills", { query: "refund" })
+
+  expect(found).toEqual({ text: "- acme:refunds — Issue a refund. (acme, skill://acme/refunds/SKILL.md)", isError: false })
 })

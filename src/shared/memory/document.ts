@@ -1,6 +1,7 @@
 import type { z } from "zod"
 import type { memoryDraftSchema, memoryEntrySchema, memoryRecordSchema } from "#shared/memory/memory.schema.ts"
 import { MEMORY_INDEX_MAX_CHARS, MEMORY_SEARCH_TOOL, MEMORY_TYPES } from "#shared/memory/vocabulary.ts"
+import { rankByQuery } from "#shared/text-rank.ts"
 
 export type MemoryDraft = z.output<typeof memoryDraftSchema>
 
@@ -62,43 +63,13 @@ export function renderMemoryIndex(records: readonly MemoryRecord[], maxChars: nu
   return lines.join("\n")
 }
 
-function wordsOf(text: string): string[] {
-  return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
-}
-
-const HEADLINE_WEIGHT = 3
-
-interface IndexedMemory<T> {
-  record: T
-  headline: ReadonlySet<string>
-  body: ReadonlySet<string>
-}
-
 export function rankMemories<T extends MemoryRecord>(records: readonly T[], query: string, limit: number): T[] {
-  const terms = [...new Set(wordsOf(query))]
-  const indexed: IndexedMemory<T>[] = records.map((record) => ({
-    record,
-    headline: new Set(wordsOf(`${record.name} ${record.description}`)),
-    body: new Set(wordsOf(record.content)),
-  }))
-  const rarity = new Map(
-    terms.map((term) => {
-      const holders = indexed.filter((note) => note.headline.has(term) || note.body.has(term)).length
-      return [term, holders === 0 ? 0 : Math.log(1 + indexed.length / holders)]
-    }),
+  return rankByQuery(
+    [...records].sort((a, b) => b.updatedAt - a.updatedAt),
+    (record) => ({ headline: `${record.name} ${record.description}`, body: record.content }),
+    query,
+    limit,
   )
-  const scoreOf = (note: IndexedMemory<T>) =>
-    terms.reduce(
-      (score, term) =>
-        score + (rarity.get(term) ?? 0) * ((note.headline.has(term) ? HEADLINE_WEIGHT : 0) + (note.body.has(term) ? 1 : 0)),
-      0,
-    )
-  return indexed
-    .map((note) => ({ record: note.record, score: scoreOf(note) }))
-    .filter((hit) => hit.score > 0)
-    .sort((a, b) => b.score - a.score || b.record.updatedAt - a.record.updatedAt)
-    .slice(0, limit)
-    .map((hit) => hit.record)
 }
 
 const SECRET_SHAPES: readonly { label: string; pattern: RegExp }[] = [

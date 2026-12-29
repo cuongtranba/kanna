@@ -47,7 +47,7 @@ import { createKeyedLanes } from "#server/serial-lane.ts"
 import { computeWorkspaceDigest, runVerifyCommand } from "#server/loop-verify-io.adapter.ts"
 import { getCachedVerify, setCachedVerify } from "#server/loop-verify-cache.ts"
 import { parseMermaid } from "#server/mermaid-parse.adapter.ts"
-import { buildValidateUiToolList } from "#server/genui/validate-ui-tool.ts"
+import { buildGenUIToolList } from "#server/genui/validate-ui-tool.ts"
 import { buildValidateMermaidToolList } from "#server/kanna-mcp-tools/validate-mermaid.ts"
 import type { MermaidParsePort } from "#shared/mermaid-validation.ts"
 import type { ToolCallbackService } from "#server/tool-callback.ts"
@@ -868,7 +868,7 @@ export function buildKannaMcpTools(args: KannaMcpArgs): KannaSdkToolList {
     ...buildLoopIntegrateToolList({ chatId, loopTasks: args.loopTasks, getArmedLoop: args.getArmedLoop }),
     ...buildRunVerifyToolList({ chatId, cwd, getArmedLoop: args.getArmedLoop }),
     ...buildValidateMermaidToolList({ chatId, parse: args.parseMermaid ?? parseMermaid }),
-    ...buildValidateUiToolList(chatId, cwd),
+    ...buildGenUIToolList(chatId, cwd),
     ...buildCronToolList({ chatId, armCron: args.armCron, updateCron: args.updateCron }),
   ]
 

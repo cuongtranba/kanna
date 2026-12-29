@@ -1,6 +1,6 @@
 ---
 id: c3-315
-c3-seal: 8b45677180f01799f85319394fc727d17d7679be7bb8814fdb5f5736476bcfdb
+c3-seal: 5eea1f71aaa35999f60018fd626fae981a33881416cf9a5715107ee42233bd76
 title: genui-contract
 type: component
 category: feature
@@ -45,7 +45,7 @@ Owns what a generative view IS: the versioned spec, the catalog of components an
 | FlowDiagram | IN | Nodes, edges and groups only, never positions; every edge endpoint and node group must name something the diagram declares or the spec fails with the field path; edge type is static by default and flow only for live work | c3-123 | src/shared/genui/spec.test.ts |
 | runDatasetQuery | OUT | One engine for inline rows on the client and file or MCP rows on the server; periods count back from the latest date in the data, never the clock | c3-240 | src/shared/genui/query.test.ts |
 | Fences | IN/OUT | extractKannaUiFences reports whether a fence is closed; the intent fence carries an agent action and its structured context | c3-114 | src/shared/genui/contract.test.ts |
-| renderGenUIPromptSection | OUT | The prompt section is generated from the catalog, so the prompt cannot name a component the parser rejects | c3-226 | src/shared/genui/contract.test.ts |
+| renderGenUIPromptSection and renderGenUIPointerSection | OUT | The full section is generated from the catalog, so it cannot name a component the parser rejects; Codex and Antigravity get it in their instructions, Claude gets the pointer and reads the full section through ui\_guide | c3-226 | src/shared/genui/contract.test.ts |
 | datasetDeclSchema | IN | An inline dataset is written as object rows or as a columns list plus rows of values, and parses to object rows so every consumer reads one shape; the prompt makes inline the default for data the agent already holds, keeps file for data already in the workspace, and its worked example must parse | c3-240 | src/shared/genui/spec.test.ts |
 
 ## Derived Materials

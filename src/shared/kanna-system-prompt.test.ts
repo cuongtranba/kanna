@@ -392,6 +392,25 @@ describe("renderSkillRosterBlock", () => {
   })
 })
 
+describe("MCP skills in the instructions", () => {
+  const served = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ name: `acme:task-${i}`, description: `Does task ${i}.`, server: "acme", uri: `skill://task-${i}/SKILL.md` }))
+
+  test("a few skills are described in full, so the model can load one without searching", () => {
+    const out = buildKannaSystemPromptAppend([], { mcpSkills: served(2) })
+    expect(out).toContain("- acme:task-1 — Does task 1. (acme, skill://task-1/SKILL.md)")
+  })
+
+  test("many skills are all named and none is dropped, with descriptions left to search_skills", () => {
+    const mcpSkills = served(150)
+    for (const out of [buildKannaSystemPromptAppend([], { mcpSkills }), buildCodexDeveloperInstructions({ mcpSkills }) ?? ""]) {
+      expect(out).toContain(`- acme: ${mcpSkills.map((skill) => skill.name.slice("acme:".length)).join(", ")}`)
+      expect(out).toContain("search_skills")
+      expect(out).not.toContain("Does task 1.")
+    }
+  })
+})
+
 describe("buildCodexDeveloperInstructions — skills", () => {
   const skills: SkillRosterEntry[] = [
     { name: "kanna-test", description: "Run the gates.", filePath: "/repo/.claude/skills/kanna-test/SKILL.md" },

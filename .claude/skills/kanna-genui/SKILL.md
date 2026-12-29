@@ -88,9 +88,11 @@ executes.** ADR `adr-20260929-generative-ui`.
   transcript and renders read-only in share links, where each non-inline dataset is
   answered from rows frozen into the snapshot at mint (see **Share links render
   through the chat's pipeline** below). `mcp__kanna__validate_ui` is the
-  in-turn check on Claude (file datasets are resolved too); the prompt section comes from
-  `renderGenUIPromptSection`, added to main chats only (`genui` option on both
-  prompt builders), never to subagents.
+  in-turn check on Claude (file datasets are resolved too). Claude's prompt carries only
+  `renderGenUIPointerSection`, and `mcp__kanna__ui_guide` returns the full
+  `renderGenUIPromptSection`; Codex and Antigravity have no such tool, so their prompt
+  carries the full section. Main chats only (`genui` option on both prompt builders),
+  never subagents.
 - **`parseGenUISpec` (`src/shared/genui/spec.ts`) is the trust boundary.**
   json-render's own `catalog.validate` checks only component NAMES — on 0.21.0 it
   accepted `title: 3`, an `onClick` string prop, and an unknown action `shell.run`.
@@ -190,7 +192,7 @@ executes.** ADR `adr-20260929-generative-ui`.
   React Flow and ELK are lazy chunks — a static import puts ~480 KB gzip in the entry.
 
 `KANNA_GENUI=disabled` removes the prompt section and the guard; existing views keep
-rendering and `validate_ui` stays registered.
+rendering and `validate_ui` and `ui_guide` stay registered.
 
 ## Share links render through the chat's pipeline
 

@@ -1,4 +1,4 @@
-import { VALIDATE_UI_TOOL_NAME } from "#shared/tools.ts"
+import { UI_GUIDE_TOOL_NAME, VALIDATE_UI_TOOL_NAME } from "#shared/tools.ts"
 import { alternatives, GENUI_ACTIONS, GENUI_COMPONENTS } from "#shared/genui/catalog.ts"
 import {
   DERIVED_OPS,
@@ -49,6 +49,16 @@ const EXAMPLE = JSON.stringify({
 
 export interface GenUIPromptOptions {
   canValidate: boolean
+}
+
+export function renderGenUIPointerSection(): string {
+  return [
+    "## Generative UI",
+    "",
+    `Kanna renders a \`\`\`${KANNA_UI_FENCE_LANGUAGE} fence in your reply as an interactive view: charts, dashboards, sortable tables, test results, changed files and explorable flow diagrams. Use it for reports and interactive summaries of structured results. Use a markdown table for a small static table, and mermaid for a diagram the reader only needs to look at.`,
+    "",
+    `Before the first view you write in a chat, call \`${UI_GUIDE_TOOL_NAME}\`: it returns the spec format with every component and action. Check each view with \`${VALIDATE_UI_TOOL_NAME}\` before you send it.`,
+  ].join("\n")
 }
 
 export function renderGenUIPromptSection(options: GenUIPromptOptions): string {
