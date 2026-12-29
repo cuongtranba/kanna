@@ -78,7 +78,7 @@ beforeEach(setup)
 afterEach(() => {
   repo.cleanup()
   rmSync(dataDir, { recursive: true, force: true })
-  rmSync(path.join(path.dirname(repo.dir), ".kanna-worktrees"), { recursive: true, force: true })
+  rmSync(path.join(path.dirname(repo.dir), ".kanna-worktrees", path.basename(repo.dir)), { recursive: true, force: true })
 })
 
 test(
