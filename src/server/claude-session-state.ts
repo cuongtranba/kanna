@@ -16,6 +16,7 @@ export interface StartingTurn {
   startedAt: number
   cancelRequested: boolean
   runOrigin: RunOrigin
+  environmentId: string
 }
 
 export type CompactionTurnKind = "proactive" | "user" | "codex_summary"
@@ -46,6 +47,7 @@ export interface ActiveTurn {
   compactionTurn?: CompactionTurnKind
   cronRun?: import("#shared/cron/types.ts").CronRunTag
   runOrigin?: RunOrigin
+  environmentId?: string
   usage?: import("#shared/subagent-types.ts").ProviderUsage
   codexErrorInfo?: import("#shared/codex-error-classification.ts").CodexErrorInfoTag
   userMessageId: string | null

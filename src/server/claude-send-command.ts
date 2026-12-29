@@ -1,4 +1,5 @@
 
+import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import type { ActiveTurn } from "#server/claude-session-state.ts"
 import type { PendingToolSlots } from "#server/pending-tool-slot.ts"
 import { recordToolAnswer } from "#server/claude-tool-respond.ts"
@@ -55,6 +56,7 @@ interface SendCommandStore {
   getProject(projectId: string): { harness?: HarnessProfile } | null | undefined
   getChat(chatId: string): { compactFailureCount?: number } | null
   setChatModel(chatId: string, model: string, modelOptions?: ModelOptions, provider?: AgentProvider): Promise<void>
+  setChatEnvironment(chatId: string, environmentId: string): Promise<void>
   enqueueMessage(
     chatId: string,
     message: Omit<QueuedChatMessage, "id" | "createdAt"> & Partial<Pick<QueuedChatMessage, "id" | "createdAt">>,
@@ -550,6 +552,7 @@ export async function sendCommand(
     await deps.store.setChatModel(chatId, command.model, command.modelOptions, modelProvider)
   }
 
+  if (command.environmentId !== undefined) await deps.store.setChatEnvironment(chatId, command.environmentId)
   if (!isChatBusy(deps, chatId)) await deps.chatWorktrees?.prepare(chatId, runOrigin)
 
   const targetChatId = chatId
@@ -576,13 +579,14 @@ export async function sendCommand(
     return { chatId }
   }
 
+  const run = deps.describeTurn(chatId, provider, runOrigin)
   let queuedBehindCompaction: { chatId: string; queuedMessageId: string; queued: true } | null = null
-  const started = !deps.runs.isInLine(chatId) && await deps.runs.startNow(deps.describeTurn(chatId, provider, runOrigin), async () => {
+  const started = !deps.runs.isInLine(chatId) && await deps.runs.startNow(run, async () => {
     if (builtin) {
       await runBuiltinCommand(deps, targetChatId, builtin, provider, settings, runOrigin)
       return
     }
-    if (provider === "claude" && shouldInjectProactiveCompact(deps, targetChatId, command.content)) {
+    if (provider === "claude" && run.environmentId === LOCAL_ENVIRONMENT_ID && shouldInjectProactiveCompact(deps, targetChatId, command.content)) {
       queuedBehindCompaction = await enqueue()
       await deps.startTurnForChat({
         chatId: targetChatId,

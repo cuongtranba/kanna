@@ -20,6 +20,7 @@ import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
 import type { HarnessProblemKind, HarnessProblemOrigin, HarnessProblemRetryRoute } from "#shared/harness-problem.ts"
 import type { HarnessProfile } from "#shared/harness-profile.ts"
 import type { CronRunTag } from "#shared/cron/types.ts"
+import type { CloudRun } from "#shared/run-environments/cloud-run.ts"
 import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
 import type { STORE_VERSION } from "#shared/types.ts"
 
@@ -56,6 +57,8 @@ export interface ChatRecord {
   policyOverride?: ChatPermissionPolicyOverride | null
   peerInbound?: PeerInboundMode | null
   compactFailureCount?: number
+  environmentId?: string
+  cloudRun?: CloudRun
 }
 
 export interface ChatTimingState {
@@ -211,6 +214,20 @@ export type ChatEvent =
       model: string
       modelOptions?: ModelOptions
       provider?: AgentProvider
+    }
+  | {
+      v: StoreVersion
+      type: "chat_environment_set"
+      timestamp: number
+      chatId: string
+      environmentId: string
+    }
+  | {
+      v: StoreVersion
+      type: "chat_cloud_run_set"
+      timestamp: number
+      chatId: string
+      cloudRun: CloudRun | null
     }
   | {
       v: StoreVersion

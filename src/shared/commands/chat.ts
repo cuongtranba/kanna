@@ -121,6 +121,20 @@ export const chatCommands = defineCommands(
     risk: "write",
     remote: REMOTE_ALLOWED,
   }),
+  defineCommand("chat.setEnvironment", {
+    result: noResult,
+    params: z.object({ ...chatIdShape, environmentId: z.string().describe("Id of a run environment from the settings") }),
+    summary: "Choose where the next runs of a chat work: this machine or Claude cloud.",
+    risk: "write",
+    remote: REMOTE_ALLOWED,
+  }),
+  defineCommand("chat.continueHere", {
+    result: noResult,
+    params: chatIdParams,
+    summary: "Bring a chat's cloud session, with its branch and conversation, to this machine.",
+    risk: "write",
+    remote: REMOTE_ALLOWED,
+  }),
   defineCommand("chat.send", {
     result: chatSendResultSchema,
     params: z.object({
@@ -129,6 +143,7 @@ export const chatCommands = defineCommands(
       clientTraceId: z.string().optional(),
       clientSendId: z.string().optional().describe("Browser id of this send, recorded on the user prompt or queued message it creates"),
       effort: z.string().optional().describe("Reasoning effort for the turn"),
+      environmentId: z.string().optional().describe("Run environment for this chat from now on; keeps the chat's own when omitted"),
       ...messageDeliveryShape,
     }),
     summary: "Send a prompt to a chat, or start a new chat in a project, and run a turn.",

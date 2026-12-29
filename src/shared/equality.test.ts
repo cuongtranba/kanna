@@ -1,3 +1,4 @@
+import type { CloudRunView } from "#shared/run-environments/cloud-run.ts"
 import { describe, expect, test } from "vite-plus/test"
 import { sameChatSnapshotCore, sameFields } from "#shared/equality.ts"
 import type { ChatRuntime, ChatSnapshot } from "#shared/types.ts"
@@ -19,6 +20,8 @@ function createMinimalChatSnapshot(overrides: Partial<ChatSnapshot> = {}): ChatS
       policyOverride: null,
       sessionState: "cold",
       backgroundTasks: [],
+      environmentId: "local",
+      cloudRun: null,
     },
     queuedMessages: [],
     messages: [],
@@ -262,6 +265,14 @@ const SECTION_CHANGES: BeforeAndAfter<Omit<ChatSnapshot, "runtime" | "seq">> = {
   cronJobs: [[CRON_JOB], [{ ...CRON_JOB, paused: true }]],
 }
 
+const CLOUD_RUN: CloudRunView = {
+  state: "working",
+  sessionUrl: "https://claude.ai/code/session_1",
+  branch: "kanna/cloud-1",
+  startedAt: 1,
+  lastPushAt: 1,
+}
+
 const RUNTIME_CHANGES: BeforeAndAfter<Omit<ChatRuntime, "timings">> = {
   chatId: ["chat-1", "chat-2"],
   projectId: ["project-1", "project-2"],
@@ -276,6 +287,8 @@ const RUNTIME_CHANGES: BeforeAndAfter<Omit<ChatRuntime, "timings">> = {
   policyOverride: [null, { defaultAction: "ask" }],
   sessionState: ["cold", "active"],
   backgroundTasks: [[BACKGROUND_TASK], [{ ...BACKGROUND_TASK, hasOutput: true }]],
+  environmentId: ["local", "claude-cloud"],
+  cloudRun: [CLOUD_RUN, { ...CLOUD_RUN, state: "ended" }],
 }
 
 describe("sameChatSnapshotCore covers every field", () => {

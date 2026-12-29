@@ -35,6 +35,7 @@ function makeStartingTurn(overrides?: Partial<StartingTurn>): StartingTurn {
     startedAt: Date.now(),
     cancelRequested: false,
     runOrigin: "user",
+    environmentId: "local",
     ...overrides,
   }
 }

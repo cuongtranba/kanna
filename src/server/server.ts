@@ -1,6 +1,6 @@
 import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import type { AgentProvider } from "#shared/core-types.ts"
-import { createChatWorktrees } from "#server/run-scheduler/chat-worktrees.ts"
+import { wireRunEnvironments } from "#server/run-scheduler/wire-run-environments.ts"
 import { homedir } from "node:os"
 import path from "node:path"
 import type { Server } from "bun"
@@ -441,7 +441,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
     },
     getAppSettingsSnapshot,
     getRunVariables,
-    chatWorktrees: createChatWorktrees(store, () => getAppSettingsSnapshot().runEnvironments),
+    ...wireRunEnvironments(store, getAppSettingsSnapshot),
     persistOAuthState,
     readLlmProvider: llmProvider.read,
     getCustomProviderCredential: (id) => appSettings.getCustomProviderCredential(id),
@@ -587,7 +587,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   lifetime.defer("teardown", () => router.dispose())
   lifetime.defer("teardown", () => agent.dispose())
   lifetime.defer("settle", async () => {
-    for (const chatId of agent.getActiveTurnChatIds()) {
+    for (const chatId of agent.placement.localTurnChatIds()) {
       await agent.cancel(chatId)
     }
     await agent.drainCronOutcomes()

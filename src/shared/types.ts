@@ -1,3 +1,4 @@
+import type { CloudRunView } from "#shared/run-environments/cloud-run.ts"
 import type { z } from "zod"
 import type {
   chatAttachmentSchema,
@@ -294,6 +295,8 @@ export interface ChatRuntime {
   policyOverride: ChatPermissionPolicyOverride | null
   sessionState: ClaudeSessionLifecycleStatus
   backgroundTasks: ChatBackgroundTask[]
+  environmentId: string
+  cloudRun: CloudRunView | null
 }
 
 export interface ChatHistorySnapshot {

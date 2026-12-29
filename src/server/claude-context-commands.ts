@@ -24,6 +24,7 @@ export interface ClearClaudeContextDeps {
 export interface ClearChatContextDeps extends ClearClaudeContextDeps {
   store: ClearClaudeContextDeps["store"] & {
     appendMessage(chatId: string, entry: TranscriptEntry): Promise<void>
+    setCloudRun(chatId: string, cloudRun: null): Promise<void>
   }
   stopCodexSession(chatId: string): void
   stopAntigravitySession(chatId: string): void
@@ -54,6 +55,7 @@ export async function clearChatContext(
     await deps.store.setSessionTokenForProvider(chatId, provider, null)
   }
   await clearClaudeSessionContext(deps, chatId)
+  await deps.store.setCloudRun(chatId, null)
   deps.stopCodexSession(chatId)
   deps.stopAntigravitySession(chatId)
   await deps.store.appendMessage(chatId, timestamped({ kind: "context_cleared" }))

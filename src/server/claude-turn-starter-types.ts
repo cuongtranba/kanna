@@ -10,6 +10,8 @@ import type {
 import type { BeaconConfig } from "#shared/beacon-config.ts"
 import type { CommandOrigin } from "#shared/command-origin.ts"
 import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
+import type { RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
+import type { CloudRuns } from "#server/cloud-runs/cloud-runs.ts"
 import type { RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
 import type { CronRunTag } from "#shared/cron/types.ts"
 import type { JsonValue } from "#shared/json.ts"
@@ -83,6 +85,9 @@ export interface StartTurnDeps {
   generateTitleInBackground: (chatId: string, content: string, localPath: string, optimisticTitle: string) => Promise<void>
   pendingTools: PendingToolSlots
   runs: Pick<RunScheduler, "whileBlocked">
+  environmentOf: (chatId: string) => Pick<RunEnvironmentPublic, "id" | "kind">
+  cloudRuns: CloudRuns | null
+  closeLocalSession: (chatId: string) => void
   startClaudeTurn: (args: StartClaudeTurnArgs) => Promise<HarnessTurn>
   findLastUserMessageId: (chatId: string) => string | null
   runTurn: (active: ActiveTurn) => void

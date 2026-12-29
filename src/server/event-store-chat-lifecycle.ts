@@ -237,6 +237,18 @@ export function applyChatLifecycleEvent(
       chat.updatedAt = event.timestamp
       break
     }
+    case "chat_environment_set": {
+      const chat = state.chatsById.get(event.chatId)
+      if (chat) chat.environmentId = event.environmentId
+      break
+    }
+    case "chat_cloud_run_set": {
+      const chat = state.chatsById.get(event.chatId)
+      if (!chat) break
+      if (event.cloudRun) chat.cloudRun = event.cloudRun
+      else delete chat.cloudRun
+      break
+    }
     case "chat_plan_mode_set": {
       const chat = state.chatsById.get(event.chatId)
       if (!chat) break

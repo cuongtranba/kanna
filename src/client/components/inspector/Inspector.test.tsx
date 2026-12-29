@@ -116,6 +116,8 @@ test("a run's steps that arrive after the inspector moved to another session nev
     chatId,
     queuedMessages: [],
     backgroundTasks: [],
+    environmentId: "local",
+    cloudRun: null,
     subagentRuns: runs,
     loadRunEntries: () => new Promise<ChatHistoryPage>((resolve) => { finish = resolve }),
   })

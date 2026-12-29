@@ -1,5 +1,6 @@
 
 import type { AgentProvider } from "#shared/core-types.ts"
+import type { CloudRuns } from "#server/cloud-runs/cloud-runs.ts"
 import type { ChatWorktrees } from "#server/run-scheduler/chat-worktrees.ts"
 import type { RunVariables } from "#shared/run-environments/settings.ts"
 import type { AgentAppSettingsView } from "#server/agent-app-settings-view.ts"
@@ -49,6 +50,7 @@ export interface AgentCoordinatorArgs {
   getAppSettingsSnapshot?: () => Partial<AgentAppSettingsView>
   getRunVariables?: (provider: AgentProvider) => RunVariables
   chatWorktrees?: ChatWorktrees
+  cloudRuns?: CloudRuns
   oauthPool?: OAuthTokenPool
   toolCallback?: ToolCallbackService
   chatPolicy?: ChatPermissionPolicy

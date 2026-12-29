@@ -1,6 +1,7 @@
 import { homedir } from "node:os"
 import path from "node:path"
 import { getDataDir } from "#shared/branding.ts"
+import type { CloudRun } from "#shared/run-environments/cloud-run.ts"
 import type { StorageBackend } from "#server/storage/backend.ts"
 import { FsStorageBackend } from "#server/storage/fs-storage.adapter.ts"
 import { realFolderPath } from "#server/project-paths-io.adapter.ts"
@@ -83,6 +84,8 @@ import {
   buildEnqueueMessageResult,
   buildOpenProjectResult,
   buildPendingForkSessionTokenEvent,
+  buildChatEnvironmentEvent,
+  buildCloudRunEvent,
   buildPlanModeEvent,
   buildPutToolRequestEvent,
   buildResolveToolRequestEvent,
@@ -315,6 +318,14 @@ export class EventStore implements PushEventStore {
 
   async setPlanMode(chatId: string, planMode: boolean) {
     await this.commit(buildPlanModeEvent(this.state.chatsById, chatId, planMode))
+  }
+
+  async setChatEnvironment(chatId: string, environmentId: string) {
+    await this.commit(buildChatEnvironmentEvent(this.state.chatsById, chatId, environmentId))
+  }
+
+  async setCloudRun(chatId: string, cloudRun: CloudRun | null) {
+    await this.commit(buildCloudRunEvent(this.state.chatsById, chatId, cloudRun))
   }
 
   async setCompactFailureCount(chatId: string, compactFailureCount: number) {

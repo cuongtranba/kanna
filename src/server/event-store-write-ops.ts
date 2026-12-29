@@ -6,6 +6,8 @@ import { STORE_VERSION, DEFAULT_CHAT_TITLE } from "#shared/types.ts"
 import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "#shared/app-settings-types.ts"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "#shared/permission-policy.ts"
 import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
+import type { CloudRun } from "#shared/run-environments/cloud-run.ts"
+import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import type { HarnessProblemReport, HarnessProblemRetryRoute } from "#shared/harness-problem.ts"
 import { harnessOf, type HarnessProfile } from "#shared/harness-profile.ts"
 import type {
@@ -285,6 +287,26 @@ export function buildChatModelEvent(
     ...(modelOptions !== undefined ? { modelOptions } : {}),
     ...(provider !== undefined ? { provider } : {}),
   }
+}
+
+export function buildChatEnvironmentEvent(
+  chatsById: Map<string, ChatRecord>,
+  chatId: string,
+  environmentId: string,
+): ChatEvent | null {
+  const chat = requireLiveChat(chatsById, chatId)
+  if ((chat.environmentId ?? LOCAL_ENVIRONMENT_ID) === environmentId) return null
+  return { v: STORE_VERSION, type: "chat_environment_set", timestamp: Date.now(), chatId, environmentId }
+}
+
+export function buildCloudRunEvent(
+  chatsById: Map<string, ChatRecord>,
+  chatId: string,
+  cloudRun: CloudRun | null,
+): ChatEvent | null {
+  const chat = requireLiveChat(chatsById, chatId)
+  if (JSON.stringify(chat.cloudRun ?? null) === JSON.stringify(cloudRun)) return null
+  return { v: STORE_VERSION, type: "chat_cloud_run_set", timestamp: Date.now(), chatId, cloudRun }
 }
 
 export function buildPlanModeEvent(

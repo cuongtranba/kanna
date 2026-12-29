@@ -1,0 +1,303 @@
+import { randomUUID } from "node:crypto"
+import { errorMessage, toError } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import type { CloudRun } from "#shared/run-environments/cloud-run.ts"
+import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
+import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
+import {
+  describeChanges,
+  fetchCommits,
+  openBranchHere,
+  openLaunchCheckout,
+  findSessionBranch,
+  readRemoteHeads,
+  untrackedNotice,
+} from "#server/cloud-runs/cloud-branch.ts"
+import type { CloudCli } from "#server/cloud-runs/cloud-cli.ts"
+import { cloudPrompt, reportIn, runIdLine, STOP_MESSAGE, subjectOf, type CloudReport, type PushedCommit } from "#server/cloud-runs/cloud-report.ts"
+import { CloudRunRefused } from "#server/cloud-runs/cloud-run-refused.ts"
+import { resolveChatCwd } from "#server/claude-session-config.ts"
+import type { EventStore } from "#server/event-store.ts"
+import type { ChatRecord } from "#server/events.ts"
+import type { HarnessEvent, HarnessTurn } from "#server/harness-types.ts"
+import { defaultSchedule } from "#server/service-bus/scheduler.ts"
+
+const FAST_WATCH_MS = 10 * 60_000
+const QUIET_NOTICE_MS = 30 * 60_000
+const LOST_AFTER_MS = 24 * 60 * 60_000
+
+export interface CloudTurnRequest {
+  readonly chatId: string
+  readonly text: string
+  readonly withHistory: (text: string) => string
+  readonly model: string
+  readonly runOrigin: RunOrigin
+}
+
+export interface CloudRunsPorts {
+  readonly store: Pick<
+    EventStore,
+    | "getChat" | "getProject" | "requireChat" | "appendMessage" | "setCloudRun" | "setSessionTokenForProvider"
+    | "attachChatProjects" | "setChatEnvironment"
+  >
+  readonly cli: CloudCli
+  readonly now: () => number
+  readonly wait: (delayMs: number, signal: AbortSignal) => Promise<void>
+}
+
+function watchDelay(watchedMs: number): number {
+  return watchedMs < FAST_WATCH_MS ? 15_000 : 60_000
+}
+
+function status(text: string): HarnessEvent {
+  return { type: "transcript", entry: timestamped({ kind: "status", status: text, persistent: true }) }
+}
+
+function result(text: string, isError: boolean, durationMs: number): HarnessEvent {
+  return {
+    type: "transcript",
+    entry: timestamped({ kind: "result", subtype: isError ? "error" : "success", isError, durationMs, result: isError ? text : "" }),
+  }
+}
+
+function pushedNotice(commits: readonly PushedCommit[]): string {
+  return `Pushed ${commits.map((commit) => `${commit.sha.slice(0, 8)} ${subjectOf(commit)}`).join(", ")}`
+}
+
+const OUTCOME_HEADING: Readonly<Record<CloudReport["outcome"], string>> = {
+  done: "Finished in Claude cloud",
+  blocked: "Claude cloud needs you to continue",
+  failed: "The run in Claude cloud failed",
+}
+
+export class CloudRuns {
+  constructor(private readonly ports: CloudRunsPorts) {}
+
+  async startTurn(request: CloudTurnRequest): Promise<HarnessTurn> {
+    const chat = this.ports.store.requireChat(request.chatId)
+    const resumable = this.sessionToContinue(chat)
+    try {
+      const run = resumable ? await this.continueSession(resumable, request) : await this.launch(chat, request)
+      return this.watch(request.chatId, run)
+    } catch (error) {
+      throw error instanceof CloudRunRefused ? error : new CloudRunRefused(errorMessage(toError(error)))
+    }
+  }
+
+  resumeTurn(chatId: string, run: CloudRun): HarnessTurn {
+    return this.watch(chatId, run)
+  }
+
+  async continueHere(chatId: string): Promise<void> {
+    const { store, cli } = this.ports
+    const chat = store.requireChat(chatId)
+    const run = chat.cloudRun
+    if (!run?.sessionId) throw new Error("This chat has no cloud session to continue.")
+    if (run.state === "working") throw new Error("Stop the cloud run before you continue here.")
+    const here = await openBranchHere(this.folderOf(chatId), run.branch)
+    const sessionToken = await cli.bringHere({ sessionId: run.sessionId, cwd: here.folder })
+    await store.attachChatProjects(chatId, [
+      { projectId: chat.projectId, worktreePath: here.folder, role: "primary" },
+      ...(chat.stackBindings ?? []).filter((binding) => binding.role !== "primary"),
+    ])
+    await store.setSessionTokenForProvider(chatId, "claude", sessionToken)
+    await store.setChatEnvironment(chatId, LOCAL_ENVIRONMENT_ID)
+    await store.setCloudRun(chatId, null)
+    await store.appendMessage(chatId, timestamped({
+      kind: "status",
+      status: `This chat continues on this machine, on branch ${run.branch}, at ${here.folder}.`,
+      persistent: true,
+    }))
+  }
+
+  private sessionToContinue(chat: ChatRecord): (CloudRun & { sessionId: string }) | null {
+    const run = chat.cloudRun
+    const workedHereSince = Object.values(chat.sessionTokensByProvider).some((token) => token != null)
+    if (!run || run.sessionId === null || workedHereSince) return null
+    return { ...run, sessionId: run.sessionId }
+  }
+
+  private folderOf(chatId: string): string {
+    const folder = resolveChatCwd(this.ports.store, chatId)
+    if (folder === undefined) throw new Error("The project of this chat no longer exists.")
+    return folder
+  }
+
+  private async launch(chat: ChatRecord, request: CloudTurnRequest): Promise<CloudRun> {
+    const { store, cli } = this.ports
+    const runId = randomUUID()
+    const branch = `kanna/cloud-${chat.id.slice(0, 8)}-${runId.slice(0, 4)}`
+    const checkout = await openLaunchCheckout(this.folderOf(chat.id), branch)
+    try {
+      const launching: CloudRun = {
+        ...this.freshRun(request, runId, checkout.headSha),
+        state: "launching",
+        sessionId: null,
+        sessionUrl: null,
+        branch,
+      }
+      await store.setCloudRun(chat.id, launching)
+      if (checkout.untracked.length > 0) await this.note(chat.id, untrackedNotice(checkout.untracked))
+      const session = await cli.createSession({
+        cwd: checkout.folder,
+        prompt: cloudPrompt({ request: request.withHistory(request.text), runId, branch }),
+        name: chat.title,
+        model: request.model,
+      })
+      const run: CloudRun = { ...launching, state: "working", sessionId: session.sessionId, sessionUrl: session.url }
+      await store.setCloudRun(chat.id, run)
+      await store.setSessionTokenForProvider(chat.id, "claude", null)
+      await this.note(chat.id, `Running in Claude cloud on branch ${branch}. No agent runs on this machine meanwhile.`)
+      return run
+    } catch (error) {
+      await store.setCloudRun(chat.id, null)
+      throw error
+    } finally {
+      await checkout.dispose().catch((error: Error) => {
+        log.warn("[kanna/cloud] removing the launch checkout failed", { chatId: chat.id, error: errorMessage(error) })
+      })
+    }
+  }
+
+  private async continueSession(previous: CloudRun & { sessionId: string }, request: CloudTurnRequest): Promise<CloudRun> {
+    const folder = this.folderOf(request.chatId)
+    const heads = await readRemoteHeads(folder, previous.branch)
+    if (!heads) throw new CloudRunRefused("GitHub cannot be reached from this machine, so nothing was sent to Claude cloud.")
+    if (heads.branchHead === null) {
+      throw new CloudRunRefused(`The branch ${previous.branch} is no longer on GitHub, so this cloud session cannot hand back its work. Use /clear to start a new one.`)
+    }
+    const runId = randomUUID()
+    const { store, cli } = this.ports
+    const run: CloudRun = { ...previous, ...this.freshRun(request, runId, heads.branchHead), state: "working" }
+    await store.setCloudRun(request.chatId, { ...run, state: "launching" })
+    try {
+      await cli.sendMessage({
+        sessionId: previous.sessionId,
+        text: cloudPrompt({ request: request.text, runId, branch: previous.branch }),
+        cwd: folder,
+      })
+    } catch (error) {
+      await store.setCloudRun(request.chatId, previous)
+      throw error
+    }
+    await store.setCloudRun(request.chatId, run)
+    return run
+  }
+
+  private freshRun(request: CloudTurnRequest, runId: string, sha: string) {
+    const now = this.ports.now()
+    return { runId, baseSha: sha, seenSha: sha, startedAt: now, lastPushAt: now, model: request.model, runOrigin: request.runOrigin }
+  }
+
+  private async note(chatId: string, text: string): Promise<void> {
+    await this.ports.store.appendMessage(chatId, timestamped({ kind: "status", status: text, persistent: true }))
+  }
+
+  private watch(chatId: string, run: CloudRun): HarnessTurn {
+    const stop = new AbortController()
+    return {
+      provider: "claude",
+      stream: this.eventsOf(chatId, run, stop.signal),
+      interrupt: async () => {
+        stop.abort()
+        await this.askToStop(chatId, run)
+      },
+      close: () => { stop.abort() },
+    }
+  }
+
+  private async askToStop(chatId: string, run: CloudRun): Promise<void> {
+    const { store, cli } = this.ports
+    const current = store.getChat(chatId)?.cloudRun
+    if (current?.runId === run.runId) await store.setCloudRun(chatId, { ...current, state: "ended" })
+    if (run.sessionId === null) return
+    await this.note(chatId, "Kanna stopped waiting for this run and asked the cloud session to stop. Open it in Claude to make sure it did.")
+    await cli.sendMessage({ sessionId: run.sessionId, text: STOP_MESSAGE, cwd: this.folderOf(chatId) }).catch(async (error: Error) => {
+      await this.note(chatId, `The cloud session could not be asked to stop and may still be working. ${errorMessage(error)}`)
+    })
+  }
+
+  private async *eventsOf(chatId: string, started: CloudRun, signal: AbortSignal): AsyncGenerator<HarnessEvent> {
+    const { store, now, wait } = this.ports
+    const repo = this.folderOf(chatId)
+    let run = started
+    let quietNoted = false
+    let seenSessionHeads = ""
+    const save = async (change: Partial<CloudRun>) => {
+      run = { ...run, ...change }
+      await store.setCloudRun(chatId, run)
+    }
+    const fail = async (text: string) => {
+      await save({ state: "ended" })
+      return result(text, true, now() - run.startedAt)
+    }
+
+    for (;;) {
+      await wait(watchDelay(now() - run.lastPushAt), signal)
+      if (signal.aborted) return
+      const heads = await readRemoteHeads(repo, run.branch)
+      if (signal.aborted) return
+      if (heads && heads.sessionHeads !== seenSessionHeads) {
+        const strayed = await findSessionBranch(repo, runIdLine(run.runId)).catch(() => undefined)
+        if (signal.aborted) return
+        if (strayed !== undefined) seenSessionHeads = heads.sessionHeads
+        if (strayed && strayed.branch !== run.branch) {
+          await save({ branch: strayed.branch, seenSha: run.baseSha })
+          continue
+        }
+      }
+      if (heads?.branchHead === null) {
+        yield await fail(`The branch ${run.branch} was deleted on GitHub, so the result of this run cannot be read.`)
+        return
+      }
+      if (heads && heads.branchHead !== run.seenSha) {
+        const commits = await fetchCommits(repo, run.branch, run.seenSha).catch((error: Error) => {
+          log.warn("[kanna/cloud] fetching the branch failed, trying again", { chatId, error: errorMessage(error) })
+          return null
+        })
+        if (signal.aborted) return
+        if (commits === null) continue
+        quietNoted = false
+        if (commits.length > 0) yield status(pushedNotice(commits))
+        const report = reportIn(commits, run.runId)
+        const pushed = { seenSha: heads.branchHead, lastPushAt: now() }
+        if (!report) {
+          await save(pushed)
+          continue
+        }
+        yield { type: "transcript", entry: timestamped({ kind: "assistant_text", text: await this.reportText(report, repo, run, heads.branchHead) }) }
+        await save({ ...pushed, state: "ended" })
+        yield result(report.reply, report.outcome === "failed", now() - run.startedAt)
+        return
+      }
+      const quietMs = now() - run.lastPushAt
+      if (quietMs >= LOST_AFTER_MS) {
+        yield await fail("The cloud session pushed nothing for a day, so Kanna stopped waiting. Open it in Claude to see what happened.")
+        return
+      }
+      if (quietMs >= QUIET_NOTICE_MS && !quietNoted) {
+        quietNoted = true
+        yield status("The cloud session has pushed nothing for 30 minutes. It may still be working. Open it in Claude to check.")
+      }
+    }
+  }
+
+  private async reportText(report: CloudReport, repo: string, run: CloudRun, head: string): Promise<string> {
+    const changes = await describeChanges(repo, run.branch, run.baseSha, head)
+      .catch((error: Error) => `The changes could not be read. ${errorMessage(error)}`)
+    return `**${OUTCOME_HEADING[report.outcome]}**\n\n${report.reply}\n\nChanges on \`${run.branch}\`:\n\n${changes}`
+  }
+}
+
+function waitOrAbort(delayMs: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) return resolve()
+    const cancel = defaultSchedule(resolve, delayMs)
+    signal.addEventListener("abort", () => { cancel(); resolve() }, { once: true })
+  })
+}
+
+export function createCloudRuns(store: CloudRunsPorts["store"], cli: CloudCli): CloudRuns {
+  return new CloudRuns({ store, cli, now: Date.now, wait: waitOrAbort })
+}
