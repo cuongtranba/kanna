@@ -8,6 +8,18 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.156.0](https://github.com/cuongtranba/kanna/compare/v1.155.0...v1.156.0) (2026-12-30)
+
+
+### Features
+
+* **server:** send attached files to Claude cloud runs ([#1948](https://github.com/cuongtranba/kanna/issues/1948)) ([7891da7](https://github.com/cuongtranba/kanna/commit/7891da725f4e0fb0be5b3df1e386ef640fd8384f))
+
+
+### Bug Fixes
+
+* **file-preview:** show PDFs in the preview sheet instead of a blocked page ([#1951](https://github.com/cuongtranba/kanna/issues/1951)) ([d0e7d5b](https://github.com/cuongtranba/kanna/commit/d0e7d5bd77f262da6c0f42c5145b897b1d4ffbde))
+
 ## [1.155.0](https://github.com/cuongtranba/kanna/compare/v1.154.0...v1.155.0) (2026-12-30)
 
 
