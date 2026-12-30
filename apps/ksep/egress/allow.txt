@@ -11,8 +11,6 @@
 ^registry\.npmjs\.org$
 ^news\.ycombinator\.com$
 ^hn\.algolia\.com$
-^www\.reddit\.com$
-^old\.reddit\.com$
 ^docs\.anthropic\.com$
 ^docs\.claude\.com$
 ^code\.claude\.com$
