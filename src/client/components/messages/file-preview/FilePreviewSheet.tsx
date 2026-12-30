@@ -10,7 +10,7 @@ import {
 import { Button } from "#client/components/ui/button.tsx"
 import { classifyAttachmentPreview, classifyAttachmentIcon, describeFile } from "#client/components/messages/attachmentPreview.ts"
 import { ImageBody } from "#client/components/messages/file-preview/bodies/ImageBody.tsx"
-import { PdfBody } from "#client/components/messages/file-preview/bodies/PdfBody.tsx"
+import { PdfBody, UnknownFileBody } from "#client/components/messages/file-preview/bodies/PdfBody.tsx"
 import { MarkdownBody } from "#client/components/messages/file-preview/bodies/MarkdownBody.tsx"
 import { TableBody } from "#client/components/messages/file-preview/bodies/TableBody.tsx"
 import { TextBody } from "#client/components/messages/file-preview/bodies/TextBody.tsx"
@@ -156,7 +156,7 @@ function pickBody(source: PreviewSource): React.ComponentType<{ source: PreviewS
   if (iconKind === "mermaid") return MermaidBody
   if (iconKind === "code") return CodeBody
   const target = classifyAttachmentPreview(source)
-  if (target.kind === "external") return PdfBody
+  if (target.kind === "external") return UnknownFileBody
   return TextBody
 }
 
