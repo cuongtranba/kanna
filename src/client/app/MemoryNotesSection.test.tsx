@@ -257,7 +257,7 @@ test("an opened note is shown whole and formatted, with its place in the store, 
   expect(container.textContent).toContain("1 of 2")
   expect(container.textContent).toContain("Merging the release pull request publishes.")
   expect(container.textContent).toContain("Never tag by hand.")
-  expect(container.querySelector("article h2")?.textContent).toBe("Why")
+  expect(container.querySelector(".prose h2")?.textContent).toBe("Why")
   expect(container.textContent).not.toContain("## Why")
 })
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react"
-import { Plus } from "lucide-react"
+import { ChevronRight, Plus } from "lucide-react"
 import { errorMessage } from "#shared/errors.ts"
 import type { MemoryDraft, MemoryRecord } from "#shared/memory/document.ts"
 import { MetaPill } from "#client/components/messages/shared.tsx"
@@ -10,13 +10,14 @@ import { Spinner } from "#client/components/ui/spinner.tsx"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { useNow } from "#client/hooks/useNow.ts"
 import { formatAgoLabel } from "#client/lib/formatters.ts"
-import { formatDreamOutcome, memoryStoreKey, memoryStoreParams, memoryTypeLabel } from "#client/lib/memoryNotes.ts"
+import { formatDreamOutcome, formatNoteSize, memoryStoreKey, memoryStoreParams, memoryTypeLabel } from "#client/lib/memoryNotes.ts"
 import type { CommandPort } from "#client/ports/commandPort.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import { selectMemorySettings, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useMemorySectionStore } from "#client/stores/memorySectionStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { MemoryNoteEditor } from "#client/app/MemoryNoteEditor.tsx"
+import { MemoryNoteView } from "#client/app/MemoryNoteView.tsx"
 
 const GLOBAL_STORE_VALUE = "__global__"
 const AGE_REFRESH_MS = 60_000
@@ -44,18 +45,24 @@ function NoteRow({ note, now, deleteKey, onDelete }: {
   onDelete: (note: MemoryRecord) => void
 }) {
   const beginEdit = useMemorySectionStore((state) => state.beginEdit)
+  const openNote = useMemorySectionStore((state) => state.openNote)
   const deletePending = usePendingAction(deleteKey)
   return (
-    <li className="flex items-center gap-3 px-4 py-3" aria-busy={deletePending || undefined}>
+    <li className="flex items-start gap-3 px-4 py-3" aria-busy={deletePending || undefined}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="min-w-0 truncate font-mono text-sm">{note.name}</span>
           <MetaPill className="shrink-0 whitespace-nowrap text-xs">{memoryTypeLabel(note.type)}</MetaPill>
         </div>
         <span className="truncate text-xs text-muted-foreground">{note.description}</span>
-        <span className="text-xs tabular-nums text-row-meta">Updated {formatAgoLabel(note.updatedAt, now)}</span>
+        <span className="line-clamp-2 break-words text-xs text-row-meta">{note.content}</span>
+        <span className="text-xs tabular-nums text-row-meta">Updated {formatAgoLabel(note.updatedAt, now)} · {formatNoteSize(note.content)}</span>
       </div>
       <div className="flex shrink-0 items-center gap-2">
+        <Button variant="secondary" size="sm" onClick={() => openNote(note.name)} aria-label={`Open ${note.name}`}>
+          Open
+          <ChevronRight className="ml-1 h-4 w-4" />
+        </Button>
         <SettingsRowActions
           label={note.name}
           onEdit={() => beginEdit(note)}
@@ -79,6 +86,7 @@ export function MemoryNotesSection({ socket, projects, dom = domAdapter }: Props
   const listError = useMemorySectionStore((state) => state.listError)
   const notice = useMemorySectionStore((state) => state.notice)
   const editing = useMemorySectionStore((state) => state.editing)
+  const viewing = useMemorySectionStore((state) => state.viewing)
   const selectStore = useMemorySectionStore((state) => state.selectStore)
   const setNotice = useMemorySectionStore((state) => state.setNotice)
   const beginCreate = useMemorySectionStore((state) => state.beginCreate)
@@ -150,10 +158,36 @@ export function MemoryNotesSection({ socket, projects, dom = domAdapter }: Props
     )
   }
 
+  const viewedAt = (notes ?? NO_NOTES).findIndex((note) => note.name === viewing)
+  const viewed = notes?.[viewedAt]
+  if (notes !== null && viewed !== undefined) {
+    return (
+      <div className="pt-6">
+        <MemoryNoteView
+          note={viewed}
+          notes={notes}
+          position={viewedAt}
+          storeLabel={projects.find((project) => project.projectId === projectId)?.label ?? "Global"}
+          now={now}
+          deleteKey={pendingActionKey("memory.forget", storeKey, viewed.name)}
+          onDelete={handleDelete}
+        />
+        {storeNotice?.tone === "error" ? (
+          <div role="alert" className="break-words pt-4 text-sm text-destructive-text">{storeNotice.text}</div>
+        ) : null}
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-4 pt-6">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 className="text-base font-medium">Notes</h2>
+        <h2 className="text-base font-medium">
+          Notes
+          {notes !== null && notes.length > 0 ? (
+            <span className="ml-2 font-normal tabular-nums text-row-meta">{notes.length}</span>
+          ) : null}
+        </h2>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={projectId ?? GLOBAL_STORE_VALUE} onValueChange={handleStoreChange}>
             <SelectTrigger aria-label="Notes of" className="w-56 max-w-full">

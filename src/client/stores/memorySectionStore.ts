@@ -27,6 +27,8 @@ export interface MemoryNoteFormState extends MemoryDraft {
   error: string | null
 }
 
+export type MemoryNoteViewMode = "formatted" | "source"
+
 const EMPTY_NOTE: MemoryDraft = { name: "", description: "", type: "project", content: "" }
 
 interface MemorySectionState extends SectionFormState<MemoryNoteFormState, MemoryDraft> {
@@ -37,6 +39,8 @@ interface MemorySectionState extends SectionFormState<MemoryNoteFormState, Memor
   loaded: MemoryNoteList | null
   listError: MemoryStoreMessage | null
   notice: MemoryNotice | null
+  viewing: string | null
+  viewMode: MemoryNoteViewMode
 
   patchDrafts: (patch: Partial<MemorySettingsDrafts>) => void
   setSettingsError: (message: string | null) => void
@@ -48,6 +52,9 @@ interface MemorySectionState extends SectionFormState<MemoryNoteFormState, Memor
   beginCreate: () => void
   beginEdit: (note: MemoryRecord) => void
   closeEditor: () => void
+  openNote: (name: string) => void
+  closeNote: () => void
+  setViewMode: (viewMode: MemoryNoteViewMode) => void
 }
 
 export const useMemorySectionStore = create<MemorySectionState>()((set, get) => ({
@@ -59,14 +66,21 @@ export const useMemorySectionStore = create<MemorySectionState>()((set, get) => 
   loaded: null,
   listError: null,
   notice: null,
+  viewing: null,
+  viewMode: "formatted",
 
   patchDrafts: (patch) => set((state) => ({ drafts: { ...state.drafts, ...patch } })),
   setSettingsError: (settingsError) => set({ settingsError }),
   setDirectoryError: (directoryError) => set({ directoryError }),
-  selectStore: (projectId) => set({ projectId, notice: null, editing: { kind: "list" } }),
+  selectStore: (projectId) => set({ projectId, notice: null, editing: { kind: "list" }, viewing: null }),
   notesLoaded: (projectId, notes) => {
     if (projectId !== get().projectId) return
-    set({ loaded: { storeKey: memoryStoreKey(projectId), notes }, listError: null })
+    const { viewing } = get()
+    set({
+      loaded: { storeKey: memoryStoreKey(projectId), notes },
+      listError: null,
+      viewing: notes.some((note) => note.name === viewing) ? viewing : null,
+    })
   },
   notesFailed: (projectId, text) => {
     if (projectId !== get().projectId) return
@@ -81,4 +95,7 @@ export const useMemorySectionStore = create<MemorySectionState>()((set, get) => 
   beginEdit: ({ name, description, type, content }) =>
     set({ editing: { kind: "edit", id: name }, editorForm: { name, description, type, content, error: null } }),
   closeEditor: () => set({ editing: { kind: "list" } }),
+  openNote: (viewing) => set({ viewing }),
+  closeNote: () => set({ viewing: null }),
+  setViewMode: (viewMode) => set({ viewMode }),
 }))
