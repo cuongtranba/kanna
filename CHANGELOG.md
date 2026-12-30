@@ -8,6 +8,20 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.154.0](https://github.com/cuongtranba/kanna/compare/v1.153.0...v1.154.0) (2026-12-30)
+
+
+### Features
+
+* **client:** link tool rows to an in-panel file review and add an Inspector overview ([01e1239](https://github.com/cuongtranba/kanna/commit/01e1239c834cc6b7a7fe148c0eaea2376acff105))
+* **sessions:** resume turns that a restart cut off ([#1941](https://github.com/cuongtranba/kanna/issues/1941)) ([4edcfbb](https://github.com/cuongtranba/kanna/commit/4edcfbb168d3f35c565cb8e3ce12961ef39ad9b0))
+
+
+### Bug Fixes
+
+* **home:** keep focused sessions visible and refresh reviewed Visual baselines ([#1940](https://github.com/cuongtranba/kanna/issues/1940)) ([811ff60](https://github.com/cuongtranba/kanna/commit/811ff60055c662843cf3283f54b998d161703083))
+* **memory:** make agents look up memory tool parameters and keep cron prompts out of notes ([#1939](https://github.com/cuongtranba/kanna/issues/1939)) ([c139c6e](https://github.com/cuongtranba/kanna/commit/c139c6e4383f313829e1981fc0ce942c4e3741e8))
+
 ## [1.153.0](https://github.com/cuongtranba/kanna/compare/v1.152.3...v1.153.0) (2026-12-30)
 
 
