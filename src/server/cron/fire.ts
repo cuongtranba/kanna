@@ -1,7 +1,7 @@
 
 import { type AgentProvider, type ChatAttachment, type QueuedChatMessage } from "#shared/types.ts"
 import { splitClaudeApiModelId, type ModelOptions } from "#shared/provider-model-types.ts"
-import { CRON_TIME_BUDGET_ERROR_CODE, cronJobRunProvider, hasActiveRun, type CronJobSnapshot, type CronRunSnapshot, type CronRunTag } from "#shared/cron/types.ts"
+import { CRON_TIME_BUDGET_ERROR_CODE, cronJobAsRunIn, cronJobRunProvider, hasActiveRun, type CronJobChat, type CronJobSnapshot, type CronRunSnapshot, type CronRunTag } from "#shared/cron/types.ts"
 import { parseBuiltinCommand } from "#shared/builtin-commands.ts"
 import { renderHarnessProblemRetryNote, unattendedFraming } from "#shared/harness-problem.ts"
 import { harnessOf, type HarnessProfile } from "#shared/harness-profile.ts"
@@ -17,7 +17,8 @@ export interface CronFireDeps extends CronCommandDeps {
   store: CronCommandDeps["store"] & { getProject(projectId: string): { harness?: HarnessProfile } | null | undefined }
   skipCoalescer: CronSkipCoalescerPort
   budgetWatch: CronBudgetWatch
-  getChatRecord(chatId: string): { projectId: string; provider: AgentProvider | null } | null
+  getChatRecord(chatId: string): ({ projectId: string } & CronJobChat) | null
+  setChatEnvironment(chatId: string, environmentId: string): Promise<void>
   isChatBusy(chatId: string): boolean
   holdsBackgroundWork(chatId: string): boolean
   clearChatContext(chatId: string): Promise<void>
@@ -78,6 +79,7 @@ export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: str
       return "skipped"
     }
     await flushSkipStreak(deps, chatId, jobId)
+    if (job.environmentId !== undefined) await deps.setChatEnvironment(chatId, job.environmentId)
     await deps.clearChatContext(chatId)
     if (deriveLoopState(deps.store.getAutoContinueEvents(chatId), chatId) === null) {
       await deps.resetChatTaskList(chatId)
@@ -100,6 +102,8 @@ export async function fireCronJob(deps: CronFireDeps, chatId: string, jobId: str
   if (!project) return "unavailable"
   await flushSkipStreak(deps, chatId, jobId)
   const spawned = await deps.createChat(project.projectId)
+  const { environmentId } = cronJobAsRunIn(job, project)
+  if (environmentId !== undefined) await deps.setChatEnvironment(spawned.id, environmentId)
   try {
     deps.onChatSpawned?.(chatId, spawned.id)
   } catch {

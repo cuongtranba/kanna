@@ -87,6 +87,7 @@ export type CronEvent =
       provider?: AgentProvider
       model?: string
       modelOptions?: ModelOptions
+      environmentId?: string
       timeBudgetMinutes?: number
     })
   | (ChatAutomationEventBase & {

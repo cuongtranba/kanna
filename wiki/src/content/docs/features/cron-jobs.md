@@ -70,9 +70,21 @@ Change a job's instruction, mode, schedule, model or effort with `/cron update`,
 the pencil button on a job row, or the model's `update_cron` tool. The job keeps
 its id, its run history and its pause state.
 
-The pencil button's dialog has a **Model** section with the same model, effort
-and context-window pickers as the chat composer. It lists the models of the
-provider the job runs on, which it shows but does not let you change.
+The pencil button's dialog has a **Model** section with the same model, effort,
+context-window and run-environment pickers as the chat composer. It lists the
+models of the provider the job runs on, which it shows but does not let you change.
+
+## Where a job runs
+
+A job runs in the [run environment](/features/run-environments/) of its chat
+until you choose one for the job in the pencil dialog. The picker appears once
+more than one environment is enabled, and offers Claude cloud only to a job
+that runs on Claude Code. An `inline` job with its own environment moves its
+chat to that environment before each run, so the chat stays there afterwards. A
+`spawn` job starts each new chat in the job's environment, or in the arming
+chat's when the job has none. A job row names the environment it runs in beside
+its model. An environment that was later disabled or deleted falls back to the
+default one.
 
 `/cron update <id> model <modelId>` switches the model every later run starts
 on, and `/cron update <id> effort <low|medium|high|xhigh|max>` sets the Claude
