@@ -252,7 +252,7 @@ Content is flat. Inside a surface, depth comes from spacing, a 1px border and a 
 | `shadow-card`, `shadow-card-hover` | project cards, at rest and hovered |
 | `shadow-dialog` | dialogs, popovers, context menus |
 
-- **Dialog backdrop**: the dimming layer (`--backdrop`). The five dialogs the reference draws (Search, Needs you, Display options, Automations, New project) pass `backdropBlur="dim-layer"` to `DialogContent`; in light mode their dim layer carries `backdrop-filter: blur(4px)`, exactly the reference `dialog::backdrop`. Every other dialog, and every dialog in dark mode, which has no reference, blurs the app shell behind the modal 4px with `filter` instead (`.kanna-dialog-overlay` and `.kanna-behind-modal` in `src/index.css`). Stacked dialogs blur the page once: the bottom dim layer or the shell filter, never both.
+- **Dialog backdrop**: the dimming layer (`--backdrop`). The four reference dialogs Kanna draws (Search, Needs you, Display options, New project) pass `backdropBlur="dim-layer"` to `DialogContent`; in light mode their dim layer carries `backdrop-filter: blur(4px)`, exactly the reference `dialog::backdrop`. Every other dialog, and every dialog in dark mode, which has no reference, blurs the app shell behind the modal 4px with `filter` instead (`.kanna-dialog-overlay` and `.kanna-behind-modal` in `src/index.css`). Stacked dialogs blur the page once: the bottom dim layer or the shell filter, never both.
 - **Toaster**: sonner's own shadow, bottom right at every width.
 - Selects, the typeahead menu, the tab switcher and a few small previews still carry Tailwind's stock `shadow-sm/md/lg`. Do not add more.
 

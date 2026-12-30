@@ -8,7 +8,7 @@ import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { formatUnreadBadge } from "#client/lib/inboxPresentation.ts"
 import { formatBindingKeys, getBindingsForAction, pickPlatformBinding } from "#client/lib/keybindings.ts"
 import { isMacUserAgent } from "#client/lib/quickSwitcher.ts"
-import { AUTOMATION_PATH_PREFIXES, HOME_PATH, PROJECTS_PATH, pluginPagePath } from "#client/lib/paneTree/index.ts"
+import { AUTOMATIONS_PATH, AUTOMATION_PATH_PREFIXES, HOME_PATH, PROJECTS_PATH, pluginPagePath } from "#client/lib/paneTree/index.ts"
 import { cn } from "#client/lib/utils.ts"
 import { selectInboxUnreadCount, useInboxStore } from "#client/stores/inboxStore.ts"
 import { useQuickSwitcherStore } from "#client/stores/quickSwitcherStore.ts"
@@ -19,7 +19,6 @@ import type { PluginSidebarItem } from "#client/plugins/contributionRegistry.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import { PluginSidebarItems } from "#client/app/PluginSidebarItems.tsx"
 import { RAIL_ACTION_TONE, RAIL_BUTTON_CLASS, railButtonTone } from "#client/app/rail/railButton.ts"
-import { RailAutomationsButton } from "#client/app/rail/RailAutomationsDialog.tsx"
 
 const INBOX_PREFIX = "/inbox"
 const PLUGINS_PREFIX = "/plugins/"
@@ -133,9 +132,11 @@ export function RailPrimaryNav({ keybindings, pluginItems, currentProject, onCre
         ) : null}
       />
       <RailNavButton icon={<WorkspaceIcon name="folder" />} label="Projects" active={pathname.startsWith(PROJECTS_PATH)} onClick={go(PROJECTS_PATH)} />
-      <RailAutomationsButton
+      <RailNavButton
+        icon={<WorkspaceIcon name="bolt" />}
+        label="Automations"
         active={AUTOMATION_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))}
-        onCloseDrawer={onClose}
+        onClick={go(AUTOMATIONS_PATH)}
       />
       <PluginSidebarItems
         items={pluginItems}

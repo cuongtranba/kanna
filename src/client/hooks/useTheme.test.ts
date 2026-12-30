@@ -25,7 +25,6 @@ function createFakeDomPort(overrides: Partial<DomPort> = {}): DomPort {
     addServiceWorkerMessageListener: () => () => { },
     getActiveElement: () => null,
     noteDrawerOpened: () => {},
-    focusVisibleDrawerOpener: () => {},
     returnFocus: () => false,
     takeInvoker: () => null,
     getSelection: () => null,

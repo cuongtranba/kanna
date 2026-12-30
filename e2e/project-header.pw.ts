@@ -115,7 +115,6 @@ test("a dialog opened from the keyboard starts on its Close with a visible ring,
   await openProject(page, "~/work/alpha/kanna-app", "click")
   const openers = [
     { opener: page.getByRole("button", { name: "Attention queue" }), dialog: page.getByRole("dialog", { name: "Needs you" }) },
-    { opener: page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: /^Automations/ }), dialog: page.getByRole("dialog", { name: "Automations" }) },
   ]
   for (const { opener, dialog } of openers) {
     for (let i = 0; i < 80 && !(await opener.evaluate((element) => element === document.activeElement)); i += 1) await page.keyboard.press("Tab")
