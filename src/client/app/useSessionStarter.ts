@@ -1,7 +1,6 @@
 import { useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 import type { ProjectRoute } from "#shared/commands/results/project.ts"
-import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import { projectGroupIn } from "#shared/sidebar-data.ts"
 import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { toSendOptions } from "#client/lib/composerSendOptions.ts"
@@ -35,7 +34,7 @@ export function useSessionStarter(upload: typeof uploadFile = uploadFile): Sessi
       const environmentId = selectNewSessionEnvironment(owner)(useNewSessionStore.getState())
       if (content.length === 0 && files.length === 0) {
         const created = await socket.command({ type: "chat.create", projectId })
-        if (environmentId !== LOCAL_ENVIRONMENT_ID) await socket.command({ type: "chat.setEnvironment", chatId: created.chatId, environmentId })
+        if (environmentId !== null) await socket.command({ type: "chat.setEnvironment", chatId: created.chatId, environmentId })
         useChatPreferencesStore.getState().setComposerState(created.chatId, composer)
         return created.chatId
       }
@@ -49,11 +48,11 @@ export function useSessionStarter(upload: typeof uploadFile = uploadFile): Sessi
         model: options.model,
         modelOptions: options.modelOptions,
         planMode: options.planMode,
-        ...(environmentId === LOCAL_ENVIRONMENT_ID ? {} : { environmentId }),
+        ...(environmentId === null ? {} : { environmentId }),
         autoResumeOnRateLimit: usePreferencesStore.getState().autoResumeOnRateLimit,
       }), { commands: socket, upload })
       useChatPreferencesStore.getState().setComposerState(sent.chatId, composer)
-      useNewSessionStore.getState().chooseEnvironment(owner, LOCAL_ENVIRONMENT_ID)
+      useNewSessionStore.getState().chooseEnvironment(owner, null)
       return sent.chatId
     },
     open: (projectId: string, chatId: string) => {

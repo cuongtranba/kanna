@@ -35,6 +35,8 @@ export function defaultRunEnvironment(kind: RunEnvironmentPublic["kind"]): RunEn
     id: kind === "local" ? LOCAL_ENVIRONMENT_ID : CLOUD_ENVIRONMENT_ID,
     kind,
     name: ENVIRONMENT_NAMES[kind],
+    enabled: true,
+    isDefault: kind === "local",
     slots: RUN_SLOTS_DEFAULT,
     keptSlots: KEPT_SLOTS_DEFAULT,
     providers: { claude: rule("claude"), codex: rule("codex"), antigravity: rule("antigravity") },
@@ -59,6 +61,14 @@ export function keptSlotsBound(slots: number): NumericBound {
 
 export function effectiveWarmProcesses(environment: Pick<RunEnvironmentPublic, "slots" | "warmProcesses">): number {
   return Math.max(environment.slots, environment.warmProcesses)
+}
+
+export function runEnvironmentFor<E extends Pick<RunEnvironmentPublic, "id" | "enabled" | "isDefault">>(
+  environments: readonly E[],
+  chosenId: string | null | undefined,
+): E | undefined {
+  return environments.find((environment) => environment.id === chosenId && environment.enabled)
+    ?? environments.find((environment) => environment.isDefault)
 }
 
 export function localEnvironmentOf<E extends { readonly id: string }>(environments: readonly E[]): E | undefined {

@@ -1,5 +1,4 @@
 import { cloudRunView } from "#shared/run-environments/cloud-run.ts"
-import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import process from "node:process"
 import type {
   AgentProvider,
@@ -518,7 +517,7 @@ export function deriveChatSnapshot(
     policyOverride: chat.policyOverride ?? null,
     sessionState: claudeSessionStates.get(chat.id) ?? "cold",
     backgroundTasks: chatBackgroundTasks(state, chat.id, backgroundTasksByChatId.get(chat.id)),
-    environmentId: chat.environmentId ?? LOCAL_ENVIRONMENT_ID,
+    environmentId: chat.environmentId ?? null,
     cloudRun: chat.cloudRun ? cloudRunView(chat.cloudRun) : null,
   }
 
