@@ -208,10 +208,6 @@ export const domAdapter: DomPort = {
     drawerInvoker = invoker instanceof HTMLElement && invoker.closest(`[${DRAWER_ATTRIBUTE}]`) === null ? invoker : null
   },
 
-  focusVisibleDrawerOpener(): void {
-    drawerOpener()?.focus()
-  },
-
   returnFocus(preferred: ReadonlyArray<FocusReturnTarget | HTMLElement | null | undefined>): boolean {
     const targets = preferred.flatMap((target) => {
       if (target instanceof HTMLElement) return [describeFocusTarget(target)]

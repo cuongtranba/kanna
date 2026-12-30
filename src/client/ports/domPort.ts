@@ -46,8 +46,6 @@ export interface DomPort {
 
   noteDrawerOpened(focusedBefore: Element | null): void
 
-  focusVisibleDrawerOpener(): void
-
   returnFocus(preferred: ReadonlyArray<FocusReturnTarget | HTMLElement | null | undefined>): boolean
 
   getSelection(): Selection | null

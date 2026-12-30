@@ -138,13 +138,6 @@ const KANNA_SURFACES: Record<ReferenceView | ReferenceDialog, (frame: Frame, fix
   "dialog-search": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyPress(frame.getByRole("combobox", { name: "Project for the new session" }), "ControlOrMeta+k"); await dialogShown(frame) },
   "dialog-queue": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyboardOpen(frame.getByRole("button", { name: "Attention queue" })); await dialogShown(frame) },
   "dialog-display": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyboardOpen(frame.getByRole("button", { name: "Display options" })); await dialogShown(frame) },
-  "dialog-automations": async (frame, fixture) => {
-    await goHome(frame, fixture.baseUrl)
-    const menu = frame.getByRole("button", { name: "Open sidebar" }).filter({ visible: true })
-    if (await menu.count()) await keyboardOpen(menu)
-    await keyboardOpen(frame.getByRole("button", { name: /^Automations/ }))
-    await frame.getByRole("dialog", { name: "Automations" }).waitFor({ state: "visible" })
-  },
   "dialog-new-project": async (frame, fixture) => { await openPage(frame, fixture, "/projects"); await keyboardOpen(frame.getByRole("button", { name: "New project" })); await dialogShown(frame) },
 }
 
@@ -164,15 +157,6 @@ const REFERENCE_SURFACES: Record<ReferenceView | ReferenceDialog, (frame: Frame)
   "dialog-search": async (frame) => { await keyPress(frame.locator("textarea"), "ControlOrMeta+k") },
   "dialog-queue": async (frame) => { await keyboardOpen(frame.locator("[aria-label='Attention queue']")) },
   "dialog-display": async (frame) => { await keyboardOpen(frame.locator("[aria-label='Display options']")) },
-  "dialog-automations": async (frame) => {
-    const rail = frame.locator("aside button:has-text('Automations')").filter({ visible: true })
-    if (await rail.count()) {
-      await keyboardOpen(rail)
-      return
-    }
-    await frame.locator("body").press("Shift")
-    await frame.evaluate("autoMenu()")
-  },
   "dialog-new-project": async (frame) => { await setHash(frame, "#projects"); await keyboardOpen(frame.locator("button:has-text('New project')")) },
 }
 
