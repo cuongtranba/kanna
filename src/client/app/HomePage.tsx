@@ -79,8 +79,8 @@ export function HomeView({
   const startRequested = useSessionScopeStore((state) => state.startRequested)
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
 
-  return (
-    <WorkspacePageFrame offline={offline} crumbs={HOME_CRUMBS} art={HOME_ART}>
+  const hero = (
+    <>
       <div className="pb-[33px] pt-[61px] max-wide:pt-12 max-roomy:pb-[23px] max-roomy:pt-[59px]">
         <h1 className="mb-[9px] break-words font-display text-hello font-normal leading-[1.17] tracking-[-1.7px] text-foreground max-roomy:text-31">{greeting(nowMs)}</h1>
         <p className="text-sm">
@@ -103,7 +103,11 @@ export function HomeView({
       ) : (
         <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={startRequested} stayAfterSend onRoute={onRoute} onStart={onStart} onOpen={onOpenStarted} onAddProject={onCreateProject} offline={offline} />
       )}
+    </>
+  )
 
+  return (
+    <WorkspacePageFrame offline={offline} crumbs={HOME_CRUMBS} art={HOME_ART} pinned={hero}>
       <SessionList scope={HOME_SCOPE} title="Sessions" sessions={sessions} nowMs={nowMs} mutedChatIds={mutedChatIds} onOpenChat={onOpenChat} />
     </WorkspacePageFrame>
   )
