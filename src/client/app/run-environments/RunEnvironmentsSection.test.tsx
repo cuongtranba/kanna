@@ -3,6 +3,7 @@ import { act } from "react"
 import "#client/lib/testing/setupHappyDom.ts"
 import { makeFakeDomPort, makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
+import { AppDialogProvider } from "#client/components/ui/app-dialog.tsx"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useRunEnvironmentsSectionStore } from "#client/stores/runEnvironmentsSectionStore.ts"
 import { useRunsStore } from "#client/stores/runsStore.ts"
@@ -35,12 +36,14 @@ async function open(environments: RunEnvironmentPublic[], openId: string | null 
   if (openId) useRunEnvironmentsSectionStore.getState().openEnvironment(openId)
   socket = new KannaSocket("ws://localhost/ws", { dom: makeFakeDomPort(), timer: makeFakeTimerPort() })
   view = await mountView(
-    <RunEnvironmentsSection
-      state={{
-        handleWriteAppSettings: async (patch) => { written.push(patch) },
-        socket,
-      }}
-    />,
+    <AppDialogProvider>
+      <RunEnvironmentsSection
+        state={{
+          handleWriteAppSettings: async (patch) => { written.push(patch) },
+          socket,
+        }}
+      />
+    </AppDialogProvider>,
   )
   const { container } = view
   const field = (label: string): HTMLInputElement => {

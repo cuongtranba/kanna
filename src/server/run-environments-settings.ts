@@ -67,6 +67,21 @@ function nextVariables(inputs: readonly EnvironmentVariableInput[], current: rea
   return next
 }
 
+function defaultEnvironmentRefusal(environment: Pick<StoredRunEnvironment, "name">, action: string): string {
+  return `${environment.name} is the default environment. Make another environment the default before you ${action}.`
+}
+
+function withOneDefault(environments: readonly StoredRunEnvironment[], preferredId?: string): StoredRunEnvironment[] {
+  const usable = environments.filter((environment) => environment.enabled)
+  const chosen = usable.find((environment) => environment.id === preferredId)
+    ?? usable.find((environment) => environment.isDefault)
+    ?? usable[0]
+    ?? environments[0]
+  return environments.map((environment) => environment === chosen
+    ? { ...environment, enabled: true, isDefault: true }
+    : { ...environment, isDefault: false })
+}
+
 const RUN_ENVIRONMENT_CRUD: CollectionCrud<StoredRunEnvironment, RunEnvironmentInput, RunEnvironmentPatch> = {
   create(input, current) {
     const environment = defaultRunEnvironment(input.kind)
@@ -74,6 +89,9 @@ const RUN_ENVIRONMENT_CRUD: CollectionCrud<StoredRunEnvironment, RunEnvironmentI
     return environment
   },
   update(existing, patch) {
+    const enabled = patch.enabled ?? existing.enabled
+    if (patch.isDefault && !enabled) throw new Error(`Turn ${existing.name} on before you make it the default.`)
+    if (existing.isDefault && !enabled) throw new Error(defaultEnvironmentRefusal(existing, "turn it off"))
     const slots = checked(RUN_SLOTS_BOUND, patch.slots, existing.slots)
     const rule = (harness: RunHarness) => {
       const current = existing.providers[harness]
@@ -88,6 +106,8 @@ const RUN_ENVIRONMENT_CRUD: CollectionCrud<StoredRunEnvironment, RunEnvironmentI
     }
     return {
       ...existing,
+      enabled,
+      isDefault: patch.isDefault ?? existing.isDefault,
       slots,
       keptSlots: checked(keptSlotsBound(slots), patch.keptSlots, Math.min(existing.keptSlots, slots - 1)),
       providers: { claude: rule("claude"), codex: rule("codex"), antigravity: rule("antigravity") },
@@ -104,7 +124,11 @@ export function applyRunEnvironmentsPatch(
   patch: CollectionPatch<RunEnvironmentInput, RunEnvironmentPatch> | undefined,
 ): StoredRunEnvironment[] {
   if (patch?.delete?.id === LOCAL_ENVIRONMENT_ID) throw new Error(`${ENVIRONMENT_NAMES.local} cannot be removed.`)
-  return applyCollectionPatch(current, patch, RUN_ENVIRONMENT_CRUD) ?? current
+  const removed = current.find((environment) => environment.id === patch?.delete?.id)
+  if (removed?.isDefault) throw new Error(defaultEnvironmentRefusal(removed, "remove it"))
+  const next = applyCollectionPatch(current, patch, RUN_ENVIRONMENT_CRUD)
+  if (!next) return current
+  return withOneDefault(next, patch?.update?.patch.isDefault ? patch.update.id : undefined)
 }
 
 function readVariables<T>(value: T, warnings: string[]): StoredVariable[] {
@@ -139,6 +163,8 @@ function readEnvironment<T>(value: T, fallback: StoredRunEnvironment, warnings: 
   }
   return {
     ...fallback,
+    enabled: field.boolean("enabled", fallback.enabled),
+    isDefault: field.boolean("isDefault", fallback.isDefault),
     slots,
     keptSlots: field.bounded("keptSlots", keptSlotsBound(slots), Math.min(fallback.keptSlots, slots - 1), "clamp"),
     providers: { claude: rule("claude"), codex: rule("codex"), antigravity: rule("antigravity") },
@@ -163,7 +189,7 @@ export function normalizeRunEnvironments<T, D>(value: T, claudeDriver: D, warnin
     warnings,
   )
   const cloud = byId(CLOUD_ENVIRONMENT_ID)
-  return cloud ? [local, readEnvironment(cloud, defaultRunEnvironment("cloud"), warnings)] : [local]
+  return withOneDefault(cloud ? [local, readEnvironment(cloud, defaultRunEnvironment("cloud"), warnings)] : [local])
 }
 
 export function normalizeRunQuotaPause<T>(value: T, warnings: string[]): RunQuotaPause {
