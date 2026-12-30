@@ -8,6 +8,20 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.155.0](https://github.com/cuongtranba/kanna/compare/v1.154.0...v1.155.0) (2026-12-30)
+
+
+### Features
+
+* **client:** unify notifications into one notice surface ([#1946](https://github.com/cuongtranba/kanna/issues/1946)) ([6552b62](https://github.com/cuongtranba/kanna/commit/6552b622ca9c716501e7f54f8d44cef01b5c67e5))
+* **cloud:** show a cloud session's messages and tool calls in the chat while it works ([#1943](https://github.com/cuongtranba/kanna/issues/1943)) ([8872772](https://github.com/cuongtranba/kanna/commit/88727726fd09e6b91690b1a3b0c4101da4626dc2))
+* **ksep:** let research read Reddit through the owner's mcp-reddit session ([#1947](https://github.com/cuongtranba/kanna/issues/1947)) ([7034eb6](https://github.com/cuongtranba/kanna/commit/7034eb60d6040331e57abb0f4b1dec1eee92ac61))
+
+
+### Bug Fixes
+
+* **home:** keep the Sessions title and filters pinned while sessions scroll ([#1942](https://github.com/cuongtranba/kanna/issues/1942)) ([6b505bc](https://github.com/cuongtranba/kanna/commit/6b505bc95dccd5cccc0ce93a9fb90cd256912312))
+
 ## [1.154.0](https://github.com/cuongtranba/kanna/compare/v1.153.0...v1.154.0) (2026-12-30)
 
 
