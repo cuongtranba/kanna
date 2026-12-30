@@ -2,15 +2,18 @@ import { randomUUID } from "node:crypto"
 import { AGENT_PROVIDERS } from "#shared/core-types.ts"
 import { errorMessage, toError } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
+import type { ChatAttachment } from "#shared/types.ts"
 import type { CloudRun } from "#shared/run-environments/cloud-run.ts"
 import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
 import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 import {
+  deleteRemoteBranch,
   describeChanges,
   fetchCommits,
   openBranchHere,
   openLaunchCheckout,
+  pushAttachments,
   findSessionBranch,
   readRemoteHeads,
   untrackedNotice,
@@ -18,7 +21,7 @@ import {
 import { mapClaudeRecordsToEntries, sourceUuidsOfEntries } from "#server/claude-session-mapper.ts"
 import type { ClaudeSessionRecord } from "#server/claude-session-types.ts"
 import type { CloudCli } from "#server/cloud-runs/cloud-cli.ts"
-import { cloudPrompt, reportIn, runIdLine, STOP_MESSAGE, subjectOf, type CloudReport, type PushedCommit } from "#server/cloud-runs/cloud-report.ts"
+import { attachmentsForCloud, cloudPrompt, reportIn, runIdLine, STOP_MESSAGE, subjectOf, type CloudReport, type PushedCommit } from "#server/cloud-runs/cloud-report.ts"
 import { CloudRunRefused } from "#server/cloud-runs/cloud-run-refused.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
 import type { EventStore } from "#server/event-store.ts"
@@ -34,6 +37,7 @@ const LOST_AFTER_MS = 24 * 60 * 60_000
 export interface CloudTurnRequest {
   readonly chatId: string
   readonly text: string
+  readonly attachments: readonly ChatAttachment[]
   readonly withHistory: (text: string) => string
   readonly model: string
   readonly runOrigin: RunOrigin
@@ -148,19 +152,27 @@ export class CloudRuns {
       }
       await store.setCloudRun(chat.id, launching)
       if (checkout.untracked.length > 0) await this.note(chat.id, untrackedNotice(checkout.untracked))
+      const attachmentsBranch = await this.sendAttachments(chat.id, checkout.folder, runId, request.attachments)
       const session = await cli.createSession({
         cwd: checkout.folder,
-        prompt: cloudPrompt({ request: request.withHistory(request.text), runId, branch }),
+        prompt: cloudPrompt({ request: request.withHistory(request.text), runId, branch, attachmentsBranch }),
         name: chat.title,
         model: request.model,
       })
-      const run: CloudRun = { ...launching, state: "working", sessionId: session.sessionId, sessionUrl: session.url }
+      const run: CloudRun = {
+        ...launching,
+        state: "working",
+        sessionId: session.sessionId,
+        sessionUrl: session.url,
+        attachmentsBranch: attachmentsBranch ?? undefined,
+      }
       await store.setCloudRun(chat.id, run)
       for (const provider of AGENT_PROVIDERS) await store.setSessionTokenForProvider(chat.id, provider, null)
       await this.note(chat.id, `Running in Claude cloud on branch ${branch}. No agent runs on this machine meanwhile.`, "info")
       return run
     } catch (error) {
       await store.setCloudRun(chat.id, null)
+      await this.dropAttachments(chat.id, attachmentsBranchOf(runId, request.attachments))
       throw error
     } finally {
       await checkout.dispose().catch((error: Error) => {
@@ -178,16 +190,19 @@ export class CloudRuns {
     }
     const runId = randomUUID()
     const { store, cli } = this.ports
-    const run: CloudRun = { ...previous, ...this.freshRun(request, runId, heads.branchHead), state: "working" }
+    const sending = attachmentsBranchOf(runId, request.attachments)
+    const run: CloudRun = { ...previous, ...this.freshRun(request, runId, heads.branchHead), state: "working", attachmentsBranch: sending ?? undefined }
     await store.setCloudRun(request.chatId, { ...run, state: "launching" })
     try {
+      const attachmentsBranch = await this.sendAttachments(request.chatId, folder, runId, request.attachments)
       await cli.sendMessage({
         sessionId: previous.sessionId,
-        text: cloudPrompt({ request: request.text, runId, branch: previous.branch }),
+        text: cloudPrompt({ request: request.text, runId, branch: previous.branch, attachmentsBranch }),
         cwd: folder,
       })
     } catch (error) {
       await store.setCloudRun(request.chatId, previous)
+      await this.dropAttachments(request.chatId, sending)
       throw error
     }
     await store.setCloudRun(request.chatId, run)
@@ -197,6 +212,23 @@ export class CloudRuns {
   private freshRun(request: CloudTurnRequest, runId: string, sha: string) {
     const now = this.ports.now()
     return { runId, baseSha: sha, seenSha: sha, startedAt: now, lastPushAt: now, model: request.model, runOrigin: request.runOrigin }
+  }
+
+  private async sendAttachments(chatId: string, folder: string, runId: string, attachments: readonly ChatAttachment[]): Promise<string | null> {
+    const branch = attachmentsBranchOf(runId, attachments)
+    if (branch === null) return null
+    await pushAttachments(folder, branch, attachmentsForCloud(attachments))
+    await this.note(chatId, `The attached files were pushed to GitHub on branch ${branch}, where everyone who can read the repository can read them. Kanna deletes that branch when this run ends.`)
+    return branch
+  }
+
+  private async dropAttachments(chatId: string, branch: string | null | undefined): Promise<void> {
+    if (branch == null) return
+    const folder = resolveChatCwd(this.ports.store, chatId)
+    if (folder === undefined) return
+    await deleteRemoteBranch(folder, branch).catch((error: Error) => {
+      log.warn("[kanna/cloud] deleting the attachments branch failed", { chatId, branch, error: errorMessage(error) })
+    })
   }
 
   private async note(chatId: string, text: string, tone?: "info"): Promise<void> {
@@ -220,6 +252,7 @@ export class CloudRuns {
     const { store, cli } = this.ports
     const current = store.getChat(chatId)?.cloudRun
     if (current?.runId === run.runId) await store.setCloudRun(chatId, { ...current, state: "ended" })
+    await this.dropAttachments(chatId, run.attachmentsBranch)
     if (run.sessionId === null) return
     await this.note(chatId, "Kanna stopped waiting for this run and asked the cloud session to stop. Open it in Claude to make sure it did.")
     await cli.sendMessage({ sessionId: run.sessionId, text: STOP_MESSAGE, cwd: this.folderOf(chatId) }).catch(async (error: Error) => {
@@ -267,6 +300,7 @@ export class CloudRuns {
     const save = async (change: Partial<CloudRun>) => {
       run = { ...run, ...change }
       await store.setCloudRun(chatId, run)
+      if (change.state === "ended") await this.dropAttachments(chatId, run.attachmentsBranch)
     }
     const fail = async (text: string) => {
       await save({ state: "ended" })
@@ -336,6 +370,10 @@ export class CloudRuns {
       .catch((error: Error) => `The changes could not be read. ${errorMessage(error)}`)
     return `**${OUTCOME_HEADING[report.outcome]}**\n\n${report.reply}\n\nChanges on \`${run.branch}\`:\n\n${changes}`
   }
+}
+
+function attachmentsBranchOf(runId: string, attachments: readonly ChatAttachment[]): string | null {
+  return attachments.length === 0 ? null : `kanna/cloud-files-${runId.slice(0, 8)}`
 }
 
 function waitOrAbort(delayMs: number, signal: AbortSignal): Promise<void> {

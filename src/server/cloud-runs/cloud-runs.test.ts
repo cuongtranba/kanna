@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { basename, dirname, join } from "node:path"
 import { afterEach, describe, expect, test } from "vite-plus/test"
+import type { ChatAttachment } from "#shared/types.ts"
 import { CLOUD_ENVIRONMENT_ID, defaultRunEnvironment, LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import type { AgentCoordinator } from "#server/agent-coordinator.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
@@ -142,11 +143,27 @@ async function openWorld() {
   return { repo, cloud, store, coordinator, chatId: chat.id, localStarts, startKanna }
 }
 
-function send(coordinator: AgentCoordinator, chatId: string, content: string) {
+function attachedFile(name: string, content: string): ChatAttachment {
+  const absolutePath = join(tempDir(), name)
+  writeFileSync(absolutePath, content)
+  return {
+    id: name,
+    kind: "file",
+    displayName: name,
+    absolutePath,
+    relativePath: `./.kanna/uploads/${name}`,
+    contentUrl: `/uploads/${name}`,
+    mimeType: "text/plain",
+    size: content.length,
+  }
+}
+
+function send(coordinator: AgentCoordinator, chatId: string, content: string, attachments: ChatAttachment[] = []) {
   return coordinator.send({
     type: "chat.send",
     chatId,
     content,
+    attachments,
     provider: "claude",
     model: "claude-opus-4-5",
     environmentId: CLOUD_ENVIRONMENT_ID,
@@ -253,6 +270,46 @@ describe("cloud runs", () => {
     expect(store.getChat(chatId)?.cloudRun).toMatchObject({ branch, sessionId: "session_fake" })
     expect(cloud.prompts.at(-1)).toMatch(/^blue/u)
     expect(spoken(store, chatId)).toContain("Made it blue.")
+  })
+
+  test("attached files reach the cloud session on a branch of their own, which is gone when the run ends", async () => {
+    const { repo, cloud, store, coordinator, chatId } = await openWorld()
+    const sketch = attachedFile("sketch one.txt", "a drawing")
+
+    await send(coordinator, chatId, "build what I drew", [sketch])
+
+    const filesBranch = /git fetch origin (kanna\/cloud-files-\S+) /u.exec(cloud.prompts[0] ?? "")?.[1] ?? ""
+    expect(cloud.prompts[0]).toContain('path="/tmp/kanna-attachments/sketch_one.txt"')
+    expect(cloud.prompts[0]).not.toContain(sketch.absolutePath)
+    git(repo.dir, "fetch", "-q", "origin", filesBranch)
+    expect(git(repo.dir, "show", "FETCH_HEAD:sketch_one.txt")).toBe("a drawing")
+    expect(spoken(store, chatId)).toContain(`pushed to GitHub on branch ${filesBranch}`)
+
+    cloud.handBack("blocked", "Which colour?")
+    await waitFor(() => !coordinator.hasActiveTurn(chatId))
+    expect(git(repo.dir, "ls-remote", "--heads", "origin")).not.toContain("kanna/cloud-files-")
+
+    await send(coordinator, chatId, "this colour", [attachedFile("colour.txt", "blue")])
+    const followUpBranch = /git fetch origin (kanna\/cloud-files-\S+) /u.exec(cloud.prompts[1] ?? "")?.[1] ?? ""
+    expect(followUpBranch).not.toBe(filesBranch)
+    git(repo.dir, "fetch", "-q", "origin", followUpBranch)
+    expect(git(repo.dir, "show", "FETCH_HEAD:colour.txt")).toBe("blue")
+    cloud.handBack("done", "Made it blue.")
+    await waitFor(() => !coordinator.hasActiveTurn(chatId))
+    expect(git(repo.dir, "ls-remote", "--heads", "origin")).not.toContain("kanna/cloud-files-")
+  })
+
+  test("an attached file that is gone from this machine stops the run and is named", async () => {
+    const { repo, cloud, store, coordinator, chatId } = await openWorld()
+    const lost = attachedFile("lost.txt", "x")
+    rmSync(lost.absolutePath)
+
+    await send(coordinator, chatId, "read this", [lost])
+
+    expect(spoken(store, chatId)).toContain("the attached file lost.txt could not be read")
+    expect(store.getChat(chatId)?.lastTurnOutcome).toBe("failed")
+    expect(cloud.prompts).toEqual([])
+    expect(git(repo.dir, "ls-remote", "--heads", "origin")).not.toContain("kanna/cloud-files-")
   })
 
   test("a hand-back pushed to the session's own claude/ branch is found, so the run does not wait for ever", async () => {

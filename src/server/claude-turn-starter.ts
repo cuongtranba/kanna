@@ -21,6 +21,7 @@ import type {
   StartTurnDeps,
   StartTurnForChatArgs,
 } from "#server/claude-turn-starter-types.ts"
+import { attachmentsForCloud } from "#server/cloud-runs/cloud-report.ts"
 import { CloudRunRefused } from "#server/cloud-runs/cloud-run-refused.ts"
 import { OAuthPoolUnavailableError } from "#server/oauth-errors.ts"
 import { buildPromptText } from "#server/claude-prompt-helpers.ts"
@@ -284,13 +285,11 @@ async function startCloudTurn(
   if (!deps.cloudRuns) throw new CloudRunRefused("Claude cloud is not available in this Kanna.")
   if (args.compactionTurn) throw new CloudRunRefused("A cloud session manages its own context, so there is nothing to compact.")
   if (args.planMode) throw new CloudRunRefused("Plan mode needs you to approve the plan while the agent waits, which works only on This machine. Turn plan mode off to run this in Claude cloud.")
-  if (args.attachments.length > 0) {
-    throw new CloudRunRefused("Attached files stay on this machine, so the cloud session could not read them. Commit them to the repository, or run this on This machine.")
-  }
   deps.closeLocalSession(args.chatId)
   return deps.cloudRuns.startTurn({
     chatId: args.chatId,
     text,
+    attachments: args.attachments,
     withHistory: (request) => buildHistoryPrimer(loadExistingMessages(), request) ?? request,
     model: args.model,
     runOrigin: starting.runOrigin,
@@ -331,7 +330,9 @@ async function startTurnAfterTurnStarted(
     ? chat.pendingForkSessionToken.token
     : null
   const promptBody = isPeerChatOrigin(args.origin) ? renderPeerPrompt(args.content, args.origin) : args.content
-  const typedPromptText = buildPromptText(args.promptOverride ?? promptBody, args.attachments)
+  const inCloud = deps.environmentOf(args.chatId).kind === "cloud"
+  const attachmentsWhereTheAgentRuns = inCloud ? attachmentsForCloud(args.attachments).map((sent) => sent.inCloud) : args.attachments
+  const typedPromptText = buildPromptText(args.promptOverride ?? promptBody, attachmentsWhereTheAgentRuns)
   const userPromptText = providerUsesSdkSession(args.provider)
     ? withBeaconMentions(typedPromptText, args.content, deps.getBeacons(), deps.isBeaconOnline)
     : typedPromptText
@@ -365,7 +366,6 @@ async function startTurnAfterTurnStarted(
   const refusal = boundaryRefusal(boundary, args.provider)
   if (refusal !== null) throw new Error(refusal)
 
-  const inCloud = deps.environmentOf(args.chatId).kind === "cloud"
   let turn: HarnessTurn
   let promptContent: string
   if (inCloud) {

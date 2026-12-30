@@ -1,6 +1,6 @@
 import { join } from "node:path"
 import { cardWorktreeDir } from "#server/board-start-work.ts"
-import type { PushedCommit } from "#server/cloud-runs/cloud-report.ts"
+import type { PushedCommit, SentAttachment } from "#server/cloud-runs/cloud-report.ts"
 import { CloudRunRefused } from "#server/cloud-runs/cloud-run-refused.ts"
 import { extractGitHubRepoSlug, formatGitFailure, runGit } from "#server/diff-store.ts"
 import {
@@ -20,6 +20,7 @@ const INLINE_PATCH_LINES = 200
 const NETWORK_TIMEOUT_MS = 60_000
 const PUSH_TIMEOUT_MS = 5 * 60_000
 const FENCE = "````"
+const ATTACHMENTS_AUTHOR = ["-c", "user.name=Kanna", "-c", "user.email=kanna@localhost"]
 
 export interface LaunchCheckout {
   readonly folder: string
@@ -92,6 +93,25 @@ export async function openLaunchCheckout(folder: string, branch: string): Promis
     throw error
   }
   return { folder: worktree.path, headSha: worktree.sha, untracked, dispose }
+}
+
+export async function pushAttachments(folder: string, branch: string, attachments: readonly SentAttachment[]): Promise<void> {
+  const entries: string[] = []
+  for (const { name, localPath } of attachments) {
+    const blob = await runGit(["hash-object", "-w", "--", localPath], folder)
+    if (blob.exitCode !== 0) {
+      throw new CloudRunRefused(`Nothing was sent to Claude cloud: the attached file ${name} could not be read on this machine. Attach it again.`)
+    }
+    entries.push(`100644 blob ${blob.stdout.trim()}\t${name}\0`)
+  }
+  const tree = await runGit(["mktree", "-z"], folder, undefined, entries.join(""))
+  if (tree.exitCode !== 0) throw new Error(formatGitFailure(tree) || "git mktree failed")
+  const commit = await git([...ATTACHMENTS_AUTHOR, "commit-tree", tree.stdout.trim(), "-m", "Files attached to a Kanna cloud run"], folder)
+  await git(["push", REMOTE, `${commit.trim()}:refs/heads/${branch}`], folder, AbortSignal.timeout(PUSH_TIMEOUT_MS))
+}
+
+export async function deleteRemoteBranch(folder: string, branch: string): Promise<void> {
+  await git(["push", REMOTE, "--delete", `refs/heads/${branch}`], folder, AbortSignal.timeout(NETWORK_TIMEOUT_MS))
 }
 
 export async function readRemoteHeads(repo: string, branch: string): Promise<RemoteHeads | null> {
