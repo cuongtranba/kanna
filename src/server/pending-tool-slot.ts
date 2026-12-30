@@ -2,6 +2,8 @@ import type { AgentProvider, NormalizedToolCall, PendingToolResolution } from "#
 import type { JsonObject, JsonValue } from "#shared/json.ts"
 import { STORE_VERSION } from "#shared/core-types.ts"
 import type { EventStore } from "#server/event-store.ts"
+import type { StartTurnDeps } from "#server/claude-turn-starter-types.ts"
+import type { HarnessToolRequest } from "#server/harness-types.ts"
 import { toJsonObject } from "#server/json-boundary.ts"
 
 export function discardedToolResult(
@@ -87,6 +89,26 @@ export class PendingToolSlots {
     const result = discardedToolResult(parked.tool)
     parked.resolve(result)
     return { parked, result }
+  }
+}
+
+export type AskUser = (request: HarnessToolRequest) => Promise<JsonValue>
+
+export function askInChat(
+  deps: Pick<StartTurnDeps, "activeTurns" | "pendingTools" | "runs" | "emitStateChange">,
+  chatId: string,
+  provider: AgentProvider,
+): AskUser {
+  return async ({ tool }) => {
+    const active = deps.activeTurns.get(chatId)
+    if (active) {
+      active.status = "waiting_for_user"
+      active.waitStartedAt = Date.now()
+    }
+    deps.emitStateChange(chatId)
+    return deps.runs.whileBlocked(chatId, "needs_answer", () => new Promise<JsonValue>((resolve) => {
+      deps.pendingTools.park(chatId, { toolUseId: tool.toolId, provider, tool, parkedAt: Date.now(), resolve })
+    }))
   }
 }
 

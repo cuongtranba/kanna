@@ -5,7 +5,6 @@ import { STORE_VERSION } from "#shared/types.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
 import type { ToolRequest } from "#shared/permission-policy.ts"
 import type { ChatEvent, ChatRecord, StoreEvent } from "#server/events.ts"
-import { cloneTranscriptEntries } from "#server/events.ts"
 import { isSendToStartingProfilingEnabled } from "#server/claude-steer-log.ts"
 import { requireLiveChat } from "#server/event-store-lookup.ts"
 import { subagentResultsDir } from "#server/paths.ts"
@@ -96,24 +95,25 @@ export async function forkChat(
   )
   if (forkTokenEv) await deps.commit(forkTokenEv)
 
-  const sourceEntries = getMessages(deps.read, sourceChatId)
-  if (sourceEntries.length > 0) {
-    const tPath = deps.read.layout.transcriptPath(chatId)
-    const payload = sourceEntries.map((entry) => JSON.stringify(entry)).join("\n")
-    await deps.writer.serialize(async () => {
-      await deps.read.storage.mkdir(deps.read.layout.transcriptsDir)
-      await deps.read.storage.writeText(tPath, `${payload}\n`)
-      const chat = deps.read.chatsById.get(chatId)
-      if (chat) {
-        chat.hasMessages = true
-        chat.updatedAt = Math.max(chat.updatedAt, createdAt)
-      }
-      deps.read.transcriptCache.invalidateTail(chatId)
-      if (deps.read.transcriptCache.has(chatId)) {
-        deps.read.transcriptCache.set(chatId, cloneTranscriptEntries(sourceEntries))
-      }
-    })
-  }
+  await deps.writer.serialize(async () => {
+    const { storage, layout, legacyMessagesByChatId, transcriptCache } = deps.read
+    const sourcePath = layout.transcriptPath(sourceChatId)
+    const forkPath = layout.transcriptPath(chatId)
+    await storage.mkdir(layout.transcriptsDir)
+    if (legacyMessagesByChatId.has(sourceChatId)) {
+      const entries = getMessages(deps.read, sourceChatId)
+      await storage.writeText(forkPath, entries.map((entry) => `${JSON.stringify(entry)}\n`).join(""))
+    } else if (storage.existsSync(sourcePath)) {
+      await storage.copy(sourcePath, forkPath)
+    }
+    if (storage.sizeSync(forkPath) === 0) return
+    const chat = deps.read.chatsById.get(chatId)
+    if (chat) {
+      chat.hasMessages = true
+      chat.updatedAt = Math.max(chat.updatedAt, createdAt)
+    }
+    transcriptCache.invalidateTail(chatId)
+  })
 
   return deps.read.chatsById.get(chatId)!
 }
