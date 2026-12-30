@@ -101,7 +101,7 @@ const ROUNDING: SeedSession = {
     tool("t-repro", "Bash", { command: "bun test src/invoice.test.ts", description: "Run the invoice tests" }),
     result("t-repro", "src/invoice.test.ts:\n(pass) totals a single line\n\n 1 pass\n 0 fail"),
     text("The cause is in `lineTotal`: it rounds every line after adding tax, so each line can lose or gain half a cent. Three lines at $0.31 come to **$1.02** instead of **$1.01**.\n\nI'll keep the lines unrounded and round once, on the invoice total."),
-    tool("t-edit", "Edit", { file_path: join(cwd, "src/invoice.ts"), old_string: OLD_BODY, new_string: NEW_BODY }),
+    tool("t-edit", "Edit", { file_path: "src/invoice.ts", old_string: OLD_BODY, new_string: NEW_BODY }),
     result("t-edit", `The file ${join(cwd, "src/invoice.ts")} has been updated successfully.`),
     tool("t-test", "Bash", { command: "bun test", description: "Run the full test suite" }),
     result("t-test", "src/invoice.test.ts:\n(pass) totals a single line\nsrc/cart.test.ts:\n(pass) rounds shipping weight to one decimal\n(pass) applies the free-shipping threshold\n\n 3 pass\n 0 fail\nRan 3 tests across 2 files. [41.00ms]"),
@@ -252,10 +252,13 @@ async function scrollToTop(page: Page): Promise<void> {
   })
 }
 
+const READ_GROUP = "Searched code, read 1 file, ran 1 command"
+const EDIT_GROUP = "Edited 1 file, ran 1 command"
+
 const SHOTS: Shot[] = [
   { name: "home", targets: (theme) => [...wiki("home")(theme), readme(theme)], path: () => "/" },
-  { name: "session", targets: wiki("session"), path: sessionPath, prepare: async (page) => { await scrollToTop(page); await page.getByRole("button", { name: "1 edit, 1 command" }).click(); await page.getByRole("button", { name: "Edit src/invoice.ts" }).click(); await page.getByRole("button", { name: "1 search, 1 read, 1 command" }).evaluate((group) => { group.scrollIntoView({ block: "start" }) }) } },
-  { name: "tool-calls", targets: wiki("tool-calls"), path: sessionPath, prepare: async (page) => { await scrollToTop(page); await page.getByRole("button", { name: "1 search, 1 read, 1 command" }).click() } },
+  { name: "session", targets: wiki("session"), path: sessionPath, prepare: async (page) => { await scrollToTop(page); await page.getByRole("button", { name: EDIT_GROUP }).click(); await page.getByRole("button", { name: "Edit src/invoice.ts" }).click(); await page.getByRole("button", { name: READ_GROUP }).evaluate((group) => { group.scrollIntoView({ block: "start" }) }) } },
+  { name: "tool-calls", targets: wiki("tool-calls"), path: sessionPath, prepare: async (page) => { await scrollToTop(page); await page.getByRole("button", { name: READ_GROUP }).click() } },
   { name: "changes", targets: wiki("changes"), path: sessionPath, prepare: async (page) => { await page.getByRole("button", { name: "Changes", exact: true }).click() } },
   { name: "composer-mention", targets: wiki("composer-mention"), path: sessionPath, keepFocus: true, prepare: async (page) => { await page.getByRole("textbox", { name: "Chat input" }).click(); await page.keyboard.type("Ask @agent") } },
   { name: "plan-approval", targets: wiki("plan-approval"), path: (demo) => "/chat/" + (demo.chats.plan ?? "") },
