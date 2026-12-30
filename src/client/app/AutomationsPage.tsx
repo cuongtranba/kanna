@@ -10,7 +10,7 @@ import { cronJobCountLabel } from "#client/lib/statusLabel.ts"
 import { cn } from "#client/lib/utils.ts"
 import { useCronJobsStore } from "#client/stores/cronJobsStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
-import { PAGE_NOTE_CLASS, PAGE_ROW_META_CLASS, PageTitleRow } from "#client/app/PageHeader.tsx"
+import { PAGE_NOTE_CLASS, PageTitleRow } from "#client/app/PageHeader.tsx"
 import { PROJECT_LINK_ROW } from "#client/app/project/ProjectSessionLinks.tsx"
 import { DirectorySectionHeading, EMPTY_NOTE } from "#client/app/projects/directoryRows.tsx"
 import { WorkspacePageFrame } from "#client/app/WorkspacePageFrame.tsx"
@@ -31,10 +31,12 @@ function DestinationRow({ icon: Icon, title, detail, count, onClick }: { icon: L
     <button type="button" onClick={onClick} className={DESTINATION_ROW}>
       <Icon aria-hidden strokeWidth={1.7} className="size-[18px] shrink-0 text-muted-foreground" />
       <span className="block min-w-0 flex-1">
-        <span className="block truncate">{title}</span>
-        <span className={PAGE_ROW_META_CLASS}>{detail}</span>
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="truncate">{title}</span>
+          {count ? <span className="shrink-0 whitespace-nowrap text-13 tabular-nums text-muted-foreground">{count}</span> : null}
+        </span>
+        <span className="block break-words text-13 text-muted-foreground">{detail}</span>
       </span>
-      {count ? <span className="shrink-0 whitespace-nowrap text-13 tabular-nums text-muted-foreground">{count}</span> : null}
       <ChevronRight aria-hidden strokeWidth={1.7} className="size-4 shrink-0 text-chevron" />
     </button>
   )
