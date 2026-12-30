@@ -32,6 +32,14 @@ c3-110:
   - src/client/app/chatFocusPolicy.ts
   - src/client/app/forgetDeletedLocally.ts
   - src/client/app/chatNotifications.ts
+  - src/client/app/notices.ts
+  - src/client/app/notices.test.ts
+  - src/client/app/useAppNotices.ts
+  - src/client/app/useNoticeToasts.ts
+  - src/client/app/useNoticeToasts.test.tsx
+  - src/client/stores/noticeToastStore.ts
+  - src/client/stores/noticeToastStore.test.ts
+  - src/client/stores/notificationCenterStore.ts
   - src/client/app/useWaitingChatTabs.ts
   - src/client/app/derived.ts
   - src/client/app/sidebarSwipeGesture.ts
@@ -151,7 +159,8 @@ c3-116:
   - src/client/app/ChangelogSection.test.tsx
   - src/client/app/ChangelogSettingsBranch.tsx
   - src/client/app/GeneralAppearanceRows.tsx
-  - src/client/app/GeneralAppearanceRows.test.tsx
+  - src/client/app/NotificationSettingsBranch.tsx
+  - src/client/app/NotificationSettingsBranch.test.tsx
   - src/client/app/GeneralPrivacyRows.tsx
   - src/client/app/GeneralRenderingRows.tsx
   - src/client/app/GeneralSettingsBranch.tsx
@@ -1079,14 +1088,12 @@ c3-126:
   - src/client/app/InboxAutonomyControls.tsx
   - src/client/app/InboxProposalCard.tsx
   - src/client/app/InboxProblemRetry.tsx
-  - src/client/app/useInboxToasts.ts
   - src/client/stores/inboxStore.ts
   - src/client/lib/inboxFilter.ts
   - src/client/lib/inboxPresentation.ts
   - src/client/lib/inboxAutonomy.ts
   - src/client/lib/inboxKeyboard.ts
   - src/client/lib/inboxActions.ts
-  - src/client/lib/inboxToast.ts
   - src/client/app/InboxBulkBar.tsx
   - src/client/app/InboxSnoozeMenu.tsx
   - src/client/app/InboxSnoozedNotice.tsx

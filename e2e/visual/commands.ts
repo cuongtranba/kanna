@@ -136,7 +136,7 @@ const KANNA_SURFACES: Record<ReferenceView | ReferenceDialog, (frame: Frame, fix
     await frame.locator("[data-turn-outcome='completed']").last().getByRole("button", { name: "View changes" }).waitFor({ state: "visible" })
   },
   "dialog-search": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyPress(frame.getByRole("combobox", { name: "Project for the new session" }), "ControlOrMeta+k"); await dialogShown(frame) },
-  "dialog-queue": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyboardOpen(frame.getByRole("button", { name: "Attention queue" })); await dialogShown(frame) },
+  "dialog-queue": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyboardOpen(frame.getByRole("button", { name: "Notifications", exact: true })); await dialogShown(frame) },
   "dialog-display": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyboardOpen(frame.getByRole("button", { name: "Display options" })); await dialogShown(frame) },
   "dialog-new-project": async (frame, fixture) => { await openPage(frame, fixture, "/projects"); await keyboardOpen(frame.getByRole("button", { name: "New project" })); await dialogShown(frame) },
 }

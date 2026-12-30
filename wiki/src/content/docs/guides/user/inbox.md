@@ -24,8 +24,9 @@ needs you.
    own: when it proposes a send, Kanna decides what happens (see
    [Autonomy](#autonomy-what-the-agent-may-do)).
 4. Only a **needs you** thread interrupts you: a toast (unless you are already on
-   the Inbox), the sidebar badge, the window title count, and a push
-   notification if you have those enabled. **FYI** threads sit in the Inbox
+   the Inbox), a row in the notification center behind the header bell, the
+   sidebar badge, the window title count, and a push notification if you have
+   those enabled. **FYI** threads sit in the Inbox
    quietly; **handled** threads appear in Activity only.
 
 If the agent's turn ends without a report, the thread is shown as **needs you**

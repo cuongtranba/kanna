@@ -15,6 +15,14 @@ code:
   - src/client/app/chatFocusPolicy.ts
   - src/client/app/forgetDeletedLocally.ts
   - src/client/app/chatNotifications.ts
+  - src/client/app/notices.ts
+  - src/client/app/notices.test.ts
+  - src/client/app/useAppNotices.ts
+  - src/client/app/useNoticeToasts.ts
+  - src/client/app/useNoticeToasts.test.tsx
+  - src/client/stores/noticeToastStore.ts
+  - src/client/stores/noticeToastStore.test.ts
+  - src/client/stores/notificationCenterStore.ts
   - src/client/app/useWaitingChatTabs.ts
   - src/client/app/derived.ts
   - src/client/app/sidebarSwipeGesture.ts

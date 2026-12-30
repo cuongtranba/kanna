@@ -1,17 +1,11 @@
-import { useEffect, useLayoutEffect } from "react"
 import { ANALYTICS_STATIC_EVENT_NAMES, ANALYTICS_STATIC_PROPERTY_NAMES } from "#shared/analytics.ts"
-import { PushNotificationsSection } from "#client/components/settings/PushNotificationsSection.tsx"
 import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
 import { Button } from "#client/components/ui/button.tsx"
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from "#client/components/ui/dialog.tsx"
-import type { DomPort } from "#client/ports/domPort.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
-import { usePushSettingsStore } from "#client/stores/pushSettingsStore.ts"
 import { PendingSegmentedControl } from "#client/app/PendingSegmentedControl.tsx"
 import { surfaceErrorIn } from "#client/lib/commandFeedback.ts"
-import { detectPushSupport, getStoredPushDeviceId } from "#client/app/pushClient.ts"
-import { usePushDeviceActions } from "#client/app/usePushDeviceActions.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
 
 const analyticsOptions = [
@@ -21,66 +15,7 @@ const analyticsOptions = [
 
 const DEFAULT_SETTINGS_FILE = "~/.kanna/data/settings.json"
 
-type PrivacyRowsState = Pick<KannaState, "handleWriteAppSettings" | "pushConfig" | "localProjects" | "socket">
-
-function PushRow({ state, dom }: { state: PrivacyRowsState; dom: DomPort }) {
-  const appSettings = useAppSettingsStore((s) => s.settings)
-  const permissionState = usePushSettingsStore((s) => s.permissionState)
-  const deviceId = usePushSettingsStore((s) => s.deviceId)
-  const contactSubjectDraft = usePushSettingsStore((s) => s.contactSubjectDraft)
-  const setContactSubjectDraft = usePushSettingsStore((s) => s.setContactSubjectDraft)
-  const detected = usePushSettingsStore((s) => s.detected)
-  const setPermissionState = usePushSettingsStore((s) => s.setPermissionState)
-  const { handleEnablePush, handleDisablePush } = usePushDeviceActions(state)
-  const { pushConfig, socket } = state
-  const contactSubject = appSettings?.push.contactSubject
-
-  useLayoutEffect(() => {
-    detected(detectPushSupport().state, getStoredPushDeviceId())
-  }, [detected])
-
-  useEffect(() => {
-    const handler = () => setPermissionState(detectPushSupport().state)
-    return dom.addWindowListener("focus", handler)
-  }, [dom, setPermissionState])
-
-  useEffect(() => {
-    if (contactSubject === undefined) return
-    setContactSubjectDraft(contactSubject)
-  }, [contactSubject, setContactSubjectDraft])
-
-  if (!pushConfig) return null
-  return (
-    <SettingsRow
-      title="Push notifications"
-      description="Get notified when a chat is waiting for you, finishes, or fails. Works on iPhone (after Add to Home Screen), Android, and desktop browsers."
-      bordered={false}
-      alignStart
-    >
-      <PushNotificationsSection
-        permissionState={permissionState}
-        config={pushConfig}
-        projects={state.localProjects?.projects ?? []}
-        currentDeviceId={deviceId}
-        contactSubject={contactSubject ?? ""}
-        contactSubjectDraft={contactSubjectDraft}
-        onContactSubjectDraftChange={setContactSubjectDraft}
-        onContactSubjectSave={(value) => state.handleWriteAppSettings({ push: { contactSubject: value } })}
-        onEnable={handleEnablePush}
-        onDisable={handleDisablePush}
-        onTest={async () => {
-          await socket.command({ type: "push.test" })
-        }}
-        onMuteToggle={async (localPath, muted) => {
-          await socket.command({ type: "push.setProjectMute", localPath, muted })
-        }}
-        onRemoveDevice={async (id) => {
-          await socket.command({ type: "push.unsubscribe", pushDeviceId: id })
-        }}
-      />
-    </SettingsRow>
-  )
-}
+type PrivacyRowsState = Pick<KannaState, "handleWriteAppSettings">
 
 function AnalyticsRows({ state }: { state: Pick<KannaState, "handleWriteAppSettings"> }) {
   const appSettings = useAppSettingsStore((s) => s.settings)
@@ -196,10 +131,9 @@ function TrackedEventsDialog() {
   )
 }
 
-export function GeneralPrivacyRows({ state, dom }: { state: PrivacyRowsState; dom: DomPort }) {
+export function GeneralPrivacyRows({ state }: { state: PrivacyRowsState }) {
   return (
     <>
-      <PushRow state={state} dom={dom} />
       <AnalyticsRows state={state} />
       <TrackedEventsDialog />
     </>
