@@ -95,7 +95,7 @@ beyond the recipes below.
 - What arrives, mainly: spans `kanna.turn.start`, `kanna.subagent.run`,
   `kanna.loop.wake.deliver`; counters `kanna.subagent.run.finished`,
   `kanna.autocontinue.fired`, `kanna.queued_message.recovered`,
-  `kanna.loop.wake.recovered`, `kanna.turn.tokens`, `kanna.turn.cost_usd`,
+  `kanna.loop.wake.recovered`, `kanna.turn.resumed_after_restart`, `kanna.turn.tokens`, `kanna.turn.cost_usd`,
   `kanna.subagent.tokens`; histograms `kanna.turn.duration_ms` (failed turns
   add `failure_kind`), `kanna.subagent.run.duration_ms`,
   `kanna.tool_call.duration_ms{provider,scope,tool,outcome}`; compaction counters and

@@ -1027,6 +1027,7 @@ src/server/project-mention-attach.test.ts → c3-210
 src/server/project-mention-attach.ts → c3-210
 src/server/project-process-env.ts → c3-210
 src/server/queued-message-recovery.ts → c3-210
+src/server/restart-resume.ts → c3-210
 src/server/serial-lane.test.ts → c3-210
 src/server/serial-lane.ts → c3-210
 src/server/stdio-session-reuse.ts → c3-210
