@@ -84,7 +84,7 @@ export const useMemorySectionStore = create<MemorySectionState>()((set, get) => 
   },
   notesFailed: (projectId, text) => {
     if (projectId !== get().projectId) return
-    set({ loaded: null, listError: { storeKey: memoryStoreKey(projectId), text } })
+    set({ loaded: null, listError: { storeKey: memoryStoreKey(projectId), text }, viewing: null })
   },
   setNotice: (notice) => set({ notice }),
   beginCreate: () =>

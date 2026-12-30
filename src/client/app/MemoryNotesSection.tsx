@@ -162,7 +162,7 @@ export function MemoryNotesSection({ socket, projects, dom = domAdapter }: Props
   const viewed = notes?.[viewedAt]
   if (notes !== null && viewed !== undefined) {
     return (
-      <div className="pt-6">
+      <div>
         <MemoryNoteView
           note={viewed}
           notes={notes}
