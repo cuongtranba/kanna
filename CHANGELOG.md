@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.157.1](https://github.com/cuongtranba/kanna/compare/v1.157.0...v1.157.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **cloud:** show cloud answers and questions in chats with very large transcripts ([#1959](https://github.com/cuongtranba/kanna/issues/1959)) ([f7b598b](https://github.com/cuongtranba/kanna/commit/f7b598be7d4cac9f6b01eac6da9a605975f230da))
+
 ## [1.157.0](https://github.com/cuongtranba/kanna/compare/v1.156.0...v1.157.0) (2026-12-30)
 
 
