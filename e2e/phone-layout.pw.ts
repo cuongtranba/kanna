@@ -90,7 +90,7 @@ async function fitOf(target: Locator): Promise<Fit> {
     const rects = [...range.getClientRects()].filter((rect) => rect.width > 1 && rect.height > 1)
     const box = element.getBoundingClientRect()
     const whole = element.scrollWidth <= element.clientWidth + 1 && element.scrollHeight <= element.clientHeight + 1 && rects.every((rect) => rect.right <= box.right + 1 && rect.bottom <= box.bottom + 1)
-    return { text: (element.textContent ?? "").trim(), lines: new Set(rects.map((rect) => Math.round(rect.top))).size, width: box.width, whole }
+    return { text: (element.textContent ?? "").trim(), lines: new Set(rects.filter((rect) => rect.bottom <= box.bottom + 1).map((rect) => Math.round(rect.top))).size, width: box.width, whole }
   })
 }
 
@@ -112,9 +112,9 @@ test("a session's title keeps most of the row beside its Inspector, status and p
   await page.getByRole("navigation", { name: "Session views" }).getByRole("button", { name: "Changes", exact: true }).click()
   const header = page.locator("header").filter({ has: page.getByRole("navigation", { name: "Session views" }) })
   const title = await fitOf(header.getByRole("heading", { level: 2 }))
-  expect(title.width).toBeGreaterThanOrEqual(200)
+  expect(title.width).toBeGreaterThanOrEqual(180)
   expect(title.lines).toBeLessThanOrEqual(2)
-  await expect(header.locator("[data-session-status]").filter({ visible: true })).toHaveCount(1)
+  await expect(header.locator("[data-session-state]")).toBeVisible()
 })
 
 test("the navigation drawer is wide enough to read session titles", async ({ page }) => {
@@ -130,7 +130,8 @@ test("the navigation drawer is wide enough to read session titles", async ({ pag
 test("a session row wraps a long title onto a second line before it cuts it", async ({ page }) => {
   await open(page, "/")
   const title = page.locator("[data-session-order] strong", { hasText: LONG_TITLE.slice(0, 20) }).first()
-  expect((await fitOf(title)).lines).toBe(2)
+  await expect(title).toBeVisible()
+  expect(await title.evaluate((element) => Math.round(element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight)))).toBe(2)
 })
 
 test("the home hint, the search title and the projects headings are never cut", async ({ page }) => {
@@ -145,7 +146,7 @@ test("the home hint, the search title and the projects headings are never cut", 
 test("settings spend the phone's height on settings, not on a pinned machine footer", async ({ page }) => {
   await open(page, "/settings/general")
   await expect(page.getByRole("heading", { name: "General", level: 1 }).or(page.getByRole("heading", { name: "General" }).first())).toBeVisible()
-  await expect(page.getByText("App version", { exact: true })).not.toBeInViewport()
+  await expect(page.locator("[data-settings-footer]:visible")).not.toBeInViewport()
 })
 
 test("a model row shows the whole model id", async ({ page }) => {

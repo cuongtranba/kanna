@@ -16,7 +16,7 @@ import { projectOwnerLabels, sessionIndexOf } from "#client/lib/sessionIndex.ts"
 import { usePluginContributionsStore, selectPluginSidebarItems } from "#client/stores/pluginContributionsStore.ts"
 import { ImportSessionsDialog } from "#client/components/ImportSessionsDialog.tsx"
 import { cn } from "#client/lib/utils.ts"
-import { RAIL_DRAWER_WIDTH_PX } from "#client/lib/shellChrome.ts"
+import { railDrawerWidth } from "#client/lib/shellChrome.ts"
 import { ChatRow, type SelectionGesture } from "#client/components/chat-ui/sidebar/ChatRow.tsx"
 import { SidebarBulkActionBar } from "#client/components/chat-ui/sidebar/SidebarBulkActionBar.tsx"
 import { LocalProjectsSection } from "#client/components/chat-ui/sidebar/LocalProjectsSection.tsx"
@@ -545,7 +545,7 @@ function KannaSidebarImpl({
           open ? "flex" : "hidden rail:flex",
           collapsed && "rail:hidden"
         )}
-        style={cssVars({ "--sidebar-width": `${sidebarWidth}px`, "--rail-drawer-width": `${RAIL_DRAWER_WIDTH_PX}px` })}
+        style={cssVars({ "--sidebar-width": `${sidebarWidth}px`, "--rail-drawer-width": `${railDrawerWidth(viewportWidth)}px` })}
       >
         <RailBrand showDevBadge={showDevBadge} drawer={drawerViewport} onCollapse={onCollapse} onClose={onClose} />
 

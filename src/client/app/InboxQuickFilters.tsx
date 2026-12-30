@@ -24,7 +24,7 @@ export function InboxQuickFilters({ value, counts }: Props) {
   const handleChange = useCallback((next: InboxQuickFilter) => useInboxStore.getState().setQuickFilter(next), [])
   return (
     <div role="group" aria-label="Quick filter" className="max-w-full overflow-x-auto">
-      <SegmentedControl value={value} onValueChange={handleChange} options={options} size="sm" optionClassName="max-rail:px-1.5" />
+      <SegmentedControl value={value} onValueChange={handleChange} options={options} size="sm" optionClassName="max-rail:px-1.5 max-roomy:px-1 max-roomy:text-13" />
     </div>
   )
 }

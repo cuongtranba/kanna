@@ -169,7 +169,7 @@ function RawMessageSectionInner({ rawJson }: { rawJson: string }) {
         <span>Raw message</span>
       </button>
       {open && (
-        <pre className={cn(TRANSCRIPT_CODE_CLASS, "ml-5 max-h-96 overflow-auto whitespace-pre-wrap break-all text-xs")}>
+        <pre className={cn(TRANSCRIPT_CODE_CLASS, "ml-5 max-h-96 overflow-auto whitespace-pre-wrap wrap-anywhere text-xs")}>
           {rawJson}
         </pre>
       )}

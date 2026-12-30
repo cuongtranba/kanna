@@ -175,13 +175,13 @@ export function SessionListRow({ entry, nowMs, muted, density = "comfortable", o
       <ProjectBadge projectId={entry.owner.projectId} className="max-roomy:size-[31px]" />
       <span className="block min-w-0">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="min-w-0 truncate"><strong className={cn("text-15 leading-[1.45] max-roomy:text-sm", entry.unread ? "font-semibold" : "font-medium")}>{entry.title}</strong></span>
+          <span className="min-w-0 truncate max-roomy:whitespace-normal"><strong className={cn("text-15 leading-[1.45] max-roomy:line-clamp-2 max-roomy:text-sm max-roomy:[overflow-wrap:anywhere]", entry.unread ? "font-semibold" : "font-medium")}>{entry.title}</strong></span>
           {entry.pinnedAt !== null ? <><WorkspaceIcon name="pin" className="size-3.5 shrink-0 text-muted-foreground" /><span className="sr-only">Pinned</span></> : null}
           {entry.row.hasPolicyOverride ? <ShieldAlert aria-label="Permission override active" className="size-3.5 shrink-0 text-warning-text" /> : null}
           {entry.duplicateTag ? <span className="shrink-0 font-mono text-xs text-muted-foreground">{entry.duplicateTag}</span> : null}
           {entry.unread ? <span className="sr-only">Unread</span> : null}
         </span>
-        <small className="mt-[3px] block truncate text-13 text-row-meta">
+        <small className="mt-[3px] block truncate text-13 text-row-meta max-roomy:line-clamp-2 max-roomy:whitespace-normal max-roomy:[overflow-wrap:anywhere]">
           {provider ? `${entry.owner.label} \u00a0·\u00a0 ${provider}` : entry.owner.label}
         </small>
       </span>

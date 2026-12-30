@@ -212,8 +212,8 @@ function SessionStatus({ timings, status, turnDurationsMs }: {
         <TooltipTrigger asChild>
           <div className="flex min-w-0 cursor-default items-center gap-2">
             <span className="flex shrink-0 items-center gap-1.5">
-              <StateMark tone={statusTone(status)} className={cn(statusToneClass(statusTone(status)), "@max-xl:hidden")} />
-              <span className="shrink-0 whitespace-nowrap text-13 text-status-text @max-xl:text-xs">{statusLabel(status)}</span>
+              <StateMark tone={statusTone(status)} className={cn(statusToneClass(statusTone(status)), "@max-xl:hidden max-[23.5rem]:!inline-block")} />
+              <span className="shrink-0 whitespace-nowrap text-13 text-status-text @max-xl:text-xs max-[23.5rem]:sr-only">{statusLabel(status)}</span>
             </span>
             <span className="hidden h-5 min-w-0 flex-wrap items-center gap-x-2 overflow-hidden @md:flex">
               <span className="flex h-5 shrink-0 items-center text-xs font-mono tabular-nums text-header-text">
@@ -452,7 +452,7 @@ export function ChatNavbar({
                     )}
                   >
                     <RightSidebarIcon pending={rightSidebarPending} visible={rightSidebarVisible} />
-                    {branchLabel && !rightSidebarVisible ? <span className="hidden min-w-0 max-w-[280px] break-all text-left font-mono text-13 whitespace-normal @2xl:line-clamp-1">{branchLabel}</span> : null}
+                    {branchLabel && !rightSidebarVisible ? <span className="hidden min-w-0 max-w-[280px] wrap-anywhere text-left font-mono text-13 whitespace-normal @2xl:line-clamp-1">{branchLabel}</span> : null}
                   </Button>
                 </HotkeyTooltipTrigger>
                 <HotkeyTooltipContent side="bottom" shortcut={rightSidebarShortcut} />

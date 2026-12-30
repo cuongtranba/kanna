@@ -337,7 +337,7 @@ export function SessionContext({ runtime, entries, resolvedBindings }: SessionCo
   const memoryFiles = useMemo(() => [...new Set(entries.flatMap((entry) => entry.kind === "memory_loaded" ? [entry.path] : []))], [entries])
   return (
     <dl className="space-y-[14px] px-2.5">
-      <ContextRow label="Working folder"><span className="break-all rounded-[6px] bg-code-bg px-1.5 py-0.5 font-mono text-xs">{runtime.localPath}</span></ContextRow>
+      <ContextRow label="Working folder"><span className="wrap-anywhere rounded-[6px] bg-code-bg px-1.5 py-0.5 font-mono text-xs">{runtime.localPath}</span></ContextRow>
       <ContextRow label="Agent">{runtime.provider === null ? "Not started yet" : getProviderCatalog(runtime.provider).label}</ContextRow>
       <ContextRow label="Mode">{runtime.planMode ? "Plan mode on" : "Plan mode off"}</ContextRow>
       <ContextRow label="Permissions">{runtime.policyOverride === null ? "Project default" : "Changed for this session"}</ContextRow>
@@ -356,7 +356,7 @@ export function SessionContext({ runtime, entries, resolvedBindings }: SessionCo
             {memoryFiles.map((path) => (
               <li key={path} className="flex min-w-0 items-center gap-1.5">
                 <FileText aria-hidden strokeWidth={INSPECTOR_ICON_STROKE} className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 break-all font-mono text-xs">{path}</span>
+                <span className="min-w-0 wrap-anywhere font-mono text-xs">{path}</span>
               </li>
             ))}
           </ul>

@@ -30,6 +30,13 @@ export function inspectPhone(): PhoneReport {
     const overflow = getComputedStyle(el).overflowX
     return overflow === "hidden" || overflow === "clip"
   }
+  const wrapsByDesign = (el: Element, control: Element) => {
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      if (Number(getComputedStyle(node).webkitLineClamp) > 1) return true
+      if (node === control) return false
+    }
+    return false
+  }
   const report: PhoneReport = { smallText: [], cutText: [], wrappedLabels: [], crushedColumns: [] }
   const reported = new Set<Element>()
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
@@ -65,7 +72,7 @@ export function inspectPhone(): PhoneReport {
     }
     const lines = new Set(rects.map((rect) => Math.round(rect.top))).size
     const control = owner.closest("button,[role=tab],[role=button],[role=radio]")
-    if (lines > 1 && control && text.length < 40) report.wrappedLabels.push(String(lines) + " lines " + describe(control))
+    if (lines > 1 && control && text.length < 40 && !wrapsByDesign(owner, control)) report.wrappedLabels.push(String(lines) + " lines " + describe(control))
     if (lines >= 3 && text.length / lines < 12) report.crushedColumns.push(String(lines) + " lines in " + String(round(owner.getBoundingClientRect().width)) + "px text[" + text.slice(0, 50) + "]")
   }
   return report

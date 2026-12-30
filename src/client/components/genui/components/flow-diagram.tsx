@@ -143,7 +143,7 @@ function NodeDetail({ diagram, entry, onClose }: { diagram: FlowDiagramProps; en
             <FlowStatus node={node} />
           </div>
           {node.description ? <p className="text-sm text-muted-foreground">{node.description}</p> : null}
-          {location ? <p className="font-mono text-xs break-all text-muted-foreground">{location}</p> : null}
+          {location ? <p className="font-mono text-xs wrap-anywhere text-muted-foreground">{location}</p> : null}
         </div>
         <Button size="icon-sm" variant="ghost" onClick={onClose} aria-label="Close step details">
           <X className="h-3.5 w-3.5" aria-hidden="true" />

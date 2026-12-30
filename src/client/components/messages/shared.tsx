@@ -197,7 +197,7 @@ export function MetaCodeBlock({
     <div>
       <span className="text-13 text-muted-foreground">{label}</span>
       <div className="relative group/codeblock">
-        <pre className={cn(TRANSCRIPT_CODE_CLASS, "my-1.5 max-h-64 w-full overflow-auto whitespace-pre-wrap break-all")}>
+        <pre className={cn(TRANSCRIPT_CODE_CLASS, "my-1.5 max-h-64 w-full overflow-auto whitespace-pre-wrap wrap-anywhere")}>
           {children}
         </pre>
         <Button

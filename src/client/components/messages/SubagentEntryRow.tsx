@@ -34,7 +34,7 @@ export function SubagentEntryRow({ message, localPath, isRunning = false }: Suba
         </pre>
         <a
           href={toLocalFileUrl(message.persisted.filePath)}
-          className="break-all text-info-text underline-offset-2 hover:underline"
+          className="wrap-anywhere text-info-text underline-offset-2 hover:underline"
           target="_blank"
           rel="noreferrer"
         >

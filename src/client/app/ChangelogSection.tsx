@@ -149,12 +149,12 @@ export function ChangelogSection({
             >
 
             <div className="flex flex-row items-center min-w-0 flex-1 gap-3 ">
-              <div className="flex flex-row items-center min-w-0 flex-1 gap-2 ">
-                <div className="text-lg font-semibold tracking-[-0.2px] text-foreground">
+              <div className="flex min-w-0 flex-1 flex-row flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <div className="min-w-0 text-lg font-semibold tracking-[-0.2px] text-foreground [overflow-wrap:anywhere]">
                   {release.name?.trim() || release.tag_name}
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                  <span>{formatPublishedDate(release.published_at)}</span>
+                  <span className="whitespace-nowrap">{formatPublishedDate(release.published_at)}</span>
                   {release.prerelease ? (
                     <span className="rounded-full border border-border px-2.5 py-1 tracking-wide">
                       Prerelease
@@ -164,7 +164,7 @@ export function ChangelogSection({
                 </div>
               </div>
 
-              <div className="flex flex-row items-center justify-end min-w-0 flex-1 gap-2 ">
+              <div className="flex shrink-0 flex-row items-center justify-end gap-2">
                   <a
                   href={release.html_url}
                   target="_blank"

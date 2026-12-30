@@ -61,7 +61,7 @@ function ReviewPanelInner({ review, viewer, backLabel, onBack, onOpenInEditor, o
         <div className="min-w-0 px-2.5">
           <h3 className="truncate text-21 font-semibold leading-[1.45] text-foreground">{source.displayName}</h3>
           <p className={INSPECTOR_META}>{describePreviewMeta(probed)}</p>
-          {path === null ? null : <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{path}</p>}
+          {path === null ? null : <p className="mt-1 wrap-anywhere font-mono text-xs text-muted-foreground">{path}</p>}
         </div>
         <div className="flex flex-wrap gap-2 px-2.5">
           {path === null ? null : (

@@ -43,7 +43,7 @@ export function SessionTokenPill({ totals, className }: SessionTokenPillProps) {
         >
           <span className="sr-only">Session tokens: </span>
           <span className="font-medium text-foreground">{total}</span>{" "}
-          <span>tokens</span>
+          <span className="max-roomy:sr-only">tokens</span>
           <span className="sr-only"> ({details})</span>
         </button>
       </PopoverTrigger>
