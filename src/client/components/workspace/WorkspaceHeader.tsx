@@ -1,11 +1,10 @@
 import { createContext, useCallback, useContext, type ReactNode } from "react"
 import { useInRouterContext, useNavigate } from "react-router-dom"
-import { chatPath } from "#client/lib/paneTree/index.ts"
 import { cn } from "#client/lib/utils.ts"
 import { DRAWER_OPENER_ATTRIBUTE, isDrawerViewport } from "#client/lib/viewport.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { selectRoomyViewport, useViewportStore } from "#client/stores/viewportStore.ts"
-import { AttentionBell } from "#client/components/workspace/AttentionQueue.tsx"
+import { NotificationBell } from "#client/components/workspace/NotificationCenter.tsx"
 import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
 
 export interface WorkspaceCrumb {
@@ -127,7 +126,7 @@ export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeader
       </div>
       <WorkspaceNavigation>
         {(navigate) => (
-          <AttentionBell className={cn(HEADER_ICON_BUTTON_CLASS, "max-gallery:-ml-1")} onOpenChat={(chatId) => navigate(chatPath(chatId))} />
+          <NotificationBell className={cn(HEADER_ICON_BUTTON_CLASS, "max-gallery:-ml-1")} onOpen={navigate} />
         )}
       </WorkspaceNavigation>
     </header>

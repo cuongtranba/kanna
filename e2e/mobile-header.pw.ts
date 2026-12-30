@@ -140,7 +140,7 @@ test("on a phone the header's sidebar and attention buttons keep a 44 px tap tar
   if (!boot) throw new Error("boot failed")
   await page.goto(boot.baseUrl)
   const header = pageHeader(page)
-  for (const control of [header.getByRole("button", { name: "Open sidebar" }), header.getByRole("button", { name: "Attention queue" })]) {
+  for (const control of [header.getByRole("button", { name: "Open sidebar" }), header.getByRole("button", { name: "Notifications", exact: true })]) {
     const box = await control.boundingBox()
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)

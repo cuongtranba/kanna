@@ -747,13 +747,6 @@
     background-color: color-mix(in oklch, var(--muted-foreground) 30%, transparent);
   }
 
-  /* Sonner toaster: auto-width + proper centering on desktop */
-  @media (min-width: 641px) {
-    [data-sonner-toaster] {
-      width: fit-content !important;
-    }
-  }
-
   /* Disable focus outline on Recharts elements */
   .recharts-wrapper *:focus,
   .recharts-wrapper *:focus-visible {
@@ -908,6 +901,14 @@
   }
 
   .kanna-transcript-row-in {
+    animation: kanna-transcript-row-in var(--motion-row) var(--motion-ease-arriving) backwards;
+  }
+
+  /*
+    A toast arriving. Nobody asked for it, so it moves and never fades: a
+    throttled or frozen animation costs the movement, not the message.
+  */
+  .kanna-notice-in {
     animation: kanna-transcript-row-in var(--motion-row) var(--motion-ease-arriving) backwards;
   }
 

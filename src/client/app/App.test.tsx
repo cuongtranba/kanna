@@ -121,6 +121,12 @@ describe("getChatsNewlyWaiting", () => {
     ])
     expect(getChatsNewlyWaiting(previous, next)).toEqual(["b"])
   })
+
+  test("leaves out a session the user silenced", () => {
+    const previous = createSidebarData([createChatRow("a")])
+    const next = createSidebarData([createChatRow("a", { status: "waiting_for_user" }), createChatRow("b", { status: "waiting_for_user" })])
+    expect(getChatsNewlyWaiting(previous, next, { globalEnabled: true, mutedChatIds: ["a"], mutedProjectPaths: [] })).toEqual(["b"])
+  })
 })
 
 describe("chat sound helpers", () => {

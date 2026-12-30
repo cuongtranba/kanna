@@ -44,7 +44,8 @@ code:
   - src/client/app/ChangelogSection.test.tsx
   - src/client/app/ChangelogSettingsBranch.tsx
   - src/client/app/GeneralAppearanceRows.tsx
-  - src/client/app/GeneralAppearanceRows.test.tsx
+  - src/client/app/NotificationSettingsBranch.tsx
+  - src/client/app/NotificationSettingsBranch.test.tsx
   - src/client/app/GeneralPrivacyRows.tsx
   - src/client/app/GeneralRenderingRows.tsx
   - src/client/app/GeneralSettingsBranch.tsx

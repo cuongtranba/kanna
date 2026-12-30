@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { shouldPreviewChatSoundChange } from "#client/app/GeneralAppearanceRows.tsx"
+import { shouldPreviewChatSoundChange } from "#client/app/NotificationSettingsBranch.tsx"
 
 describe("shouldPreviewChatSoundChange", () => {
   test("previews only when the selected value actually changes", () => {

@@ -15,7 +15,7 @@ describe("resolveSettingsSectionId", () => {
 describe("settingsNavGroups", () => {
   test("groups every section under Workspace, Agents, Authoring, Extensions and Connections in that order", () => {
     expect(settingsNavGroups(true).map((group) => [group.label, group.items.map((item) => item.id)])).toEqual([
-      ["Workspace", ["general", "keybindings", "changelog"]],
+      ["Workspace", ["general", "notifications", "keybindings", "changelog"]],
       ["Agents", ["providers", "models", "subagents", "run-environments", "memory"]],
       ["Authoring", ["skills", "snippets", "instructions"]],
       ["Extensions", ["plugins", "kanna-plugins"]],
@@ -25,7 +25,7 @@ describe("settingsNavGroups", () => {
 
   test("every grouped section still resolves at its existing URL", () => {
     const ids = settingsNavGroups(true).flatMap((group) => group.items.map((item) => item.id))
-    expect(ids).toHaveLength(17)
+    expect(ids).toHaveLength(18)
     for (const id of ids) expect(resolveSettingsSectionId(id)).toBe(id)
   })
 

@@ -8,6 +8,11 @@ export const SETTINGS_SECTIONS = [
     subtitle: "Manage appearance, editor behavior, and embedded terminal defaults.",
   },
   {
+    id: "notifications",
+    label: "Notifications",
+    subtitle: "Choose how Kanna tells you a session needs you, finished or failed: the sound it plays and the push it sends to this device.",
+  },
+  {
     id: "skills",
     label: "Skills",
     subtitle: "Manage globally installed agent skills from the active skill lock file.",
@@ -112,7 +117,7 @@ export interface SettingsNavGroup {
 }
 
 const SETTINGS_GROUPS: ReadonlyArray<{ label: string; ids: readonly SettingsSectionId[] }> = [
-  { label: "Workspace", ids: ["general", "keybindings", "changelog"] },
+  { label: "Workspace", ids: ["general", "notifications", "keybindings", "changelog"] },
   { label: "Agents", ids: ["providers", "models", "subagents", RUN_ENVIRONMENTS_SECTION, "memory"] },
   { label: "Authoring", ids: ["skills", "snippets", "instructions"] },
   { label: "Extensions", ids: ["plugins", KANNA_PLUGINS_SECTION] },

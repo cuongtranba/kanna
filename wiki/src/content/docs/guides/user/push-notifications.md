@@ -71,7 +71,7 @@ A chat waiting for you is also marked in two places that need no setup:
 
 ## Enable it
 
-**Settings → General → Push notifications**, then **Enable on this device**. Your
+**Settings → Notifications → Push notifications**, then **Enable on this device**. Your
 browser will ask for permission. Use **Send test** to confirm delivery before
 relying on it.
 

@@ -1,6 +1,6 @@
 ---
 id: c3-126
-c3-seal: 5c3d3b5db53745feb2e8008adc30b164c4571dfad744ecf3664f44690053aca2
+c3-seal: 9619ccf2c7101df355cb4786fad33cc834328dca6d5407b528b699d9f10e9cd3
 title: inbox-ui
 type: component
 category: feature
@@ -22,13 +22,13 @@ Give the user one page where inbound threads and attention items are read, the a
 | Field | Value |
 | --- | --- |
 | Container | c3-1 Client |
-| Runtime | In the browser. The inbox store is filled by the global inbox subscription; the page is a lazy chunk opened as a workspace page tab; the toast hook runs once in the app shell. |
-| Consumers | c3-247 inbox serves the inbox topic and the eighteen inbox commands; c3-244 push-notifications sends the inbox push kind; c3-110 app-shell mounts the routes, the title count and the toast hook; c3-104 pane tabs hold the inbox page kind. |
+| Runtime | In the browser. The inbox store is filled by the global inbox subscription; the page is a lazy chunk opened as a workspace page tab; the app shell raises its toasts. |
+| Consumers | c3-247 inbox serves the inbox topic and the eighteen inbox commands; c3-244 push-notifications sends the inbox push kind; c3-110 app-shell mounts the routes and the title count, and turns a thread that needs you into a notice and a toast; c3-104 pane tabs hold the inbox page kind. |
 | Boundary | Owns presentation and local view state only: tab, filter, selection, reply drafts. It never derives inbox state itself; every transition is a command answered by the next snapshot. |
 
 ## Purpose
 
-Owns the Inbox page with its Inbox and Activity tabs, the thread and activity rows, the thread detail with the agent's read, the messages in both directions and the reply composer, the sidebar entry with its unread badge, the needs-you toasts, the window title count and the inbox push kind in the service worker. Non-goals: it does not decide verdicts, does not call a source tool or resend a message itself, and does not persist anything beyond the pane layout.
+Owns the Inbox page with its Inbox and Activity tabs, the thread and activity rows, the thread detail with the agent's read, the messages in both directions and the reply composer, the sidebar entry with its unread badge, the Undo toasts for archive and snooze, the window title count and the inbox push kind in the service worker. Non-goals: it does not decide verdicts, does not call a source tool or resend a message itself, and does not persist anything beyond the pane layout.
 
 ## Governance
 
@@ -53,7 +53,7 @@ Owns the Inbox page with its Inbox and Activity tabs, the thread and activity ro
 | Outbound labels | OUT | Each outbound row reads You, You · approved or Agent · auto; a row with proposal provenance shows its confidence and reason in the project Tooltip | Never a native title | src/client/app/InboxOutboundEntry.tsx |
 | Snooze menu | IN/OUT | A popover in the thread header and the bulk bar offers Later today (three hours from now), Tomorrow (9:00 the next day), Next week (9:00 next Monday) and Pick a time, a datetime-local input that must lie in the future; a choice sends one inbox.snooze with the chosen threadIds and until, closes the open thread or clears the selection, and shows a Snoozed until toast whose Undo sends inbox.unsnooze for each thread | The presets and the labels are computed once when the menu opens, so what is shown is what is sent; only a new, needs\_you or fyi thread offers Snooze; open state and the picked time live in inboxStore so the key and the buttons share them | src/client/app/InboxSnoozeMenu.tsx |
 | Sent by agent filter | OUT | A filter chip sets InboxFilter.sentByAgent; the shared inboxThreadMatchesFilter keeps threads with any agent outbound and drops activity items | The matcher is shared with the server registry so the two cannot drift | src/client/lib/inboxFilter.ts |
-| needs-you signals | OUT | A thread entering needs_you, or waking from a snooze while in needs_you, raises at most three toasts per snapshot plus one overflow toast when not on /inbox, counts in the sidebar badge and the window title, and sends a push of kind inbox unless the source handler disabled push | State is drawn with the four marks, never colour alone; a snoozed thread is not newly needing you until it wakes, through the same raisesNotification rule as the server | src/client/app/useInboxToasts.ts |
+| needs-you signals | OUT | A thread entering needs_you, or waking from a snooze while in needs_you, becomes one notice in the app shell, which lists it in the notification center and raises one toast when not on /inbox, and counts in the sidebar badge and the window title, and sends a push of kind inbox unless the source handler disabled push | State is drawn with the four marks, never colour alone; a snoozed thread is not newly needing you until it wakes, through the same raisesNotification rule as the server | src/client/app/notices.ts |
 | Bulk selection | IN/OUT | Each thread row has a checkbox; while any thread is checked a bar shows the count with Mark read (inbox.markRead), Mark unread (inbox.markUnread), Snooze (the snooze menu), Archive (one inbox.archive with threadIds, then an Undo toast that sends inbox.unarchive for each) and Clear | Activity items cannot be checked; a checked thread that leaves the visible list is unchecked; on a touch screen the checkbox sits beside the avatar instead of over it | src/client/app/InboxBulkBar.tsx |
 
 ## Derived Materials
@@ -67,7 +67,7 @@ Owns the Inbox page with its Inbox and Activity tabs, the thread and activity ro
 
 | Risk | Trigger | Detection | Required Verification |
 | --- | --- | --- | --- |
-| A toast fires for every snapshot instead of a new needs_you thread | Dropping the known-id diff in useInboxToasts | The toast test replays the same snapshot twice and expects one toast | bun run test src/client/app/useInboxToasts.test.tsx |
+| A toast fires for every snapshot instead of a new needs_you thread | Dropping the known-id diff in useNoticeToasts | The toast test replays the same notices twice and expects one toast | bun run test src/client/app/useNoticeToasts.test.tsx |
 | Send runs while the thread has no way to reply | Removing the reply mode guard in the composer | The composer test asserts the disabled state and its hint, and that a Notify thread with a reply target is enabled | bun run test src/client/app/InboxReplyComposer.test.tsx |
 | An unconfirmed message is retried without the duplicate warning | Sending confirmDuplicate from the first Retry click | The thread detail test expects no command until Send again is pressed | bun run test src/client/app/InboxThreadDetail.test.tsx |
 | Enter sends while an input method is composing | Dropping the isComposing and keyCode checks | The composer test presses Enter while composing and expects no command | bun run test src/client/app/InboxReplyComposer.test.tsx |
