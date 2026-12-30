@@ -8,6 +8,16 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.157.0](https://github.com/cuongtranba/kanna/compare/v1.156.0...v1.157.0) (2026-12-30)
+
+
+### Features
+
+* **client:** make the file preview a full-size viewer ([#1953](https://github.com/cuongtranba/kanna/issues/1953)) ([42befb4](https://github.com/cuongtranba/kanna/commit/42befb459e4261e9cc7ee7ab20034b80fdf33cc1))
+* **composer:** ask which language will be spoken before the first dictation ([e50ba38](https://github.com/cuongtranba/kanna/commit/e50ba38aca2e43efe6ced9d2b9f30c4194c93227))
+* **composer:** dictate a prompt by voice with an on-device speech model ([bc7a30d](https://github.com/cuongtranba/kanna/commit/bc7a30db908f6571608fe1273924323d296956fc))
+* **cron:** choose a job's run environment in the edit dialog, as in the composer ([#1954](https://github.com/cuongtranba/kanna/issues/1954)) ([2614c2c](https://github.com/cuongtranba/kanna/commit/2614c2c35ef392cbfc230200cdde93d4d9101ebe))
+
 ## [1.156.0](https://github.com/cuongtranba/kanna/compare/v1.155.0...v1.156.0) (2026-12-30)
 
 
