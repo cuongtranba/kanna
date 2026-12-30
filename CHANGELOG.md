@@ -8,6 +8,20 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.153.0](https://github.com/cuongtranba/kanna/compare/v1.152.3...v1.153.0) (2026-12-30)
+
+
+### Features
+
+* **client:** open the Automations page from the rail instead of a dialog ([#1935](https://github.com/cuongtranba/kanna/issues/1935)) ([58e76b3](https://github.com/cuongtranba/kanna/commit/58e76b3fa1d0878408be057a2f1c963180d40acd))
+* **home:** keep the greeting and composer pinned while sessions scroll ([93f3126](https://github.com/cuongtranba/kanna/commit/93f31266db3dd22056a2a6f9a62c2969e9193d9e))
+* **runs:** turn a run environment off and choose the default one ([af462fa](https://github.com/cuongtranba/kanna/commit/af462fadff0f7e736c00246d779961c476e77c92))
+
+
+### Bug Fixes
+
+* **projects:** re-push local-projects after project commands so a restored folder clears its missing mark ([#1931](https://github.com/cuongtranba/kanna/issues/1931)) ([e194d17](https://github.com/cuongtranba/kanna/commit/e194d1719a0ea2b6fd7107ab226477735e7ae5d3)), refs [#1930](https://github.com/cuongtranba/kanna/issues/1930)
+
 ## [1.152.3](https://github.com/cuongtranba/kanna/compare/v1.152.2...v1.152.3) (2026-12-29)
 
 
