@@ -331,3 +331,16 @@ test("changing the store closes an opened note", async () => {
 
   expect(useMemorySectionStore.getState().viewing).toBeNull()
 })
+
+test("an opened note closes when the store's notes can no longer be read", async () => {
+  const server = memoryServer([RELEASE_STEPS])
+  const container = await mountNotes(server)
+  await openNote(container, "release-steps")
+
+  await act(async () => {
+    useMemorySectionStore.getState().notesFailed(null, "Memory is not available on this server.")
+  })
+
+  expect(useMemorySectionStore.getState().viewing).toBeNull()
+  expect(container.textContent).toContain("Memory is not available on this server.")
+})
