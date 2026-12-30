@@ -5,7 +5,9 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { CLOUD_ENVIRONMENT_ID, defaultRunEnvironment, LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import type { AgentCoordinator } from "#server/agent-coordinator.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
-import type { CloudCli } from "#server/cloud-runs/cloud-cli.ts"
+import { decodeClaudeSessionRecord } from "#server/claude-session-decode.ts"
+import type { ClaudeSessionRecord } from "#server/claude-session-types.ts"
+import type { CloudCli, CloudTranscript } from "#server/cloud-runs/cloud-cli.ts"
 import { CloudRuns } from "#server/cloud-runs/cloud-runs.ts"
 import { EventStore } from "#server/event-store.ts"
 import { InMemoryStorageBackend } from "#server/test-helpers/in-memory-storage.ts"
@@ -29,6 +31,9 @@ function tempDir(): string {
 class FakeClaudeCloud implements CloudCli {
   readonly prompts: string[] = []
   failure: string | null = null
+  transcriptRefusal: string | null = null
+  transcriptReads = 0
+  private readonly said: ClaudeSessionRecord[] = []
   private readonly checkout = tempDir()
 
   constructor(private readonly remote: string) {}
@@ -46,6 +51,30 @@ class FakeClaudeCloud implements CloudCli {
 
   async bringHere() {
     return "teleported-session"
+  }
+
+  async readTranscript(): Promise<CloudTranscript> {
+    this.transcriptReads += 1
+    if (this.transcriptRefusal !== null) return { kind: "unavailable", reason: this.transcriptRefusal }
+    return { kind: "records", records: [...this.said], resumeAt: null }
+  }
+
+  private record(type: "user" | "assistant", content: string | { type: string; [key: string]: string }[]) {
+    const record = decodeClaudeSessionRecord({ type, uuid: `said-${this.said.length}`, message: { role: type, content } })
+    if (record) this.said.push(record)
+  }
+
+  hears(prompt: string) {
+    this.record("user", prompt)
+  }
+
+  says(text: string) {
+    this.record("assistant", [{ type: "text", text }])
+  }
+
+  runs(toolId: string, output: string) {
+    this.record("assistant", [{ type: "tool_use", id: toolId, name: "Bash" }])
+    this.record("user", [{ type: "tool_result", tool_use_id: toolId, content: output }])
   }
 
   push(file: string | null, message: string, ownBranch?: string) {
@@ -150,6 +179,47 @@ describe("cloud runs", () => {
     expect(store.getChat(chatId)?.lastTurnOutcome).toBe("success")
     expect(coordinator.runs.runningRuns()).toEqual([])
     expect(localStarts).toEqual([])
+  })
+
+  test("what the cloud session says and runs reaches the chat while it still works, once each, without the prompt Kanna sent", async () => {
+    const { cloud, store, coordinator, chatId, startKanna } = await openWorld()
+    await send(coordinator, chatId, "add a greeting")
+    cloud.hears(cloud.prompts[0] ?? "")
+    cloud.says("I am reading the project first.")
+    cloud.runs("tool-1", "README.md")
+
+    await waitFor(() => store.getMessages(chatId).some((entry) => entry.kind === "tool_result"))
+    expect(coordinator.hasActiveTurn(chatId)).toBe(true)
+    expect(spoken(store, chatId)).toContain("I am reading the project first.")
+    expect(store.getMessages(chatId).filter((entry) => entry.kind === "tool_call")).toMatchObject([{ tool: { toolId: "tool-1" } }])
+
+    await coordinator.dispose()
+    const restarted = await startKanna()
+    await restarted.coordinator.placement.resumeCloudTurns()
+    cloud.says("The greeting is in place.")
+    cloud.handBack("done", "I added greeting.txt.")
+    await waitFor(() => !restarted.coordinator.hasActiveTurn(chatId))
+
+    const entries = restarted.store.getMessages(chatId)
+    const text = spoken(restarted.store, chatId)
+    expect(text.split("I am reading the project first.")).toHaveLength(2)
+    expect(text.indexOf("The greeting is in place.")).toBeLessThan(text.indexOf("Finished in Claude cloud"))
+    expect(entries.filter((entry) => entry.kind === "tool_call")).toHaveLength(1)
+    expect(entries.filter((entry) => entry.kind === "user_prompt")).toHaveLength(1)
+  })
+
+  test("when Claude will not show the session, the chat says so once and the run still ends with its answer", async () => {
+    const { cloud, store, coordinator, chatId } = await openWorld()
+    cloud.transcriptRefusal = "This session requires a trusted device."
+    await send(coordinator, chatId, "work unseen")
+    await waitFor(() => cloud.transcriptReads > 3)
+    cloud.handBack("done", "Done unseen.")
+    await waitFor(() => !coordinator.hasActiveTurn(chatId))
+
+    const text = spoken(store, chatId)
+    expect(text.split("This session requires a trusted device.")).toHaveLength(2)
+    expect(text).toContain("Done unseen.")
+    expect(store.getChat(chatId)?.lastTurnOutcome).toBe("success")
   })
 
   test("a run keeps going while Kanna restarts, and its result still arrives", async () => {
