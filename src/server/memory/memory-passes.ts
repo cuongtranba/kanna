@@ -11,6 +11,7 @@ import {
   MEMORY_SCOPES,
   MEMORY_TYPES,
 } from "#shared/memory/vocabulary.ts"
+import { isTypedRun, runOriginOf } from "#shared/run-environments/run-origin.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
 import type { MemoryAccess } from "#server/memory/memory-access.ts"
 import { GLOBAL_MEMORY, type MemoryStore, type MemoryStoreRef } from "#server/memory/memory-store.ts"
@@ -122,7 +123,7 @@ export function lastUserTurn(entries: readonly TranscriptEntry[]): UserTurn | nu
   const promptAt = entries.map((entry) => entry.kind).lastIndexOf("user_prompt")
   const prompt = entries[promptAt]
   if (prompt?.kind !== "user_prompt") return null
-  if (prompt.origin !== undefined || prompt.autoContinue !== undefined) return null
+  if (!isTypedRun(runOriginOf(prompt))) return null
   const userMessage = prompt.content.trim()
   if (userMessage.length < MIN_USER_MESSAGE_CHARS || userMessage.startsWith("/")) return null
   const after = entries.slice(promptAt + 1)

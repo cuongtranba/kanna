@@ -202,6 +202,16 @@ describe("startTurnForChat", () => {
     expect(stored?.origin).toEqual(origin)
   })
 
+  test("a cron run's prompt is stored as started by cron, so later readers do not take it for the user's words", async () => {
+    const deps = makeDeps()
+    const stored: TranscriptEntry[] = []
+    Object.assign(deps.store, { appendMessage: async (_chatId: string, entry: TranscriptEntry) => { stored.push(entry) } })
+
+    await startTurnForChat(deps, makeArgs({ cronRun: { jobId: "j", runId: "r", originChatId: "chat-1" } }))
+
+    expect(stored.find((entry) => entry.kind === "user_prompt")).toMatchObject({ runOrigin: "cron" })
+  })
+
   test("a prompt typed in the app is stored without an origin", async () => {
     const deps = makeDeps()
 
