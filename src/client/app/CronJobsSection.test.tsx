@@ -4,6 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server"
 import type { CronJobSnapshot, CronRunSnapshot } from "#shared/cron/types.ts"
 import { CronJobsSection } from "#client/app/CronJobsSection.tsx"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
+import { CLOUD_ENVIRONMENT_ID, defaultRunEnvironment } from "#shared/run-environments/settings.ts"
 
 function job(overrides: Partial<CronJobSnapshot> = {}): CronJobSnapshot {
   return {
@@ -101,5 +104,30 @@ describe("CronJobsSection — edit affordance", () => {
     } finally {
       await cleanup()
     }
+  })
+})
+
+describe("CronJobsSection — where a job runs", () => {
+  test("a job names its model the way the composer does, not by its raw id", () => {
+    const html = render([job({ provider: "claude", model: "claude-opus-4-7" })])
+    expect(html).toContain("Opus 4.7")
+    expect(html).not.toContain("claude-opus-4-7")
+  })
+
+  test("a job names its run environment once there is more than one to run in", () => {
+    useAppSettingsStore.getState().setFromServer({
+      ...defaultAppSettingsSnapshot(),
+      runEnvironments: [defaultRunEnvironment("local"), defaultRunEnvironment("cloud")],
+    })
+    try {
+      expect(render([job({ environmentId: CLOUD_ENVIRONMENT_ID })])).toContain("Claude cloud")
+      expect(render([job()])).toContain("This machine")
+    } finally {
+      useAppSettingsStore.setState(useAppSettingsStore.getInitialState())
+    }
+  })
+
+  test("a single environment is not worth naming", () => {
+    expect(render([job()])).not.toContain("This machine")
   })
 })
