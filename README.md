@@ -30,7 +30,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot.png" />
     <source media="(prefers-color-scheme: light)" srcset="assets/screenshot-light.png" />
-    <img src="assets/screenshot.png" alt="Kanna screenshot" width="800" />
+    <img src="assets/screenshot.png" alt="Kanna Home: a composer to start a session, and every session listed with its project and status" width="800" />
   </picture>
 </p>
 
