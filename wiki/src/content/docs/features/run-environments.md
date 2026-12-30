@@ -106,8 +106,11 @@ You need:
 
 Choose **Claude cloud** in the composer, or **Run in Claude cloud** on a waiting
 run. Kanna pushes a task branch, starts the session, and then watches the branch
-with short `git` calls. When the run is done, its answer, commits and changes
-appear in the chat. The bar above the composer links to the session in Claude.
+with short `git` calls. While the session works, Kanna also reads its messages
+from Claude every few seconds, so what the agent says and the tools it runs
+appear in the chat a few seconds after they happen. When the run is done, its
+answer, commits and changes appear in the chat. The bar above the composer links
+to the session in Claude.
 
 - Starting a cloud run marks the repository as trusted in the Claude Code CLI,
   which otherwise asks first. The CLI remembers this, so it also applies when you
@@ -125,3 +128,9 @@ appear in the chat. The bar above the composer links to the session in Claude.
   it can still finish the step it is on.
 - Cloud runs use the quota of the account signed in to the CLI, not the OAuth
   token pool.
+- To read the session's messages, Kanna uses the sign-in the Claude Code CLI
+  stores on this machine and sends it only to `api.anthropic.com`. Claude does
+  not document this way of reading a session, so an update of Claude can stop it.
+  When it stops, or Claude refuses this machine, the chat says why once, and the
+  run still ends with its answer, commits and changes. Text arrives one whole
+  message at a time, not letter by letter.

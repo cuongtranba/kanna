@@ -15,6 +15,8 @@ import {
   readRemoteHeads,
   untrackedNotice,
 } from "#server/cloud-runs/cloud-branch.ts"
+import { mapClaudeRecordsToEntries, sourceUuidsOfEntries } from "#server/claude-session-mapper.ts"
+import type { ClaudeSessionRecord } from "#server/claude-session-types.ts"
 import type { CloudCli } from "#server/cloud-runs/cloud-cli.ts"
 import { cloudPrompt, reportIn, runIdLine, STOP_MESSAGE, subjectOf, type CloudReport, type PushedCommit } from "#server/cloud-runs/cloud-report.ts"
 import { CloudRunRefused } from "#server/cloud-runs/cloud-run-refused.ts"
@@ -25,6 +27,7 @@ import type { HarnessEvent, HarnessTurn } from "#server/harness-types.ts"
 import { defaultSchedule } from "#server/service-bus/scheduler.ts"
 
 const FAST_WATCH_MS = 10 * 60_000
+const TRANSCRIPT_WATCH_MS = 5_000
 const QUIET_NOTICE_MS = 30 * 60_000
 const LOST_AFTER_MS = 24 * 60 * 60_000
 
@@ -39,7 +42,7 @@ export interface CloudTurnRequest {
 export interface CloudRunsPorts {
   readonly store: Pick<
     EventStore,
-    | "getChat" | "getProject" | "requireChat" | "appendMessage" | "setCloudRun" | "setSessionTokenForProvider"
+    | "getChat" | "getProject" | "getMessages" | "requireChat" | "appendMessage" | "setCloudRun" | "setSessionTokenForProvider"
     | "attachChatProjects" | "setChatEnvironment"
   >
   readonly cli: CloudCli
@@ -60,6 +63,10 @@ function result(text: string, isError: boolean, durationMs: number): HarnessEven
     type: "transcript",
     entry: timestamped({ kind: "result", subtype: isError ? "error" : "success", isError, durationMs, result: isError ? text : "" }),
   }
+}
+
+function isPrompt(record: ClaudeSessionRecord): boolean {
+  return record.type === "user" && typeof record.content === "string"
 }
 
 function pushedNotice(commits: readonly PushedCommit[]): string {
@@ -220,12 +227,43 @@ export class CloudRuns {
     })
   }
 
+  private transcriptOf(chatId: string, sessionId: string | null) {
+    const { store, cli } = this.ports
+    const shown = sourceUuidsOfEntries(store.getMessages(chatId))
+    let resumeAt: string | null = null
+    let readable = sessionId !== null
+    let refusalNoted = false
+    return {
+      watchDelay: (branchDelay: number) => (readable ? Math.min(TRANSCRIPT_WATCH_MS, branchDelay) : branchDelay),
+      news: async (): Promise<HarnessEvent[]> => {
+        if (sessionId === null) return []
+        const transcript = await cli.readTranscript({ sessionId, resumeAt }).catch((error: Error) => {
+          log.warn("[kanna/cloud] reading the session's messages failed, trying again", { chatId, error: errorMessage(error) })
+          return null
+        })
+        if (transcript === null) return []
+        readable = transcript.kind === "records"
+        if (transcript.kind === "unavailable") {
+          if (refusalNoted) return []
+          refusalNoted = true
+          return [status(`${transcript.reason} Kanna shows the pushes and the answer of this run, but not its messages as they happen.`)]
+        }
+        resumeAt = transcript.resumeAt
+        const unseen = transcript.records.filter((record) => record.uuid !== undefined && !shown.has(record.uuid))
+        for (const record of unseen) if (record.uuid !== undefined) shown.add(record.uuid)
+        return mapClaudeRecordsToEntries(unseen.filter((record) => !isPrompt(record))).map((entry) => ({ type: "transcript", entry }))
+      },
+    }
+  }
+
   private async *eventsOf(chatId: string, started: CloudRun, signal: AbortSignal): AsyncGenerator<HarnessEvent> {
     const { store, now, wait } = this.ports
     const repo = this.folderOf(chatId)
     let run = started
     let quietNoted = false
     let seenSessionHeads = ""
+    let sinceBranchReadMs = 0
+    const transcript = this.transcriptOf(chatId, started.sessionId)
     const save = async (change: Partial<CloudRun>) => {
       run = { ...run, ...change }
       await store.setCloudRun(chatId, run)
@@ -236,8 +274,15 @@ export class CloudRuns {
     }
 
     for (;;) {
-      await wait(watchDelay(now() - run.lastPushAt), signal)
+      const branchDelay = watchDelay(now() - run.lastPushAt)
+      const delay = transcript.watchDelay(Math.max(branchDelay - sinceBranchReadMs, 0))
+      await wait(delay, signal)
       if (signal.aborted) return
+      yield* await transcript.news()
+      if (signal.aborted) return
+      sinceBranchReadMs += delay
+      if (sinceBranchReadMs < branchDelay) continue
+      sinceBranchReadMs = 0
       const heads = await readRemoteHeads(repo, run.branch)
       if (signal.aborted) return
       if (heads && heads.sessionHeads !== seenSessionHeads) {
@@ -268,6 +313,7 @@ export class CloudRuns {
           await save(pushed)
           continue
         }
+        yield* await transcript.news()
         yield { type: "transcript", entry: timestamped({ kind: "assistant_text", text: await this.reportText(report, repo, run, heads.branchHead) }) }
         await save({ ...pushed, state: "ended" })
         yield result(report.reply, report.outcome === "failed", now() - run.startedAt)
