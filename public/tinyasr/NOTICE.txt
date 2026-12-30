@@ -1,0 +1,6 @@
+tinyasr.wasm is the single-thread SIMD WebAssembly build of tinyasr (web/tinyasr.wasm),
+copied unmodified from https://github.com/dkaraush/tinyasr at commit
+c2e03f26442ab2e4b9e14c3919a85eede2f86d84.
+Licensed under the Apache License 2.0; see LICENSE.txt in this directory.
+The speech models it runs are downloaded at first use from
+https://huggingface.co/TelegramMessenger/TinyASR (Apache License 2.0).
