@@ -8,6 +8,7 @@ export interface CloudRun {
   readonly sessionId: string | null
   readonly sessionUrl: string | null
   readonly branch: string
+  readonly attachmentsBranch?: string
   readonly baseSha: string
   readonly seenSha: string
   readonly startedAt: number

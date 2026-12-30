@@ -1,3 +1,34 @@
+import type { ChatAttachment } from "#shared/types.ts"
+
+const ATTACHMENTS_FOLDER = "/tmp/kanna-attachments"
+const UNSAFE_IN_FILE_NAME = /[^A-Za-z0-9._-]/gu
+
+export interface SentAttachment {
+  readonly name: string
+  readonly localPath: string
+  readonly inCloud: ChatAttachment
+}
+
+export function attachmentsForCloud(attachments: readonly ChatAttachment[]): SentAttachment[] {
+  const taken = new Set<string>()
+  return attachments.map((attachment, index) => {
+    const plain = (attachment.absolutePath.split(/[\\/]/u).at(-1) ?? "").replace(UNSAFE_IN_FILE_NAME, "_") || "file"
+    const name = taken.has(plain) || plain.startsWith(".") ? `${index + 1}-${plain}` : plain
+    taken.add(name)
+    const path = `${ATTACHMENTS_FOLDER}/${name}`
+    return { name, localPath: attachment.absolutePath, inCloud: { ...attachment, absolutePath: path, relativePath: path } }
+  })
+}
+
+function attachmentsStep(branch: string | null): string {
+  if (branch === null) return ""
+  return `
+The files attached to the request are not in the repository. Before anything else, put them in ${ATTACHMENTS_FOLDER} with this command, then read them there and never commit them:
+
+git fetch origin ${branch} && mkdir -p ${ATTACHMENTS_FOLDER} && git archive FETCH_HEAD | tar -x -C ${ATTACHMENTS_FOLDER}
+`
+}
+
 export const CLOUD_OUTCOMES = ["done", "blocked", "failed"] as const
 export type CloudOutcome = (typeof CLOUD_OUTCOMES)[number]
 
@@ -43,14 +74,16 @@ export function reportIn(commits: readonly PushedCommit[], runId: string): Cloud
   }
 }
 
-export function cloudPrompt({ request, runId, branch }: { request: string; runId: string; branch: string }): string {
+export function cloudPrompt(
+  { request, runId, branch, attachmentsBranch }: { request: string; runId: string; branch: string; attachmentsBranch: string | null },
+): string {
   return `${request}
 
 ---
 How to hand this work back (from Kanna, the app that started this session)
 
 You run in a cloud session. Kanna's own tools (names starting with mcp__kanna__) and the user's machine are not available here: do the work the request asks for yourself, in this session. Nobody watches this session, so do not stop to ask; if you cannot continue without the user, hand back with status blocked and say what you need.
-
+${attachmentsStep(attachmentsBranch)}
 1. The user wants the work on the branch ${branch}, not on the branch this session was put on. Start with: git fetch origin ${branch} && git checkout ${branch}. Commit there and push it to origin as you go. Do not push to another branch, and do not open a pull request unless the request asks for one.
 2. When you finish, make one last commit and push it. Use git commit --allow-empty if there is nothing left to commit. Kanna only learns that you are finished from this commit, so never skip it. If the request says not to change, commit or push anything, that is about the project's files: leave them alone and still push this one commit, empty. It exists only on this run's own branch.
 3. Write that commit message like this: a short subject line, an empty line, your full reply to the user, an empty line, then exactly these three lines at the end:

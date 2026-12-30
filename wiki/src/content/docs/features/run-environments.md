@@ -124,6 +124,12 @@ to the session in Claude.
   is turned off or removed.
 - Only commits go to the cloud. Uncommitted changes and your environment
   variables do not.
+- Files you attach to a message do go to the cloud. Kanna pushes them to a
+  branch of their own on GitHub, named `kanna/cloud-files-…`, and the session
+  fetches them from there. Everyone who can read the repository can read that
+  branch, so do not attach private files to a cloud run in a public repository.
+  Kanna says so in the chat and deletes the branch when the run ends. GitHub can
+  keep a deleted commit reachable by its id for some time.
 - **Stop** asks the session to stop; no documented command ends it at once, so
   it can still finish the step it is on.
 - Cloud runs use the quota of the account signed in to the CLI, not the OAuth

@@ -12,8 +12,8 @@ export function nonInteractiveGitEnv(): NodeJS.ProcessEnv {
   return { ...projectProcessEnv(process.env), ...NON_INTERACTIVE_GIT_ENV }
 }
 
-export function runGit(args: string[], cwd: string, signal?: AbortSignal): Promise<CapturedRun> {
-  return spawnCapture(["git", "-C", cwd, ...args], { env: nonInteractiveGitEnv(), signal })
+export function runGit(args: string[], cwd: string, signal?: AbortSignal, input?: string): Promise<CapturedRun> {
+  return spawnCapture(["git", "-C", cwd, ...args], { env: nonInteractiveGitEnv(), signal, input })
 }
 
 export async function tryRunGit(args: string[], cwd: string, timeoutMs?: number): Promise<CapturedRun | null> {
