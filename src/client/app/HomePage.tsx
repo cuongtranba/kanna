@@ -14,7 +14,7 @@ import { useKannaSidebarStore } from "#client/stores/kannaSidebarStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { HOME_SCOPE, useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { LocalProjectsPage } from "#client/app/LocalProjectsPage.tsx"
-import { SessionList } from "#client/app/SessionList.tsx"
+import { SessionFilters, SessionRows } from "#client/app/SessionList.tsx"
 import { SessionStartComposer } from "#client/app/SessionStartComposer.tsx"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import { WorkspacePageFrame } from "#client/app/WorkspacePageFrame.tsx"
@@ -44,6 +44,8 @@ function greeting(nowMs: number): string {
   if (hour < 18) return "Good afternoon"
   return "Good evening"
 }
+
+const HOME_SESSIONS_HEADING_ID = "home-sessions-heading"
 
 const HOME_CRUMBS: readonly WorkspaceCrumb[] = [{ label: "Home", icon: "home" }]
 
@@ -103,12 +105,13 @@ export function HomeView({
       ) : (
         <SessionStartComposer scope={HOME_SCOPE} projects={projects} autoFocus={startRequested} stayAfterSend onRoute={onRoute} onStart={onStart} onOpen={onOpenStarted} onAddProject={onCreateProject} offline={offline} />
       )}
+      <SessionFilters scope={HOME_SCOPE} title="Sessions" headingId={HOME_SESSIONS_HEADING_ID} sessions={sessions} />
     </>
   )
 
   return (
     <WorkspacePageFrame offline={offline} crumbs={HOME_CRUMBS} art={HOME_ART} pinned={hero}>
-      <SessionList scope={HOME_SCOPE} title="Sessions" sessions={sessions} nowMs={nowMs} mutedChatIds={mutedChatIds} onOpenChat={onOpenChat} />
+      <SessionRows scope={HOME_SCOPE} labelledBy={HOME_SESSIONS_HEADING_ID} sessions={sessions} nowMs={nowMs} mutedChatIds={mutedChatIds} onOpenChat={onOpenChat} />
     </WorkspacePageFrame>
   )
 }

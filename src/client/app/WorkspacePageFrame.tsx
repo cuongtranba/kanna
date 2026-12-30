@@ -21,7 +21,7 @@ function reservePinnedHeight(header: HTMLDivElement | null) {
   if (!header || !scroller) return
   const observer = new ResizeObserver(([entry]) => {
     const size = entry?.borderBoxSize[0]
-    if (size) scroller.style.setProperty("--pinned-height", `${Math.ceil(size.blockSize)}px`)
+    if (size) scroller.style.setProperty("--pinned-height", `${Math.ceil(size.blockSize) + 1}px`)
   })
   observer.observe(header, { box: "border-box" })
   return () => {
@@ -38,12 +38,12 @@ export function WorkspacePageFrame({ children, crumbs, trailing, art, pinned, of
   ) : null
   return (
     <div className={cn("relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-background leading-[1.45] text-foreground", pinned && "tall:scroll-pt-(--pinned-height)")}>
-      <div ref={pinned ? reservePinnedHeight : undefined} data-pinned={pinned ? "" : undefined} className={cn("relative flex shrink-0 flex-col", pinned && "top-0 z-10 bg-background pb-6 tall:sticky")}>
+      <div ref={pinned ? reservePinnedHeight : undefined} data-pinned={pinned ? "" : undefined} className={cn("relative flex shrink-0 flex-col", pinned && "top-0 z-10 bg-background tall:sticky")}>
         {art ? <div aria-hidden className="pointer-events-none absolute left-0 top-0 h-[307px] w-full max-roomy:h-[235px]">{art}</div> : null}
         {crumbs || trailing ? <WorkspaceHeader crumbs={crumbs ?? NO_CRUMBS} trailing={trailing} /> : <div aria-hidden className="h-[58px] shrink-0" />}
         {pinned ? <div className={PAGE_COLUMN}>{notice}{pinned}</div> : null}
       </div>
-      <article className={cn(PAGE_COLUMN, pinned && "-mt-6", endPadding && "pb-9")}>
+      <article className={cn(PAGE_COLUMN, endPadding && "pb-9")}>
         {pinned ? null : notice}
         {children}
       </article>

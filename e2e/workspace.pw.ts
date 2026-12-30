@@ -116,7 +116,7 @@ test("Home lists every project's sessions and tells same-named projects apart", 
   await expect(page.locator("[data-session-row]").filter({ hasText: BETA_TITLE })).toContainText("kanna-app · beta")
 })
 
-test("Home keeps the greeting and the composer in view while the sessions scroll", async ({ page }) => {
+test("Home keeps the greeting, the composer and the session filters in view while the sessions scroll", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1100, height: 700 })
   await page.goto(boot.baseUrl)
@@ -127,6 +127,7 @@ test("Home keeps the greeting and the composer in view while the sessions scroll
   await expect(rows.last()).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole("textbox", { name: "What should the session do?" })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole("group", { name: "Filter sessions" })).toBeInViewport({ ratio: 1 })
   const pinned = await page.locator("[data-pinned]").boundingBox()
   const firstRow = await rows.first().boundingBox()
   const lastRow = await rows.last().boundingBox()
