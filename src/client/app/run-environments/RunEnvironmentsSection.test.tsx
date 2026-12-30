@@ -116,3 +116,24 @@ test("saving another variable keeps a stored secret without ever showing it", as
     { name: "REGION", value: "eu", scope: "all" },
   ] } } } }])
 })
+
+test("an environment that is on and not the default can be made the default or turned off", async () => {
+  const { container, written } = await open([LOCAL, CLOUD], CLOUD.id)
+  await clickOn(buttonNamed(container, "Make default"))
+  await clickOn(buttonNamed(container.querySelector('[aria-label="Use Claude cloud"]') ?? container, "Off"))
+  expect(written).toEqual([
+    { runEnvironments: { update: { id: CLOUD.id, patch: { isDefault: true } } } },
+    { runEnvironments: { update: { id: CLOUD.id, patch: { enabled: false } } } },
+  ])
+})
+
+test("the default environment cannot be turned off, and one that is off cannot be made the default", async () => {
+  const off = { ...CLOUD, enabled: false }
+  const { container } = await open([LOCAL, off])
+  expect(container.querySelector('[aria-label="Claude cloud"]')?.textContent).toContain("Off")
+  expect(container.querySelector('[aria-label="This machine"]')?.textContent).toContain("Default")
+  await act(async () => { useRunEnvironmentsSectionStore.getState().openEnvironment(off.id) })
+  expect(buttonNamed(container, "Make default").disabled).toBe(true)
+  await act(async () => { useRunEnvironmentsSectionStore.getState().openEnvironment(LOCAL_ENVIRONMENT_ID) })
+  expect(buttonNamed(container.querySelector('[aria-label="Use This machine"]') ?? container, "Off").disabled).toBe(true)
+})
