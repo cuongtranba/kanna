@@ -64,7 +64,7 @@ export function shouldCloseFromDragEnd({ startY, lastY, lastT, endY, now }: Drag
 }
 
 function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: () => void }) {
-  const meta = describeMeta(source)
+  const meta = describePreviewMeta(source)
   const dy = SheetBodyStore.useScopedStore((s) => s.dy)
   const patch = SheetBodyStore.useScopedStore((s) => s.patch)
   const startRef = useRef<{ y: number; lastY: number; lastT: number } | null>(null)
@@ -119,7 +119,7 @@ function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: (
         <DialogDescription className="truncate text-13">{meta}</DialogDescription>
       </div>
       <div key={source.id} className="-mx-[18px] min-h-0 flex-1 overflow-y-auto overscroll-contain border-y border-border touch-pan-y [-webkit-overflow-scrolling:touch]" role="region" aria-label="File preview">
-        {createElement(pickBody(source), { source })}
+        <PreviewBody source={source} />
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
         {shareOutcome === "copied" || shareOutcome === "failed" ? (
@@ -160,7 +160,11 @@ function pickBody(source: PreviewSource): React.ComponentType<{ source: PreviewS
   return TextBody
 }
 
-function describeMeta(source: PreviewSource): string {
+export function PreviewBody({ source }: { source: PreviewSource }) {
+  return createElement(pickBody(source), { source })
+}
+
+export function describePreviewMeta(source: PreviewSource): string {
   const { friendlyType } = describeFile(source)
   const size = source.size ? ` · ${formatByteSize(source.size)}` : ""
   return `${friendlyType}${size}`

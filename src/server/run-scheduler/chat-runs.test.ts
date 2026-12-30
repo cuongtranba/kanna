@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
-import { defaultRunEnvironment } from "#shared/run-environments/settings.ts"
+import { CLOUD_ENVIRONMENT_ID, defaultRunEnvironment, LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import { EventStore } from "#server/event-store.ts"
 import type { AgentCoordinatorArgs } from "#server/agent-coordinator-types.ts"
+import { chatEnvironment } from "#server/run-scheduler/chat-runs.ts"
 import { recoverQueuedMessages } from "#server/queued-message-recovery.ts"
 import { hangingClaudeSession } from "#server/test-helpers/hanging-claude-session.ts"
 import { InMemoryStorageBackend } from "#server/test-helpers/in-memory-storage.ts"
@@ -42,6 +43,17 @@ function startKanna(store: EventStore, args: Partial<AgentCoordinatorArgs> = {})
 }
 
 describe("chat runs", () => {
+  test("a chat runs in the environment it chose while that one is on, and in the default environment otherwise", () => {
+    const local = { ...defaultRunEnvironment("local"), isDefault: false }
+    const cloud = { ...defaultRunEnvironment("cloud"), isDefault: true }
+    const placed = (environmentId: string | undefined, environments = [local, cloud]) => chatEnvironment({ environmentId }, environments).id
+    expect(placed(undefined)).toBe(CLOUD_ENVIRONMENT_ID)
+    expect(placed(LOCAL_ENVIRONMENT_ID)).toBe(LOCAL_ENVIRONMENT_ID)
+    expect(placed("removed-environment")).toBe(CLOUD_ENVIRONMENT_ID)
+    expect(placed(LOCAL_ENVIRONMENT_ID, [{ ...local, enabled: false }, cloud])).toBe(CLOUD_ENVIRONMENT_ID)
+    expect(placed(undefined, [])).toBe(LOCAL_ENVIRONMENT_ID)
+  })
+
   test("a run waiting for a slot is still in line, with its origin, after Kanna restarts", async () => {
     const storage = new InMemoryStorageBackend()
     const store = await openStore(storage)

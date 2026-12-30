@@ -6,6 +6,7 @@ import type { ToolRequestStatus, ToolRequestDecision } from "#shared/permission-
 import type { NormalizedToolCall, HydratedToolCall } from "#shared/tool-call-types.ts"
 import type { CodexErrorInfoTag } from "#shared/codex-error-classification.ts"
 import type { CronMode, CronSkipReason } from "#shared/cron/types.ts"
+import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
 import type { InboundHandlerMode } from "#shared/inbound/handler.ts"
 import type { WebhookMode } from "#shared/webhooks/types.ts"
 
@@ -79,6 +80,7 @@ export interface UserPromptEntry extends TranscriptEntryBase {
   unknownSubagentMentions?: Array<{ name: string; raw: string }>
   expandedCommand?: { name: string; kind: SlashCommandKind }
   origin?: CommandOrigin
+  runOrigin?: RunOrigin
   clientSendId?: string
 }
 

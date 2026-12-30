@@ -5,6 +5,7 @@ import { cronModeSchema } from "#shared/cron/types.schema.ts"
 import { inboundHandlerModeSchema } from "#shared/inbound/handler.schema.ts"
 import { jsonObjectSchema, jsonValueSchema } from "#shared/genui/json-schema.ts"
 import { toolRequestDecisionSchema } from "#shared/permission-policy.schema.ts"
+import { RUN_ORIGINS } from "#shared/run-environments/run-origin.ts"
 import { normalizedToolCallSchema } from "#shared/tool-call-types.schema.ts"
 import { chatAttachmentSchema } from "#shared/types.schema.ts"
 import { LOOP_DISARM_REASONS, type TranscriptEntry } from "#shared/transcript-types.ts"
@@ -82,6 +83,7 @@ export const transcriptEntrySchema = z.discriminatedUnion("kind", [
     unknownSubagentMentions: z.array(z.object({ name: z.string(), raw: z.string() })).optional(),
     expandedCommand: z.object({ name: z.string(), kind: z.enum(["command", "skill"]) }).optional(),
     origin: commandOriginSchema.optional(),
+    runOrigin: z.enum(RUN_ORIGINS).optional(),
     clientSendId: z.string().optional(),
   }),
   entry("system_init", {

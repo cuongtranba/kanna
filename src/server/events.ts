@@ -67,12 +67,19 @@ export interface ChatTimingState {
   activeSessionStartedAt: number
   lastTurnStartedAt: number | null
   lastTurnDurationMs: number | null
+  runningTurnOrigin?: RunOrigin
   cumulativeMs: {
     idle: number
     starting: number
     running: number
     failed: number
   }
+}
+
+export interface UnfinishedTurn {
+  chatId: string
+  runOrigin: RunOrigin
+  lastActivityAt: number
 }
 
 export interface PendingChatTool {

@@ -1,4 +1,4 @@
-import { useId, useMemo } from "react"
+import { useMemo } from "react"
 import { BellOff, ShieldAlert, TriangleAlert } from "lucide-react"
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTitleRow, DialogTrigger } from "#client/components/ui/dialog.tsx"
 import { HoverHint } from "#client/components/ui/truncated-text.tsx"
@@ -77,27 +77,21 @@ function emptyFilterCopy(filter: SessionFilter): string {
   }
 }
 
-export interface SessionListProps {
+export interface SessionFiltersProps {
   scope: string
   sessions: readonly SessionEntry[]
-  nowMs: number
   title?: string
-  mutedChatIds?: ReadonlySet<string>
-  onOpenChat: (chatId: string) => void
+  headingId?: string
 }
 
-export function SessionList({ scope, sessions, nowMs, title, mutedChatIds = NO_MUTED, onOpenChat }: SessionListProps) {
+export function SessionFilters({ scope, sessions, title, headingId }: SessionFiltersProps) {
   const view = useSessionScopeStore((state) => state.views[scope] ?? DEFAULT_SCOPE_VIEW)
   const setFilter = useSessionScopeStore((state) => state.setFilter)
-  const showMore = useSessionScopeStore((state) => state.showMore)
-  const headingId = useId()
   const counts = useMemo(() => countSessionsByFilter(sessions), [sessions])
-  const filtered = useMemo(() => sessionsInOrder(sessionsInFilter(sessions, view.filter), view.order), [sessions, view.filter, view.order])
-  const visible = filtered.slice(0, view.visibleLimit)
   const options = <SessionDisplayOptions scope={scope} view={view} inFilterRow={!title} />
 
   return (
-    <section aria-labelledby={title ? headingId : undefined} className="flex min-w-0 flex-col leading-[1.45]">
+    <div className="flex min-w-0 flex-col leading-[1.45]">
       {title ? (
         <div className="mb-[14px] mt-[43px] flex min-w-0 items-center gap-[9px] max-roomy:mt-[30px]">
           <h2 id={headingId} className="min-w-0 truncate text-21 font-semibold tracking-[-0.65px] text-foreground">{title}</h2>
@@ -121,6 +115,27 @@ export function SessionList({ scope, sessions, nowMs, title, mutedChatIds = NO_M
         </div>
         {title ? null : options}
       </div>
+    </div>
+  )
+}
+
+export interface SessionRowsProps {
+  scope: string
+  sessions: readonly SessionEntry[]
+  nowMs: number
+  labelledBy?: string
+  mutedChatIds?: ReadonlySet<string>
+  onOpenChat: (chatId: string) => void
+}
+
+export function SessionRows({ scope, sessions, nowMs, labelledBy, mutedChatIds = NO_MUTED, onOpenChat }: SessionRowsProps) {
+  const view = useSessionScopeStore((state) => state.views[scope] ?? DEFAULT_SCOPE_VIEW)
+  const showMore = useSessionScopeStore((state) => state.showMore)
+  const filtered = useMemo(() => sessionsInOrder(sessionsInFilter(sessions, view.filter), view.order), [sessions, view.filter, view.order])
+  const visible = filtered.slice(0, view.visibleLimit)
+
+  return (
+    <section aria-labelledby={labelledBy} className="flex min-w-0 flex-col leading-[1.45]">
       {visible.length === 0 ? (
         <p className="my-3.5 text-sm leading-[1.65] text-row-meta">{emptyFilterCopy(view.filter)}</p>
       ) : (

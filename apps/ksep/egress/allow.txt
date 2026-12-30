@@ -25,3 +25,4 @@
 ^modelcontextprotocol\.io$
 ^nodejs\.org$
 ^www\.npmjs\.com$
+^antigravity\.google$

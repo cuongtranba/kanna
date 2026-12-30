@@ -363,7 +363,6 @@ export function useAppGlobalState(
 
   useEffect(() => socket.onStatus((status) => useKannaStateStore.getState().setConnectionStatus(status)), [socket])
   useEffect(() => bindPushDeviceIdentity(socket, { storage: localStore }), [socket, localStore])
-  useEffect(() => socket.onStatus((status) => { if (status !== "connected") useCronJobsStore.getState().markUnconfirmed() }), [socket])
   useEffect(() => bindNotificationNavigation(dom), [dom])
 
   useEffect(() => subscribeAppTopics(socket), [socket])

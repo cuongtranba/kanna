@@ -34,7 +34,7 @@ import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, reso
 import { boundaryRefusal, workspaceBoundary } from "#server/harness-boundary.ts"
 import { buildCodexDeveloperInstructions } from "#shared/kanna-system-prompt.ts"
 import { isPeerChatOrigin } from "#shared/command-origin.ts"
-import { runOriginOf } from "#shared/run-environments/run-origin.ts"
+import { isTypedRun, runOriginOf } from "#shared/run-environments/run-origin.ts"
 import { renderPeerPrompt } from "#shared/peer-messaging/render-prompt.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 import { appendTurnError } from "#server/claude-turn-outcome.ts"
@@ -198,6 +198,7 @@ async function startTurnForChatInner(
         steered: args.steered,
         autoContinue: args.autoContinue,
         ...(args.origin ? { origin: args.origin } : {}),
+        ...(isTypedRun(starting.runOrigin) ? {} : { runOrigin: starting.runOrigin }),
         ...(args.clientSendId ? { clientSendId: args.clientSendId } : {}),
         ...(subagentMentions.length > 0 ? { subagentMentions } : {}),
         ...(unknownSubagentMentions.length > 0 ? { unknownSubagentMentions } : {}),

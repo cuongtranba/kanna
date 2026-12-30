@@ -73,7 +73,7 @@ async function tabTo(page: Page, target: Locator, key: "Tab" | "Shift+Tab" = "Ta
 
 async function revealLatest(page: Page, text: string): Promise<void> {
   const target = page.getByText(text).first()
-  await page.mouse.move(DESKTOP.width / 2, DESKTOP.height / 2)
+  await page.locator("[data-transcript-scroller]").hover()
   await expect(async () => {
     await page.mouse.wheel(0, 4_000)
     await expect(target).toBeVisible({ timeout: 500 })
@@ -115,7 +115,6 @@ test("drills down and updates the chart without involving the agent", async ({ p
 })
 
 test("Explain variance sends the agent a message carrying the view's structured context", async ({ page }) => {
-  test.fail(true, "known bug: the message sent from Explain variance never appears in the transcript")
   const report = await openReady(page, REPORT)
   await report.getByRole("button", { name: "Explain variance" }).click()
   await report.getByRole("group", { name: "Send to the agent" }).getByRole("button", { name: "Send" }).click()

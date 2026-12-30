@@ -116,6 +116,45 @@ test("Home lists every project's sessions and tells same-named projects apart", 
   await expect(page.locator("[data-session-row]").filter({ hasText: BETA_TITLE })).toContainText("kanna-app · beta")
 })
 
+test("Home keeps the greeting, the composer and the session filters in view while the sessions scroll", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1100, height: 700 })
+  await page.goto(boot.baseUrl)
+  await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Home" }).click()
+  const rows = page.locator("[data-session-row]")
+  await expect(rows).toHaveCount(SESSIONS.length)
+  await rows.last().scrollIntoViewIfNeeded()
+  await expect(rows.last()).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole("textbox", { name: "What should the session do?" })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole("group", { name: "Filter sessions" })).toBeInViewport({ ratio: 1 })
+  const pinned = await page.locator("[data-pinned]").boundingBox()
+  const firstRow = await rows.first().boundingBox()
+  const lastRow = await rows.last().boundingBox()
+  if (!pinned || !firstRow || !lastRow) throw new Error("Home layout is missing")
+  expect(firstRow.y).toBeLessThan(pinned.y + pinned.height)
+  expect(lastRow.y).toBeGreaterThanOrEqual(pinned.y + pinned.height)
+})
+
+test("Shift+Tab on Home keeps each focused session clear of the pinned composer", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1100, height: 700 })
+  await page.goto(boot.baseUrl)
+  await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Home" }).click()
+  const rows = page.locator("[data-session-row]")
+  await expect(rows).toHaveCount(SESSIONS.length)
+  await rows.last().focus()
+  for (let index = SESSIONS.length - 2; index >= 0; index--) {
+    await page.keyboard.press("Shift+Tab")
+    const row = rows.nth(index)
+    await expect(row).toBeFocused()
+    const pinned = await page.locator("[data-pinned]").boundingBox()
+    const focused = await row.boundingBox()
+    if (!pinned || !focused) throw new Error("Home layout is missing")
+    expect(focused.y).toBeGreaterThanOrEqual(pinned.y + pinned.height)
+  }
+})
+
 test("an address that matches no page says so and leads back to Home", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.goto(`${boot.baseUrl}/nope/nothing`)

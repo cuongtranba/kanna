@@ -24,6 +24,8 @@ export const runEnvironmentPublicSchema = z.object({
   id: z.string(),
   kind: z.enum(ENVIRONMENT_KINDS),
   name: z.string(),
+  enabled: z.boolean(),
+  isDefault: z.boolean(),
   slots: z.number(),
   keptSlots: z.number(),
   providers: z.record(z.enum(RUN_HARNESSES), providerRuleSchema),
@@ -35,6 +37,8 @@ export const runEnvironmentPublicSchema = z.object({
 export const runEnvironmentInputSchema = z.object({ kind: z.literal("cloud") })
 
 export const runEnvironmentPatchSchema = z.object({
+  enabled: z.boolean(),
+  isDefault: z.literal(true),
   slots: z.number(),
   keptSlots: z.number(),
   providers: z.partialRecord(z.enum(RUN_HARNESSES), providerRuleSchema.partial()),

@@ -220,11 +220,10 @@ Three surfaces, all doing the same thing:
   humanized schedule, mode, a live next-fire countdown, last run status, and
   pause / resume / remove buttons.
 - **`/cron list|pause|remove|resume`** — the same operations typed.
-- **The global Cron jobs page** (**Automations** in the sidebar, then **Manage →
-  Cron jobs**, or `/cron` in the address bar): every job across **all** projects
+- **The global Cron jobs page** (**Automations** in the sidebar, then **Cron
+  jobs**, or `/cron` in the address bar): every job across **all** projects
   and chats, grouped by project, with links into each job's chat and the same
-  controls. The **Automations** dialog itself lists the same jobs with pause and
-  resume.
+  controls. The **Automations** page shows how many jobs are armed and paused.
 
 A [board card](/features/boards/) linked to a chat with an armed, unpaused job
 counts down to its next run.

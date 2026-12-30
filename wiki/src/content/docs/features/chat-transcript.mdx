@@ -37,7 +37,7 @@ background thread, code is colored as before.
 
 ## Rich transcript rendering
 
-Tool calls render hydrated with collapsible groups. File diffs render inline. Plan-mode dialogs and interactive prompts get first-class UI with full result display.
+Tool calls render hydrated with collapsible groups. A group reads as one sentence of what the agent did, such as **Searched code, read 3 files, ran 1 command**; open it to see each step as a row. A row names the file, command or page it touched. Click the underlined file name to review that file in the Inspector, or a fetched page's address to open it in a new tab; click anywhere else on the row to see the step's input and result. File diffs render inline. Plan-mode dialogs and interactive prompts get first-class UI with full result display.
 
 <Screenshot
   light="/screenshots/light/tool-calls.png"
@@ -134,21 +134,30 @@ it opens as its own tab. At its narrowest the row of section names scrolls
 sideways, and the commit fields sit below the file list instead of over it. It has
 five sections:
 
+- **Overview** — the first section, one scroll of the session: what it actually
+  runs with (its working folder, agent, plan mode, whether its permissions differ
+  from the project default, the context window, memory files and, in a chat across
+  projects, those projects; nothing is shown for an input Kanna does not know),
+  your MCP servers and whether each is connected, the changed files with their
+  added and removed lines, running tasks and subagent runs, and the latest
+  output. **Open** beside a heading goes to the full section.
 - **Changes** — the checkout's diff, staging and commit, with the repository,
   worktree and branch it belongs to.
 - **Terminal** — the project's terminals; **Show** brings one forward.
 - **Activity** — the session's queued messages, tasks and subagent runs, as
   summaries. A run's full log loads page by page only when you open it.
 - **Artifacts** — the files, code blocks and rendered output the session
-  produced, each with **Jump to source** to scroll the transcript to the message
+  produced. Click a file's or an attachment's name to review it. Each has **Jump to source** to scroll the transcript to the message
   that made it and focus that message, opening a collapsed tool group when the
   message is inside one. If that message is not loaded yet, Kanna says so instead
   of jumping somewhere else. Switching session, or closing or moving that
   session's tab before the message is shown, cancels a jump still waiting.
-- **Context** — what the session actually runs with: its working folder, agent,
-  plan mode, whether its permissions differ from the project default, the context
-  window, memory files and, in a chat across projects, those projects. Nothing is shown
-  for an input Kanna does not know.
+
+Reviewing a file shows it inside the Inspector, in place of the sections: its
+name, type, size and full path, then **Open in editor**, **Jump to source**,
+**Copy path** and **Download**, then the file itself. **Back** returns to the
+section you came from. Choosing a section, or switching session, also closes the
+review.
 
 ## Slash commands & @-mentions
 

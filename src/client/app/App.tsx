@@ -29,7 +29,6 @@ import { followChatInputStorage } from "#client/stores/chatInputStore.ts"
 import { KannaSidebar } from "#client/app/KannaSidebar.tsx"
 import { useSidebarActions } from "#client/app/useSidebarActions.ts"
 import { QuickSwitcher } from "#client/components/quick-switcher/QuickSwitcher.tsx"
-import { AutomationsDialog } from "#client/app/rail/RailAutomationsDialog.tsx"
 import { displayedProject, navigationKeyCommands, workspaceCommands } from "#client/app/workspaceCommands.ts"
 import { useWorkspacePages } from "#client/app/useWorkspacePages.ts"
 import { useKeyCommands } from "#client/hooks/useKeyCommands.ts"
@@ -518,7 +517,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
         onOpenProjectPath={handleQuickSwitcherOpenProjectPath}
         ports={ports}
       />
-      <AutomationsDialog dom={dom} />
       <ChatPolicyDialog
         open={permissionsChatId != null && permissionsChatId === state.activeChatId}
         chatTitle={permissionsChatTitle}

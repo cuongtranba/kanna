@@ -260,6 +260,7 @@ test("a session whose Inspector was left on History still shows its diff when Ch
   await page.goto(`${boot.baseUrl}/chat/${chatOf(OTHER_TITLE)}`)
   await page.getByRole("textbox", { name: "Chat input" }).click()
   await page.keyboard.press("ControlOrMeta+b")
+  await inspector(page).getByRole("tab", { name: "Changes", exact: true }).click()
   const panel = inspector(page).getByRole("tabpanel", { name: "Changes" })
   await panel.getByRole("button", { name: "History", exact: true }).click()
   await expect(panel.getByText("Header.tsx", { exact: true })).toHaveCount(0)
