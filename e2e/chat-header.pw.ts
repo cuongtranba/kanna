@@ -185,7 +185,7 @@ for (const width of [390, 767, 768, 800, 801]) {
         expect(overlaps(a, b), `${names[i]} and ${names[j]} share taps`).toBe(false)
       }
     }
-    if (width <= 800) for (const name of ["Open sidebar", "Attention queue"]) await takesTapsAtEdges(header.getByRole("button", { name, exact: true }))
+    if (width <= 800) for (const name of ["Open sidebar", "Notifications"]) await takesTapsAtEdges(header.getByRole("button", { name, exact: true }))
 
     const reached = new Set<string>()
     await page.locator("body").focus()

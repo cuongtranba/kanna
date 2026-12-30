@@ -53,10 +53,10 @@ test("a session that starts waiting while another is being typed in opens one ba
   await expect(page).toHaveURL(new RegExp("/chat/" + chatOf(TYPING_TITLE) + "$"))
   expect(await composerValue(page)).toEqual({ focused: true, value: DRAFT })
 
-  const queue = page.getByRole("button", { name: "Attention queue" }).filter({ visible: true }).first()
+  const queue = page.getByRole("button", { name: "Notifications", exact: true }).filter({ visible: true }).first()
   await queue.focus()
   await page.keyboard.press("Enter")
-  const dialog = page.getByRole("dialog", { name: "Needs you" })
+  const dialog = page.getByRole("dialog", { name: "Notifications" })
   await expect(dialog).toBeVisible()
   const row = dialog.getByRole("button", { name: new RegExp(WAITING_TITLE) })
   await expect(row).toHaveCount(1)

@@ -244,10 +244,10 @@ test("importing the same Claude sessions again, all at once or by id, adds no se
     const importAll = async () => {
       await page.getByRole("button", { name: "Import Claude sessions" }).first().click()
       await page.getByRole("dialog").getByRole("button", { name: "Import all" }).click()
-      const done = page.getByRole("alertdialog").or(page.getByRole("dialog").filter({ hasText: "Import complete" }))
+      const done = page.getByRole("status").filter({ hasText: "Import complete" })
       await expect(done).toContainText("Import complete")
       const text = (await done.textContent()) ?? ""
-      await done.getByRole("button").first().click()
+      await done.getByRole("button", { name: "Dismiss" }).click()
       await expect(done).toHaveCount(0)
       return text
     }
