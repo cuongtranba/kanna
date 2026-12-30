@@ -135,6 +135,25 @@ test("Home keeps the greeting and the composer in view while the sessions scroll
   expect(lastRow.y).toBeGreaterThanOrEqual(pinned.y + pinned.height)
 })
 
+test("Shift+Tab on Home keeps each focused session clear of the pinned composer", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1100, height: 700 })
+  await page.goto(boot.baseUrl)
+  await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Home" }).click()
+  const rows = page.locator("[data-session-row]")
+  await expect(rows).toHaveCount(SESSIONS.length)
+  await rows.last().focus()
+  for (let index = SESSIONS.length - 2; index >= 0; index--) {
+    await page.keyboard.press("Shift+Tab")
+    const row = rows.nth(index)
+    await expect(row).toBeFocused()
+    const pinned = await page.locator("[data-pinned]").boundingBox()
+    const focused = await row.boundingBox()
+    if (!pinned || !focused) throw new Error("Home layout is missing")
+    expect(focused.y).toBeGreaterThanOrEqual(pinned.y + pinned.height)
+  }
+})
+
 test("an address that matches no page says so and leads back to Home", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.goto(`${boot.baseUrl}/nope/nothing`)
