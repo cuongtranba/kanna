@@ -8,6 +8,49 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.153.0](https://github.com/cuongtranba/kanna/compare/v1.152.3...v1.153.0) (2026-12-30)
+
+
+### Features
+
+* **client:** open the Automations page from the rail instead of a dialog ([#1935](https://github.com/cuongtranba/kanna/issues/1935)) ([58e76b3](https://github.com/cuongtranba/kanna/commit/58e76b3fa1d0878408be057a2f1c963180d40acd))
+* **home:** keep the greeting and composer pinned while sessions scroll ([93f3126](https://github.com/cuongtranba/kanna/commit/93f31266db3dd22056a2a6f9a62c2969e9193d9e))
+* **runs:** turn a run environment off and choose the default one ([af462fa](https://github.com/cuongtranba/kanna/commit/af462fadff0f7e736c00246d779961c476e77c92))
+
+
+### Bug Fixes
+
+* **projects:** re-push local-projects after project commands so a restored folder clears its missing mark ([#1931](https://github.com/cuongtranba/kanna/issues/1931)) ([e194d17](https://github.com/cuongtranba/kanna/commit/e194d1719a0ea2b6fd7107ab226477735e7ae5d3)), refs [#1930](https://github.com/cuongtranba/kanna/issues/1930)
+
+## [1.152.3](https://github.com/cuongtranba/kanna/compare/v1.152.2...v1.152.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **chat:** keep the row being read in place across the phone breakpoint ([#1927](https://github.com/cuongtranba/kanna/issues/1927)) ([b469007](https://github.com/cuongtranba/kanna/commit/b469007a288c9982e77a77e4bb8d70c34ba7f12b))
+
+## [1.152.2](https://github.com/cuongtranba/kanna/compare/v1.152.1...v1.152.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **cloud:** accept the Claude CLI trust prompt when a cloud run starts ([#1925](https://github.com/cuongtranba/kanna/issues/1925)) ([b93a688](https://github.com/cuongtranba/kanna/commit/b93a688d8c0b319bd5589cf97e675b51b6e9ac8f))
+
+## [1.152.1](https://github.com/cuongtranba/kanna/compare/v1.152.0...v1.152.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ksep:** let research reach the Antigravity changelog ([#1921](https://github.com/cuongtranba/kanna/issues/1921)) ([62f97c3](https://github.com/cuongtranba/kanna/commit/62f97c32ec17c45c203490955c88afae4b1777e3)), refs [#1918](https://github.com/cuongtranba/kanna/issues/1918)
+
+## [1.152.0](https://github.com/cuongtranba/kanna/compare/v1.151.1...v1.152.0) (2026-12-29)
+
+
+### Features
+
+* **chat:** give the transcript more of the pane ([#1914](https://github.com/cuongtranba/kanna/issues/1914)) ([59aa8dc](https://github.com/cuongtranba/kanna/commit/59aa8dc91f24fb8b11fa8f48cddca1945c98691c))
+* **rail:** quiet the primary navigation ([#1917](https://github.com/cuongtranba/kanna/issues/1917)) ([58eaee7](https://github.com/cuongtranba/kanna/commit/58eaee72fa35cad7030aa68e6220c92e8c073f47))
+
 ## [1.151.1](https://github.com/cuongtranba/kanna/compare/v1.151.0...v1.151.1) (2026-12-29)
 
 

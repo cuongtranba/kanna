@@ -486,4 +486,11 @@ describe("memory in the instructions", () => {
     expect(buildKannaSystemPromptAppend([], {})).not.toContain("## Memory")
     expect(buildCodexDeveloperInstructions({ globalPromptAppend: "Always TDD." })).not.toContain("## Memory")
   })
+
+  test("a Claude chat is told to load a memory tool's schema before calling it, and a Codex chat, which has no ToolSearch, is not", () => {
+    const claude = buildKannaSystemPromptAppend([], { memory })
+    expect(claude).toContain("select:mcp__kanna__memory_read")
+    expect(claude).toContain('searchTools("mcp__kanna__memory_read")')
+    expect(buildCodexDeveloperInstructions({ memory })).not.toContain("ToolSearch")
+  })
 })

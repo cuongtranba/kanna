@@ -12,6 +12,29 @@ what is waiting, and to change the numbers.
 There are two environments. **This machine** is always there. **Claude cloud**
 appears after you choose **Add environment**.
 
+## Turning an environment off and choosing the default
+
+One environment is the **default**: a chat runs there unless you choose another
+one for it in the composer. **This machine** is the default until you change it.
+Open an environment with **Configure** and choose **Make default** to move the
+default, for example to send every new Claude Code chat to Claude cloud while
+you test it.
+
+**Use this environment** turns an environment off or on. While it is off:
+
+- it is not offered in the composer, and with one environment left the composer
+  shows no choice at all;
+- a chat that chose it runs in the default environment from its next run;
+- its slots, limits and variables are kept, so turning it on again restores them.
+
+Work in progress is not interrupted. The default environment is always on: make
+another environment the default before you turn it off or remove it. Subagents
+still run on this machine, whichever environment is the default.
+
+A chat whose provider cannot run in the default environment, such as Codex with
+Claude cloud as the default, waits and says so. Choose **This machine** for it in
+the composer.
+
 ## Slots
 
 | Setting | Default | What it does |
@@ -86,10 +109,16 @@ run. Kanna pushes a task branch, starts the session, and then watches the branch
 with short `git` calls. When the run is done, its answer, commits and changes
 appear in the chat. The bar above the composer links to the session in Claude.
 
+- Starting a cloud run marks the repository as trusted in the Claude Code CLI,
+  which otherwise asks first. The CLI remembers this, so it also applies when you
+  run `claude` there yourself: the project's settings can then run hooks and
+  pre-approve tools without asking. Use Claude cloud only for repositories you
+  trust.
 - A follow-up message continues the same session.
 - **Continue here** brings the branch and the conversation back to this machine,
   in a worktree.
-- The choice stays with the chat until you change it.
+- The choice stays with the chat until you change it, or until that environment
+  is turned off or removed.
 - Only commits go to the cloud. Uncommitted changes and your environment
   variables do not.
 - **Stop** asks the session to stop; no documented command ends it at once, so

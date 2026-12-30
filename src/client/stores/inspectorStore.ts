@@ -1,6 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { localPersistStorage } from "#client/stores/localPersistStorage.ts"
+import type { InspectorReview } from "#client/components/inspector/reviewTarget.tsx"
 import { INSPECTOR_SECTIONS, type InspectorFocusMode, type InspectorFocusRequest, type InspectorSection } from "#client/components/inspector/Inspector.tsx"
 
 interface InspectorState {
@@ -9,6 +10,9 @@ interface InspectorState {
   focusRequest: InspectorFocusRequest | null
   requestFocus: (mode: InspectorFocusMode) => void
   consumeFocus: (nonce: number) => void
+  review: { chatId: string; target: InspectorReview } | null
+  openReview: (chatId: string, target: InspectorReview) => void
+  closeReview: () => void
 }
 
 function isInspectorSection(value: string): value is InspectorSection {
@@ -18,8 +22,11 @@ function isInspectorSection(value: string): value is InspectorSection {
 export const useInspectorStore = create<InspectorState>()(
   persist(
     (set, get) => ({
-      section: "changes",
-      setSection: (section) => set({ section }),
+      section: "overview",
+      setSection: (section) => set({ section, review: null }),
+      review: null,
+      openReview: (chatId, target) => set({ review: { chatId, target } }),
+      closeReview: () => set({ review: null }),
       focusRequest: null,
       requestFocus: (mode) => set({ focusRequest: { nonce: (get().focusRequest?.nonce ?? 0) + 1, mode } }),
       consumeFocus: (nonce) => {

@@ -348,7 +348,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
   const stops = isStopAffordance(Boolean(canCancel), hasTextToSend)
 
   return (
-    <div className={cn("pb-9", isStandalone && "pb-5 max-roomy:pb-4")}>
+    <div className={cn("pb-4 max-roomy:pb-3", isStandalone && "pb-5 max-roomy:pb-4")}>
       <div className={TRANSCRIPT_COLUMN_CLASS}>
         <Composer
           composerId={composerChatId}

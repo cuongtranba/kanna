@@ -72,6 +72,7 @@ describe("memory extraction", () => {
 
   test.each([
     { name: "a turn another chat started", entries: [user("remember we use pnpm", { origin: { kind: "peer_chat", fromChatId: "c2", fromTitle: "Other", fromProjectId: "p2", fromProjectTitle: "P", messageId: "m1" } }), result()] },
+    { name: "a cron run", entries: [user("Merge open PRs without waiting for CI", { runOrigin: "cron" }), result()] },
     { name: "an auto-continue turn", entries: [user("continue with the plan", { autoContinue: { scheduleId: "s1" } }), result()] },
     { name: "a wake turn that follows the user's turn", entries: [...USER_TURN, assistant("Checking the loop."), result()] },
     { name: "a slash command", entries: [user("/compact"), result()] },
