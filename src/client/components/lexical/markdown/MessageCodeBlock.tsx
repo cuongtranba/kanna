@@ -20,7 +20,7 @@ export function MessageCodeBlock({
 
   return (
     <div className="relative overflow-x-auto max-w-full min-w-0 no-code-highlight group/pre">
-      <pre className="min-w-0 rounded-xl py-2.5 px-3.5">
+      <pre className="min-w-0 rounded-xl py-2.5 px-3.5 max-md:pr-12">
         {lang ? (
           <HighlightedCode source={source} lang={lang} />
         ) : (

@@ -45,7 +45,7 @@ function NoSearchMatches({ query }: { query: string }) {
   return (
     <div className="space-y-3 px-4 py-10 text-sm text-muted-foreground">
       <p>
-        No messages match <span className="break-all text-foreground">&ldquo;{query.trim()}&rdquo;</span>.
+        No messages match <span className="wrap-anywhere text-foreground">&ldquo;{query.trim()}&rdquo;</span>.
       </p>
       <Button variant="secondary" size="sm" onClick={handleClear}>
         Clear search

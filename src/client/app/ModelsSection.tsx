@@ -149,12 +149,12 @@ function ModelRow({
   }, [deleteKey, dom, model.id, model.label, onDelete])
 
   return (
-    <li className="flex items-center gap-3 px-4 py-3" aria-busy={deletePending || undefined}>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{model.label}</span>
-        <span className="truncate font-mono text-xs text-muted-foreground">{model.id}</span>
+    <li className="flex items-center gap-3 px-4 py-3 max-roomy:flex-wrap max-roomy:gap-y-1" aria-busy={deletePending || undefined}>
+      <div className="flex min-w-0 flex-1 flex-col max-roomy:basis-full">
+        <span className="truncate font-medium max-roomy:whitespace-normal max-roomy:[overflow-wrap:anywhere]">{model.label}</span>
+        <span data-model-id className="truncate font-mono text-xs text-muted-foreground max-roomy:whitespace-normal max-roomy:[overflow-wrap:anywhere]">{model.id}</span>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 max-roomy:ml-auto">
         {(model.supportedEfforts?.length ?? 0) > 0 && (
           <span className="rounded bg-muted px-1.5 py-0.5 text-xs">effort</span>
         )}

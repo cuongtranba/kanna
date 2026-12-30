@@ -516,8 +516,8 @@
   Scoped to the drawer range (max-width 800px, RAIL_DRAWER_MAX_WIDTH in
   lib/viewport.ts, Tailwind `max-rail:`) deliberately: the class should never
   appear on a docked-rail viewport, and this media query means a bug that
-  applied it anyway could not move a docked sidebar. The drawer is 250px wide
-  (RAIL_DRAWER_WIDTH_PX), so 100% of its own width is the travel; the scrim
+  applied it anyway could not move a docked sidebar. The drawer is as wide as
+  railDrawerWidth says, so 100% of its own width is the travel; the scrim
   fades with the same progress.
 */
 /*

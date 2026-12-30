@@ -67,7 +67,7 @@ export function MemoryNoteView({ note, notes, position, storeLabel, now, deleteK
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-border pb-4">
         <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <h2 className="min-w-0 break-all font-mono text-[1.3125rem] font-semibold leading-[1.45]">{note.name}</h2>
+            <h2 className="min-w-0 wrap-anywhere font-mono text-[1.3125rem] font-semibold leading-[1.45]">{note.name}</h2>
             <MetaPill className="shrink-0 whitespace-nowrap text-xs">{memoryTypeLabel(note.type)}</MetaPill>
           </div>
           <p className="min-w-0 break-words text-sm text-muted-foreground">{note.description}</p>

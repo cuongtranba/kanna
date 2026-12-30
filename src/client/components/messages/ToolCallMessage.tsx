@@ -200,7 +200,7 @@ export function ToolCallMessage({ message, isLoading = false, localPath, chatId 
   const expandedContent = (
     <VerticalLineContainer className="my-3 text-sm">
       <div className="flex flex-col gap-2">
-        {parts.link?.kind === "file" ? <p className="break-all font-mono text-xs text-muted-foreground">{parts.link.path}</p> : null}
+        {parts.link?.kind === "file" ? <p className="wrap-anywhere font-mono text-xs text-muted-foreground">{parts.link.path}</p> : null}
         {inputView(message)}
         {resultView(message, resultText)}
       </div>
@@ -229,7 +229,7 @@ export function ToolCallMessage({ message, isLoading = false, localPath, chatId 
           </MetaLabel>
         )}
         <ToolRowTarget parts={parts} messageId={message.id} />
-        {parts.hint === "" ? null : <span className="min-w-0 truncate text-13 text-muted-foreground">{parts.hint}</span>}
+        {parts.hint === "" ? null : <span className="min-w-0 truncate text-13 text-muted-foreground max-roomy:shrink-[999]">{parts.hint}</span>}
       </DisclosureRow>
     </MetaRow>
   )
