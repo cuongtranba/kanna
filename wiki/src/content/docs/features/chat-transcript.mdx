@@ -40,9 +40,9 @@ background thread, code is colored as before.
 Tool calls render hydrated with collapsible groups. File diffs render inline. Plan-mode dialogs and interactive prompts get first-class UI with full result display.
 
 <Screenshot
-  light="/screenshots/light/transcript-tool-call.png"
-  dark="/screenshots/dark/transcript-tool-call.png"
-  alt="Expanded tool call group"
+  light="/screenshots/light/tool-calls.png"
+  dark="/screenshots/dark/tool-calls.png"
+  alt="Expanded tool call group in a session"
 />
 
 ## Inline diff viewer
@@ -50,9 +50,9 @@ Tool calls render hydrated with collapsible groups. File diffs render inline. Pl
 File diffs and commit diffs render directly in the transcript — no need to switch contexts.
 
 <Screenshot
-  light="/screenshots/light/transcript-tool-call.png"
-  dark="/screenshots/dark/transcript-tool-call.png"
-  alt="Inline diff viewer"
+  light="/screenshots/light/session.png"
+  dark="/screenshots/dark/session.png"
+  alt="Inline diff of an edit in the transcript"
 />
 
 ## Embedded terminal
@@ -64,12 +64,6 @@ are looking at with WebGL, so heavy output and scrolling take less processor tim
 uses more graphics memory, and a hidden terminal gives its share back. Columns are a
 little narrower, so more of them fit. The option is experimental and off by default. If
 WebGL is missing or stops working, the terminal is drawn as before and keeps its text.
-
-<Screenshot
-  light="/screenshots/light/chat-transcript.png"
-  dark="/screenshots/dark/chat-transcript.png"
-  alt="Embedded xterm terminal panel"
-/>
 
 ## Split panes & tabs
 
@@ -125,6 +119,12 @@ Below it, the session's project, title and **Conversation**, **Changes** and
 the session from anywhere in a long one. In a pane shorter than 600 px they
 scroll away with the transcript instead, which leaves the room to the messages.
 
+<Screenshot
+  light="/screenshots/light/changes.png"
+  dark="/screenshots/dark/changes.png"
+  alt="The Changes tab of a session, listing each changed file with its diff"
+/>
+
 ## Inspector
 
 The Inspector opens beside the session it inspects, in the pane next to it, and
@@ -155,9 +155,9 @@ five sections:
 The composer offers in-place pickers for slash commands, file mentions, project mentions, and subagent mentions. `@project/<name>` lets the chat [work in another project too](/features/multi-project-chats/). `/clear`, `/compact` and `/cron` are Kanna's own — see [Slash commands](/features/slash-commands/).
 
 <Screenshot
-  light="/screenshots/light/composer.png"
-  dark="/screenshots/dark/composer.png"
-  alt="@-mention picker open in composer"
+  light="/screenshots/light/composer-mention.png"
+  dark="/screenshots/dark/composer-mention.png"
+  alt="@-mention picker open in the composer, listing subagents"
 />
 
 ## Plan mode
@@ -169,20 +169,14 @@ You do not have to switch plan mode on first. When you ask a Claude chat for a p
 A plan or question waiting for your answer is still there when the browser reconnects. A server restart does not keep it; ask the agent again after a restart. You can also answer a question by typing in the composer: on chats that run on the Claude Agent SDK, a plain text message closes the question card and the agent reads it as your reply. This needs a Claude Code version that supports it; otherwise the message waits in the queue.
 
 <Screenshot
-  light="/screenshots/light/composer.png"
-  dark="/screenshots/dark/composer.png"
-  alt="Plan-mode approval dialog"
+  light="/screenshots/light/plan-approval.png"
+  dark="/screenshots/dark/plan-approval.png"
+  alt="A plan waiting for approval, with Approve, Approve & Clear and Suggest Edits"
 />
 
 ## Subagent orchestration
 
 `@agent/<name>` is a hint to the main agent. The main agent decides whether to delegate via `mcp__kanna__delegate_subagent`. Runs are tracked live.
-
-<Screenshot
-  light="/screenshots/light/chat-subagent.png"
-  dark="/screenshots/dark/chat-subagent.png"
-  alt="Live subagent activity label"
-/>
 
 See [Subagent Delegation](/guides/user/subagents/) for the full pattern.
 

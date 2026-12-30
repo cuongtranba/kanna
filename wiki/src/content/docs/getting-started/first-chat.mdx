@@ -12,21 +12,21 @@ After [installing](/getting-started/install/) Kanna, run `kanna` from any direct
 Kanna discovers projects from your Claude and Codex local history and lists them under **Projects**; opening one saves it. For any other folder, choose **Add project…** in the project picker on Home.
 
 <Screenshot
-  light="/screenshots/light/sidebar-projects.png"
-  dark="/screenshots/dark/sidebar-projects.png"
-  alt="Sidebar with project groups"
+  light="/screenshots/light/projects.png"
+  dark="/screenshots/dark/projects.png"
+  alt="Projects directory with a card per project"
 />
 
 ## Start a chat
 
-Click the first entry at the top of the sidebar. It reads **New session**. With a project open it opens an empty chat there at once, and its tooltip says nothing runs until you send; otherwise it opens **Home**, where you describe the work and press **Start and send**. Kanna finds the project for the message and asks you when it is not sure; you can also choose the project yourself. Home stays open after you send, so you can start another session at once; press **Open session** or pick it from the list to follow it. **New Chat** under a project in the **By project** view does the same for that project. The composer accepts plain text, slash commands (`/`), and file/subagent mentions (`@`).
+Click the first entry at the top of the sidebar. It reads **New session**. With a project open it opens an empty chat there at once, and its tooltip says nothing runs until you send; otherwise it opens **Home**, where you describe the work and press **Start and send**. Kanna finds the project for the message and asks you when it is not sure; you can also choose the project yourself. Home stays open after you send, so you can start another session at once; press **Open session** or pick it from the list to follow it. **New chat** under a project in the **By project** view does the same for that project. The composer accepts plain text, slash commands (`/`), and file/subagent mentions (`@`).
 
 If you open a new chat and leave it without typing anything, Kanna deletes it a few seconds later, so empty chats don't pile up in the sidebar. A chat with an unsent draft is kept.
 
 <Screenshot
-  light="/screenshots/light/composer.png"
-  dark="/screenshots/dark/composer.png"
-  alt="Composer with slash command picker"
+  light="/screenshots/light/home.png"
+  dark="/screenshots/dark/home.png"
+  alt="Home with the start composer and the list of sessions"
 />
 
 ## Send a turn
@@ -34,9 +34,9 @@ If you open a new chat and leave it without typing anything, Kanna deletes it a 
 Type a prompt and press Enter. The agent runs in the background; tool calls render inline in the transcript.
 
 <Screenshot
-  light="/screenshots/light/transcript-tool-call.png"
-  dark="/screenshots/dark/transcript-tool-call.png"
-  alt="Expanded tool call group in transcript"
+  light="/screenshots/light/tool-calls.png"
+  dark="/screenshots/dark/tool-calls.png"
+  alt="Expanded tool call group in a session"
 />
 
 Next: [add a Claude OAuth token](/getting-started/oauth-pool-setup/) so Kanna
