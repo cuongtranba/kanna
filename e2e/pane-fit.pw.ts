@@ -305,29 +305,29 @@ function onScreenWithin(element: Element, container: string) {
   }
 }
 
-test("at the 360 px minimum the Inspector shows all five sections without scrolling, keeps the selected one whole, and reaches Context by keyboard", async ({ page }) => {
+test("at the 360 px minimum the Inspector shows all five sections without scrolling, keeps the selected one whole, and reaches Artifacts by keyboard", async ({ page }) => {
   await threeColumns(page)
   const box = await inspector(page).boundingBox()
   expect(Math.round(box?.width ?? 0)).toBeLessThan(420)
   const tabs = inspector(page).getByRole("tab")
-  await expect(tabs).toHaveText(["Changes", "Terminal", "Activity", "Artifacts", "Context"])
+  await expect(tabs).toHaveText(["Overview", "Changes", "Terminal", "Activity", "Artifacts"])
   for (const tab of await tabs.all()) {
     expect(await tab.evaluate(onScreenWithin, "[role=tablist]")).toEqual({ label: await tab.innerText(), whole: true, hit: true, clipped: false })
   }
   await inspector(page).locator("[role=tab][aria-selected=true]").focus()
   await page.keyboard.press("Home")
   for (let step = 0; step < 4; step += 1) await page.keyboard.press("ArrowRight")
-  const context = inspector(page).getByRole("tab", { name: "Context" })
+  const context = inspector(page).getByRole("tab", { name: "Artifacts" })
   await expect(context).toHaveAttribute("aria-selected", "true")
   await expect(context).toBeFocused()
-  expect(await context.evaluate(onScreenWithin, "[role=tablist]")).toEqual({ label: "Context", whole: true, hit: true, clipped: false })
+  expect(await context.evaluate(onScreenWithin, "[role=tablist]")).toEqual({ label: "Artifacts", whole: true, hit: true, clipped: false })
 })
 
 test("on a touch screen at the 360 px minimum each Inspector section opens with a tap", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true })
   const page = await context.newPage()
   await threeColumns(page)
-  for (const name of ["Context", "Artifacts", "Activity", "Terminal", "Changes"]) {
+  for (const name of ["Artifacts", "Activity", "Terminal", "Changes", "Overview"]) {
     const tab = inspector(page).getByRole("tab", { name })
     await tab.tap()
     await expect(tab).toHaveAttribute("aria-selected", "true")

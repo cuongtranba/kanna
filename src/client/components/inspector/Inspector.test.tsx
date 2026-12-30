@@ -5,7 +5,8 @@ import type { ChatHistoryPage, HydratedTranscriptMessage, SubagentRunSummary, Tr
 import { buttonNamed, clickOn, mountView, type MountedView } from "#client/lib/testing/mountView.tsx"
 import { useInspectorActivityStore } from "#client/stores/inspectorActivityStore.ts"
 import { useTranscriptJumpStore } from "#client/stores/transcriptJumpStore.ts"
-import { ActivityPanel, ArtifactsPanel, ContextPanel, Inspector, TerminalPanel, type InspectorSection } from "#client/components/inspector/Inspector.tsx"
+import { InspectorReviewProvider, type InspectorReview } from "#client/components/inspector/reviewTarget.tsx"
+import { ActivityPanel, ArtifactsPanel, Inspector, SessionContext, TerminalPanel, type InspectorSection } from "#client/components/inspector/Inspector.tsx"
 
 let view: MountedView | null = null
 
@@ -34,22 +35,43 @@ test("the inspector names the session and checkout it describes, offers five sec
     section: "activity",
     onSectionChange: (section: InspectorSection) => picked.push(section),
     onClose: () => closed.push("close"),
-    panels: { changes: "changes body", terminal: "terminal body", activity: "activity body", artifacts: "artifacts body", context: "context body" },
+    panels: { overview: "overview body", changes: "changes body", terminal: "terminal body", activity: "activity body", artifacts: "artifacts body" },
     focusRequest: null,
     onFocusRequestHandled: () => {},
   }))
   const region = view.container.querySelector('[role="region"][aria-label="Inspector"]')
   expect(region?.textContent).toContain("Review sidebar layout")
   expect(region?.textContent).toContain("kanna-app · alpha · main checkout")
-  expect(sectionTabs(view.container)).toEqual(["Changes", "Terminal", "Activity*", "Artifacts", "Context"])
+  expect(sectionTabs(view.container)).toEqual(["Overview", "Changes", "Terminal", "Activity*", "Artifacts"])
   expect(view.container.querySelector('[role="tabpanel"]')?.textContent).toBe("activity body")
   const selected = view.container.querySelector('[role="tab"][aria-selected="true"]')
   if (!selected) throw new Error("no selected tab")
   await pressKey(selected, "ArrowRight")
   await pressKey(selected, "Home")
-  expect(picked).toEqual(["artifacts", "changes"])
+  expect(picked).toEqual(["artifacts", "overview"])
   await clickOn(buttonNamed(view.container, "Close inspector"))
   expect(closed).toEqual(["close"])
+})
+
+test("a review takes the place of the sections until it is closed, and the session stays named above it", async () => {
+  const props = {
+    owner: { title: "Review sidebar layout", checkoutLabel: null },
+    section: "overview" as const,
+    onSectionChange: () => {},
+    onClose: () => {},
+    panels: { overview: "overview body", changes: "", terminal: "", activity: "", artifacts: "" },
+    focusRequest: null,
+    onFocusRequestHandled: () => {},
+  }
+  view = await mountView(createElement(Inspector, { ...props, review: "reviewing rail.ts" }))
+  const region = view.container.querySelector('[role="region"][aria-label="Inspector"]')
+  expect(region?.textContent).toContain("Review sidebar layout")
+  expect(region?.textContent).toContain("reviewing rail.ts")
+  expect(view.container.querySelector('[role="tablist"]')?.hasAttribute("hidden")).toBe(true)
+  expect(view.container.querySelector('[role="tabpanel"]')?.hasAttribute("hidden")).toBe(true)
+  await view.render(createElement(Inspector, props))
+  expect(view.container.querySelector('[role="tablist"]')?.hasAttribute("hidden")).toBe(false)
+  expect(view.container.querySelector('[role="tabpanel"]')?.textContent).toBe("overview body")
 })
 
 test("without a session the inspector says so instead of naming one", async () => {
@@ -58,7 +80,7 @@ test("without a session the inspector says so instead of naming one", async () =
     section: "changes",
     onSectionChange: () => {},
     onClose: () => {},
-    panels: { changes: "", terminal: "", activity: "", artifacts: "", context: "" },
+    panels: { overview: "", changes: "", terminal: "", activity: "", artifacts: "" },
     focusRequest: null,
     onFocusRequestHandled: () => {},
   }))
@@ -160,6 +182,22 @@ test("artifacts index the session's rendered output and code by message, name wr
   ])
 })
 
+test("a written file and an attachment open for review from their names, while rendered output only jumps to its source", async () => {
+  const reviewed: InspectorReview[] = []
+  view = await mountView(createElement(InspectorReviewProvider, {
+    onReview: (review: InspectorReview) => { reviewed.push(review) },
+    children: createElement(ArtifactsPanel, { viewer: { chatId: "chat-a", paneId: "pane-left" }, localPath: "/work/app", messages: ARTIFACT_MESSAGES }),
+  }))
+  await clickOn(buttonNamed(view.container, "Review src/rail.ts"))
+  await clickOn(buttonNamed(view.container, "Review rail.png"))
+  expect(reviewed.map((review) => [review.source.displayName, review.path, review.messageId])).toEqual([
+    ["rail.ts", "/work/app/src/rail.ts", "m-write"],
+    ["rail.png", "/work/app/rail.png", "m-user"],
+  ])
+  const diagram = view.container.querySelector('[data-artifact-id="m-diagram:0"]')
+  expect(diagram?.querySelector("button[data-artifact-label]")).toBeNull()
+})
+
 test("Jump to source asks the transcript for that exact message and says when it is not in the loaded history", async () => {
   view = await mountView(createElement(ArtifactsPanel, { viewer: { chatId: "chat-a", paneId: "pane-left" }, localPath: "/work/app", messages: ARTIFACT_MESSAGES }))
   const row = view.container.querySelector('[data-artifact-id="m-diagram:0"]')
@@ -172,9 +210,9 @@ test("Jump to source asks the transcript for that exact message and says when it
   expect(row.textContent).toContain("Not in the loaded transcript")
 })
 
-test("context shows only the inputs the session actually reports", async () => {
+test("the session context shows only the inputs the session actually reports", async () => {
   const runtime = { localPath: "/work/alpha/kanna-app", provider: "claude" as const, planMode: true, policyOverride: null }
-  view = await mountView(createElement(ContextPanel, {
+  view = await mountView(createElement(SessionContext, {
     runtime,
     entries: [
       { _id: "mem", createdAt: 1, kind: "memory_loaded", path: "/work/alpha/kanna-app/CLAUDE.md" },
@@ -189,7 +227,7 @@ test("context shows only the inputs the session actually reports", async () => {
   expect(text).toContain("CLAUDE.md")
   expect(text).toContain("42k of 200k tokens")
   view.unmount()
-  view = await mountView(createElement(ContextPanel, { runtime: { ...runtime, planMode: false }, entries: [], resolvedBindings: [] }))
+  view = await mountView(createElement(SessionContext, { runtime: { ...runtime, planMode: false }, entries: [], resolvedBindings: [] }))
   expect(view.container.textContent).toContain("No context usage reported yet")
   expect(view.container.textContent).not.toContain("tokens")
 })
