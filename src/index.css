@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant tall (@media (min-height: 40rem));
 
 @font-face {
   font-family: "Body";
