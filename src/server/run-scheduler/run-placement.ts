@@ -8,6 +8,7 @@ import type { ActiveTurn, ClaudeSessionState } from "#server/claude-session-stat
 import { recordTurnError } from "#server/claude-turn-outcome.ts"
 import type { CloudRuns } from "#server/cloud-runs/cloud-runs.ts"
 import type { EventStore } from "#server/event-store.ts"
+import { askInChat, type PendingToolSlots } from "#server/pending-tool-slot.ts"
 import { chatEnvironment, chatRun } from "#server/run-scheduler/chat-runs.ts"
 import type { LiveRun, RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
 import type { RunQuotas } from "#server/run-quotas/run-quotas.ts"
@@ -25,8 +26,9 @@ export interface PlacedChats {
   store: EventStore
   cloudRuns: CloudRuns | null
   runQuotas: RunQuotas | null
-  runs: Pick<RunScheduler, "close" | "notify" | "runningRuns" | "waitingRuns" | "blockedRuns">
+  runs: Pick<RunScheduler, "close" | "notify" | "whileBlocked" | "runningRuns" | "waitingRuns" | "blockedRuns">
   activeTurns: Map<string, ActiveTurn>
+  pendingTools: PendingToolSlots
   environmentOf: (chatId: string) => Pick<RunEnvironmentPublic, "id">
   findLastUserMessageId: (chatId: string) => string | null
   runTurn: (active: ActiveTurn) => void
@@ -77,7 +79,7 @@ async function resumeCloudTurns(chats: PlacedChats): Promise<void> {
     const active: ActiveTurn = {
       chatId: chat.id,
       provider: "claude",
-      turn: cloudRuns.resumeTurn(chat.id, run),
+      turn: cloudRuns.resumeTurn(chat.id, run, askInChat(chats, chat.id, "claude")),
       startedAt: run.startedAt,
       model: run.model,
       planMode: false,

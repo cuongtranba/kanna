@@ -21,16 +21,18 @@ import {
 import { mapClaudeRecordsToEntries, sourceUuidsOfEntries } from "#server/claude-session-mapper.ts"
 import type { ClaudeSessionRecord } from "#server/claude-session-types.ts"
 import type { CloudCli } from "#server/cloud-runs/cloud-cli.ts"
-import { attachmentsForCloud, cloudPrompt, reportIn, runIdLine, STOP_MESSAGE, subjectOf, type CloudReport, type PushedCommit } from "#server/cloud-runs/cloud-report.ts"
+import { answerPrompt, attachmentsForCloud, cloudPrompt, questionIn, reportIn, runIdLine, STOP_MESSAGE, subjectOf, type CloudReport, type PushedCommit } from "#server/cloud-runs/cloud-report.ts"
 import { CloudRunRefused } from "#server/cloud-runs/cloud-run-refused.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
 import type { EventStore } from "#server/event-store.ts"
 import type { ChatRecord } from "#server/events.ts"
 import type { HarnessEvent, HarnessTurn } from "#server/harness-types.ts"
+import type { AskUser } from "#server/pending-tool-slot.ts"
 import { defaultSchedule } from "#server/service-bus/scheduler.ts"
 
 const FAST_WATCH_MS = 10 * 60_000
 const TRANSCRIPT_WATCH_MS = 5_000
+const LAST_WORDS_READS = 12
 const QUIET_NOTICE_MS = 30 * 60_000
 const LOST_AFTER_MS = 24 * 60 * 60_000
 
@@ -41,12 +43,15 @@ export interface CloudTurnRequest {
   readonly withHistory: (text: string) => string
   readonly model: string
   readonly runOrigin: RunOrigin
+  readonly ask: AskUser
 }
+
+type CloudMessage = Pick<CloudTurnRequest, "chatId" | "text" | "attachments" | "model" | "runOrigin">
 
 export interface CloudRunsPorts {
   readonly store: Pick<
     EventStore,
-    | "getChat" | "getProject" | "getMessages" | "requireChat" | "appendMessage" | "setCloudRun" | "setSessionTokenForProvider"
+    | "getChat" | "getProject" | "getEntriesSince" | "requireChat" | "appendMessage" | "setCloudRun" | "setSessionTokenForProvider"
     | "attachChatProjects" | "setChatEnvironment"
   >
   readonly cli: CloudCli
@@ -73,6 +78,17 @@ function isPrompt(record: ClaudeSessionRecord): boolean {
   return record.type === "user" && typeof record.content === "string"
 }
 
+function canAsk(runOrigin: RunOrigin): boolean {
+  return runOrigin !== "cron"
+}
+
+function startOf(records: readonly ClaudeSessionRecord[], startedAt: number): number {
+  return records.reduce((earliest, { timestamp }) => {
+    const at = Date.parse(timestamp ?? "")
+    return at < earliest ? at : earliest
+  }, startedAt)
+}
+
 function pushedNotice(commits: readonly PushedCommit[]): string {
   return `Pushed ${commits.map((commit) => `${commit.sha.slice(0, 8)} ${subjectOf(commit)}`).join(", ")}`
 }
@@ -91,14 +107,14 @@ export class CloudRuns {
     const resumable = this.sessionToContinue(chat)
     try {
       const run = resumable ? await this.continueSession(resumable, request) : await this.launch(chat, request)
-      return this.watch(request.chatId, run)
+      return this.watch(request.chatId, run, request.ask)
     } catch (error) {
       throw error instanceof CloudRunRefused ? error : new CloudRunRefused(errorMessage(toError(error)))
     }
   }
 
-  resumeTurn(chatId: string, run: CloudRun): HarnessTurn {
-    return this.watch(chatId, run)
+  resumeTurn(chatId: string, run: CloudRun, ask: AskUser): HarnessTurn {
+    return this.watch(chatId, run, ask)
   }
 
   async continueHere(chatId: string): Promise<void> {
@@ -155,7 +171,7 @@ export class CloudRuns {
       const attachmentsBranch = await this.sendAttachments(chat.id, checkout.folder, runId, request.attachments)
       const session = await cli.createSession({
         cwd: checkout.folder,
-        prompt: cloudPrompt({ request: request.withHistory(request.text), runId, branch, attachmentsBranch }),
+        prompt: cloudPrompt({ request: request.withHistory(request.text), runId, branch, attachmentsBranch, canAsk: canAsk(request.runOrigin) }),
         name: chat.title,
         model: request.model,
       })
@@ -181,7 +197,7 @@ export class CloudRuns {
     }
   }
 
-  private async continueSession(previous: CloudRun & { sessionId: string }, request: CloudTurnRequest): Promise<CloudRun> {
+  private async continueSession(previous: CloudRun & { sessionId: string }, request: CloudMessage): Promise<CloudRun> {
     const folder = this.folderOf(request.chatId)
     const heads = await readRemoteHeads(folder, previous.branch)
     if (!heads) throw new CloudRunRefused("GitHub cannot be reached from this machine, so nothing was sent to Claude cloud.")
@@ -197,7 +213,7 @@ export class CloudRuns {
       const attachmentsBranch = await this.sendAttachments(request.chatId, folder, runId, request.attachments)
       await cli.sendMessage({
         sessionId: previous.sessionId,
-        text: cloudPrompt({ request: request.text, runId, branch: previous.branch, attachmentsBranch }),
+        text: cloudPrompt({ request: request.text, runId, branch: previous.branch, attachmentsBranch, canAsk: canAsk(request.runOrigin) }),
         cwd: folder,
       })
     } catch (error) {
@@ -209,9 +225,9 @@ export class CloudRuns {
     return run
   }
 
-  private freshRun(request: CloudTurnRequest, runId: string, sha: string) {
+  private freshRun(request: CloudMessage, runId: string, sha: string) {
     const now = this.ports.now()
-    return { runId, baseSha: sha, seenSha: sha, startedAt: now, lastPushAt: now, model: request.model, runOrigin: request.runOrigin }
+    return { runId, baseSha: sha, seenSha: sha, startedAt: now, lastPushAt: now, model: request.model, runOrigin: request.runOrigin, awaitsAnswer: false }
   }
 
   private async sendAttachments(chatId: string, folder: string, runId: string, attachments: readonly ChatAttachment[]): Promise<string | null> {
@@ -235,39 +251,42 @@ export class CloudRuns {
     await this.ports.store.appendMessage(chatId, timestamped({ kind: "status", status: text, persistent: true, tone }))
   }
 
-  private watch(chatId: string, run: CloudRun): HarnessTurn {
+  private watch(chatId: string, run: CloudRun, ask: AskUser): HarnessTurn {
     const stop = new AbortController()
     return {
       provider: "claude",
-      stream: this.eventsOf(chatId, run, stop.signal),
+      stream: this.eventsOf(chatId, run, ask, stop.signal),
       interrupt: async () => {
         stop.abort()
-        await this.askToStop(chatId, run)
+        await this.askToStop(chatId)
       },
       close: () => { stop.abort() },
     }
   }
 
-  private async askToStop(chatId: string, run: CloudRun): Promise<void> {
+  private async askToStop(chatId: string): Promise<void> {
     const { store, cli } = this.ports
-    const current = store.getChat(chatId)?.cloudRun
-    if (current?.runId === run.runId) await store.setCloudRun(chatId, { ...current, state: "ended" })
+    const run = store.getChat(chatId)?.cloudRun
+    if (!run || run.state === "ended") return
+    await store.setCloudRun(chatId, { ...run, state: "ended", awaitsAnswer: false })
     await this.dropAttachments(chatId, run.attachmentsBranch)
-    if (run.sessionId === null) return
+    if (run.sessionId === null || run.awaitsAnswer) return
     await this.note(chatId, "Kanna stopped waiting for this run and asked the cloud session to stop. Open it in Claude to make sure it did.")
     await cli.sendMessage({ sessionId: run.sessionId, text: STOP_MESSAGE, cwd: this.folderOf(chatId) }).catch(async (error: Error) => {
       await this.note(chatId, `The cloud session could not be asked to stop and may still be working. ${errorMessage(error)}`)
     })
   }
 
-  private transcriptOf(chatId: string, sessionId: string | null) {
+  private transcriptOf(chatId: string, { sessionId, startedAt }: CloudRun) {
     const { store, cli } = this.ports
-    const shown = sourceUuidsOfEntries(store.getMessages(chatId))
+    let shown: Set<string> | null = null
+    let turnOver = false
     let resumeAt: string | null = null
     let readable = sessionId !== null
     let refusalNoted = false
     return {
       watchDelay: (branchDelay: number) => (readable ? Math.min(TRANSCRIPT_WATCH_MS, branchDelay) : branchDelay),
+      isOver: () => !readable || turnOver,
       news: async (): Promise<HarnessEvent[]> => {
         if (sessionId === null) return []
         const transcript = await cli.readTranscript({ sessionId, resumeAt }).catch((error: Error) => {
@@ -282,21 +301,63 @@ export class CloudRuns {
           return [status(`${transcript.reason} Kanna shows the pushes and the answer of this run, but not its messages as they happen.`)]
         }
         resumeAt = transcript.resumeAt
-        const unseen = transcript.records.filter((record) => record.uuid !== undefined && !shown.has(record.uuid))
-        for (const record of unseen) if (record.uuid !== undefined) shown.add(record.uuid)
-        return mapClaudeRecordsToEntries(unseen.filter((record) => !isPrompt(record))).map((entry) => ({ type: "transcript", entry }))
+        if (transcript.records.length === 0) return []
+        const last = transcript.records.filter((record) => record.type === "user" || record.type === "assistant").at(-1)
+        if (last) turnOver = last.type === "assistant" && last.stopReason === "end_turn"
+        const known = shown ?? sourceUuidsOfEntries(store.getEntriesSince(chatId, startOf(transcript.records, startedAt)))
+        shown = known
+        const unseen = transcript.records.filter((record) => record.uuid !== undefined && !known.has(record.uuid))
+        for (const record of unseen) if (record.uuid !== undefined) known.add(record.uuid)
+        return mapClaudeRecordsToEntries(unseen.filter((record) => !isPrompt(record)))
+          .map((entry) => ({ type: "transcript", entry: { ...entry, messageId: entry._id } }))
       },
     }
   }
 
-  private async *eventsOf(chatId: string, started: CloudRun, signal: AbortSignal): AsyncGenerator<HarnessEvent> {
+  private async *lastWords(transcript: ReturnType<CloudRuns["transcriptOf"]>, signal: AbortSignal): AsyncGenerator<HarnessEvent> {
+    for (let read = 1; ; read += 1) {
+      yield* await transcript.news()
+      if (transcript.isOver() || read === LAST_WORDS_READS) return
+      await this.ports.wait(TRANSCRIPT_WATCH_MS, signal)
+      if (signal.aborted) return
+    }
+  }
+
+  private async *handBack(
+    chatId: string, run: CloudRun, report: CloudReport, head: string, ask: AskUser, signal: AbortSignal,
+  ): AsyncGenerator<HarnessEvent, CloudRun | null> {
+    const { store, now } = this.ports
+    const question = canAsk(run.runOrigin) ? questionIn(report, run.runId) : null
+    if (!run.awaitsAnswer) {
+      const text = await this.reportText(report, this.folderOf(chatId), run, head)
+      yield { type: "transcript", entry: timestamped({ kind: "assistant_text", text }) }
+      if (question) yield { type: "transcript", entry: timestamped({ kind: "tool_call", tool: question }) }
+      await this.dropAttachments(chatId, run.attachmentsBranch)
+    }
+    let answer: string | null = null
+    if (question) {
+      await store.setCloudRun(chatId, { ...run, attachmentsBranch: undefined, awaitsAnswer: true })
+      answer = answerPrompt(question, await ask({ tool: question }))
+      if (signal.aborted) return null
+    }
+    const ended: CloudRun = { ...run, seenSha: head, lastPushAt: now(), attachmentsBranch: undefined, awaitsAnswer: false, state: "ended" }
+    await store.setCloudRun(chatId, ended)
+    if (answer !== null && ended.sessionId !== null) {
+      const { sessionId, model, runOrigin } = ended
+      return this.continueSession({ ...ended, sessionId }, { chatId, text: answer, attachments: [], model, runOrigin })
+    }
+    yield result(report.reply, report.outcome === "failed", now() - run.startedAt)
+    return null
+  }
+
+  private async *eventsOf(chatId: string, started: CloudRun, ask: AskUser, signal: AbortSignal): AsyncGenerator<HarnessEvent> {
     const { store, now, wait } = this.ports
     const repo = this.folderOf(chatId)
     let run = started
     let quietNoted = false
     let seenSessionHeads = ""
     let sinceBranchReadMs = 0
-    const transcript = this.transcriptOf(chatId, started.sessionId)
+    const transcript = this.transcriptOf(chatId, started)
     const save = async (change: Partial<CloudRun>) => {
       run = { ...run, ...change }
       await store.setCloudRun(chatId, run)
@@ -340,18 +401,18 @@ export class CloudRuns {
         if (signal.aborted) return
         if (commits === null) continue
         quietNoted = false
-        if (commits.length > 0) yield status(pushedNotice(commits), "info")
+        if (commits.length > 0 && !run.awaitsAnswer) yield status(pushedNotice(commits), "info")
         const report = reportIn(commits, run.runId)
-        const pushed = { seenSha: heads.branchHead, lastPushAt: now() }
         if (!report) {
-          await save(pushed)
+          await save({ seenSha: heads.branchHead, lastPushAt: now() })
           continue
         }
-        yield* await transcript.news()
-        yield { type: "transcript", entry: timestamped({ kind: "assistant_text", text: await this.reportText(report, repo, run, heads.branchHead) }) }
-        await save({ ...pushed, state: "ended" })
-        yield result(report.reply, report.outcome === "failed", now() - run.startedAt)
-        return
+        yield* this.lastWords(transcript, signal)
+        if (signal.aborted) return
+        const next = yield* this.handBack(chatId, run, report, heads.branchHead, ask, signal)
+        if (next === null) return
+        run = next
+        continue
       }
       const quietMs = now() - run.lastPushAt
       if (quietMs >= LOST_AFTER_MS) {

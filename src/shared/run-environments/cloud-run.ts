@@ -15,6 +15,7 @@ export interface CloudRun {
   readonly lastPushAt: number
   readonly model: string
   readonly runOrigin: RunOrigin
+  readonly awaitsAnswer?: boolean
 }
 
 export type CloudRunView = Pick<CloudRun, "state" | "sessionUrl" | "branch" | "startedAt" | "lastPushAt">

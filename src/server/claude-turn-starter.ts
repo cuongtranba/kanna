@@ -10,11 +10,9 @@ import {
 import { isClaudeSdkProvider } from "#server/provider-catalog.ts"
 import type { ChatRecord } from "#server/events.ts"
 import type { ActiveTurn, StartingTurn } from "#server/claude-session-state.ts"
-import type { JsonValue } from "#shared/json.ts"
 import {
   interruptWithGrace,
   type HarnessTurn,
-  type HarnessToolRequest,
 } from "#server/harness-types.ts"
 import type {
   StartTurnAfterTurnStartedCtx,
@@ -23,6 +21,7 @@ import type {
 } from "#server/claude-turn-starter-types.ts"
 import { attachmentsForCloud } from "#server/cloud-runs/cloud-report.ts"
 import { CloudRunRefused } from "#server/cloud-runs/cloud-run-refused.ts"
+import { askInChat, type AskUser } from "#server/pending-tool-slot.ts"
 import { OAuthPoolUnavailableError } from "#server/oauth-errors.ts"
 import { buildPromptText } from "#server/claude-prompt-helpers.ts"
 import { withBeaconMentions } from "#server/beacon-mention-prompt.ts"
@@ -281,6 +280,7 @@ async function startCloudTurn(
   deps: StartTurnDeps,
   { args, starting, loadExistingMessages }: StartTurnAfterTurnStartedCtx,
   text: string,
+  ask: AskUser,
 ): Promise<HarnessTurn> {
   if (!deps.cloudRuns) throw new CloudRunRefused("Claude cloud is not available in this Kanna.")
   if (args.compactionTurn) throw new CloudRunRefused("A cloud session manages its own context, so there is nothing to compact.")
@@ -293,6 +293,7 @@ async function startCloudTurn(
     withHistory: (request) => buildHistoryPrimer(loadExistingMessages(), request) ?? request,
     model: args.model,
     runOrigin: starting.runOrigin,
+    ask,
   })
 }
 
@@ -305,24 +306,7 @@ async function startTurnAfterTurnStarted(
     void deps.generateTitleInBackground(args.chatId, args.content, project.localPath, optimisticTitle ?? DEFAULT_CHAT_TITLE)
   }
 
-  const onToolRequest = async (request: HarnessToolRequest): Promise<JsonValue> => {
-    const active = deps.activeTurns.get(args.chatId)
-    if (active) {
-      active.status = "waiting_for_user"
-      active.waitStartedAt = Date.now()
-    }
-    deps.emitStateChange(args.chatId)
-
-    return deps.runs.whileBlocked(args.chatId, "needs_answer", () => new Promise<JsonValue>((resolve) => {
-      deps.pendingTools.park(args.chatId, {
-        toolUseId: request.tool.toolId,
-        provider: args.provider,
-        tool: request.tool,
-        parkedAt: Date.now(),
-        resolve,
-      })
-    }))
-  }
+  const onToolRequest = askInChat(deps, args.chatId, args.provider)
 
   const targetProvider: AgentProvider = args.provider
   const existingToken = chat.sessionTokensByProvider[targetProvider] ?? null
@@ -370,7 +354,7 @@ async function startTurnAfterTurnStarted(
   let promptContent: string
   if (inCloud) {
     promptContent = userPromptText
-    turn = await startCloudTurn(deps, ctx, userPromptText)
+    turn = await startCloudTurn(deps, ctx, userPromptText, onToolRequest)
   } else if (isClaudeSdkProvider(args.provider)) {
     promptContent = promptFor(pendingForkToken != null)
     logSendToStartingProfile(args.profile, "start_turn.provider_boot.begin", {

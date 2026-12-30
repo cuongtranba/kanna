@@ -462,6 +462,8 @@ export class EventStore implements PushEventStore {
 
   getMessages(chatId: string) { return MessageRead.getMessages(this.msgReadDeps, chatId) }
 
+  getEntriesSince(chatId: string, since: number) { return MessageRead.getEntriesSince(this.msgReadDeps, chatId, since) }
+
   readOpeningPrompt(chatId: string) { return MessageRead.readOpeningPrompt(this.msgReadDeps, chatId) }
 
   getLastUserMessageId(chatId: string): string | null {

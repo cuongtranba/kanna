@@ -117,6 +117,10 @@ to the session in Claude.
   run `claude` there yourself: the project's settings can then run hooks and
   pre-approve tools without asking. Use Claude cloud only for repositories you
   trust.
+- When the session needs a decision from you, Kanna shows its question with
+  buttons, as for a run on this machine. Your answer continues the same session.
+  The question stays open when Kanna restarts. A scheduled run does not ask: it
+  ends and says in the chat what it needs.
 - A follow-up message continues the same session.
 - **Continue here** brings the branch and the conversation back to this machine,
   in a worktree.

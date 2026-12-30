@@ -11,12 +11,14 @@ import type { ClaudeSessionRecord } from "#server/claude-session-types.ts"
 import type { CloudCli, CloudTranscript } from "#server/cloud-runs/cloud-cli.ts"
 import { CloudRuns } from "#server/cloud-runs/cloud-runs.ts"
 import { EventStore } from "#server/event-store.ts"
-import { InMemoryStorageBackend } from "#server/test-helpers/in-memory-storage.ts"
+import { timestamped } from "#shared/transcript-entry.ts"
 import { createOfflineCoordinator } from "#server/test-helpers/offline-coordinator.ts"
+import { OversizedTranscriptsStorage } from "#server/test-helpers/oversized-transcripts-storage.ts"
 import { waitFor } from "#server/test-helpers/wait-for.ts"
 import { git, makeTempRepo } from "#server/test-helpers/worktree-repo.ts"
 
 const GITHUB_URL = "https://github.com/acme/widgets.git"
+const QUESTION = JSON.stringify({ questions: [{ question: "Which colour?", header: "Colour", options: [{ label: "Blue" }, { label: "Red" }] }] })
 const cleanups: (() => Promise<void> | void)[] = []
 
 afterEach(async () => {
@@ -35,6 +37,7 @@ class FakeClaudeCloud implements CloudCli {
   transcriptRefusal: string | null = null
   transcriptReads = 0
   private readonly said: ClaudeSessionRecord[] = []
+  private lastWords: { afterRead: number; text: string } | null = null
   private readonly checkout = tempDir()
 
   constructor(private readonly remote: string) {}
@@ -57,11 +60,15 @@ class FakeClaudeCloud implements CloudCli {
   async readTranscript(): Promise<CloudTranscript> {
     this.transcriptReads += 1
     if (this.transcriptRefusal !== null) return { kind: "unavailable", reason: this.transcriptRefusal }
+    if (this.lastWords && this.transcriptReads > this.lastWords.afterRead) {
+      this.says(this.lastWords.text, { stop_reason: "end_turn" })
+      this.lastWords = null
+    }
     return { kind: "records", records: [...this.said], resumeAt: null }
   }
 
-  private record(type: "user" | "assistant", content: string | { type: string; [key: string]: string }[]) {
-    const record = decodeClaudeSessionRecord({ type, uuid: `said-${this.said.length}`, message: { role: type, content } })
+  private record(type: "user" | "assistant", content: string | { type: string; [key: string]: string }[], message: { id?: string; stop_reason?: string } = {}) {
+    const record = decodeClaudeSessionRecord({ type, uuid: `said-${this.said.length}`, message: { role: type, content, ...message } })
     if (record) this.said.push(record)
   }
 
@@ -69,12 +76,16 @@ class FakeClaudeCloud implements CloudCli {
     this.record("user", prompt)
   }
 
-  says(text: string) {
-    this.record("assistant", [{ type: "text", text }])
+  says(text: string, message: { id?: string; stop_reason?: string } = {}) {
+    this.record("assistant", [{ type: "text", text }], message)
   }
 
-  runs(toolId: string, output: string) {
-    this.record("assistant", [{ type: "tool_use", id: toolId, name: "Bash" }])
+  saysAfterHandingBack(text: string) {
+    this.lastWords = { afterRead: this.transcriptReads + 6, text }
+  }
+
+  runs(toolId: string, output: string, message: { id?: string } = {}) {
+    this.record("assistant", [{ type: "tool_use", id: toolId, name: "Bash" }], message)
     this.record("user", [{ type: "tool_result", tool_use_id: toolId, content: output }])
   }
 
@@ -91,9 +102,9 @@ class FakeClaudeCloud implements CloudCli {
     git(work, "push", "-q", "origin", ownBranch ?? wanted)
   }
 
-  handBack(status: string, reply: string, ownBranch?: string) {
+  handBack(status: string, reply: string, ownBranch?: string, question?: string) {
     const runId = /Kanna-Run-Id: (\S+)/u.exec(this.prompts.at(-1) ?? "")?.[1] ?? ""
-    this.push(null, `Wrap up\n\n${reply}\n\nKanna-Run-Id: ${runId}\nKanna-Run-Status: ${status}\nKanna-Run-Summary: short`, ownBranch)
+    this.push(null, `Wrap up\n\n${reply}\n\nKanna-Run-Id: ${runId}\nKanna-Run-Status: ${status}\nKanna-Run-Summary: short${question ? `\nKanna-Run-Question: ${question}` : ""}`, ownBranch)
   }
 }
 
@@ -108,11 +119,13 @@ async function openWorld() {
   git(repo.dir, "config", `url.${remote}.insteadOf`, GITHUB_URL)
   git(repo.dir, "push", "-q", "origin", "main")
 
-  const storage = new InMemoryStorageBackend()
+  const storage = new OversizedTranscriptsStorage()
   const cloud = new FakeClaudeCloud(remote)
   const localStarts: string[] = []
 
   async function startKanna() {
+    let running = true
+    const halted = Promise.withResolvers<void>()
     const store = new EventStore("/virtual-cloud-runs", storage)
     await store.initialize()
     const coordinator: AgentCoordinator = createOfflineCoordinator({
@@ -127,20 +140,27 @@ async function openWorld() {
         store,
         cli: cloud,
         now: Date.now,
-        wait: () => new Promise((resolve) => { setImmediate(resolve) }),
+        wait: () => new Promise((resolve) => {
+          if (running) setImmediate(resolve)
+          else halted.resolve()
+        }),
       }),
     })
     cleanups.push(async () => {
       for (const { chatId } of coordinator.runs.runningRuns()) await coordinator.cancel(chatId)
       await coordinator.dispose()
     })
-    return { store, coordinator }
+    const exitWhileWatching = async () => {
+      running = false
+      await halted.promise
+    }
+    return { store, coordinator, exitWhileWatching }
   }
 
   const { store, coordinator } = await startKanna()
   const project = await store.openProject(repo.dir)
   const chat = await store.createChat(project.id)
-  return { repo, cloud, store, coordinator, chatId: chat.id, localStarts, startKanna }
+  return { repo, storage, cloud, store, coordinator, chatId: chat.id, localStarts, startKanna }
 }
 
 function attachedFile(name: string, content: string): ChatAttachment {
@@ -223,6 +243,89 @@ describe("cloud runs", () => {
     expect(text.indexOf("The greeting is in place.")).toBeLessThan(text.indexOf("Finished in Claude cloud"))
     expect(entries.filter((entry) => entry.kind === "tool_call")).toHaveLength(1)
     expect(entries.filter((entry) => entry.kind === "user_prompt")).toHaveLength(1)
+  })
+
+  test("a run in a chat whose transcript is too large to read whole still shows its messages, once each after a restart", async () => {
+    const world = await openWorld()
+    const { cloud, storage, chatId } = world
+    for (let i = 0; i < 700; i += 1) {
+      await world.store.appendMessage(chatId, timestamped({ kind: "assistant_text", text: `${i} ${"x".repeat(2_000)}` }))
+    }
+    await world.coordinator.dispose()
+    storage.oversized = true
+    const first = await world.startKanna()
+    await send(first.coordinator, chatId, "how many are left")
+    cloud.says("Counting them now.")
+    const shownIn = (store: EventStore, text: string) =>
+      store.getRecentRawEntries(chatId, 50).filter((entry) => entry.kind === "assistant_text" && entry.text.includes(text)).length
+    await waitFor(() => shownIn(first.store, "Counting them now.") === 1)
+    await first.exitWhileWatching()
+
+    const second = await world.startKanna()
+    await second.coordinator.placement.resumeCloudTurns()
+    cloud.handBack("done", "Seventy are left.")
+    await waitFor(() => !second.coordinator.hasActiveTurn(chatId))
+
+    expect(second.store.getChat(chatId)?.lastTurnOutcome).toBe("success")
+    expect(shownIn(second.store, "Counting them now.")).toBe(1)
+    expect(shownIn(second.store, "Seventy are left.")).toBe(1)
+  })
+
+  test("a tool call that Claude sent in the same message as a text is shown too", async () => {
+    const { cloud, store, coordinator, chatId } = await openWorld()
+    await send(coordinator, chatId, "look around")
+    cloud.says("I will list the files.", { id: "msg_1" })
+    cloud.runs("tool-1", "README.md", { id: "msg_1" })
+
+    await waitFor(() => store.getMessages(chatId).some((entry) => entry.kind === "tool_result"))
+    expect(store.getMessages(chatId).filter((entry) => entry.kind === "tool_call")).toMatchObject([{ tool: { toolId: "tool-1" } }])
+  })
+
+  test("the closing message, which the session writes after its last push, reaches the chat", async () => {
+    const { cloud, store, coordinator, chatId } = await openWorld()
+    await send(coordinator, chatId, "count the issues")
+    cloud.handBack("done", "Counted.")
+    cloud.saysAfterHandingBack("70 issues are open, and here is the table.")
+    await waitFor(() => !coordinator.hasActiveTurn(chatId))
+
+    expect(spoken(store, chatId)).toContain("70 issues are open, and here is the table.")
+  })
+
+  test("a question of the cloud session waits as a question card, also across a restart, and the answer continues the same run", async () => {
+    const { cloud, store, coordinator, chatId, startKanna } = await openWorld()
+    await send(coordinator, chatId, "pick a colour")
+    cloud.handBack("blocked", "I need a colour.", undefined, QUESTION)
+    await waitFor(() => coordinator.getPendingTool(chatId) !== null)
+    expect(coordinator.runs.runningRuns()).toEqual([])
+    await coordinator.dispose()
+
+    const restarted = await startKanna()
+    await restarted.coordinator.placement.resumeCloudTurns()
+    await waitFor(() => restarted.coordinator.getPendingTool(chatId) !== null)
+    const asked = restarted.store.getMessages(chatId).flatMap((entry) => (entry.kind === "tool_call" ? [entry.tool] : []))
+    expect(asked).toMatchObject([{ toolKind: "ask_user_question", input: { questions: [{ question: "Which colour?", options: [{ label: "Blue" }, { label: "Red" }] }] } }])
+    expect(spoken(store, chatId).split("I need a colour.")).toHaveLength(2)
+
+    await restarted.coordinator.respondTool({ type: "chat.respondTool", chatId, toolUseId: asked[0]?.toolId ?? "", result: { answers: { "Which colour?": ["Blue"] } } })
+    await waitFor(() => cloud.prompts.length === 2)
+    expect(cloud.prompts[1]).toMatch(/Which colour\?\nAnswer: Blue/u)
+    cloud.handBack("done", "Made it blue.")
+    await waitFor(() => !restarted.coordinator.hasActiveTurn(chatId))
+    expect(spoken(restarted.store, chatId)).toContain("Made it blue.")
+    expect(restarted.store.getChat(chatId)?.lastTurnOutcome).toBe("success")
+  })
+
+  test("stopping a chat that waits for an answer to a cloud question frees it for the next message", async () => {
+    const { cloud, store, coordinator, chatId } = await openWorld()
+    await send(coordinator, chatId, "pick a colour")
+    cloud.handBack("blocked", "I need a colour.", undefined, QUESTION)
+    await waitFor(() => coordinator.getPendingTool(chatId) !== null)
+
+    await coordinator.cancel(chatId)
+
+    expect(coordinator.hasActiveTurn(chatId)).toBe(false)
+    expect(store.getChat(chatId)?.cloudRun).toMatchObject({ state: "ended", sessionId: "session_fake" })
+    expect(cloud.prompts).toHaveLength(1)
   })
 
   test("when Claude will not show the session, the chat says so once and the run still ends with its answer", async () => {
