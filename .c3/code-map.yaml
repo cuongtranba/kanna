@@ -1200,8 +1200,10 @@ c3-252:
   - src/shared/memory/prompt.ts
   - src/shared/memory/vocabulary.ts
   - src/client/app/MemoryNoteEditor.tsx
+  - src/client/app/MemoryNoteView.tsx
   - src/client/app/MemoryNotesSection.test.tsx
   - src/client/app/MemoryNotesSection.tsx
+  - src/client/app/MemorySettingsBranch.test.tsx
   - src/client/app/MemorySettingsBranch.tsx
   - src/client/app/MemorySettingsRows.test.tsx
   - src/client/app/MemorySettingsRows.tsx
