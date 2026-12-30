@@ -308,7 +308,7 @@ Content is flat. Inside a surface, depth comes from spacing, a 1px border and a 
 ### Dialogs / Popovers / Sheets
 
 - **Surface:** a dialog is `--card` with 18px corners, 18px padding and `shadow-dialog`; a popover is `--popover` with 14px corners and 12px padding.
-- **Width:** `size` is `sm` 384px, `md` 520px (default) or `lg` 600px, always at least 17px clear of each window edge.
+- **Width:** `size` is `sm` 384px, `md` 520px (default) or `lg` 600px, always at least 17px clear of each window edge. The file preview (`FilePreviewSheet`) is the one viewer: from `md` it is up to 1100px wide and 92dvh tall, with the same 17px clearance, and its body fills the space between the title and the actions.
 - **Title:** 21px, sentence case, no icon prefix.
 - **Backdrop:** see **Elevation**.
 - **Open animation:** none. A dialog and its dim layer appear at rest in one frame, as the reference prototype's `<dialog>` does. Closing keeps a short exit (scale to 0.98 with a fade, backdrop fade), disabled under `prefers-reduced-motion`.

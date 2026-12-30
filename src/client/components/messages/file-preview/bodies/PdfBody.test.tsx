@@ -15,6 +15,11 @@ describe("PdfBody", () => {
     expect(html).not.toContain("sandbox")
     expect(html).toContain("Open externally")
   })
+
+  test("the frame fills the viewer instead of fixing its own height", () => {
+    const html = renderToStaticMarkup(<PdfBody source={SRC} />)
+    expect(html).toMatch(/<iframe[^>]*class="[^"]*\bh-full w-full\b/)
+  })
 })
 
 describe("UnknownFileBody", () => {

@@ -37,7 +37,7 @@ export function FilePreviewSheet({ source, open, onOpenChange }: Props) {
     <Dialog open={open && source !== null} onOpenChange={onOpenChange}>
       <DialogContent
         size="lg"
-        className="inset-0 h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 rounded-none md:inset-auto md:left-1/2 md:top-1/2 md:h-auto md:max-h-[90dvh] md:w-auto md:max-w-3xl md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[18px]"
+        className="h-[100dvh] max-h-none w-full max-w-none rounded-none md:h-[min(92dvh,calc(100dvh-34px))] md:w-[calc(100%-34px)] md:max-w-[1100px] md:rounded-[18px]"
       >
         {source ? <SheetBody source={source} onClose={onClose} /> : null}
       </DialogContent>
@@ -128,12 +128,12 @@ function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: (
           </span>
         ) : null}
         {hasShareableLink(source) ? (
-          <Button type="button" variant="outline" pending={sharing} onClick={handleShare}>
+          <Button type="button" variant="outline" className="max-md:flex-1" pending={sharing} onClick={handleShare}>
             {sharing ? null : <Share2 className="mr-2 h-4 w-4" />}
             Share
           </Button>
         ) : null}
-        <Button type="button" onClick={handleDownload}>
+        <Button type="button" className="max-md:flex-1" onClick={handleDownload}>
           <Download className="mr-2 h-4 w-4" />
           Download
         </Button>
