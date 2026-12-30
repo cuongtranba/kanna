@@ -225,3 +225,109 @@ test("a name that is not a lower-case slug is not sent and the editor says what 
 
   expect(server.socket.calls.map((command) => command.type)).toEqual(["memory.list"])
 })
+
+const RELEASE_STEPS: MemoryRecord = {
+  name: "release-steps",
+  description: "How a version reaches npm",
+  type: "project",
+  content: "Merging the release pull request publishes.\n\n## Why\n\nThe version comes from the commits.\n\n- Check the commit range first.\n- Never tag by hand.",
+  updatedAt: 1_750_000_000_000,
+}
+
+async function openNote(container: HTMLElement, name: string) {
+  await shows(container, name)
+  await clickOn(buttonNamed(container, `Open ${name}`))
+}
+
+test("a row previews the note's content and states its size", async () => {
+  const container = await mountNotes(memoryServer([TESTING_POLICY]))
+  await shows(container, "testing-policy")
+
+  const row = container.querySelector("li")?.textContent
+  expect(row).toContain("The host is shared, so a full run is slow.")
+  expect(row).toContain("42 characters")
+})
+
+test("an opened note is shown whole and formatted, with its place in the store, in place of the list", async () => {
+  const container = await mountNotes(memoryServer([RELEASE_STEPS, TESTING_POLICY]))
+  await openNote(container, "release-steps")
+
+  expect(container.querySelector("li button")).toBeNull()
+  expect(container.textContent).toContain("How a version reaches npm")
+  expect(container.textContent).toContain("1 of 2")
+  expect(container.textContent).toContain("Merging the release pull request publishes.")
+  expect(container.textContent).toContain("Never tag by hand.")
+  expect(container.querySelector("article h2")?.textContent).toBe("Why")
+  expect(container.textContent).not.toContain("## Why")
+})
+
+test("Source shows the note's text exactly as it is stored", async () => {
+  const container = await mountNotes(memoryServer([RELEASE_STEPS]))
+  await openNote(container, "release-steps")
+
+  await clickOn(buttonNamed(container, "Source"))
+
+  expect(container.querySelector("pre")?.textContent).toBe(RELEASE_STEPS.content)
+})
+
+test("Next and Previous walk the store's notes and stop at its ends", async () => {
+  const container = await mountNotes(memoryServer([RELEASE_STEPS, TESTING_POLICY]))
+  await openNote(container, "release-steps")
+  expect(buttonNamed(container, "Previous note").disabled).toBe(true)
+
+  await clickOn(buttonNamed(container, "Next note"))
+
+  expect(container.textContent).toContain("2 of 2")
+  expect(container.textContent).toContain("The host is shared, so a full run is slow.")
+  expect(buttonNamed(container, "Next note").disabled).toBe(true)
+
+  await clickOn(buttonNamed(container, "Previous note"))
+  expect(container.textContent).toContain("1 of 2")
+})
+
+test("Back to notes returns to the list", async () => {
+  const container = await mountNotes(memoryServer([RELEASE_STEPS, TESTING_POLICY]))
+  await openNote(container, "release-steps")
+
+  await clickOn(buttonNamed(container, "Back to notes"))
+
+  expect(container.querySelectorAll("li")).toHaveLength(2)
+  expect(container.textContent).not.toContain("1 of 2")
+})
+
+test("editing from an opened note returns to that note when the editor is cancelled", async () => {
+  const container = await mountNotes(memoryServer([RELEASE_STEPS, TESTING_POLICY]))
+  await openNote(container, "release-steps")
+
+  await clickOn(buttonNamed(container, "Edit release-steps"))
+  expect(container.querySelector<HTMLTextAreaElement>("textarea")?.value).toBe(RELEASE_STEPS.content)
+  await clickOn(buttonNamed(container, "Cancel"))
+
+  expect(container.textContent).toContain("1 of 2")
+  expect(container.querySelector("textarea")).toBeNull()
+})
+
+test("deleting an opened note forgets it and returns to the list without it", async () => {
+  const server = memoryServer([RELEASE_STEPS, TESTING_POLICY])
+  const container = await mountNotes(server)
+  await openNote(container, "release-steps")
+
+  await clickOn(buttonNamed(container, "Delete release-steps"))
+  await act(async () => {
+    await waitFor(() => container.querySelectorAll("li").length === 1, 2000, "the list without the note")
+  })
+
+  expect(server.socket.calls).toContainEqual({ type: "memory.forget", scope: "global", name: "release-steps" })
+  expect(container.textContent).not.toContain("release-steps")
+})
+
+test("changing the store closes an opened note", async () => {
+  const container = await mountNotes(memoryServer([RELEASE_STEPS]))
+  await openNote(container, "release-steps")
+
+  await act(async () => {
+    useMemorySectionStore.getState().selectStore("p-alpha")
+  })
+
+  expect(useMemorySectionStore.getState().viewing).toBeNull()
+})
