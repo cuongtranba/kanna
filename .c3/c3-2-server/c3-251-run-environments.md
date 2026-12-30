@@ -1,11 +1,11 @@
 ---
 id: c3-251
-c3-seal: c0c489961230bcccfd8beebb47e203cb8468096be9ab4ce39ee8a8be9f756c26
+c3-seal: 612abe277f6b4a62495ef0e2010c48813124e1d30f0313fd19dfac6aa6bd5982
 title: run-environments
 type: component
 category: feature
 parent: c3-2
-goal: 'Decide which run works, where and when: admit turns and subagent runs to the slots of a run environment, tell every other run why it waits, and carry out runs in Claude cloud through a watched git branch.'
+goal: 'Decide which run works, where and when: admit turns and subagent runs to the slots of a run environment, tell every other run why it waits, and carry out runs in Claude cloud through a watched git branch and the session''s transcript.'
 uses:
     - ref-event-sourcing
     - ref-provider-adapter
@@ -15,7 +15,7 @@ uses:
 
 ## Goal
 
-Decide which run works, where and when: admit turns and subagent runs to the slots of a run environment, tell every other run why it waits, and carry out runs in Claude cloud through a watched git branch.
+Decide which run works, where and when: admit turns and subagent runs to the slots of a run environment, tell every other run why it waits, and carry out runs in Claude cloud through a watched git branch and the session's transcript.
 
 ## Parent Fit
 
@@ -49,7 +49,7 @@ Owns the plan of runs (planRuns), the scheduler around it, the worktree a chat w
 | Primary path | A run enters the line, planRuns gives it a shared or kept slot or a reason, and the admitted run starts | c3-210 |
 | Alternate — typed chat | Takes a shared slot when slots and provider limit allow, otherwise a kept slot, otherwise waits ahead of automatic runs | c3-210 |
 | Alternate — blocked run | A run that needs an answer or waits for its children gives up slot and folder and is first in line afterwards | c3-226 |
-| Alternate — cloud run | A task branch is pushed, claude --cloud starts the session from a clean worktree and exits, git ls-remote polls the branch, and the trailers of the last commit end the turn | c3-210 |
+| Alternate — cloud run | A task branch is pushed, claude --cloud starts the session from a clean worktree and exits, git ls-remote polls the branch, and the trailers of the last commit end the turn; meanwhile the session's transcript is read from Claude every five seconds and each message and tool call is added to the chat once, and a refusal to show it is said once and leaves the branch watch alone | c3-210 |
 | Failure — quota or limit | The run waits with its reason and, when the provider reports a reset, a start time | c3-207 |
 
 ## Governance
@@ -68,7 +68,7 @@ Owns the plan of runs (planRuns), the scheduler around it, the worktree a chat w
 | planRuns | OUT | Pure: environments, running runs, waiting runs, quota and time in; started runs and a reason per waiting run out. Slots have a minimum and no maximum | c3-210 | src/server/run-scheduler/plan-runs.ts |
 | RunScheduler | IN/OUT | Admits runs, gives a blocked run's slot away through whileBlocked and calls onRunsChanged when the plan changes | c3-210 | src/server/run-scheduler/run-scheduler.ts |
 | runs and run-quotas topics | OUT | The running and waiting runs with title, slot, reason and start time, and the quota windows per provider | c3-208 | src/shared/run-environments/runs-snapshot.ts |
-| CloudRuns | IN/OUT | Documented claude commands with the CLI login only; no token is read and the OAuth pool is never used | c3-224 | src/server/cloud-runs/cloud-runs.ts |
+| CloudRuns | IN/OUT | Documented claude commands with the CLI login start, continue and stop a run; the session's transcript is read from api.anthropic.com with the sign-in the CLI stores, which is sent to no other host and never stored, logged or sent to a client; the OAuth pool is never used | c3-224 | src/server/cloud-runs/cloud-runs.ts |
 
 ## Change Safety
 
