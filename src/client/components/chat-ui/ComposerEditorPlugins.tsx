@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from "react"
 import type { LexicalEditor, SerializedEditorState } from "lexical"
-import { $createParagraphNode, $createTextNode, $getRoot, CLEAR_HISTORY_COMMAND } from "lexical"
+import { $createParagraphNode, $createTextNode, $getRoot, $getSelection, $isRangeSelection, CLEAR_HISTORY_COMMAND } from "lexical"
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext"
 import type { SubmitPayload } from "#client/components/lexical/plugins/index.ts"
 import { serializeEditorToWire } from "#client/components/lexical/serialize/editorToWireString.ts"
@@ -12,6 +12,7 @@ export interface ComposerEditorHandle {
   hydrateFromDraft: (lexicalState: SerializedEditorState | null, text: string | null) => void
   readCurrentPayload: () => SubmitPayload
   focusEditor: () => void
+  insertText: (text: string) => void
   forgetHistory: () => void
 }
 
@@ -41,6 +42,14 @@ export function EditorHandlePlugin({ editorRef }: { editorRef: RefObject<Compose
           }
         }
         showText(editor, text)
+      },
+      insertText: (text) => {
+        editor.update(() => {
+          const selection = $getSelection()
+          const target = $isRangeSelection(selection) ? selection : $getRoot().selectEnd()
+          const existing = $getRoot().getTextContent()
+          target.insertText(existing.length > 0 && !/\s$/.test(existing) ? ` ${text}` : text)
+        })
       },
       readCurrentPayload: () => serializeEditorToWire(editor),
       readEditorState: () => editor.getEditorState().toJSON(),

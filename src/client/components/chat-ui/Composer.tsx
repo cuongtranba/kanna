@@ -11,6 +11,7 @@ import { CHAT_INPUT_ATTRIBUTE } from "#client/app/chatFocusPolicy.ts"
 import { ComposerAttachmentStrip } from "#client/components/chat-ui/ComposerAttachmentStrip.tsx"
 import { EditorEditabilityPlugin, EditorHandlePlugin, EditorTextTracker, type ComposerEditorHandle } from "#client/components/chat-ui/ComposerEditorPlugins.tsx"
 import { ComposerMentionChips } from "#client/components/chat-ui/ComposerMentionChips.tsx"
+import { VoiceInputButton, VoiceInputStatus } from "#client/components/chat-ui/VoiceInput.tsx"
 import { ComposerPreferencesRow, composerProvider, type ComposerPreferences } from "#client/components/chat-ui/ComposerPreferences.tsx"
 import { buildKannaEditorConfig } from "#client/components/lexical/config.ts"
 import { KANNA_COMPOSER_NODES } from "#client/components/lexical/nodes/index.ts"
@@ -191,6 +192,8 @@ export function Composer({
           </div>
         </LexicalComposer>
 
+        <VoiceInputStatus composerId={composerId} />
+
         <div className={cn("flex items-center gap-[5px] max-roomy:gap-0.5", !startsSession && "max-md:flex-wrap")}>
           <Button
             type="button"
@@ -206,7 +209,10 @@ export function Composer({
           </Button>
           {footerStart}
           <ComposerPreferencesRow composerId={composerId} preferences={preferences} foldsEarly={startsSession} />
-          {submitButton}
+          <div className="ml-auto flex shrink-0 items-center gap-[5px] max-roomy:gap-0.5">
+            <VoiceInputButton composerId={composerId} editorRef={editorRef} disabled={disabled} />
+            {submitButton}
+          </div>
         </div>
       </div>
 
