@@ -87,9 +87,6 @@ export const speechAdapter: SpeechPort = {
       && typeof DecompressionStream !== "undefined"
       && typeof caches !== "undefined"
   },
-  locale() {
-    return typeof navigator === "undefined" ? "en" : navigator.language
-  },
   async hasAsset(url) {
     const cache = await caches.open(ASSET_CACHE)
     return (await cache.match(url)) !== undefined

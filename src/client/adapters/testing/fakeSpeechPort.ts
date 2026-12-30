@@ -24,7 +24,6 @@ export function createFakeSpeechPort(finalWords: readonly string[] = []): FakeSp
     speak: (pcm) => onAudio?.(pcm),
     hear: (message) => reply?.(message),
     isAvailable: () => true,
-    locale: () => "vi-VN",
     hasAsset: async (url) => downloads.includes(url),
     async loadAsset(url, onProgress) {
       downloads.push(url)

@@ -12,7 +12,6 @@ export interface DictationSink {
 
 export interface VoiceDictation {
   isAvailable(): boolean
-  locale(): string
   needsDownload(language: SpeechLanguageCode): Promise<boolean>
   start(language: SpeechLanguageCode, sink: DictationSink): Promise<void>
   stop(): Promise<void>
@@ -88,7 +87,6 @@ export function createVoiceDictation(port: SpeechPort): VoiceDictation {
 
   return {
     isAvailable: () => port.isAvailable(),
-    locale: () => port.locale(),
     needsDownload: async (language) => !loaded.has(language) && !(await port.hasAsset(speechLanguage(language).modelUrl)),
     async start(language, target) {
       const link = engine ?? port.startEngine(onReply, breakDown)

@@ -5,7 +5,14 @@ import { Button } from "#client/components/ui/button.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { speechLanguage } from "#client/lib/voice/speechModels.ts"
-import { voiceConsentText, voiceStatusLabel } from "#client/lib/voice/voiceStatus.ts"
+import {
+  VOICE_CHOICE_EXPLANATION,
+  VOICE_CHOICE_QUESTION,
+  voiceButtonLabel,
+  voiceChoiceLabel,
+  voiceStatusLabel,
+  type VoiceLanguageChoice,
+} from "#client/lib/voice/voiceStatus.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useVoiceInputStore } from "#client/stores/voiceInputStore.ts"
 
@@ -26,6 +33,7 @@ export function VoiceInputButton({ composerId, editorRef, disabled }: VoiceInput
   const busyElsewhere = useVoiceInputStore((state) => state.phase !== "idle" && state.owner !== composerId)
   const toggleKey = pendingActionKey("voice.toggle", composerId)
   const pending = usePendingAction(toggleKey)
+  const language = useVoiceInputStore((state) => state.language)
 
   const insert = useCallback((text: string) => editorRef.current?.insertText(text), [editorRef])
   const toggle = useCallback(
@@ -44,7 +52,7 @@ export function VoiceInputButton({ composerId, editorRef, disabled }: VoiceInput
       type="button"
       variant="none"
       size="none"
-      aria-label={listening ? "Stop dictation" : "Dictate"}
+      aria-label={voiceButtonLabel(listening, language)}
       aria-pressed={listening}
       disabled={disabled || busyElsewhere}
       pending={pending}
@@ -68,55 +76,68 @@ export function VoiceInputStatus({ composerId }: { composerId: string }) {
   const partial = useVoiceInputStore((state) => state.partial)
   const error = useVoiceInputStore((state) => state.error)
   const language = useVoiceInputStore((state) => state.language)
-  const switchKey = pendingActionKey("voice.language", composerId)
-  const switching = usePendingAction(switchKey)
-  const switchLanguage = useCallback(
-    () => runPendingAction(switchKey, () => useVoiceInputStore.getState().switchLanguage()),
-    [switchKey],
+  const changeKey = pendingActionKey("voice.language", composerId)
+  const changing = usePendingAction(changeKey)
+  const changeLanguage = useCallback(
+    () => runPendingAction(changeKey, () => useVoiceInputStore.getState().changeLanguage()),
+    [changeKey],
   )
 
   if (!owns || (phase === "idle" && error === null)) return null
-  if (phase === "consent") return <VoiceDownloadConsent composerId={composerId} />
+  if (phase === "choosing") return <VoiceLanguageChoices composerId={composerId} />
+  if (language === null) return null
 
   return (
     <div role="status" className="mb-1.5 flex min-w-0 items-center gap-2 px-1.5 text-sm">
       <span className={cn("min-w-0 flex-1 truncate", error === null ? "text-muted-foreground" : "text-destructive-text")}>
-        {voiceStatusLabel({ phase, progress, partial, error })}
+        {voiceStatusLabel({ phase, progress, partial, error }, language)}
       </span>
       <Button
         type="button"
         variant="ghost"
         size="none"
-        aria-label="Switch dictation language"
         disabled={phase === "preparing" || phase === "finishing"}
-        pending={switching}
+        pending={changing}
         onPointerDown={(event) => event.preventDefault()}
-        onClick={switchLanguage}
+        onClick={changeLanguage}
         className="shrink-0 rounded-[9px] px-2 py-0.5 text-xs text-footer-text"
       >
-        {speechLanguage(language).label}
+        {speechLanguage(language).label} · Change language
       </Button>
     </div>
   )
 }
 
-function VoiceDownloadConsent({ composerId }: { composerId: string }) {
-  const language = useVoiceInputStore((state) => state.language)
-  const acceptKey = pendingActionKey("voice.toggle", composerId)
-  const accepting = usePendingAction(acceptKey)
-  const accept = useCallback(
-    () => runPendingAction(acceptKey, () => useVoiceInputStore.getState().acceptDownload()),
-    [acceptKey],
-  )
-  const decline = useCallback(() => useVoiceInputStore.getState().declineDownload(), [])
+function VoiceLanguageChoices({ composerId }: { composerId: string }) {
+  const choices = useVoiceInputStore((state) => state.choices)
+  const current = useVoiceInputStore((state) => state.language)
+  const dismiss = useCallback(() => useVoiceInputStore.getState().dismissChoice(), [])
 
   return (
-    <div role="group" aria-label="Speech model download" className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1.5 text-sm">
-      <p className="min-w-0 flex-1 basis-64 break-words text-muted-foreground">{voiceConsentText(language)}</p>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <Button type="button" variant="ghost" size="sm" onClick={decline}>Not now</Button>
-        <Button type="button" size="sm" pending={accepting} onClick={accept}>Download</Button>
+    <div role="group" aria-label={VOICE_CHOICE_QUESTION} className="mb-1.5 flex flex-col gap-1.5 px-1.5 text-sm">
+      <p className="break-words font-medium text-foreground">{VOICE_CHOICE_QUESTION}</p>
+      <p className="break-words text-muted-foreground">{VOICE_CHOICE_EXPLANATION}</p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {choices.map((choice) => (
+          <VoiceLanguageChoiceButton key={choice.code} composerId={composerId} choice={choice} current={choice.code === current} />
+        ))}
+        <Button type="button" variant="ghost" size="sm" onClick={dismiss}>Not now</Button>
       </div>
     </div>
+  )
+}
+
+function VoiceLanguageChoiceButton({ composerId, choice, current }: { composerId: string; choice: VoiceLanguageChoice; current: boolean }) {
+  const chooseKey = pendingActionKey("voice.choose", `${composerId}:${choice.code}`)
+  const choosing = usePendingAction(chooseKey)
+  const choose = useCallback(
+    () => runPendingAction(chooseKey, () => useVoiceInputStore.getState().chooseLanguage(choice.code)),
+    [chooseKey, choice.code],
+  )
+
+  return (
+    <Button type="button" size="sm" variant={current ? "default" : "outline"} aria-pressed={current} pending={choosing} onClick={choose}>
+      {voiceChoiceLabel(choice)}
+    </Button>
   )
 }

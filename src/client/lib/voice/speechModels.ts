@@ -12,17 +12,10 @@ export const SPEECH_LANGUAGES = [
 export type SpeechLanguage = (typeof SPEECH_LANGUAGES)[number]
 export type SpeechLanguageCode = SpeechLanguage["code"]
 
-const FALLBACK_LANGUAGE: SpeechLanguage = SPEECH_LANGUAGES[1]
-
-export function speechLanguage(code: string): SpeechLanguage {
-  return SPEECH_LANGUAGES.find((language) => language.code === code) ?? FALLBACK_LANGUAGE
+export function findSpeechLanguage(code: string): SpeechLanguage | null {
+  return SPEECH_LANGUAGES.find((language) => language.code === code) ?? null
 }
 
-export function preferredSpeechLanguage(locale: string): SpeechLanguageCode {
-  return speechLanguage(locale.toLowerCase().split("-")[0] ?? "").code
-}
-
-export function nextSpeechLanguage(code: SpeechLanguageCode): SpeechLanguageCode {
-  const index = SPEECH_LANGUAGES.findIndex((language) => language.code === code)
-  return (SPEECH_LANGUAGES[(index + 1) % SPEECH_LANGUAGES.length] ?? FALLBACK_LANGUAGE).code
+export function speechLanguage(code: SpeechLanguageCode): SpeechLanguage {
+  return findSpeechLanguage(code) ?? SPEECH_LANGUAGES[0]
 }

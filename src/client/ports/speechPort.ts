@@ -7,7 +7,6 @@ export interface SpeechEngineLink {
 
 export interface SpeechPort {
   isAvailable(): boolean
-  locale(): string
   hasAsset(url: string): Promise<boolean>
   loadAsset(url: string, onProgress: (fraction: number | null) => void): Promise<ArrayBuffer>
   openMicrophone(onAudio: (pcm: Float32Array) => void): Promise<() => void>
