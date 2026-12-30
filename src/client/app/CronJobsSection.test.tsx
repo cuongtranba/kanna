@@ -114,15 +114,17 @@ describe("CronJobsSection — where a job runs", () => {
     expect(html).not.toContain("claude-opus-4-7")
   })
 
-  test("a job names its run environment once there is more than one to run in", () => {
+  test("a job names its run environment once there is more than one to run in", async () => {
     useAppSettingsStore.getState().setFromServer({
       ...defaultAppSettingsSnapshot(),
       runEnvironments: [defaultRunEnvironment("local"), defaultRunEnvironment("cloud")],
     })
+    const jobs = [job({ jobId: "cron-cloud", environmentId: CLOUD_ENVIRONMENT_ID }), job({ jobId: "cron-default" })]
+    const { container, cleanup } = await renderClientMarkup(<CronJobsSection jobs={jobs} chatId="chat-1" />)
     try {
-      expect(render([job({ environmentId: CLOUD_ENVIRONMENT_ID })])).toContain("Claude cloud")
-      expect(render([job()])).toContain("This machine")
+      expect(container.textContent).toMatch(/cron-cloud.*Claude cloud.*cron-default.*This machine/)
     } finally {
+      await cleanup()
       useAppSettingsStore.setState(useAppSettingsStore.getInitialState())
     }
   })

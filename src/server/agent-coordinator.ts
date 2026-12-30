@@ -428,6 +428,7 @@ export class AgentCoordinator {
       pushCronJobsUpdate: () => this.onCronJobsChange?.(),
       resolveChatCwd: (chatId) => resolveChatCwd(this.store, chatId),
       getChatRecord: (chatId) => this.store.getChat(chatId),
+      setChatEnvironment: (chatId, environmentId) => this.placement.choose(chatId, environmentId),
       holdsBackgroundWork: (chatId) => {
         const session = this.claudeSessions.get(chatId)
         return Object.values(this.store.getSubagentRuns(chatId)).some((run) => run.status === "running")

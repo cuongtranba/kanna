@@ -29,7 +29,7 @@ import { resolveSpawnPaths, resolveBoundProjects } from "#server/claude-session-
 import { SERVER_PROVIDERS } from "#server/provider-catalog.ts"
 import { deriveChatSchedules, deriveLoopState } from "#server/auto-continue/read-model.ts"
 import { deriveCronJobs } from "#server/cron/read-model.ts"
-import { cronJobRunProvider } from "#shared/cron/types.ts"
+import { cronJobAsRunIn } from "#shared/cron/types.ts"
 import type { CronJobSnapshot } from "#shared/cron/types.ts"
 import type { WorkflowRegistry } from "#server/workflow-registry.ts"
 
@@ -562,10 +562,7 @@ export function deriveChatSnapshot(
     rateLimit,
     tasks: currentNativeTasks(chatTasks),
   })
-  const derivedCronJobs = deriveCronJobs(autoContinueEvents, chat.id, nowMs).map((job) => ({
-    ...job,
-    provider: cronJobRunProvider(job, chat.provider),
-  }))
+  const derivedCronJobs = deriveCronJobs(autoContinueEvents, chat.id, nowMs).map((job) => cronJobAsRunIn(job, chat))
   const cronJobs = derivedCronJobs.length > 0 ? derivedCronJobs : EMPTY_CRON_JOBS
 
   return {

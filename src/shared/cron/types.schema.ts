@@ -33,6 +33,7 @@ export const cronJobPatchSchema = z.strictObject({
   provider: agentProviderSchema.optional(),
   model: z.string().min(1).optional(),
   modelOptions: strictModelOptionsSchema.optional(),
+  environmentId: z.string().min(1).optional().describe("Id of a run environment from the settings"),
   timeBudgetMinutes: z.number().int().min(TIME_BUDGET_MINUTES_BOUND.min).max(TIME_BUDGET_MINUTES_BOUND.max).nullable().optional(),
 })
 

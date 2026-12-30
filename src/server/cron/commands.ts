@@ -173,6 +173,7 @@ export async function runCronCommand(
       const updatedProvider = patch.provider ?? job.provider
       const updatedModel = patch.model ?? job.model
       const updatedModelOptions = mergeCronModelOptions(job.modelOptions, patch.modelOptions)
+      const updatedEnvironment = patch.environmentId ?? job.environmentId
       const updatedTimeBudget = patch.timeBudgetMinutes === undefined ? job.timeBudgetMinutes : patch.timeBudgetMinutes ?? undefined
       await emitCronEvent(deps, {
         ...chatAutomationEnvelope(chatId, command.jobId, now),
@@ -184,6 +185,7 @@ export async function runCronCommand(
         ...(updatedProvider !== undefined ? { provider: updatedProvider } : {}),
         ...(updatedModel !== undefined ? { model: updatedModel } : {}),
         ...(updatedModelOptions !== undefined ? { modelOptions: updatedModelOptions } : {}),
+        ...(updatedEnvironment !== undefined ? { environmentId: updatedEnvironment } : {}),
         ...(updatedTimeBudget !== undefined ? { timeBudgetMinutes: updatedTimeBudget } : {}),
       })
       await appendCronEntry(deps, chatId, {

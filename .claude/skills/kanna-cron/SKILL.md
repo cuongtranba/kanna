@@ -9,6 +9,19 @@ description: The /cron feature — parser and refusal path, validate_cron / arm_
 
 `fireCronJob` clears the chat's context (a new Claude session) and then resets the chat's native Claude task list through `resetChatTaskList`, unless a loop is armed (the list is then the loop's plan). The list is keyed by chat (`CLAUDE_CODE_TASK_LIST_ID=kanna-<chatId>`), so a new session alone does not empty it, and **the CLI's own reset never runs under Kanna**: it lives in the interactive TUI's task-list watcher (a hide timer that calls `resetTaskList` once every task is completed), which a headless SDK session does not start. Chat `1a1ca18a` is what relying on it cost: 131 completed tasks from 131 half-hourly runs in one list. `resetClaudeTaskList` (`claude-task-list.adapter.ts`) mirrors the CLI's reset: it takes the list lock (`.lock.lock`, left alone while another process holds it fresh, so the next tick retries), raises `.highwatermark` to the highest id so the CLI never reuses one, and deletes the task files. Only then does `EventStore.recordNativeTaskListReset` append `native_task_list_reset`, which marks every projected task `cleared`; compaction keeps only the latest reset. Spawn runs start in a new chat, so they start with that chat's own, empty list (adr-20261205-cron-resets-native-task-list).
 
+## Per-job run environment
+
+`CronJobSnapshot.environmentId` is optional and set only through the edit dialog's
+`cron.update` patch. `cron_updated` carries it when the job has one, and the read model
+overwrites it only when the event carries it, so an event logged before the field existed
+replays without clearing it. `cronJobAsRunIn(job, chat)` (`src/shared/cron/types.ts`) is the
+one answer to where and on which provider a job runs: the job's own value, else the chat's.
+The chat snapshot and the global cron rows stamp every job through it, and `fireCronJob`
+uses it for a spawn run. The environment is chat state, not a turn option, so a fire calls
+`setChatEnvironment` (`ChatPlacement.choose`) before it queues the run: on the arming chat
+for an inline job that has its own environment, on the new chat for a spawn job. An unknown
+or disabled id resolves to the default environment in `runEnvironmentFor`.
+
 ## Per-job time budget
 
 `CronJobSnapshot.timeBudgetMinutes` is optional, set only through `/cron update <id>

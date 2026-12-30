@@ -28,7 +28,21 @@ export function useChatEnvironmentChoice(commands: CommandPort | null, chatId: s
   }, [chatId, commands, environmentId, key, pending])
 }
 
-const ENVIRONMENT_ICONS: Readonly<Record<RunEnvironmentPublic["kind"], typeof Cloud>> = { local: Monitor, cloud: Cloud }
+export const ENVIRONMENT_ICONS: Readonly<Record<RunEnvironmentPublic["kind"], typeof Cloud>> = { local: Monitor, cloud: Cloud }
+
+export interface RunEnvironmentOffer {
+  readonly environments: readonly RunEnvironmentPublic[]
+  readonly current: RunEnvironmentPublic
+}
+
+export function useRunEnvironmentOffer(environmentId: string | null | undefined): RunEnvironmentOffer | null {
+  const all = useAppSettingsStore(selectRunEnvironments)
+  return useMemo(() => {
+    const environments = all.filter((environment) => environment.enabled)
+    const current = runEnvironmentFor(environments, environmentId)
+    return current && environments.length > 1 ? { environments, current } : null
+  }, [all, environmentId])
+}
 
 function environmentChoiceDescription({ kind, isDefault }: Pick<RunEnvironmentPublic, "kind" | "isDefault">): string {
   const place = kind === "cloud" ? "On Anthropic's servers. Claude Code only" : "Local process"
@@ -36,9 +50,9 @@ function environmentChoiceDescription({ kind, isDefault }: Pick<RunEnvironmentPu
 }
 
 export function EnvironmentPicker({ choice, provider }: { readonly choice: EnvironmentChoice; readonly provider: AgentProvider }) {
-  const environments = useAppSettingsStore(selectRunEnvironments).filter((environment) => environment.enabled)
-  const current = runEnvironmentFor(environments, choice.environmentId)
-  if (!current || environments.length < 2) return null
+  const offer = useRunEnvironmentOffer(choice.environmentId)
+  if (!offer) return null
+  const { environments, current } = offer
   const CurrentIcon = ENVIRONMENT_ICONS[current.kind]
   return (
     <InputPopover
