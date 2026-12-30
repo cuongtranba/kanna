@@ -127,7 +127,7 @@ export function NotificationBell({ className, onOpen }: NotificationBellProps) {
           <WorkspaceIcon name="bell" />
           {waitingCount > 0 ? (
             <>
-              <span className="whitespace-nowrap text-13 font-[550] max-gallery:hidden">{NEEDS_YOU_LABEL}</span>
+              <span className="whitespace-nowrap text-13 font-[550] max-rail:hidden @max-5xl:hidden">{NEEDS_YOU_LABEL}</span>
               <span id={countId} className="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs leading-none text-primary-foreground tabular-nums">
                 {formatUnreadBadge(waitingCount)}
                 <span className="sr-only"> need you</span>
