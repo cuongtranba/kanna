@@ -124,6 +124,8 @@ async function openWorld() {
   const localStarts: string[] = []
 
   async function startKanna() {
+    let running = true
+    const halted = Promise.withResolvers<void>()
     const store = new EventStore("/virtual-cloud-runs", storage)
     await store.initialize()
     const coordinator: AgentCoordinator = createOfflineCoordinator({
@@ -138,14 +140,21 @@ async function openWorld() {
         store,
         cli: cloud,
         now: Date.now,
-        wait: () => new Promise((resolve) => { setImmediate(resolve) }),
+        wait: () => new Promise((resolve) => {
+          if (running) setImmediate(resolve)
+          else halted.resolve()
+        }),
       }),
     })
     cleanups.push(async () => {
       for (const { chatId } of coordinator.runs.runningRuns()) await coordinator.cancel(chatId)
       await coordinator.dispose()
     })
-    return { store, coordinator }
+    const exitWhileWatching = async () => {
+      running = false
+      await halted.promise
+    }
+    return { store, coordinator, exitWhileWatching }
   }
 
   const { store, coordinator } = await startKanna()
@@ -250,7 +259,7 @@ describe("cloud runs", () => {
     const shownIn = (store: EventStore, text: string) =>
       store.getRecentRawEntries(chatId, 50).filter((entry) => entry.kind === "assistant_text" && entry.text.includes(text)).length
     await waitFor(() => shownIn(first.store, "Counting them now.") === 1)
-    await first.coordinator.dispose()
+    await first.exitWhileWatching()
 
     const second = await world.startKanna()
     await second.coordinator.placement.resumeCloudTurns()
