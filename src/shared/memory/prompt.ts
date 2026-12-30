@@ -4,6 +4,7 @@ import {
   MEMORY_SAVE_TOOL,
   MEMORY_SEARCH_TOOL,
 } from "#shared/memory/vocabulary.ts"
+import { CLAUDE_TOOL_SEARCH_TOOL_NAME, kannaToolName } from "#shared/tools.ts"
 
 export const MEMORY_PROMPT_ACCESS = ["write", "read", "none"] as const
 
@@ -17,6 +18,11 @@ export interface MemoryPromptOptions {
 
 const EMPTY_INDEX = "(no notes yet)"
 
+const READ_TOOL_NAME = kannaToolName(MEMORY_READ_TOOL)
+
+const LOAD_SCHEMA_RULE =
+  `You may see the memory tools by name only, without their parameters. Then look a tool up before its first call: \`${CLAUDE_TOOL_SEARCH_TOOL_NAME}\` with \`select:${READ_TOOL_NAME}\`, or \`searchTools("${READ_TOOL_NAME}")\` where tools are called from a script. Read the result first, and call the tool in a later step or script, never in the one that looks it up. Do not guess a parameter.`
+
 const TRUST_RULE =
   "A note records what was true when it was written. Before acting on one that names a file, function, flag or command, check that it still exists. When a note disagrees with the code, the project instructions or what the user says now, those win."
 
@@ -28,14 +34,19 @@ const WRITE_RULES = [
   "Do not save what the code, the git history or the project instructions already say, the state of the task in progress, or any secret.",
   "Keep one fact per note. Saving under an existing name replaces that note, so update a note instead of adding a second one about the same thing. Write dates as absolute dates.",
   `When the user asks you to remember something, save it in the same turn. When they ask you to forget something, or a note turns out wrong, call \`${MEMORY_FORGET_TOOL}\` or save the corrected note.`,
-  "Use the `global` store only for what holds in every project; everything else goes in `project`.",
+  "Use the `global` scope only for what holds in every project; everything else goes in `project`.",
 ]
+
+export function renderClaudeMemoryPromptSection(options: MemoryPromptOptions): string {
+  const section = renderMemoryPromptSection(options)
+  return options.access === "none" ? section : `${section}\n- ${LOAD_SCHEMA_RULE}`
+}
 
 export function renderMemoryPromptSection(options: MemoryPromptOptions): string {
   const lines = [
     "## Memory",
     "",
-    "Kanna keeps notes between chats, written in earlier chats by the agent or by Kanna's background pass. The `project` store belongs to this project and the `global` store is shared by every project. Each line is one note: its name, type and a one-line description.",
+    "Kanna keeps notes between chats, written in earlier chats by the agent or by Kanna's background pass. Notes in the `project` scope belong to this project, and notes in the `global` scope are shared by every project. Each line is one note: its name, type and a one-line description.",
   ]
   if (options.projectIndex !== null) {
     lines.push("", "### Project memory", "", options.projectIndex || EMPTY_INDEX)

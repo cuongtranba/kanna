@@ -1,4 +1,4 @@
-import { renderMemoryPromptSection } from "#shared/memory/prompt.ts"
+import { renderClaudeMemoryPromptSection } from "#shared/memory/prompt.ts"
 import type { MemoryPromptAccess, MemoryPromptOptions } from "#shared/memory/prompt.ts"
 import type { JsonValue } from "#shared/json.ts"
 import type { HarnessEvent, HarnessToolRequest, HarnessTurn } from "#server/harness-types.ts"
@@ -133,7 +133,7 @@ export function composeSubagentSystemPrompt(
     subagentSystemPrompt,
     instructionSections.join("\n"),
     boundProjectsBlock,
-    options.memory ? renderMemoryPromptSection(options.memory) : "",
+    options.memory ? renderClaudeMemoryPromptSection(options.memory) : "",
   )
 }
 
