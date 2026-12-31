@@ -182,7 +182,7 @@ td{color:var(--muted-foreground)}
   </ul>
 
   <h2 id="a">Direction A: grouped toolbar <span class="tag">recommended</span></h2>
-  <p>Three zones, read left to right: <strong>where you are</strong> (project and branch), <strong>this chat</strong> (its state, then its tools), and <strong>everywhere</strong> (new chat, Needs you). Rare actions move into one menu. One bell remains.</p>
+  <p>Three zones, read left to right: <strong>where you are</strong> (project and branch), <strong>this chat</strong> (its state, then its tools), and <strong>everywhere</strong> (new chat, Needs you). Rare actions move into one menu. One bell remains. A resting chat shows no status: "Idle" is gone, and a state appears only when there is one to report.</p>
   <div class="scroller"><div class="app">
     <div class="rail">
       <div class="word"><i></i>Kanna</div>
@@ -205,7 +205,7 @@ td{color:var(--muted-foreground)}
     </div>
   </div></div>
 
-  <div class="cap"><b>States</b><span>The timer and the turn chart appear only while the clock matters. A resting chat shows one word.</span></div>
+  <div class="cap"><b>States</b><span>The timer and the turn chart appear only while the clock matters. A resting chat shows no status at all: the session list already carries each chat's state, the way Claude desktop does it.</span></div>
   <div id="a-states"></div>
 
   <div class="cap"><b>Narrower windows</b><span>One rule: labels drop first, then tools fold into the menu. Nothing jumps between positions.</span></div>
@@ -226,8 +226,8 @@ td{color:var(--muted-foreground)}
   <div class="tablewrap"><table>
     <thead><tr><th>Today</th><th>Direction A</th><th>Direction B</th></tr></thead>
     <tbody>
-      <tr><td>1 State word</td><td>Stays, as the one status control. Click opens Session activity.</td><td>Same.</td></tr>
-      <tr><td>2 Time in state</td><td>Shown while running or waiting. For a resting chat it moves into Session activity.</td><td>Same.</td></tr>
+      <tr><td>1 State word</td><td>"Idle" is removed. Running, Needs you and Failed still show, and open Session activity.</td><td>Same.</td></tr>
+      <tr><td>2 Time in state</td><td>Shown while running or waiting. For a resting chat it moves into Session activity, reached from the More menu.</td><td>Same.</td></tr>
       <tr><td>3 Turn chart</td><td>Shown while running. Otherwise in Session activity, drawn larger.</td><td>Same.</td></tr>
       <tr><td>4 Silence bell</td><td>More menu. A "Silenced" note appears beside the state only while it is on.</td><td>Project menu, same note.</td></tr>
       <tr><td>5 Open in editor</td><td>One outlined button that names the app: "Open" with its picker.</td><td>Project menu, first group.</td></tr>
@@ -241,10 +241,10 @@ td{color:var(--muted-foreground)}
 
   <h2 id="decide">What to decide</h2>
   <div class="pick">
-    <div class="box"><h3>Direction A: grouped toolbar</h3><ul><li>Terminal and inspector stay one click away.</li><li>Seven controls in three clear groups, down from ten in one.</li><li>Closest to today, so the smallest change to build and to relearn.</li></ul></div>
-    <div class="box"><h3>Direction B: project menu</h3><ul><li>The calmest bar: three controls on the right.</li><li>Workspace tools need a click and a menu, or a shortcut.</li><li>Works identically at every width, because nothing has to fold.</li></ul></div>
+    <div class="box"><h3>Direction A: grouped toolbar</h3><ul><li>Terminal and inspector stay one click away.</li><li>Six controls at rest, in three clear groups, down from ten in one.</li><li>Closest to today, so the smallest change to build and to relearn.</li></ul></div>
+    <div class="box"><h3>Direction B: project menu</h3><ul><li>The calmest bar: two controls on the right at rest.</li><li>Workspace tools need a click and a menu, or a shortcut.</li><li>Works identically at every width, because nothing has to fold.</li></ul></div>
   </div>
-  <p style="margin-top:22px">Two smaller questions, whichever direction you pick: whether the resting timer ("33d 2h") may leave the bar, and whether this pass should stop at the header or continue to the rest of the chat page.</p>
+  <p style="margin-top:22px">One smaller question, whichever direction you pick: whether this pass should stop at the header or continue to the rest of the chat page.</p>
 </div>
 
 <script>
@@ -285,10 +285,10 @@ const pin=(n,inner)=>`<span class="pinned"><span class="pin">${n}</span>${inner}
 
 function status(o){
   const live=o.state==='running'||o.state==='waiting';
-  let h=`<button type="button" class="b status" aria-label="Session activity"><span class="s-${o.state}">${mark(o.state)}</span><span class="s-${o.state}">${WORD[o.state]}</span>`;
+  let h=o.state==='idle'?'':`<button type="button" class="b status" aria-label="Session activity"><span class="s-${o.state}">${mark(o.state)}</span><span class="s-${o.state}">${WORD[o.state]}</span>`;
   if(live&&o.w!=='phone')h+=`<span class="t tnum">${o.time}</span>`;
   if(o.state==='running'&&o.w==='wide')h+=sigil(true);
-  h+='</button>';
+  if(o.state!=='idle')h+='</button>';
   if(o.silenced)h+=o.w==='phone'?`<span class="note" style="border:0;padding:0 4px">${ic('off',15)}</span>`:`<span class="note">${ic('off',13)}Silenced</span>`;
   if(o.following&&o.w!=='phone')h+=`<span class="note"><span class="dot"></span>Following</span>`;
   return h;
@@ -334,12 +334,12 @@ $('herotool').innerHTML=ic('file',15)+'<span>Wrote <span class="mono">.impeccabl
 $('send').innerHTML=ic('up',16);
 
 $('a-states').innerHTML=[
- [{state:'idle'},'Idle. One word; the 33 days live in Session activity.'],
+ [{state:'idle'},'Resting. No status; the bar is only place and tools. Session activity is in the More menu.'],
  [{state:'running',time:'2m 14s',term:true},'Running, terminal open. Timer and live turn chart appear.'],
  [{state:'waiting',time:'3m',needs:1},'Needs you. The half mark, the word, and the wait.'],
  [{state:'failed'},'Failed. Struck mark and coral ink.'],
- [{state:'idle',noGit:true},'No repository. "Set up Git" reads as the action it is.'],
- [{state:'idle',silenced:true,insp:true,branch:'feat/header'},'Silenced, inspector open. The note shows only while silence is on.'],
+ [{state:'idle',noGit:true},'Resting, no repository. "Set up Git" reads as the action it is.'],
+ [{state:'idle',silenced:true,insp:true,branch:'feat/header'},'Resting and silenced, inspector open. The note shows only while silence is on.'],
 ].map(([o,l])=>wide(barA(o),l)).join('');
 
 $('a-narrow').innerHTML='<div class="row">'+stage(barA({state:'running',time:'2m 14s',w:'mid',needs:2}),'Tablet or a split pane, 600px. "Open" and the branch fold into the menu.','600px')+stage(barA({state:'waiting',time:'3m',w:'phone',needs:1,silenced:true}),'Phone, 390px. 44px targets; every tool is in the menu.','390px')+'</div>';
@@ -348,15 +348,15 @@ const mi=(i,t,end='',hot)=>`<div class="mi${hot?' hot':''}">${i?ic(i,16):'<span 
 const kbd=k=>`<kbd>${k}</kbd>`;
 const activity=`<div class="menu pop"><div class="head"><span class="s-idle">${mark('idle',1.2)}</span>Idle for 33d 2h</div><div style="margin-top:12px;color:var(--muted-foreground);display:flex;align-items:center;gap:12px">${sigil(false,56)}<span style="font-size:13px">7 turns<br>longest 12m 40s</span></div><dl><dt>Last turn</dt><dd>4m 12s</dd><dt>Running in total</dt><dd>41m</dd><dt>Waiting for you in total</dt><dd>1h 08m</dd><dt>Chat created</dt><dd>34d ago</dd></dl></div>`;
 $('a-menus').innerHTML=
- `<div><p class="menucap">State word: Session activity</p>${activity}</div>`+
+ `<div><p class="menucap">Session activity: from the state word, or the More menu at rest</p>${activity}</div>`+
  `<div><p class="menucap">Open: pick the app, remembered next time</p><div class="menu"><div class="ml">Open kanna in</div>${mi('box','Cursor',`<span class="end">${ic('check',15)}</span>`,true)}${mi('box','VS Code')}${mi('folder','Finder')}${mi('term','Terminal')}</div></div>`+
- `<div><p class="menucap">More: the rare actions</p><div class="menu">${mi('link','Public link')}${mi('off','Silence notifications')}<div class="md"></div><div class="ml">Shown here only when the bar is narrow</div>${mi('box','Open in Cursor')}${mi('term','Terminal',kbd('⌘J'))}${mi('panel','Inspector',kbd('⌘B'))}${mi('plus','New chat')}</div></div>`;
+ `<div><p class="menucap">More: the rare actions</p><div class="menu">${mi('link','Public link')}${mi('off','Silence notifications')}${mi('file','Session activity')}<div class="md"></div><div class="ml">Shown here only when the bar is narrow</div>${mi('box','Open in Cursor')}${mi('term','Terminal',kbd('⌘J'))}${mi('panel','Inspector',kbd('⌘B'))}${mi('plus','New chat')}</div></div>`;
 
 $('b-main').innerHTML=barB({needs:2});
-$('b-states').innerHTML=wide(barB({state:'running',time:'2m 14s'}),'Running.')+wide(barB({state:'waiting',time:'3m',needs:1,silenced:true}),'Needs you, silenced.')+'<div class="row">'+stage(barB({state:'idle',noGit:true,w:'mid'}),'600px, no repository.','600px')+stage(barB({state:'running',time:'2m',w:'phone',needs:2}),'Phone, 390px.','390px')+'</div>';
+$('b-states').innerHTML=wide(barB({state:'running',time:'2m 14s'}),'Running.')+wide(barB({state:'waiting',time:'3m',needs:1,silenced:true}),'Needs you, silenced.')+'<div class="row">'+stage(barB({state:'idle',noGit:true,w:'mid'}),'600px, resting, no repository.','600px')+stage(barB({state:'running',time:'2m',w:'phone',needs:2}),'Phone, 390px.','390px')+'</div>';
 $('b-menus').innerHTML=
- `<div><p class="menucap">Project button: every workspace tool</p><div class="menu"><div class="ml mono">~/code/kanna · main</div>${mi('box','Open in Cursor','',true)}${mi('folder','Open in Finder')}<div class="md"></div>${mi('term','Terminal',kbd('⌘J'))}${mi('panel','Inspector',kbd('⌘B'))}${mi('git','Changes on main',`<span class="end tnum">3</span>`)}<div class="md"></div>${mi('link','Public link')}${mi('off','Silence notifications')}</div></div>`+
- `<div><p class="menucap">State word: Session activity, as in Direction A</p>${activity}</div>`;
+ `<div><p class="menucap">Project button: every workspace tool</p><div class="menu"><div class="ml mono">~/code/kanna · main</div>${mi('box','Open in Cursor','',true)}${mi('folder','Open in Finder')}<div class="md"></div>${mi('term','Terminal',kbd('⌘J'))}${mi('panel','Inspector',kbd('⌘B'))}${mi('git','Changes on main',`<span class="end tnum">3</span>`)}<div class="md"></div>${mi('link','Public link')}${mi('off','Silence notifications')}${mi('file','Session activity')}</div></div>`+
+ `<div><p class="menucap">Session activity, as in Direction A</p>${activity}</div>`;
 
 document.querySelectorAll('.theme button').forEach(b=>b.addEventListener('click',()=>{
   document.documentElement.dataset.theme=b.dataset.set;
