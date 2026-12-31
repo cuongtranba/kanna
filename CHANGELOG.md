@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.160.1](https://github.com/cuongtranba/kanna/compare/v1.160.0...v1.160.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **client:** keep the Inspector toggle in the chat header beside an open Inspector ([#1976](https://github.com/cuongtranba/kanna/issues/1976)) ([026bc33](https://github.com/cuongtranba/kanna/commit/026bc334846803906d0c3d88d789e6ea1bdcd50c))
+
 ## [1.160.0](https://github.com/cuongtranba/kanna/compare/v1.159.0...v1.160.0) (2026-12-31)
 
 
