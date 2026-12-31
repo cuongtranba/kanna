@@ -19,7 +19,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react"
-import type { NormalizedToolCall } from "#shared/types.ts"
+import type { HydratedToolCall, NormalizedToolCall, ReadFileImageBlock } from "#shared/types.ts"
 import { normalizeToolCall } from "#shared/tools.ts"
 import { formatBashCommandTitle, toTitleCase, truncateEndEllipsis } from "#client/lib/formatters.ts"
 import { fileNameOfPath, parentDirOfPath, stripWorkspacePath } from "#client/lib/pathUtils.ts"
@@ -315,4 +315,21 @@ export function toolActivity(tool: ToolLike, localPath: string): string {
     case "workflow":
       return "running..."
   }
+}
+
+function isImageBlock(block: { type: string }): block is ReadFileImageBlock {
+  return block.type === "image"
+}
+
+export function readResultImages(tool: HydratedToolCall): ReadFileImageBlock[] {
+  if (tool.toolKind !== "read_file" || typeof tool.result !== "object") return []
+  return (tool.result.blocks ?? []).filter(isImageBlock)
+}
+
+export function readImageMimeType(image: ReadFileImageBlock): string {
+  return image.mimeType || "image/png"
+}
+
+export function readImageDataUrl(image: ReadFileImageBlock): string {
+  return `data:${readImageMimeType(image)};base64,${image.data}`
 }

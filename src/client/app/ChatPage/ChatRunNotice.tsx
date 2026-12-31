@@ -2,16 +2,15 @@ import type { ReactNode } from "react"
 import { Cloud, ExternalLink, Hourglass } from "lucide-react"
 import type { CloudRunState, CloudRunView } from "#shared/run-environments/cloud-run.ts"
 import type { WaitingRunRow } from "#shared/run-environments/runs-snapshot.ts"
-import { runEnvironmentFor } from "#shared/run-environments/settings.ts"
 import type { ChatRuntime } from "#shared/types.ts"
 import { TRANSCRIPT_COLUMN_CLASS } from "#client/app/ChatPage/transcriptViewport.ts"
 import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 import { RunInCloudButton } from "#client/app/run-environments/RunInCloudButton.tsx"
+import { useCloudRunInUse } from "#client/app/run-environments/useCloudRunInUse.ts"
 import { useWaitingLine } from "#client/app/run-environments/useWaitingLine.ts"
 import { Button, buttonVariants } from "#client/components/ui/button.tsx"
 import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
 import { cn } from "#client/lib/utils.ts"
-import { selectRunEnvironments, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useRunInLine } from "#client/stores/runsStore.ts"
 
@@ -80,14 +79,13 @@ function WaitingBar({ run }: { readonly run: WaitingRunRow }) {
 }
 
 export function ChatRunNotice({ runtime }: { readonly runtime: Pick<ChatRuntime, "chatId" | "cloudRun" | "environmentId"> }) {
-  const { chatId, cloudRun, environmentId } = runtime
+  const { chatId } = runtime
   const waiting = useRunInLine(chatId)
-  const worksInCloud = useAppSettingsStore((state) => runEnvironmentFor(selectRunEnvironments(state), environmentId)?.kind === "cloud")
-  const showsCloud = cloudRun !== null && (cloudRun.state !== "ended" || worksInCloud)
+  const cloudRun = useCloudRunInUse(runtime)
   return (
     <>
       {waiting ? <WaitingBar run={waiting} /> : null}
-      {showsCloud ? <CloudRunBar chatId={chatId} run={cloudRun} /> : null}
+      {cloudRun === null ? null : <CloudRunBar chatId={chatId} run={cloudRun} />}
     </>
   )
 }

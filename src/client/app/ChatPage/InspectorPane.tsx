@@ -14,6 +14,7 @@ import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
 import type { TranscriptViewer } from "#client/stores/transcriptJumpStore.ts"
 import { buildTabId, findPaneContainingTab } from "#client/lib/paneTree/index.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
+import { useCloudRunInUse } from "#client/app/run-environments/useCloudRunInUse.ts"
 import type { ResolvedProjectBinding, TranscriptEntry } from "#shared/types.ts"
 
 const EMPTY_RUNS = {}
@@ -58,6 +59,7 @@ export function InspectorPane({ shown, state, rightSidebarProps, terminals, onSh
 
   const snapshot = state.chatSnapshot
   const runtime = state.runtime
+  const inCloud = useCloudRunInUse(runtime) !== null
   const panels = useMemo<Record<InspectorSection, React.ReactNode>>(() => {
     if (chatId === null || runtime === null) {
       return {
@@ -111,6 +113,7 @@ export function InspectorPane({ shown, state, rightSidebarProps, terminals, onSh
       key={reviewed.source.id}
       review={reviewed}
       viewer={viewer}
+      inCloud={inCloud}
       backLabel={`Back to ${SECTION_LABELS[section]}`}
       onBack={closeReview}
       onOpenInEditor={handleOpenInEditor}

@@ -6,8 +6,8 @@ import { useMemo, type ReactNode } from "react"
 import { cn } from "#client/lib/utils.ts"
 import { useShallow } from "zustand/react/shallow"
 import { AnimatedShinyText } from "#client/components/ui/animated-shiny-text.tsx"
-import { toolIcon, toolRowParts, toolTitle, type ToolRowParts } from "#client/lib/toolPresentation.ts"
-import { reviewOfLocalFile, useInspectorReview } from "#client/components/inspector/reviewTarget.tsx"
+import { readImageDataUrl, readImageMimeType, readResultImages, toolIcon, toolRowParts, toolTitle, type ToolRowParts } from "#client/lib/toolPresentation.ts"
+import { reviewOfToolFile, useInspectorReview } from "#client/components/inspector/reviewTarget.tsx"
 import { FileContentView } from "#client/components/messages/FileContentView.tsx"
 import { ImageViewMessage } from "#client/components/messages/ImageViewMessage.tsx"
 import { WorkflowMessage } from "#client/components/messages/WorkflowMessage.tsx"
@@ -25,11 +25,10 @@ export function ReadResultImages({ images }: { images: ReadonlyArray<ReadFileIma
   return (
     <div className="flex flex-col gap-3">
       {images.map((image, index) => {
-        const mimeType = image.mimeType || "image/png"
         return (
-          <div key={`${mimeType}:${index}`} className="overflow-hidden rounded-[12px] bg-code-bg">
+          <div key={`${readImageMimeType(image)}:${index}`} className="overflow-hidden rounded-[12px] bg-code-bg">
             <img
-              src={`data:${mimeType};base64,${image.data}`}
+              src={readImageDataUrl(image)}
               alt={`Read result ${index + 1}`}
               className="max-h-[50vh] w-full object-contain bg-background"
             />
@@ -40,12 +39,7 @@ export function ReadResultImages({ images }: { images: ReadonlyArray<ReadFileIma
   )
 }
 
-function isImageBlock(block: { type: string }): block is ReadFileImageBlock {
-  return block.type === "image"
-}
-
-function ReadResultBody({ result, resultText }: { result: Extract<HydratedToolCall, { toolKind: "read_file" }>["result"]; resultText: string }) {
-  const images = typeof result === "object" ? (result.blocks ?? []).filter(isImageBlock) : []
+function ReadResultBody({ images, resultText }: { images: ReadonlyArray<ReadFileImageBlock>; resultText: string }) {
   if (images.length === 0) return <FileContentView content={resultText} />
   return (
     <div>
@@ -109,7 +103,7 @@ function resultView(message: HydratedToolCall, resultText: string): ReactNode {
 
   switch (message.toolKind) {
     case "read_file":
-      return hasResult && succeeded ? <ReadResultBody result={message.result} resultText={resultText} /> : null
+      return hasResult && succeeded ? <ReadResultBody images={readResultImages(message)} resultText={resultText} /> : null
     case "image_view":
       return succeeded
         ? (
@@ -131,7 +125,7 @@ function resultView(message: HydratedToolCall, resultText: string): ReactNode {
   }
 }
 
-function ToolRowTarget({ parts, messageId }: { parts: ToolRowParts; messageId: string }) {
+function ToolRowTarget({ parts, message }: { parts: ToolRowParts; message: HydratedToolCall }) {
   const review = useInspectorReview()
   const link = parts.link
   if (link?.kind === "url") {
@@ -145,7 +139,7 @@ function ToolRowTarget({ parts, messageId }: { parts: ToolRowParts; messageId: s
   }
   if (link?.kind === "file" && review !== null) {
     return (
-      <button type="button" aria-label={`Review ${parts.target}`} className={TOOL_ROW_LINK_CLASS} onClick={() => review(reviewOfLocalFile(link.path, messageId))}>
+      <button type="button" aria-label={`Review ${parts.target}`} className={TOOL_ROW_LINK_CLASS} onClick={() => review(reviewOfToolFile(message, link.path))}>
         {parts.target}
       </button>
     )
@@ -228,7 +222,7 @@ export function ToolCallMessage({ message, isLoading = false, localPath, chatId 
             <AnimatedShinyText animate={showLoadingState}>{parts.verb}</AnimatedShinyText>
           </MetaLabel>
         )}
-        <ToolRowTarget parts={parts} messageId={message.id} />
+        <ToolRowTarget parts={parts} message={message} />
         {parts.hint === "" ? null : <span className="min-w-0 truncate text-13 text-muted-foreground max-roomy:shrink-[999]">{parts.hint}</span>}
       </DisclosureRow>
     </MetaRow>
