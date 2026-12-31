@@ -174,6 +174,16 @@ name, type, size and full path, then **Open in editor**, **Jump to source**,
 section you came from. Choosing a section, or switching session, also closes the
 review.
 
+A file opened from an **Edited** row opens on that edit. **Full file** shows the
+whole file as it is now, scrolled to the edit, with the lines it added tinted
+green and the lines it removed shown in red where they were. **This edit** shows
+only the lines the edit touched. The added and removed line counts sit beside the
+switch, and when the session edited the same file more than once, the arrows
+step through those edits in order. An edit the file no longer holds, because a
+later change rewrote it or because it only removed text, cannot be pointed out in
+the file: Kanna says so, shows the file unmarked, and **This edit** still shows
+what changed. A file that is not on this machine opens on **This edit**.
+
 A file that can be drawn as well as read opens drawn, and a **Preview** /
 **Source** switch beside its name changes between the two: an HTML file as the
 page it describes, Markdown as formatted text, an SVG as the image, a Mermaid
