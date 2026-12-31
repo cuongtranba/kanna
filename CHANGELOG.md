@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.162.0](https://github.com/cuongtranba/kanna/compare/v1.161.1...v1.162.0) (2026-12-31)
+
+
+### Features
+
+* **openrouter:** show a retiring model's date in the model picker ([#1980](https://github.com/cuongtranba/kanna/issues/1980)) ([e098450](https://github.com/cuongtranba/kanna/commit/e098450f6edeec9220993b845d77b101d896e70d)), refs [#1977](https://github.com/cuongtranba/kanna/issues/1977)
+
 ## [1.161.1](https://github.com/cuongtranba/kanna/compare/v1.161.0...v1.161.1) (2026-12-31)
 
 
