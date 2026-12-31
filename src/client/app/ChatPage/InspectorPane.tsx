@@ -5,7 +5,7 @@ import { RightSidebar } from "#client/components/chat-ui/RightSidebar.tsx"
 import { ActivityPanel, ArtifactsPanel, Inspector, SECTION_LABELS, TerminalPanel, type InspectorOwner, type InspectorSection } from "#client/components/inspector/Inspector.tsx"
 import { OverviewPanel } from "#client/components/inspector/OverviewPanel.tsx"
 import { ReviewPanel } from "#client/components/inspector/ReviewPanel.tsx"
-import { InspectorReviewProvider, type InspectorReviewHandler } from "#client/components/inspector/reviewTarget.tsx"
+import { editReviewsOfFile, InspectorReviewProvider, type InspectorReview, type InspectorReviewHandler } from "#client/components/inspector/reviewTarget.tsx"
 import { INSPECTOR_EMPTY } from "#client/components/inspector/inspectorStyle.ts"
 import { checkoutPlace } from "#client/lib/checkoutOwner.ts"
 import { cn } from "#client/lib/utils.ts"
@@ -19,6 +19,7 @@ import type { ResolvedProjectBinding, TranscriptEntry } from "#shared/types.ts"
 
 const EMPTY_RUNS = {}
 const NO_ENTRIES: readonly TranscriptEntry[] = []
+const NO_EDITS: readonly InspectorReview[] = []
 const NO_BINDINGS: readonly ResolvedProjectBinding[] = []
 
 interface InspectorPaneProps {
@@ -108,10 +109,15 @@ export function InspectorPane({ shown, state, rightSidebarProps, terminals, onSh
   }, [chatId, openReview])
   const handleOpenInEditor = useCallback((path: string) => handleOpenLocalLink({ path }, "open_editor"), [handleOpenLocalLink])
   const reviewed = review !== null && review.chatId === chatId ? review.target : null
+  const messages = state.messages
+  const editedPath = reviewed === null || reviewed.edit === null ? null : reviewed.path
+  const edits = useMemo(() => editedPath === null ? NO_EDITS : editReviewsOfFile(messages, editedPath), [editedPath, messages])
   const reviewPanel = reviewed === null ? null : (
     <ReviewPanel
       key={reviewed.source.id}
       review={reviewed}
+      edits={edits}
+      onReview={handleReview}
       viewer={viewer}
       inCloud={inCloud}
       backLabel={`Back to ${SECTION_LABELS[section]}`}

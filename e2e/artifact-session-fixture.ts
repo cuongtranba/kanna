@@ -65,3 +65,31 @@ export async function seedMockupSession(home: string) {
   ]
   await writeFile(join(dir, `${MOCKUP_SESSION}.jsonl`), records.map((record) => JSON.stringify(record)).join("\n") + "\n")
 }
+
+export const EDIT_SESSION = "5e5510aa-0000-4000-8000-00000000a003"
+const GUARD = "  if (source === null) {\n    return null\n  }\n"
+const CONVERT_CALL = "  return convert(source)"
+const FILLER = Array.from({ length: 80 }, (_, index) => `export const STEP_${index + 1} = ${index + 1}`).join("\n")
+export const EDITED_FILE = `${FILLER}\n\nexport function price(source: Price | null) {\n${GUARD}${CONVERT_CALL}\n}\n`
+
+export async function seedEditSession(home: string) {
+  const cwd = join(home, "work/alpha/kanna-app")
+  const dir = join(home, ".claude", "projects", cwd.replace(/[^a-zA-Z0-9]/g, "-"))
+  const file = join(cwd, "src/convert.ts")
+  await mkdir(dir, { recursive: true })
+  await mkdir(join(file, ".."), { recursive: true })
+  await writeFile(file, EDITED_FILE)
+  const start = Date.now() - 20 * 60_000
+  const at = (offset: number) => new Date(start + offset * 1_000).toISOString()
+  const base = { sessionId: EDIT_SESSION, cwd, version: "2.1.0" }
+  const edit = (id: string, oldString: string, newString: string) => ({ type: "tool_use", id, name: "Edit", input: { file_path: file, old_string: oldString, new_string: newString } })
+  const records: object[] = [
+    { ...base, type: "user", uuid: "edit-u0", timestamp: at(0), message: { role: "user", content: "Prove the null guard is tested" } },
+    { ...base, type: "assistant", uuid: "edit-t0", timestamp: at(1), message: { id: "edit-mt0", role: "assistant", model: "claude-opus-5-5", content: [edit("toolu_edit_remove", `${GUARD}${CONVERT_CALL}`, CONVERT_CALL)] } },
+    { ...base, type: "user", uuid: "edit-r0", timestamp: at(2), message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_edit_remove", content: "File edited" }] } },
+    { ...base, type: "assistant", uuid: "edit-t1", timestamp: at(3), message: { id: "edit-mt1", role: "assistant", model: "claude-opus-5-5", content: [edit("toolu_edit_restore", CONVERT_CALL, `${GUARD}${CONVERT_CALL}`)] } },
+    { ...base, type: "user", uuid: "edit-r1", timestamp: at(4), message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_edit_restore", content: "File edited" }] } },
+    { ...base, type: "assistant", uuid: "edit-a0", timestamp: at(5), message: { id: "edit-m0", role: "assistant", model: "claude-opus-5-5", content: [{ type: "text", text: "The mutant failed the test and the guard is back." }] } },
+  ]
+  await writeFile(join(dir, `${EDIT_SESSION}.jsonl`), records.map((record) => JSON.stringify(record)).join("\n") + "\n")
+}

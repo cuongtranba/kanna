@@ -4,17 +4,19 @@ import { test, expect, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
 import { seedWorkspace } from "#e2e/workspace-fixture.ts"
 import { wsCommand } from "#e2e/ws-command.ts"
-import { ARTIFACT_SESSION, MOCKUP_SESSION, seedArtifactSession, seedMockupSession } from "#e2e/artifact-session-fixture.ts"
+import { ARTIFACT_SESSION, EDIT_SESSION, MOCKUP_SESSION, seedArtifactSession, seedEditSession, seedMockupSession } from "#e2e/artifact-session-fixture.ts"
 
 let boot: KannaBoot | undefined
 let chatId = ""
 let mockupChatId = ""
+let editChatId = ""
 
 test.beforeAll(async ({ browser }) => {
   boot = await bootKanna({ seed: async (home) => {
     await seedWorkspace(home, 0)
     await seedArtifactSession(home)
     await seedMockupSession(home)
+    await seedEditSession(home)
     const source = join(home, "work/alpha/kanna-app/src")
     await mkdir(source, { recursive: true })
     await writeFile(join(source, "rail.ts"), "export const RAIL = []\n")
@@ -27,7 +29,10 @@ test.beforeAll(async ({ browser }) => {
   if (chatId === "") throw new Error(`import failed: ${JSON.stringify(imported)}`)
   const mockup = JSON.parse(await wsCommand(page, "import-mockup", { type: "sessions.importClaudeSession", sessionIds: [MOCKUP_SESSION] }))
   mockupChatId = mockup.result?.results?.[0]?.chatId ?? ""
+  const edited = JSON.parse(await wsCommand(page, "import-edit", { type: "sessions.importClaudeSession", sessionIds: [EDIT_SESSION] }))
+  editChatId = edited.result?.results?.[0]?.chatId ?? ""
   await page.close()
+  if (editChatId === "") throw new Error(`edit import failed: ${JSON.stringify(edited)}`)
   if (mockupChatId === "") throw new Error(`mockup import failed: ${JSON.stringify(mockup)}`)
 })
 
@@ -103,4 +108,29 @@ test("an HTML file the agent wrote is reviewed as the rendered page, with its sc
 
   await inspector.getByRole("button", { name: "Preview", exact: true }).click()
   await expect(rendered.locator("#ran")).toHaveText("scripts on")
+})
+
+test("an edited file opens whole with the edit marked and in view, steps between its edits, and shows one edit alone", async ({ page }) => {
+  await openSession(page, editChatId)
+  await page.getByRole("button", { name: /^Edited 2 files/ }).click()
+  await page.getByRole("button", { name: "Review convert.ts", exact: true }).last().click()
+  const inspector = page.getByRole("region", { name: "Inspector" })
+  const preview = inspector.getByRole("region", { name: "File preview" })
+  await expect(inspector.getByRole("button", { name: "Full file" })).toHaveAttribute("aria-pressed", "true")
+  await expect(inspector.locator("[data-edit-position]")).toHaveText("Edit 2 of 2")
+  await expect(inspector.locator("[data-edit-counts]")).toHaveText("+3 −0")
+  await expect(preview).toContainText("export const STEP_1 = 1")
+  const added = preview.locator('[data-edit-line="added"]')
+  await expect(added).toHaveCount(3)
+  await expect(added.first()).toBeInViewport()
+  await expect(added.first()).toContainText("if (source === null) {")
+
+  await inspector.getByRole("button", { name: "Earlier edit of this file" }).click()
+  await expect(inspector.locator("[data-edit-position]")).toHaveText("Edit 1 of 2")
+  await expect(inspector.locator("[data-edit-counts]")).toHaveText("+0 −3")
+
+  await inspector.getByRole("button", { name: "This edit" }).click()
+  await expect(inspector.getByRole("button", { name: "This edit" })).toHaveAttribute("aria-pressed", "true")
+  await expect(preview.locator('[data-edit-line="removed"]')).toHaveCount(3)
+  await expect(preview).not.toContainText("STEP_1")
 })
