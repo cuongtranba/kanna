@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.161.1](https://github.com/cuongtranba/kanna/compare/v1.161.0...v1.161.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **runs:** let chats that share a folder run at the same time ([#1982](https://github.com/cuongtranba/kanna/issues/1982)) ([c6793da](https://github.com/cuongtranba/kanna/commit/c6793da6923389bd67f585b6ab62ee57eadb777d))
+
 ## [1.161.0](https://github.com/cuongtranba/kanna/compare/v1.160.1...v1.161.0) (2026-12-31)
 
 
