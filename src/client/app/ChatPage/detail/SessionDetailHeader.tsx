@@ -4,6 +4,7 @@ import type { KannaStatus, SidebarChatRow, SidebarProjectGroup } from "#shared/t
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 import { chatRowActionKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
 import { Button } from "#client/components/ui/button.tsx"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
 import { ProjectBadge } from "#client/components/workspace/ProjectBadge.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { WorkspaceNavigation } from "#client/components/workspace/WorkspaceHeader.tsx"
@@ -85,18 +86,24 @@ export function SessionDetailHeader() {
   const showsOwner = inspectorSection !== null && (place !== null || branch !== null)
 
   return (
-    <header aria-labelledby={titleId} className="@container pt-[26px]">
-      <div className="flex items-center gap-[9px]">
-        <ProjectBadge projectId={projectId} className="max-roomy:size-[31px]" />
+    <header aria-labelledby={titleId} className="@container pt-2 max-md:pt-1">
+      <div className="mb-2 grid grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-center gap-x-[9px] max-md:mb-3 max-roomy:mb-1.5">
+        <ProjectBadge projectId={projectId} className="max-roomy:size-[31px] @max-lg:self-start" />
         <div className="flex min-w-0 flex-col">
-          <span className={cn("min-w-0 truncate text-sm text-foreground", showsOwner && "leading-[1.3]")}>{projectName}</span>
+          <HoverHint label={title}>
+            <h2 id={titleId} className="min-w-0 truncate text-16 font-semibold leading-[1.3] tracking-[-0.2px] text-foreground @max-lg:line-clamp-2 @max-lg:whitespace-normal @max-lg:[overflow-wrap:anywhere]">
+              {title}
+            </h2>
+          </HoverHint>
           {showsOwner ? (
             <p id={ownerId} className="min-w-0 truncate text-xs leading-[1.4] text-muted-foreground">
               {branch ? <span className="font-medium text-foreground">{branch}</span> : null}
               {branch && place ? " · " : null}
               {place}
             </p>
-          ) : null}
+          ) : (
+            <span className="min-w-0 truncate text-xs leading-[1.4] text-muted-foreground @max-lg:hidden">{projectName}</span>
+          )}
           <WrongProjectButton chatId={chatId} />
         </div>
         {inspectorSection !== null ? (
@@ -105,30 +112,28 @@ export function SessionDetailHeader() {
             size="none"
             aria-describedby={showsOwner ? ownerId : undefined}
             onClick={() => openInspectorSection(inspectorSection)}
-            className={cn(CARD_GHOST_ACTION, "shrink-0")}
+            className={cn(CARD_GHOST_ACTION, "col-start-3 row-start-1 shrink-0")}
           >
             <WorkspaceIcon name="code" />
             <span className="@max-md:sr-only">Open in Inspector</span>
           </Button>
         ) : null}
-        <span aria-hidden className="ml-auto" />
-        <ChatSessionStatus chatId={chatId} status={status} />
+        <span data-session-state className="col-start-4 row-start-1 @max-lg:col-start-2 @max-lg:row-start-2 @max-lg:justify-self-start">
+          <ChatSessionStatus chatId={chatId} status={status} />
+        </span>
         <Button
           variant="none"
           size="none"
           pending={pinPending}
           onClick={handleTogglePin}
-          className={cn("shrink-0", CARD_GHOST_ACTION, TOUCH_HIT_AREA, "max-md:min-h-0")}
+          className={cn("col-start-5 row-start-1 shrink-0", CARD_GHOST_ACTION, TOUCH_HIT_AREA, "max-md:min-h-0")}
         >
           {pinPending ? null : <WorkspaceIcon name="pin" />}
-          {pinned ? "Unpin" : "Pin"}
+          <span className="@max-lg:sr-only">{pinned ? "Unpin" : "Pin"}</span>
         </Button>
       </div>
-      <h2 id={titleId} className="my-[17px] text-27 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground [overflow-wrap:anywhere] max-roomy:text-22">
-        {title}
-      </h2>
       <div className="overflow-x-auto max-md:-mt-[6.6px] max-md:pt-[6.6px]">
-      <nav ref={navRef} aria-label="Session views" className="flex w-max min-w-full gap-[3px] border-b border-border pb-[13px]">
+      <nav ref={navRef} aria-label="Session views" className="flex w-max min-w-full gap-[3px] border-b border-border pb-2">
         {DETAIL_VIEWS.map((tab) => (
           <button
             key={tab.view}

@@ -193,10 +193,11 @@ not an implementation detail.
   composing (`isComposing`, keyCode 229), and the thread detail interleaves `messages` and `outbound` by
   `ts` with Retry (an `unknown` row asks for `confirmDuplicate` first). The Inbox tab
   shows threads in `new | needs_you | fyi` plus attention items; filters apply
-  to the Activity tab only. `useInboxToasts` diffs the needs-you thread ids per
-  snapshot (not per render) and shows at most three sonner toasts plus one
-  overflow toast when not on `/inbox` — sonner is imported dynamically inside
-  the port so it stays out of the entry bundle. The sidebar badge and the
+  to the Activity tab only. A thread that raises a notification is one notice in the
+  app shell (`deriveNotices` in `src/client/app/notices.ts`): `useNoticeToasts`
+  diffs notice ids per snapshot (not per render) and raises one toast for each
+  new one when not on `/inbox`, and the header bell lists it in the notification
+  center. The toaster shows the newest three and counts the rest. The sidebar badge and the
   window title count read `selectInboxUnreadCount`. Push: `PushTransitionKind`
   gained `"inbox"`, `PushManager.notifyInbox` ignores chat focus and dedupes
   on `inbox:<threadId>:<lastMessageAt>`, `public/sw-notifications.js` tags on `threadId`

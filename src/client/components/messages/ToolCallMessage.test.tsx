@@ -2,6 +2,8 @@ import { describe, expect, test } from "vite-plus/test"
 import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { ReadResultImages, ToolCallMessage } from "#client/components/messages/ToolCallMessage.tsx"
+import { InspectorReviewProvider, type InspectorReview } from "#client/components/inspector/reviewTarget.tsx"
+import { buttonNamed, clickOn, mountView } from "#client/lib/testing/mountView.tsx"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import type { HydratedToolCall } from "#shared/types.ts"
 import { useWorkflowsStore } from "#client/stores/workflowsStore.ts"
@@ -117,7 +119,8 @@ describe("ToolCallMessage", () => {
     try {
       expect(r.loopWarnings).toEqual([])
       expect(r.thrown).toBeNull()
-      expect(document.body.textContent ?? "").toContain("assets/shot.png")
+      expect(document.body.textContent ?? "").toContain("shot.png")
+      expect(document.body.querySelector("button")?.getAttribute("aria-label")).toBe("View assets/shot.png")
       expect(document.body.querySelector("img")).toBeNull()
 
       const toggle = document.body.querySelector("button")
@@ -153,6 +156,66 @@ describe("ToolCallMessage", () => {
       expect(text).not.toContain("failed")
     } finally {
       await r.cleanup()
+    }
+  })
+
+  const READ: HydratedToolCall = {
+    kind: "tool",
+    toolKind: "read_file",
+    toolName: "Read",
+    toolId: "t-read-1",
+    input: { filePath: "/work/app/src/lib/a.ts" },
+    result: "export const A = 1\n",
+    id: "msg-read-1",
+    timestamp: "2026-01-01T00:00:00.000Z",
+  }
+
+  test("a file row's name opens that file for review and leaves the row collapsed", async () => {
+    const reviewed: InspectorReview[] = []
+    const view = await mountView(
+      <InspectorReviewProvider onReview={(review) => reviewed.push(review)}>
+        <ToolCallMessage message={READ} localPath="/work/app" />
+      </InspectorReviewProvider>,
+    )
+    try {
+      await clickOn(buttonNamed(view.container, "Review a.ts"))
+      expect(reviewed.map((review) => [review.path, review.messageId])).toEqual([["/work/app/src/lib/a.ts", "msg-read-1"]])
+      expect(buttonNamed(view.container, "Read src/lib/a.ts").getAttribute("aria-expanded")).toBe("false")
+      await clickOn(buttonNamed(view.container, "Read src/lib/a.ts"))
+      expect(view.container.textContent).toContain("/work/app/src/lib/a.ts")
+    } finally {
+      view.unmount()
+    }
+  })
+
+  test("where nothing can show a review, as on a shared page, the file name is plain text", async () => {
+    const view = await mountView(<ToolCallMessage message={READ} localPath="/work/app" />)
+    try {
+      expect([...view.container.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"))).toEqual(["Read src/lib/a.ts"])
+      expect(view.container.textContent).toContain("a.ts")
+    } finally {
+      view.unmount()
+    }
+  })
+
+  test("a fetched page's row links to the page in a new tab", async () => {
+    const message: HydratedToolCall = {
+      kind: "tool",
+      toolKind: "unknown_tool",
+      toolName: "WebFetch",
+      toolId: "t-fetch-1",
+      input: { payload: { url: "https://example.com/docs", prompt: "summarise" } },
+      id: "msg-fetch-1",
+      timestamp: "2026-01-01T00:00:00.000Z",
+    }
+    const view = await mountView(<ToolCallMessage message={message} />)
+    try {
+      const link = view.container.querySelector("a")
+      expect(link?.getAttribute("href")).toBe("https://example.com/docs")
+      expect(link?.getAttribute("target")).toBe("_blank")
+      expect(link?.getAttribute("rel")).toBe("noreferrer")
+    } finally {
+      view.unmount()
     }
   })
 })

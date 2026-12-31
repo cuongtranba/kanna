@@ -1,0 +1,30 @@
+const MCP = "http://127.0.0.1:7341"
+const PORT = 47812
+const REDIRECT = "http://127.0.0.1:" + PORT + "/callback"
+const b64url = (bytes) => Buffer.from(bytes).toString("base64url")
+const fail = (message) => { console.error(message); process.exit(1) }
+const metadata = await (await fetch(MCP + "/.well-known/oauth-authorization-server")).json()
+const registration = await fetch(metadata.registration_endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "KSEP research (read-only)", redirect_uris: [REDIRECT], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none", application_type: "native" }) })
+const client = await registration.json()
+if (!registration.ok || !client.client_id) fail("client registration failed: HTTP " + registration.status)
+const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)))
+const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)))
+const state = crypto.randomUUID()
+const authorize = metadata.authorization_endpoint + "?" + new URLSearchParams({ response_type: "code", client_id: client.client_id, redirect_uri: REDIRECT, scope: "read", state, code_challenge: challenge, code_challenge_method: "S256", resource: MCP + "/mcp" })
+Bun.serve({ hostname: "127.0.0.1", port: PORT, async fetch(req) {
+  const u = new URL(req.url)
+  if (u.pathname !== "/callback") return new Response("not found", { status: 404 })
+  if (u.searchParams.get("state") !== state) return new Response("state mismatch: refused", { status: 400 })
+  const code = u.searchParams.get("code")
+  if (!code) fail("mcp-reddit refused: " + (u.searchParams.get("error_description") ?? u.searchParams.get("error") ?? "no code"))
+  const res = await fetch(metadata.token_endpoint, { method: "POST", body: new URLSearchParams({ grant_type: "authorization_code", code, client_id: client.client_id, redirect_uri: REDIRECT, code_verifier: verifier, resource: MCP + "/mcp" }) })
+  const tokens = await res.json()
+  if (!res.ok || !tokens.refresh_token) fail("token exchange failed: HTTP " + res.status + " " + (tokens.error ?? ""))
+  if (tokens.scope !== "read") fail("refused: the grant is '" + tokens.scope + "', not read-only")
+  const now = new Date().toISOString()
+  console.log(JSON.stringify({ id: crypto.randomUUID(), name: "mcp-reddit", enabled: true, skills: false, createdAt: now, updatedAt: now, lastTest: { status: "untested" }, transport: "http", url: MCP + "/mcp", headers: {}, oauth: { enabled: true, status: "authenticated", issuer: metadata.issuer, metadata, clientByIssuer: { [metadata.issuer]: client }, tokens, obtainedAt: Date.now() } }))
+  console.error("granted read-only access to client " + client.client_id)
+  setTimeout(() => process.exit(0), 200)
+  return new Response("KSEP has read-only access to mcp-reddit. You can close this tab.")
+} })
+console.error("Open this link and press Allow:\n" + authorize)

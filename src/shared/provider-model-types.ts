@@ -305,6 +305,8 @@ const PROVIDER_CATALOG: Readonly<Record<AgentProvider, ProviderCatalogEntry>> = 
     defaultEffort: DEFAULT_ANTIGRAVITY_MODEL_OPTIONS.reasoningEffort,
     supportsPlanMode: true,
     models: [
+      { id: "gemini-helium", label: "Gemini Helium" },
+      { id: "gemini-4-neon", label: "Gemini 4 Neon" },
       { id: "gemini-4-carbon", label: "Gemini 4 Carbon" },
       { id: "gemini-4-argon", label: "Gemini 4 Argon" },
       { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },

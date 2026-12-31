@@ -22,7 +22,7 @@ import {
 import type { NormalizedToolCall } from "#shared/types.ts"
 import { normalizeToolCall } from "#shared/tools.ts"
 import { formatBashCommandTitle, toTitleCase, truncateEndEllipsis } from "#client/lib/formatters.ts"
-import { stripWorkspacePath } from "#client/lib/pathUtils.ts"
+import { fileNameOfPath, parentDirOfPath, stripWorkspacePath } from "#client/lib/pathUtils.ts"
 
 type ToolKind = NormalizedToolCall["toolKind"]
 
@@ -32,25 +32,29 @@ type ToolLike = DistributivePick<NormalizedToolCall, "toolKind" | "toolName" | "
 
 export interface ToolCategory {
   key: string
-  singular: string
-  plural: string
+  phrase: (count: number) => string
 }
 
-const OTHER_CATEGORY: ToolCategory = { key: "other", singular: "tool call", plural: "tool calls" }
-const TASK_UPDATE_CATEGORY: ToolCategory = { key: "task", singular: "task update", plural: "task updates" }
+function counted(verb: string, singular: string, plural: string): (count: number) => string {
+  return (count) => `${verb} ${count} ${count === 1 ? singular : plural}`
+}
+
+const OTHER_CATEGORY: ToolCategory = { key: "other", phrase: counted("used", "tool", "tools") }
+const TASK_UPDATE_CATEGORY: ToolCategory = { key: "task", phrase: () => "updated tasks" }
+const SEARCH_CATEGORY: ToolCategory = { key: "search", phrase: () => "searched code" }
 
 const TOOL_CATEGORIES: Record<ToolKind, ToolCategory> = {
-  read_file: { key: "read", singular: "read", plural: "reads" },
-  edit_file: { key: "edit", singular: "edit", plural: "edits" },
-  write_file: { key: "write", singular: "write", plural: "writes" },
-  delete_file: { key: "delete", singular: "delete", plural: "deletes" },
-  bash: { key: "bash", singular: "command", plural: "commands" },
-  grep: { key: "grep", singular: "search", plural: "searches" },
-  glob: { key: "glob", singular: "glob", plural: "globs" },
-  subagent_task: { key: "task", singular: "agent", plural: "agents" },
-  web_search: { key: "websearch", singular: "web search", plural: "web searches" },
-  skill: { key: "skill", singular: "skill", plural: "skills" },
-  todo_write: { key: "todo", singular: "todo update", plural: "todo updates" },
+  read_file: { key: "read", phrase: counted("read", "file", "files") },
+  edit_file: { key: "edit", phrase: counted("edited", "file", "files") },
+  write_file: { key: "write", phrase: counted("wrote", "file", "files") },
+  delete_file: { key: "delete", phrase: counted("deleted", "file", "files") },
+  bash: { key: "bash", phrase: counted("ran", "command", "commands") },
+  grep: SEARCH_CATEGORY,
+  glob: SEARCH_CATEGORY,
+  subagent_task: { key: "agent", phrase: counted("ran", "agent", "agents") },
+  web_search: { key: "websearch", phrase: () => "searched the web" },
+  skill: { key: "skill", phrase: counted("used", "skill", "skills") },
+  todo_write: { key: "todo", phrase: () => "updated todos" },
   task_create: TASK_UPDATE_CATEGORY,
   task_update: TASK_UPDATE_CATEGORY,
   task_get: TASK_UPDATE_CATEGORY,
@@ -69,6 +73,18 @@ const TOOL_CATEGORIES: Record<ToolKind, ToolCategory> = {
 
 export function toolCategory(toolKind: ToolKind): ToolCategory {
   return TOOL_CATEGORIES[toolKind]
+}
+
+export function toolActionsSummary(toolKinds: readonly ToolKind[]): string {
+  const counted: Array<{ category: ToolCategory; count: number }> = []
+  for (const toolKind of toolKinds) {
+    const category = toolCategory(toolKind)
+    const existing = counted.find((entry) => entry.category.key === category.key)
+    if (existing) existing.count++
+    else counted.push({ category, count: 1 })
+  }
+  const summary = counted.map(({ category, count }) => category.phrase(count)).join(", ")
+  return summary.charAt(0).toUpperCase() + summary.slice(1)
 }
 
 export const DEFAULT_TOOL_ICON: LucideIcon = ToyBrick
@@ -169,6 +185,67 @@ export function toolTitle(tool: ToolLike, localPath: string | null | undefined):
     case "image_generation":
     case "unknown_tool":
       return tool.toolName
+  }
+}
+
+export type ToolRowLink = { kind: "file"; path: string } | { kind: "url"; href: string }
+
+export interface ToolRowParts {
+  verb: string
+  target: string
+  hint: string
+  link: ToolRowLink | null
+}
+
+function fileRowParts(verb: string, filePath: string | undefined, localPath: string | null | undefined, opens: boolean): ToolRowParts {
+  const relative = stripWorkspacePath(filePath, localPath)
+  return {
+    verb,
+    target: fileNameOfPath(relative),
+    hint: parentDirOfPath(relative),
+    link: opens && filePath ? { kind: "file", path: filePath } : null,
+  }
+}
+
+const WEB_URL = /^https?:\/\//i
+
+function fetchedUrlOf(tool: ToolLike): string | null {
+  if (tool.toolKind !== "unknown_tool" || tool.toolName !== "WebFetch") return null
+  const url = tool.input.payload.url
+  return typeof url === "string" && WEB_URL.test(url) ? url : null
+}
+
+const GREP_HINTS: Record<string, string> = { count: "counting matches", content: "in text" }
+
+export function toolRowParts(tool: ToolLike, localPath: string | null | undefined): ToolRowParts {
+  switch (tool.toolKind) {
+    case "read_file":
+      return fileRowParts("Read", tool.input.filePath, localPath, true)
+    case "edit_file":
+      return fileRowParts("Edited", tool.input.filePath, localPath, true)
+    case "write_file":
+      return fileRowParts("Wrote", tool.input.filePath, localPath, true)
+    case "image_view":
+      return fileRowParts("Viewed", tool.input.path, localPath, true)
+    case "delete_file":
+      return fileRowParts("Deleted", tool.input.filePath, localPath, false)
+    case "bash":
+      return { verb: "Ran", target: tool.input.description || (tool.input.command ? formatBashCommandTitle(tool.input.command) : "Bash"), hint: "", link: null }
+    case "grep":
+      return { verb: "Searched", target: tool.input.pattern, hint: GREP_HINTS[tool.input.outputMode ?? "files_with_matches"] ?? "in files", link: null }
+    case "glob":
+      return { verb: "Searched files", target: tool.input.pattern === "**/*" ? "in all directories" : tool.input.pattern, hint: "", link: null }
+    case "web_search":
+      return { verb: "Searched the web", target: tool.input.query || "", hint: "", link: null }
+    case "skill":
+      return { verb: "Used skill", target: tool.input.skill, hint: "", link: null }
+    case "mcp_generic":
+      return { verb: "Called", target: toTitleCase(tool.input.tool), hint: `from ${toTitleCase(tool.input.server)}`, link: null }
+    default: {
+      const url = fetchedUrlOf(tool)
+      if (url !== null) return { verb: "Fetched", target: url.replace(WEB_URL, ""), hint: "", link: { kind: "url", href: url } }
+      return { verb: "", target: toolTitle(tool, localPath), hint: "", link: null }
+    }
   }
 }
 

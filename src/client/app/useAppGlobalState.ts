@@ -10,6 +10,7 @@ import { NEW_CHAT_COMPOSER_ID, useChatPreferencesStore } from "#client/stores/ch
 import { useNewSessionStore } from "#client/stores/newSessionStore.ts"
 import { flyChatTitleToTab } from "#client/lib/motion/titleFlip.adapter.ts"
 import { selectEditorCommandTemplate, selectEditorPreset, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { toastFailure } from "#client/stores/noticeToastStore.ts"
 import type { ClientCommand, EditorOpenSettings, OpenExternalAction } from "#shared/protocol.ts"
 import type { FollowedSessionsSnapshot } from "#shared/protocol.ts"
 import type { CronJobsGlobalSnapshot } from "#shared/cron/types.ts"
@@ -31,8 +32,7 @@ import { useOpenRouterModelsStore } from "#client/stores/openrouterModelsStore.t
 import { useLiveModelsStore } from "#client/stores/liveModelsStore.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { onRejected } from "#shared/errors.ts"
-import { reportCommandFailure, surfaceCommandError, withCommandFeedback } from "#client/lib/commandFeedback.ts"
-import { sonnerNoticePort } from "#client/lib/notice.tsx"
+import { clearCommandError, reportCommandFailure, surfaceCommandError, withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import type { ProjectRequest } from "#client/lib/projectRequest.ts"
 import { adoptNewChat } from "#client/app/chatLifecycle.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
@@ -55,6 +55,7 @@ export const COMPOSE_CHAT_KEY = "chat.compose"
 function applyAppSettingsSnapshot(snapshot: AppSettingsSnapshot) {
   useAppSettingsStore.getState().setFromServer(snapshot)
   useChatPreferencesStore.getState().applyServerDefaults(snapshot.defaultProvider, snapshot.providerDefaults)
+  clearCommandError()
 }
 
 async function readAppSettings(socket: KannaSocket): Promise<void> {
@@ -130,17 +131,21 @@ function subscribeAppTopics(socket: KannaSocket): () => void {
           : current
       ))
       store.setSidebarReady(true)
+      clearCommandError()
     }),
     socket.subscribe<LocalProjectsSnapshot>({ type: "local-projects" }, (snapshot) => {
       const store = useKannaStateStore.getState()
       store.setLocalProjects(snapshot)
       store.setLocalProjectsReady(true)
+      clearCommandError()
     }),
     socket.subscribe<UpdateSnapshot>({ type: "update" }, (snapshot) => {
       useKannaStateStore.getState().setUpdateSnapshot(snapshot)
+      clearCommandError()
     }),
     socket.subscribe<KeybindingsSnapshot>({ type: "keybindings" }, (snapshot) => {
       useKannaStateStore.getState().setKeybindings(snapshot)
+      clearCommandError()
     }),
     socket.subscribe<AppSettingsSnapshot>({ type: "app-settings" }, applyAppSettingsSnapshot),
     socket.subscribe<PushConfigSnapshot>({ type: "push-config" }, (snapshot) => { useKannaStateStore.getState().setPushConfig(snapshot) }),
@@ -201,6 +206,7 @@ async function resolveStartChatProjectId(socket: KannaSocket, intent: StartChatI
 
 async function openExternal(socket: KannaSocket, command: Omit<Extract<ClientCommand, { type: "system.openExternal" }>, "type">): Promise<void> {
   const appSettingsState = useAppSettingsStore.getState()
+  clearCommandError()
   await socket.command({
     type: "system.openExternal",
     ...command,
@@ -226,6 +232,7 @@ export interface AppGlobalState {
   uiRestartActive: boolean
   uiRestartLabel: string
   localProjectsReady: boolean
+  commandError: string | null
   startingLocalPath: string | null
   handleCreateChat: (projectId: string) => Promise<void>
   handleOpenLocalProject: (localPath: string) => Promise<void>
@@ -266,6 +273,7 @@ export function useAppGlobalState(
   const connectionStatus = useKannaStateStore((state) => state.connectionStatus)
   const sidebarReady = useKannaStateStore((state) => state.sidebarReady)
   const localProjectsReady = useKannaStateStore((state) => state.localProjectsReady)
+  const commandError = useKannaStateStore((state) => state.commandError)
   const startingLocalPath = useKannaStateStore((state) => state.startingLocalPath)
   const selectedProjectId = useKannaStateStore((state) => state.selectedProjectId)
   const runtimeProjectId = runtime?.projectId ?? null
@@ -327,11 +335,7 @@ export function useAppGlobalState(
     if (!result?.ok) updateRestartRuntimeRef.current?.dispatch({ kind: "aborted" })
     if (!result) return
     if (!result.ok) {
-      sonnerNoticePort.show({
-        tone: "error",
-        title: result.userTitle ?? failure.title,
-        description: result.userMessage ?? failure.description,
-      })
+      toastFailure(result.userTitle ?? failure.title, result.userMessage ?? failure.description)
       return
     }
     if (result.action === "reload") dom.reload()
@@ -354,7 +358,6 @@ export function useAppGlobalState(
 
   useEffect(() => socket.onStatus((status) => useKannaStateStore.getState().setConnectionStatus(status)), [socket])
   useEffect(() => bindPushDeviceIdentity(socket, { storage: localStore }), [socket, localStore])
-  useEffect(() => socket.onStatus((status) => { if (status !== "connected") useCronJobsStore.getState().markUnconfirmed() }), [socket])
   useEffect(() => bindNotificationNavigation(dom), [dom])
 
   useEffect(() => subscribeAppTopics(socket), [socket])
@@ -362,6 +365,7 @@ export function useAppGlobalState(
 
   useWorkspaceTopics({ socket, projectGroups: sidebarProjectGroups, selectedProjectId, runtimeProjectId })
 
+  useEffect(() => { clearCommandError() }, [activeChatId])
 
 
   useEffect(() => {
@@ -560,6 +564,7 @@ export function useAppGlobalState(
       uiRestartActive: uiRestart.active,
       uiRestartLabel: uiRestart.label,
       localProjectsReady,
+      commandError,
       startingLocalPath,
       handleCreateChat,
       handleOpenLocalProject,
@@ -574,5 +579,5 @@ export function useAppGlobalState(
       handleOpenLocalLink,
       handleCompose,
       chatNavigator,
-  }), [activeChatId, chatNavigator, connectionStatus, handleCompose, handleCopyPath, handleCreateChat, handleCreateProject, handleForceReload, handleInstallUpdate, handleOpenExternal, handleOpenExternalPath, handleOpenLocalLink, handleOpenLocalProject, handleSignOut, handleWriteAppSettings, keybindings, localProjects, localProjectsReady, pushConfig, resolvedSidebarData, sidebarReady, socket, startingLocalPath, uiRestart.active, uiRestart.label, updateSnapshot])
+  }), [activeChatId, chatNavigator, commandError, connectionStatus, handleCompose, handleCopyPath, handleCreateChat, handleCreateProject, handleForceReload, handleInstallUpdate, handleOpenExternal, handleOpenExternalPath, handleOpenLocalLink, handleOpenLocalProject, handleSignOut, handleWriteAppSettings, keybindings, localProjects, localProjectsReady, pushConfig, resolvedSidebarData, sidebarReady, socket, startingLocalPath, uiRestart.active, uiRestart.label, updateSnapshot])
 }

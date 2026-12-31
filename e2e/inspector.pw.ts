@@ -48,7 +48,7 @@ test("the inspector names the session in focus and follows it to another session
   const inspector = await openInspector(page, ARTIFACT_TITLE)
   await expect(inspector.locator("header")).toContainText(ARTIFACT_TITLE)
   await expect(inspector.locator("header")).toContainText("kanna-app · alpha")
-  await expect(inspector.getByRole("tab")).toHaveText(["Changes", "Terminal", "Activity", "Artifacts", "Context"])
+  await expect(inspector.getByRole("tab")).toHaveText(["Overview", "Changes", "Terminal", "Activity", "Artifacts"])
   await page.getByRole("button", { name: new RegExp(`^${OTHER_TITLE}`) }).first().click()
   await expect(inspector.locator("header")).toContainText(OTHER_TITLE)
   await expect(inspector.locator("header")).not.toContainText(ARTIFACT_TITLE)
@@ -57,12 +57,12 @@ test("the inspector names the session in focus and follows it to another session
 test("choosing a session in the rail while the inspector has focus keeps the inspector open and points it at that session", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   const inspector = await openInspector(page, ARTIFACT_TITLE)
-  await inspector.getByRole("tab", { name: "Context" }).click()
+  await inspector.getByRole("tab", { name: "Activity" }).click()
   await page.getByRole("button", { name: new RegExp(`^${OTHER_TITLE}`) }).first().click()
   await expect(page.getByRole("tab", { name: "Inspector", exact: true })).toHaveAttribute("aria-selected", "true")
   await expect(inspector).toBeVisible()
   await expect(inspector.locator("header")).toContainText(OTHER_TITLE)
-  await expect(inspector.getByRole("tab", { name: "Context" })).toHaveAttribute("aria-selected", "true")
+  await expect(inspector.getByRole("tab", { name: "Activity" })).toHaveAttribute("aria-selected", "true")
   await expect(page).toHaveURL(new RegExp(`/chat/${chatIds.get(OTHER_TITLE)}$`))
   await expect(page.locator('[role="tab"][aria-selected="true"]').filter({ hasText: OTHER_TITLE })).toBeVisible()
 })
@@ -136,7 +136,7 @@ test("a jump requested just before switching sessions is cancelled and never fir
   await expect(diagram.getByRole("button", { name: "Jump to source" })).toBeEnabled()
 })
 
-test("activity and context show only what the session reports, and Close returns focus to the session's composer", async ({ page }) => {
+test("activity and the overview show only what the session reports, and Close returns focus to the session's composer", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   const inspector = await openInspector(page, ARTIFACT_TITLE)
   await inspector.getByRole("tab", { name: "Activity" }).click()
@@ -145,7 +145,7 @@ test("activity and context show only what the session reports, and Close returns
   await expect(inspector.getByRole("tabpanel")).toContainText("No subagent runs in this session.")
   await inspector.getByRole("tab", { name: "Activity" }).press("ArrowRight")
   await inspector.getByRole("tab", { name: "Artifacts" }).press("ArrowRight")
-  await expect(inspector.getByRole("tab", { name: "Context" })).toBeFocused()
+  await expect(inspector.getByRole("tab", { name: "Overview" })).toBeFocused()
   await expect(inspector.getByRole("tabpanel")).toContainText("work/alpha/kanna-app")
   await inspector.getByRole("button", { name: "Close inspector" }).click()
   await expect(page.getByRole("region", { name: "Inspector" })).toHaveCount(0)

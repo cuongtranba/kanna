@@ -108,6 +108,42 @@ describe("run environment settings", () => {
     expect(removed.runEnvironments.map((environment) => environment.id)).toEqual([LOCAL_ENVIRONMENT_ID])
   })
 
+  test("another environment becomes the default once it is on, and the default can be neither turned off nor removed", async () => {
+    const { settings, reopen } = await openSettings()
+    const update = (id: string, patch: RunEnvironmentPatch) => settings.writePatch({ runEnvironments: { update: { id, patch } } })
+    const flags = (snapshot: { runEnvironments: { id: string; enabled: boolean; isDefault: boolean }[] }) =>
+      snapshot.runEnvironments.map(({ id, enabled, isDefault }) => ({ id, enabled, isDefault }))
+    const added = await settings.writePatch({ runEnvironments: { create: { kind: "cloud" } } })
+    expect(flags(added)).toEqual([
+      { id: LOCAL_ENVIRONMENT_ID, enabled: true, isDefault: true },
+      { id: CLOUD_ENVIRONMENT_ID, enabled: true, isDefault: false },
+    ])
+    await expect(update(LOCAL_ENVIRONMENT_ID, { enabled: false })).rejects.toThrow("This machine is the default environment")
+    await update(CLOUD_ENVIRONMENT_ID, { enabled: false })
+    await expect(update(CLOUD_ENVIRONMENT_ID, { isDefault: true })).rejects.toThrow("Turn Claude cloud on")
+    await update(CLOUD_ENVIRONMENT_ID, { enabled: true })
+    await update(CLOUD_ENVIRONMENT_ID, { isDefault: true })
+    await expect(settings.writePatch({ runEnvironments: { delete: { id: CLOUD_ENVIRONMENT_ID } } })).rejects.toThrow("Claude cloud is the default environment")
+    await update(LOCAL_ENVIRONMENT_ID, { enabled: false })
+    expect(flags((await reopen()).getSnapshot())).toEqual([
+      { id: LOCAL_ENVIRONMENT_ID, enabled: false, isDefault: false },
+      { id: CLOUD_ENVIRONMENT_ID, enabled: true, isDefault: true },
+    ])
+  })
+
+  test("a settings file that turns every environment off, or names no default, still starts with one enabled default", async () => {
+    const { settings } = await openSettings({
+      runEnvironments: [
+        { id: LOCAL_ENVIRONMENT_ID, enabled: false, isDefault: false },
+        { id: CLOUD_ENVIRONMENT_ID, enabled: false, isDefault: true },
+      ],
+    })
+    expect(settings.getSnapshot().runEnvironments).toMatchObject([
+      { id: LOCAL_ENVIRONMENT_ID, enabled: true, isDefault: true },
+      { id: CLOUD_ENVIRONMENT_ID, enabled: false, isDefault: false },
+    ])
+  })
+
   test("a pause threshold outside 1 to 100 percent is refused", async () => {
     const { settings } = await openSettings()
     await expect(settings.writePatch({ runQuotaPause: { claude: 101 } })).rejects.toThrow("between 1 and 100")

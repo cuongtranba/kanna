@@ -454,6 +454,23 @@ export function getMessages(deps: MessageReadDeps, chatId: string): TranscriptEn
   return cloneTranscriptEntries(getMessagesView(deps, chatId))
 }
 
+const SINCE_CHUNK_BYTES = 1024 * 1024
+
+export function getEntriesSince(deps: MessageReadDeps, chatId: string, since: number): readonly TranscriptEntry[] {
+  if (deps.transcriptCache.has(chatId) || deps.legacyMessagesByChatId.has(chatId)) {
+    return getMessagesView(deps, chatId).filter((entry) => entry.createdAt >= since)
+  }
+  const windows: TranscriptEntry[][] = []
+  let windowEnd: number | undefined
+  for (;;) {
+    const tail = readTranscriptTail(deps, chatId, USAGE_SCAN_MIN_ENTRIES, windowEnd, SINCE_CHUNK_BYTES)
+    windows.push(tail.entries.filter((entry) => entry.createdAt >= since))
+    const oldest = tail.entries[0]
+    windowEnd = tail.lineOffsets[0]
+    if (tail.reachedStart || oldest === undefined || oldest.createdAt < since) return windows.reverse().flat()
+  }
+}
+
 export function getRecentRawEntries(
   deps: MessageReadDeps,
   chatId: string,

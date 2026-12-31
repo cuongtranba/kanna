@@ -119,11 +119,6 @@ hacker_news() {
     | "- \(.points) pts, \(.created_at[0:10]): \(.title) — \(.url // "no link") (news.ycombinator.com/item?id=\(.objectID))"'
 }
 
-reddit() {
-  web 'https://www.reddit.com/r/ClaudeAI/search.json?q=Claude%20Code%20OR%20Agent%20SDK&restrict_sr=1&sort=top&t=week&limit=20' |
-    jq -r '.data.children[].data | "- \(.score) pts: \(.title) (reddit.com\(.permalink))"'
-}
-
 competing_uis() {
   gh_api -X GET search/repositories -f "q=claude code ui in:name,description pushed:>$since_day" -f sort=stars -f per_page=15 |
     jq -r '.items[] | "- \(.full_name) ★\(.stargazers_count), pushed \(.pushed_at[0:10]): \(.description // "")"'
@@ -141,8 +136,7 @@ section 09-react "Runtime: React releases" releases facebook/react "$(pin react)
 section 10-npm "Runtime and build: npm pins against latest" npm_versions &
 section 11-mcp "MCP: specification releases" releases modelcontextprotocol/modelcontextprotocol &
 section 12-hn "Discussion: Hacker News, last $days days" hacker_news &
-section 13-reddit "Discussion: Reddit r/ClaudeAI, last week" reddit &
-section 14-uis "Competing front ends: active agent UI repositories" competing_uis &
+section 13-uis "Competing front ends: active agent UI repositories" competing_uis &
 wait
 
 {

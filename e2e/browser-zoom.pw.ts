@@ -81,7 +81,7 @@ test("real 200% browser zoom halves the CSS viewport and doubles the pixel ratio
   await page.getByRole("button", { name: /^Switch tab/ }).click()
   await page.getByRole("navigation", { name: "Open tabs" }).getByRole("button", { name: "Inspector", exact: true }).click()
   const inspector = page.getByRole("region", { name: "Inspector" })
-  for (const name of ["Changes", "Terminal", "Activity", "Artifacts", "Context"]) await expect(inspector.getByRole("tab", { name })).toBeInViewport({ ratio: 1 })
+  for (const name of ["Overview", "Changes", "Terminal", "Activity", "Artifacts"]) await expect(inspector.getByRole("tab", { name })).toBeInViewport({ ratio: 1 })
   expect(await contentPastRightEdge(page)).toEqual([])
 })
 
@@ -120,7 +120,7 @@ test("the Inspector toggle is named and says whether the Inspector is shown, and
   await page.keyboard.press("Enter")
   await expect(selectedSection).toBeFocused()
   await expect(selectedSection).toBeInViewport()
-  for (const name of ["Changes", "Terminal", "Activity", "Artifacts", "Context"]) await expect(inspector.getByRole("tab", { name })).toBeInViewport()
+  for (const name of ["Overview", "Changes", "Terminal", "Activity", "Artifacts"]) await expect(inspector.getByRole("tab", { name })).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(720)
   expect(await contentPastRightEdge(page)).toEqual([])
 

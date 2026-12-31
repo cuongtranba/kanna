@@ -11,17 +11,18 @@ import { pendingActionKey, runPendingAction, usePendingAction } from "#client/st
 import { useTranscriptJumpStore, type TranscriptViewer } from "#client/stores/transcriptJumpStore.ts"
 import { Button } from "#client/components/ui/button.tsx"
 import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { reviewOfArtifact, useInspectorReview } from "#client/components/inspector/reviewTarget.tsx"
 import { INSPECTOR_EMPTY, INSPECTOR_ICON_STROKE, INSPECTOR_META, INSPECTOR_ROW, RUN_STATUS_TEXT } from "#client/components/inspector/inspectorStyle.ts"
 
-export const INSPECTOR_SECTIONS = ["changes", "terminal", "activity", "artifacts", "context"] as const
+export const INSPECTOR_SECTIONS = ["overview", "changes", "terminal", "activity", "artifacts"] as const
 export type InspectorSection = (typeof INSPECTOR_SECTIONS)[number]
 
-const SECTION_LABELS: Record<InspectorSection, string> = {
+export const SECTION_LABELS: Record<InspectorSection, string> = {
+  overview: "Overview",
   changes: "Changes",
   terminal: "Terminal",
   activity: "Activity",
   artifacts: "Artifacts",
-  context: "Context",
 }
 
 export interface InspectorOwner {
@@ -45,6 +46,7 @@ interface InspectorProps {
   focusRequest: InspectorFocusRequest | null
   onFocusRequestHandled: (nonce: number) => void
   shown?: boolean
+  review?: ReactNode
 }
 
 function sectionAfter(section: InspectorSection, key: string): InspectorSection | null {
@@ -57,7 +59,7 @@ function sectionAfter(section: InspectorSection, key: string): InspectorSection 
   return null
 }
 
-export function Inspector({ owner, section, onSectionChange, onClose, panels, focusRequest, onFocusRequestHandled, shown = true }: InspectorProps) {
+export function Inspector({ owner, section, onSectionChange, onClose, panels, focusRequest, onFocusRequestHandled, shown = true, review = null }: InspectorProps) {
   const tablistRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -89,7 +91,8 @@ export function Inspector({ owner, section, onSectionChange, onClose, panels, fo
           <WorkspaceIcon name="close" />
         </Button>
       </header>
-      <div ref={tablistRef} role="tablist" aria-label="Inspector sections" className="mx-[13px] flex shrink-0 gap-[3px] overflow-x-auto border-b border-border pb-[13px]">
+      {review === null ? null : review}
+      <div ref={tablistRef} role="tablist" hidden={review !== null} aria-label="Inspector sections" className="mx-[13px] flex shrink-0 gap-[3px] overflow-x-auto border-b border-border pb-[13px] [&[hidden]]:hidden">
         {INSPECTOR_SECTIONS.map((candidate) => (
           <button
             key={candidate}
@@ -102,7 +105,7 @@ export function Inspector({ owner, section, onSectionChange, onClose, panels, fo
             onClick={() => onSectionChange(candidate)}
             onKeyDown={handleTabKey}
             className={cn(
-              "flex shrink-0 cursor-pointer items-center whitespace-nowrap rounded-[8px] px-3 py-1.5 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none @max-md:px-1.5 @max-md:text-13",
+              "flex shrink-0 cursor-pointer items-center whitespace-nowrap rounded-[8px] px-3 py-1.5 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none @max-md:px-1 @max-md:text-13",
               candidate === section ? "bg-chip font-[550] text-tab-text-active" : "text-muted-foreground hover:bg-hover",
             )}
           >
@@ -110,18 +113,18 @@ export function Inspector({ owner, section, onSectionChange, onClose, panels, fo
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`inspector-panel-${section}`} aria-labelledby={`inspector-tab-${section}`} className="flex min-h-0 flex-1 flex-col">
+      <div role="tabpanel" hidden={review !== null} id={`inspector-panel-${section}`} aria-labelledby={`inspector-tab-${section}`} className="flex min-h-0 flex-1 flex-col [&[hidden]]:hidden">
         {panels[section]}
       </div>
     </section>
   )
 }
 
-function PanelScroll({ children }: { children: ReactNode }) {
+export function PanelScroll({ children }: { children: ReactNode }) {
   return <div className="min-h-0 flex-1 space-y-[22px] overflow-y-auto px-[13px] pb-[18px] pt-[14px]">{children}</div>
 }
 
-function PanelHeading({ id, children }: { id: string; children: ReactNode }) {
+export function PanelHeading({ id, children }: { id: string; children: ReactNode }) {
   return <h3 id={id} className="mb-[7px] px-2.5 text-13 font-[550] text-muted-foreground">{children}</h3>
 }
 
@@ -266,17 +269,31 @@ const ARTIFACT_KIND_LABELS: Record<InspectorArtifactKind, string> = {
   code: "Code",
 }
 
-function ArtifactRow({ viewer, artifact }: { viewer: TranscriptViewer; artifact: InspectorArtifact }) {
+export function ArtifactRow({ viewer, artifact }: { viewer: TranscriptViewer; artifact: InspectorArtifact }) {
   const sourceKey = `${viewer.chatId}\n${artifact.id}`
   const outcome = useTranscriptJumpStore((store) => store.outcomes[sourceKey] ?? null)
   const requestJump = useTranscriptJumpStore((store) => store.requestJump)
+  const onReview = useInspectorReview()
+  const review = useMemo(() => reviewOfArtifact(artifact), [artifact])
   const Icon = ARTIFACT_ICONS[artifact.kind]
   const handleJump = () => requestJump(viewer, artifact.messageId, sourceKey)
   return (
     <li data-artifact-id={artifact.id} className={cn("flex items-start gap-[9px] px-2.5 py-2", INSPECTOR_ROW)}>
       <Icon aria-hidden strokeWidth={INSPECTOR_ICON_STROKE} className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
-        <p data-artifact-label className="truncate text-sm text-foreground">{artifact.label}</p>
+        {review === null || onReview === null ? (
+          <p data-artifact-label className="truncate text-sm text-foreground">{artifact.label}</p>
+        ) : (
+          <button
+            type="button"
+            data-artifact-label
+            aria-label={`Review ${artifact.label}`}
+            onClick={() => onReview(review)}
+            className="block max-w-full cursor-pointer truncate rounded-[4px] text-left text-sm text-foreground underline decoration-chevron underline-offset-[3px] hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            {artifact.label}
+          </button>
+        )}
         <p className={cn("mt-[3px] truncate", INSPECTOR_META)}>{ARTIFACT_KIND_LABELS[artifact.kind]}</p>
         {outcome === "not-loaded" ? (
           <p role="status" className={cn("mt-1", INSPECTOR_META)}>Not in the loaded transcript. Load older messages in the session to reach it.</p>
@@ -300,7 +317,7 @@ export function ArtifactsPanel({ viewer, localPath, messages }: { viewer: Transc
   )
 }
 
-interface ContextPanelProps {
+export interface SessionContextProps {
   runtime: Pick<ChatRuntime, "localPath" | "provider" | "planMode" | "policyOverride">
   entries: readonly TranscriptEntry[]
   resolvedBindings: readonly ResolvedProjectBinding[]
@@ -315,48 +332,46 @@ function ContextRow({ label, children }: { label: string; children: ReactNode })
   )
 }
 
-export function ContextPanel({ runtime, entries, resolvedBindings }: ContextPanelProps) {
+export function SessionContext({ runtime, entries, resolvedBindings }: SessionContextProps) {
   const usage = useMemo(() => deriveLatestContextWindowSnapshot(entries), [entries])
   const memoryFiles = useMemo(() => [...new Set(entries.flatMap((entry) => entry.kind === "memory_loaded" ? [entry.path] : []))], [entries])
   return (
-    <PanelScroll>
-      <dl className="space-y-[14px] px-2.5">
-        <ContextRow label="Working folder"><span className="break-all rounded-[6px] bg-code-bg px-1.5 py-0.5 font-mono text-xs">{runtime.localPath}</span></ContextRow>
-        <ContextRow label="Agent">{runtime.provider === null ? "Not started yet" : getProviderCatalog(runtime.provider).label}</ContextRow>
-        <ContextRow label="Mode">{runtime.planMode ? "Plan mode on" : "Plan mode off"}</ContextRow>
-        <ContextRow label="Permissions">{runtime.policyOverride === null ? "Project default" : "Changed for this session"}</ContextRow>
-        <ContextRow label="Context window">
-          {usage === null ? "No context usage reported yet." : (
-            <>
-              {formatContextWindowTokens(usage.usedTokens)}
-              {usage.limitTokens === null ? " tokens used" : ` of ${formatContextWindowTokens(usage.limitTokens)} tokens`}
-              {usage.usedPercentage === null ? null : <span className="text-muted-foreground"> ({Math.round(usage.usedPercentage)}%)</span>}
-            </>
-          )}
+    <dl className="space-y-[14px] px-2.5">
+      <ContextRow label="Working folder"><span className="wrap-anywhere rounded-[6px] bg-code-bg px-1.5 py-0.5 font-mono text-xs">{runtime.localPath}</span></ContextRow>
+      <ContextRow label="Agent">{runtime.provider === null ? "Not started yet" : getProviderCatalog(runtime.provider).label}</ContextRow>
+      <ContextRow label="Mode">{runtime.planMode ? "Plan mode on" : "Plan mode off"}</ContextRow>
+      <ContextRow label="Permissions">{runtime.policyOverride === null ? "Project default" : "Changed for this session"}</ContextRow>
+      <ContextRow label="Context window">
+        {usage === null ? "No context usage reported yet." : (
+          <>
+            {formatContextWindowTokens(usage.usedTokens)}
+            {usage.limitTokens === null ? " tokens used" : ` of ${formatContextWindowTokens(usage.limitTokens)} tokens`}
+            {usage.usedPercentage === null ? null : <span className="text-muted-foreground"> ({Math.round(usage.usedPercentage)}%)</span>}
+          </>
+        )}
+      </ContextRow>
+      {memoryFiles.length === 0 ? null : (
+        <ContextRow label="Memory files">
+          <ul className="space-y-0.5">
+            {memoryFiles.map((path) => (
+              <li key={path} className="flex min-w-0 items-center gap-1.5">
+                <FileText aria-hidden strokeWidth={INSPECTOR_ICON_STROKE} className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 wrap-anywhere font-mono text-xs">{path}</span>
+              </li>
+            ))}
+          </ul>
         </ContextRow>
-        {memoryFiles.length === 0 ? null : (
-          <ContextRow label="Memory files">
-            <ul className="space-y-0.5">
-              {memoryFiles.map((path) => (
-                <li key={path} className="flex min-w-0 items-center gap-1.5">
-                  <FileText aria-hidden strokeWidth={INSPECTOR_ICON_STROKE} className="size-3.5 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 break-all font-mono text-xs">{path}</span>
-                </li>
-              ))}
-            </ul>
-          </ContextRow>
-        )}
-        {resolvedBindings.length === 0 ? null : (
-          <ContextRow label="Projects">
-            <ul className="space-y-0.5">
-              {resolvedBindings.map((binding) => (
-                <li key={binding.projectId} className="break-words">{binding.projectTitle} · {binding.role}{binding.projectStatus === "missing" ? " · missing" : ""}</li>
-              ))}
-            </ul>
-          </ContextRow>
-        )}
-      </dl>
-    </PanelScroll>
+      )}
+      {resolvedBindings.length === 0 ? null : (
+        <ContextRow label="Projects">
+          <ul className="space-y-0.5">
+            {resolvedBindings.map((binding) => (
+              <li key={binding.projectId} className="break-words">{binding.projectTitle} · {binding.role}{binding.projectStatus === "missing" ? " · missing" : ""}</li>
+            ))}
+          </ul>
+        </ContextRow>
+      )}
+    </dl>
   )
 }
 

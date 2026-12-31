@@ -26,12 +26,14 @@ import { runDetached } from "#client/lib/runDetached.ts"
 import type { ProjectRequest } from "#client/lib/projectRequest.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { CREATE_PROJECT_KEY, openProjectKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
+import { Notice } from "#client/components/ui/notice.tsx"
 
 interface LocalDevProps {
   connectionStatus: SocketStatus
   ready: boolean
   snapshot: LocalProjectsSnapshot | null
   startingLocalPath: string | null
+  commandError: string | null
   newProjectOpen: boolean
   onNewProjectOpenChange: (open: boolean) => void
   onOpenProject: (localPath: string) => Promise<void>
@@ -171,6 +173,7 @@ export function LocalDev({
   ready,
   snapshot,
   startingLocalPath,
+  commandError,
   newProjectOpen,
   onNewProjectOpenChange,
   onOpenProject,
@@ -294,6 +297,9 @@ export function LocalDev({
                 </p>
               </InfoCard>
             )}
+            {commandError ? (
+              <Notice tone="destructive" placement="inline" role="alert" title={commandError} className="mt-4" />
+            ) : null}
           </div>
         </>
       )}

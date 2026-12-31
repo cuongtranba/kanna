@@ -33,16 +33,9 @@ interface PromptDialogOptions {
   signal?: AbortSignal
 }
 
-interface AlertDialogOptions {
-  title: string
-  description?: string
-  closeLabel?: string
-}
-
 interface AppDialogContextValue {
   confirm: (options: ConfirmDialogOptions) => Promise<boolean>
   prompt: (options: PromptDialogOptions) => Promise<string | null>
-  alert: (options: AlertDialogOptions) => Promise<void>
 }
 
 type DialogState =
@@ -56,16 +49,10 @@ type DialogState =
       options: PromptDialogOptions
       resolve: (value: string | null) => void
     }
-  | {
-      kind: "alert"
-      options: AlertDialogOptions
-      resolve: () => void
-    }
 
 function resolveAsCancelled(entry: DialogState) {
   if (entry.kind === "confirm") entry.resolve(false)
-  else if (entry.kind === "prompt") entry.resolve(null)
-  else entry.resolve()
+  else entry.resolve(null)
 }
 
 const AppDialogContext = createContext<AppDialogContextValue | null>(null)
@@ -103,13 +90,7 @@ export function AppDialogProvider({
 
   const resolveCancel = useCallback(() => {
     if (!dialogState) return
-    if (dialogState.kind === "confirm") {
-      dialogState.resolve(false)
-    } else if (dialogState.kind === "prompt") {
-      dialogState.resolve(null)
-    } else {
-      dialogState.resolve()
-    }
+    resolveAsCancelled(dialogState)
     closeDialog()
   }, [closeDialog, dialogState])
 
@@ -117,10 +98,8 @@ export function AppDialogProvider({
     if (!dialogState) return
     if (dialogState.kind === "confirm") {
       dialogState.resolve(true)
-    } else if (dialogState.kind === "prompt") {
-      dialogState.resolve(inputValue.trim() || null)
     } else {
-      dialogState.resolve()
+      dialogState.resolve(inputValue.trim() || null)
     }
     closeDialog()
   }, [closeDialog, dialogState, inputValue])
@@ -149,22 +128,9 @@ export function AppDialogProvider({
     })
   }, [open])
 
-  const alert = useCallback((options: AlertDialogOptions) => {
-    return new Promise<void>((resolve) => {
-      setDialogState({ kind: "alert", options, resolve })
-    })
-  }, [])
+  const value = useMemo<AppDialogContextValue>(() => ({ confirm, prompt }), [confirm, prompt])
 
-  const value = useMemo<AppDialogContextValue>(() => ({ confirm, prompt, alert }), [alert, confirm, prompt])
-
-  let confirmBtnLabel = "Confirm"
-  if (dialogState) {
-    if (dialogState.kind === "alert") {
-      confirmBtnLabel = dialogState.options.closeLabel ?? "OK"
-    } else if ("confirmLabel" in dialogState.options) {
-      confirmBtnLabel = dialogState.options.confirmLabel ?? "Confirm"
-    }
-  }
+  const confirmBtnLabel = dialogState?.options.confirmLabel ?? "Confirm"
 
   return (
     <AppDialogContext.Provider value={value}>
@@ -208,13 +174,8 @@ export function AppDialogProvider({
                 ) : null}
               </DialogBody>
               <DialogFooter>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={resolveCancel}
-                  className={dialogState.kind === "alert" ? "hidden" : undefined}
-                >
-                  {"cancelLabel" in dialogState.options ? (dialogState.options.cancelLabel ?? "Cancel") : "Cancel"}
+                <Button variant="ghost" size="sm" onClick={resolveCancel}>
+                  {dialogState.options.cancelLabel ?? "Cancel"}
                 </Button>
                 <Button
                   variant={dialogState.kind === "confirm" ? (dialogState.options.confirmVariant ?? "default") : "secondary"}

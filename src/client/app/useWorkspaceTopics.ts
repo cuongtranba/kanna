@@ -6,6 +6,7 @@ import { getProjectIdForChat } from "#shared/sidebar-data.ts"
 import { shouldPreserveExistingProjectDiffs } from "#client/app/appRuntime.ts"
 import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 import type { KannaSocket } from "#client/app/socket.ts"
+import { clearCommandError } from "#client/lib/commandFeedback.ts"
 import { collectPanes } from "#client/lib/paneTree/index.ts"
 import { gitSnapshotKey, useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
@@ -33,6 +34,7 @@ function subscribeGit(socket: KannaSocket, projectId: string, chatId?: string): 
     { type: "project-git", projectId, ...(chatId === undefined ? {} : { chatId }) },
     (snapshot) => {
       storeDiffSnapshot(key, snapshot ?? null)
+      clearCommandError()
     },
   )
 }

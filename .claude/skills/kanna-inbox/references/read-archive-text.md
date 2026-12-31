@@ -14,4 +14,4 @@ computed once by `describeMessageText`; the bubble shows `text ?? preview`.
 On the client, `keepUnreadId` stops the open-thread effect from re-marking a
 thread read after you marked it unread, and clears when the selection changes;
 `checked` is the bulk selection, pruned to the visible threads. Archive Undo is
-a sonner toast raised by `archiveInboxThreads` through `InboxToastPort`.
+a toast raised by `archiveInboxThreads` through `NoticeToastPort`.

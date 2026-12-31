@@ -32,7 +32,7 @@ every snooze already due before arming the rest. `server.ts` starts it after
 **Notification rule.** `raisesNotification` is `needs_you` and not snoozed.
 `applyReport` and the waker both go through it, so a report that lands while the
 thread sleeps stays silent and the wake raises `onNeedsYou` exactly once. The
-client toast diff (`useInboxToasts`) uses the same predicate, so a snoozed
+client notice list (`deriveNotices`) uses the same predicate, so a snoozed
 needs-you thread is not "newly needing you" until it wakes.
 
 Client: `inboxSnooze.ts` holds the preset times (`snoozePresets`), the picked-time
@@ -40,4 +40,4 @@ parser and the label; `snoozeMenu`/`snoozeOpenedAt` in `inboxStore` own the open
 menu so the `H` key and the buttons share it, and the presets are computed from
 the time the menu opened so the label and the chosen time agree.
 `snoozeInboxThreads` sends the command and raises the Undo toast through
-`InboxToastPort`.
+`NoticeToastPort`.

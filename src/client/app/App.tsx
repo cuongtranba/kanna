@@ -14,13 +14,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#clie
 import { Input } from "#client/components/ui/input.tsx"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { Toaster } from "#client/components/ui/toaster.tsx"
-import { sonnerNoticePort } from "#client/lib/notice.tsx"
+import { errorMessage } from "#shared/errors.ts"
 import { APP_NAME, APP_VERSION } from "#shared/branding.ts"
 import type { ChatSoundPreference } from "#client/stores/chatSoundPreferencesStore.ts"
 import { selectChatSoundId, selectChatSoundPreference, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { usePluginContributions } from "#client/plugins/usePluginContributions.ts"
 import { playChatNotificationSound, shouldPlayChatSound } from "#client/lib/chatSounds.ts"
-import { useInboxToasts } from "#client/app/useInboxToasts.ts"
+import { useAppNotices } from "#client/app/useAppNotices.ts"
+import { useNoticeToasts } from "#client/app/useNoticeToasts.ts"
 import { useWaitingChatTabs } from "#client/app/useWaitingChatTabs.ts"
 import { getChatSoundBurstCount, getNotificationTitle } from "#client/app/chatNotifications.ts"
 import { cn } from "#client/lib/utils.ts"
@@ -30,7 +31,6 @@ import { followChatInputStorage } from "#client/stores/chatInputStore.ts"
 import { KannaSidebar } from "#client/app/KannaSidebar.tsx"
 import { useSidebarActions } from "#client/app/useSidebarActions.ts"
 import { QuickSwitcher } from "#client/components/quick-switcher/QuickSwitcher.tsx"
-import { AutomationsDialog } from "#client/app/rail/RailAutomationsDialog.tsx"
 import { displayedProject, navigationKeyCommands, workspaceCommands } from "#client/app/workspaceCommands.ts"
 import { useWorkspacePages } from "#client/app/useWorkspacePages.ts"
 import { useKeyCommands } from "#client/hooks/useKeyCommands.ts"
@@ -42,7 +42,8 @@ import { KannaSocketProvider } from "#client/app/KannaSocketProvider.tsx"
 import { AppGlobalProvider } from "#client/app/AppGlobalProvider.tsx"
 import { useSidebarSwipeGesture } from "#client/app/sidebarSwipeGesture.ts"
 import { createDrawerVisual, usePresentDrawerOnToggle } from "#client/app/drawerVisual.ts"
-import { selectInboxUnreadCount, useInboxStore } from "#client/stores/inboxStore.ts"
+import { selectInboxUnreadCount, selectSnapshotAt, useInboxStore } from "#client/stores/inboxStore.ts"
+import { noticeToasts, toastFailure } from "#client/stores/noticeToastStore.ts"
 import { useViewportStore, useViewportSubscription } from "#client/stores/viewportStore.ts"
 import { isDrawerViewport } from "#client/lib/viewport.ts"
 import type { AppSettingsSnapshot, LocalProjectSummary } from "#shared/types.ts"
@@ -309,14 +310,10 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
         `failed ${result.failed}`,
       ]
       const suffix = result.newProjects > 0 ? ` (${result.newProjects} new projects)` : ""
-      sonnerNoticePort.show({
-        tone: result.failed > 0 ? "warning" : "success",
-        title: "Import complete",
-        description: `${parts.join(", ")}.${suffix}`,
-      })
+      noticeToasts.show({ tone: "muted", title: "Import complete", description: `${parts.join(", ")}.${suffix}` })
     } catch (error) {
       log.error("[kanna/import] failed", String(error))
-      sonnerNoticePort.show({ tone: "error", title: "Import failed", description: "See console for details." })
+      toastFailure("Import failed", errorMessage(error))
     }
   }, [socket])
 
@@ -326,16 +323,12 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       const firstChat = result.results.find((r) => r.chatId)
       const failures = result.results.filter((r) => r.status === "failed")
       if (failures.length > 0) {
-        sonnerNoticePort.show({
-          tone: "error",
-          title: firstChat ? "Imported with errors" : "Import failed",
-          description: failures.map((f) => `${f.sessionId}: ${f.error}`).join("\n"),
-        })
+        toastFailure(firstChat ? "Imported with errors" : "Import failed", failures.map((f) => `${f.sessionId}: ${f.error}`).join("\n"))
       }
       if (firstChat?.chatId) navigate(chatPath(firstChat.chatId))
     } catch (error) {
       log.error("[kanna/import] failed", String(error))
-      sonnerNoticePort.show({ tone: "error", title: "Import failed", description: "See console for details." })
+      toastFailure("Import failed", errorMessage(error))
     }
   }, [navigate, socket])
 
@@ -465,17 +458,20 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   useEffect(() => followChatInputStorage(dom), [dom])
 
   useWaitingChatTabs(state.sidebarData, state.sidebarReady)
-  useInboxToasts()
+  const notices = useAppNotices()
+  const inboxReady = useInboxStore(selectSnapshotAt) !== 0
+  const pushPreferences = state.pushConfig?.preferences ?? null
+  useNoticeToasts(notices, state.sidebarReady && inboxReady, pushPreferences)
 
   useEffect(() => {
-    const burstCount = getChatSoundBurstCount(previousSidebarDataRef.current, state.sidebarData)
+    const burstCount = getChatSoundBurstCount(previousSidebarDataRef.current, state.sidebarData, pushPreferences)
     previousSidebarDataRef.current = state.sidebarData
 
     if (burstCount <= 0) return
     if (!shouldPlayChatNotificationSound(appSettings, chatSoundPreference)) return
 
     runDetached("chat notification sound", playChatNotificationSound(chatSoundId, burstCount))
-  }, [appSettings, chatSoundId, chatSoundPreference, state.sidebarData])
+  }, [appSettings, chatSoundId, chatSoundPreference, pushPreferences, state.sidebarData])
 
   if (state.uiRestartActive) {
     return <AppBootstrap label={state.uiRestartLabel} />
@@ -517,7 +513,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
         onOpenProjectPath={handleQuickSwitcherOpenProjectPath}
         ports={ports}
       />
-      <AutomationsDialog dom={dom} />
       <ChatPolicyDialog
         open={permissionsChatId != null && permissionsChatId === state.activeChatId}
         chatTitle={permissionsChatTitle}

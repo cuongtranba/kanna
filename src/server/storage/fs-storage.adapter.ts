@@ -1,5 +1,5 @@
-import { appendFile, mkdir, rename, rm } from "node:fs/promises"
-import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs"
+import { appendFile, copyFile, mkdir, rename, rm } from "node:fs/promises"
+import { closeSync, constants, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs"
 import type { StorageBackend } from "#server/storage/backend.ts"
 
 export class FsStorageBackend implements StorageBackend {
@@ -53,6 +53,10 @@ export class FsStorageBackend implements StorageBackend {
 
   async appendText(path: string, content: string): Promise<void> {
     await appendFile(path, content, "utf8")
+  }
+
+  async copy(from: string, to: string): Promise<void> {
+    await copyFile(from, to, constants.COPYFILE_FICLONE)
   }
 
   async rename(from: string, to: string): Promise<void> {

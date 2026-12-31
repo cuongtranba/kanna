@@ -216,7 +216,7 @@ function PairingCode({
       </div>
       <p className="text-13 text-muted-foreground">Or run this on the machine you want to pair:</p>
       <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 break-all rounded-md border border-border bg-muted px-3 py-2 font-mono text-13">
+        <code className="min-w-0 flex-1 wrap-anywhere rounded-md border border-border bg-muted px-3 py-2 font-mono text-13">
           {command}
         </code>
         <HoverHint label={copied ? "Copied" : "Copy command"}>

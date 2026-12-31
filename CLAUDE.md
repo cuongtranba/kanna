@@ -125,7 +125,9 @@ string. The rules every change follows:
 # Docs
 
 `wiki/src/content/docs` is the only place docs are written; the site and the GitHub Wiki
-are generated from it, so never edit the GitHub Wiki. A new MDX construct needs a rule in
+are generated from it, so never edit the GitHub Wiki. `bun run docs:screenshots` retakes the README and
+wiki screenshots from a seeded demo instance (`scripts/capture-doc-screenshots.ts`); rerun it
+after a visible UI change. A new MDX construct needs a rule in
 `wiki/scripts/github-wiki/convert.ts`.
 
 # Skill map: touching X, read Y first

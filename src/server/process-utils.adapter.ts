@@ -75,10 +75,11 @@ export interface CaptureOptions {
   cwd?: string
   env?: NodeJS.ProcessEnv
   signal?: AbortSignal
+  input?: string
 }
 
 export async function spawnCapture(argv: string[], options: CaptureOptions = {}): Promise<CapturedRun> {
-  const proc = Bun.spawn(argv, { cwd: options.cwd, env: options.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" })
+  const proc = Bun.spawn(argv, { cwd: options.cwd, env: options.env, stdin: options.input === undefined ? "ignore" : new Blob([options.input]), stdout: "pipe", stderr: "pipe" })
   const kill = () => {
     try {
       proc.kill()

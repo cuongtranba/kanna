@@ -257,7 +257,7 @@ function ScopeListItem({
 
   return (
     <li className="flex items-center gap-2">
-      <code className="min-w-0 flex-1 break-all rounded-md border border-border bg-muted px-2 py-1 font-mono text-13">
+      <code className="min-w-0 flex-1 wrap-anywhere rounded-md border border-border bg-muted px-2 py-1 font-mono text-13">
         {item}
       </code>
       <Button variant="ghost" size="icon-sm" onClick={onClick} disabled={disabled} aria-label={`Remove ${item}`}>

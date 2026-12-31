@@ -8,12 +8,14 @@ export interface CloudRun {
   readonly sessionId: string | null
   readonly sessionUrl: string | null
   readonly branch: string
+  readonly attachmentsBranch?: string
   readonly baseSha: string
   readonly seenSha: string
   readonly startedAt: number
   readonly lastPushAt: number
   readonly model: string
   readonly runOrigin: RunOrigin
+  readonly awaitsAnswer?: boolean
 }
 
 export type CloudRunView = Pick<CloudRun, "state" | "sessionUrl" | "branch" | "startedAt" | "lastPushAt">

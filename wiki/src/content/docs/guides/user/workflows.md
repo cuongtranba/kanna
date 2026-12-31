@@ -37,8 +37,8 @@ A pending plan waits as long as you need, but only in memory: a
 
 ## Provider switching mid-chat
 
-If Claude rate-limits, or you want a second opinion, switch to Codex from the
-composer's provider button. Previous turns stay unchanged; the new turn runs
+If Claude rate-limits, or you want a second opinion, switch to Codex under
+**Provider** in the composer's model picker. Previous turns stay unchanged; the new turn runs
 against the picked provider.
 
 ## Hand a long job off and get it back

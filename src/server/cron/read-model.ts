@@ -47,6 +47,7 @@ export function foldCronJobs(events: readonly ChatAutomationEvent[], chatId: str
         if (event.provider !== undefined) accum.job.provider = event.provider
         if (event.model !== undefined) accum.job.model = event.model
         if (event.modelOptions !== undefined) accum.job.modelOptions = event.modelOptions
+        if (event.environmentId !== undefined) accum.job.environmentId = event.environmentId
         if (event.timeBudgetMinutes === undefined) delete accum.job.timeBudgetMinutes
         else accum.job.timeBudgetMinutes = event.timeBudgetMinutes
         break

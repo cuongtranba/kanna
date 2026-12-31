@@ -1,4 +1,4 @@
-import { renderMemoryPromptSection, type MemoryPromptOptions } from "#shared/memory/prompt.ts"
+import { renderClaudeMemoryPromptSection, renderMemoryPromptSection, type MemoryPromptOptions } from "#shared/memory/prompt.ts"
 import type { ProjectInstructionBlock, ResolvedProjectBinding, Subagent } from "#shared/types.ts"
 import { renderGenUIPointerSection, renderGenUIPromptSection } from "#shared/genui/prompt.ts"
 import {
@@ -292,7 +292,7 @@ export function buildKannaSystemPromptAppend(
     sections.push("", PEER_MESSAGING_SECTION)
   }
 
-  if (options.memory) sections.push("", renderMemoryPromptSection(options.memory))
+  if (options.memory) sections.push("", renderClaudeMemoryPromptSection(options.memory))
 
   const mcpSkillBlock = renderMcpSkillRosterBlock(options.mcpSkills ?? [])
   if (mcpSkillBlock) sections.push("", mcpSkillBlock)

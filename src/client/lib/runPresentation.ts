@@ -81,7 +81,7 @@ export function cloudForWaitingRun(
   const movable = runsInCloud && !run.resuming && run.origin !== "subagent" && FREED_BY_MOVING.has(run.reason.kind)
   if (!movable) return null
   return environments.find((environment) =>
-    environment.kind === "cloud" && environment.id !== run.environmentId && environment.providers[harness].allowed) ?? null
+    environment.kind === "cloud" && environment.enabled && environment.id !== run.environmentId && environment.providers[harness].allowed) ?? null
 }
 
 export interface SlotOverview {

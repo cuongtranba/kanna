@@ -4,7 +4,7 @@ import { useInboxStore } from "#client/stores/inboxStore.ts"
 import { pendingActionKey, runPendingAction } from "#client/stores/pendingActionsStore.ts"
 import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
 import { formatSnoozeUntil } from "#client/lib/inboxSnooze.ts"
-import { sonnerNoticePort, type NoticePort } from "#client/lib/notice.tsx"
+import { noticeToasts, type NoticeToastPort } from "#client/stores/noticeToastStore.ts"
 
 export function archiveActionKey(threadIds: readonly string[]): string {
   return pendingActionKey("inbox.archive", ...threadIds)
@@ -28,16 +28,16 @@ export function archiveInboxThreads(
   socket: CommandPort | null,
   threadIds: readonly string[],
   onArchived: () => void,
-  toast: NoticePort = sonnerNoticePort,
+  toast: NoticeToastPort = noticeToasts,
 ): void {
   if (threadIds.length === 0) return
   runPendingAction(archiveActionKey(threadIds), async () => {
     await sendCommandWithFeedback(socket, { type: "inbox.archive", threadIds: [...threadIds] })
     onArchived()
     toast.show({
-      tone: "success",
+      tone: "muted",
       title: archivedTitle(threadIds.length),
-      action: { label: "Undo", onSelect: () => undoArchive(socket, threadIds) },
+      action: { label: "Undo", run: () => undoArchive(socket, threadIds) },
     })
   })
 }
@@ -66,7 +66,7 @@ export function snoozeInboxThreads(
   threadIds: readonly string[],
   until: number,
   onSnoozed: () => void,
-  toast: NoticePort = sonnerNoticePort,
+  toast: NoticeToastPort = noticeToasts,
   now: number = Date.now(),
 ): void {
   if (threadIds.length === 0) return
@@ -74,9 +74,9 @@ export function snoozeInboxThreads(
     await sendCommandWithFeedback(socket, { type: "inbox.snooze", threadIds: [...threadIds], until })
     onSnoozed()
     toast.show({
-      tone: "success",
+      tone: "muted",
       title: snoozedTitle(threadIds.length, until, now),
-      action: { label: "Undo", onSelect: () => undoSnooze(socket, threadIds) },
+      action: { label: "Undo", run: () => undoSnooze(socket, threadIds) },
     })
   })
 }

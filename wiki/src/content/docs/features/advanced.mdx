@@ -3,27 +3,14 @@ title: Advanced
 description: Self-update, expose_port, custom MCP servers and the skills they serve, the LSP tool, workflow panel, agent chat re-entry, snippets, global instructions, session token cost, mermaid, keybindings, password gate, PWA.
 ---
 
-import Screenshot from '../../../components/Screenshot.astro'
 
 ## Self-update
 
 One click installs the new version and restarts Kanna on it. Works under pm2, systemd, Docker, or a plain shell via a host-agnostic supervisor, and you can install any prior release straight from the changelog. See [Self-update](/guides/ops/self-update/) for the strategies and overrides.
 
-<Screenshot
-  light="/screenshots/light/settings-general.png"
-  dark="/screenshots/dark/settings-general.png"
-  alt="In-app self-update UI"
-/>
-
 ## Expose port (Cloudflare tunnel)
 
 The agent can call `mcp__kanna__expose_port` right after it starts a dev server, to surface that localhost port through a Cloudflare quick tunnel. Enable it under **Settings → General → Cloudflare tunnel** (off by default) and pick a **Tool mode**: **Always ask** shows a card in the chat that you accept, **Auto-expose** starts `cloudflared` immediately. After you accept, the card shows **Exposing** until the Cloudflare URL actually answers, then shows the link. A tunnel runs until you stop it from the card or the server restarts. It runs the copy of `cloudflared` inside Kanna's own package, which `--share` and `--cloudflared` download; if you have used neither, set **cloudflared path** under the same setting to a binary you installed. See [Cloudflare tunnel](/guides/ops/cloudflare-tunnel/).
-
-<Screenshot
-  light="/screenshots/light/settings-general.png"
-  dark="/screenshots/dark/settings-general.png"
-  alt="Expose-port approval dialog"
-/>
 
 ## Custom MCP servers
 
@@ -47,7 +34,7 @@ Claude chats can call the `LSP` tool for go-to-definition, find-references and g
 
 ## Workflow status panel
 
-Kanna surfaces Claude Code's native **Workflow** tool (dynamic multi-agent orchestration) in a read-only per-chat page: every run with live status, drill-in progress, token totals, and an inline transcript card on the launch. With the chat open, choose **Automations** in the sidebar, then **Manage → Workflows**. It works by watching the `wf_*.json` sidecars and run folders Claude writes to disk. You cannot stop or relaunch a run from the page.
+Kanna surfaces Claude Code's native **Workflow** tool (dynamic multi-agent orchestration) in a read-only per-chat page: every run with live status, drill-in progress, token totals, and an inline transcript card on the launch. With the chat open, choose **Automations** in the sidebar, then pick the chat under **Workflows**. It works by watching the `wf_*.json` sidecars and run folders Claude writes to disk. You cannot stop or relaunch a run from the page.
 
 ## Agent chat re-entry
 
@@ -70,7 +57,7 @@ The model learns about these skills under **MCP skills** in its instructions. Wi
 
 ## Text snippets
 
-**Settings → Text snippets** maps a short `shortcut` to a longer `expansion`, expanded as you type in the composer. Useful for the paragraph of standing context you retype into every new chat.
+**Settings → Text snippets** maps a short `shortcut` to a longer `expansion`, expanded when you press `Tab` in the composer. Useful for the paragraph of standing context you retype into every new chat.
 
 ## Global instructions
 

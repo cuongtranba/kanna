@@ -31,7 +31,7 @@ function FileLink({ path, line, label }: { path: string; line?: number; label: s
       onClick={run}
       disabled={pending}
       aria-busy={pending || undefined}
-      className="max-w-full rounded-sm text-left font-mono text-xs break-all text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="max-w-full rounded-sm text-left font-mono text-xs wrap-anywhere text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {label}
     </button>

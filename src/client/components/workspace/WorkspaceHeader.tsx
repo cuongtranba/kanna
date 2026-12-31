@@ -1,11 +1,10 @@
 import { createContext, useCallback, useContext, type ReactNode } from "react"
 import { useInRouterContext, useNavigate } from "react-router-dom"
-import { chatPath } from "#client/lib/paneTree/index.ts"
 import { cn } from "#client/lib/utils.ts"
 import { DRAWER_OPENER_ATTRIBUTE, isDrawerViewport } from "#client/lib/viewport.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { selectRoomyViewport, useViewportStore } from "#client/stores/viewportStore.ts"
-import { AttentionBell } from "#client/components/workspace/AttentionQueue.tsx"
+import { NotificationBell } from "#client/components/workspace/NotificationCenter.tsx"
 import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
 
 export interface WorkspaceCrumb {
@@ -76,12 +75,15 @@ function OpenSidebarButton() {
   )
 }
 
+const PARENT_LABEL_FOLDS = "max-[30rem]:[&:not([data-chat-navbar]_*)]:sr-only @max-[23.5rem]:sr-only"
+const PLAIN_PARENT_FOLDS = "max-[30rem]:[&:not([data-chat-navbar]_*)]:hidden @max-[23.5rem]:hidden"
+
 function CrumbItem({ crumb, current, iconOnlyWhenNarrow, besideMenu, besideSeparator }: { crumb: WorkspaceCrumb; current: boolean; iconOnlyWhenNarrow: boolean; besideMenu: boolean; besideSeparator: boolean }) {
   const inset = cn(besideMenu && "max-gallery:pl-[5px]", besideSeparator && "pl-0")
   const content = (
     <>
       {crumb.icon ? <WorkspaceIcon name={crumb.icon} className={current ? "@max-[25rem]:hidden" : undefined} /> : null}
-      <span data-active-destination={current ? "" : undefined} className={cn("min-w-0 line-clamp-1 break-all text-left", iconOnlyWhenNarrow && "@max-[22rem]:sr-only")}>{crumb.label}</span>
+      <span data-active-destination={current ? "" : undefined} className={cn("min-w-0 line-clamp-1 break-all text-left", iconOnlyWhenNarrow && PARENT_LABEL_FOLDS)}>{crumb.label}</span>
     </>
   )
   if (!crumb.onSelect) {
@@ -113,10 +115,12 @@ export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeader
       <nav aria-label="Breadcrumb" className="flex items-center gap-[9px] max-gallery:gap-1">
         {crumbs.map((crumb, index) => {
           const plainAfterSeparator = index > 0 && !crumb.onSelect
+          const parent = index < crumbs.length - 1
+          const yieldsToDestination = roomy && parent && crumb.icon === undefined ? PLAIN_PARENT_FOLDS : ""
           return (
-            <span key={`${String(index)}:${crumb.label}`} className={cn("flex items-center", !plainAfterSeparator && "gap-[9px] max-gallery:gap-1", index < crumbs.length - 1 ? cn("shrink-0", foldParents) : "min-w-0")}>
+            <span key={`${String(index)}:${crumb.label}`} className={cn("flex items-center", !plainAfterSeparator && "gap-[9px] max-gallery:gap-1", parent ? cn("shrink-0", foldParents, yieldsToDestination) : "min-w-0")}>
               {index > 0 ? <span aria-hidden className={cn("shrink-0", foldParents)}>{plainAfterSeparator ? "/ \u00a0" : "/"}</span> : null}
-              <CrumbItem crumb={crumb} current={index === crumbs.length - 1} iconOnlyWhenNarrow={roomy && crumb.icon !== undefined && index < crumbs.length - 1} besideMenu={index === 0} besideSeparator={plainAfterSeparator} />
+              <CrumbItem crumb={crumb} current={index === crumbs.length - 1} iconOnlyWhenNarrow={roomy && crumb.icon !== undefined && parent} besideMenu={index === 0} besideSeparator={plainAfterSeparator} />
             </span>
           )
         })}
@@ -127,7 +131,7 @@ export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeader
       </div>
       <WorkspaceNavigation>
         {(navigate) => (
-          <AttentionBell className={cn(HEADER_ICON_BUTTON_CLASS, "max-gallery:-ml-1")} onOpenChat={(chatId) => navigate(chatPath(chatId))} />
+          <NotificationBell className={cn(HEADER_ICON_BUTTON_CLASS, "max-gallery:-ml-1")} onOpen={navigate} />
         )}
       </WorkspaceNavigation>
     </header>

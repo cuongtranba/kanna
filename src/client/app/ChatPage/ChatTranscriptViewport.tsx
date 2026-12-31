@@ -34,6 +34,7 @@ import { AskUserQuestionMessage } from "#client/components/messages/AskUserQuest
 import { TranscriptRenderOptionsProvider } from "#client/components/messages/render-context.tsx"
 import { GenUIHostProvider } from "#client/components/genui/host.tsx"
 import { useChatGenUIHost } from "#client/components/genui/useChatGenUIHost.ts"
+import { renderChatLinks } from "#client/components/messages/renderChatLinks.tsx"
 import React from "react"
 import { CloudflareTunnelCard } from "#client/components/chat-ui/CloudflareTunnelCard.tsx"
 import { cn } from "#client/lib/utils.ts"
@@ -64,6 +65,7 @@ import {
   extractDelegateCalls,
   matchRunsToDelegateCalls,
 } from "#client/app/subagent-run-placement.ts"
+import { Notice } from "#client/components/ui/notice.tsx"
 
 export interface ChatTranscriptViewportPorts {
   dom?: DomPort
@@ -180,6 +182,7 @@ export const ChatTranscriptViewport = memo(({
     queuedMessages,
     runtimeStatus,
     isDraining,
+    commandError,
     onStopDraining,
     onSteerQueuedMessage,
     onRemoveQueuedMessage,
@@ -470,6 +473,9 @@ export const ChatTranscriptViewport = memo(({
       ))}
       {!isProcessing && isDraining ? (
         <DrainingIndicator chatId={activeChatId} onStop={onStopDraining} />
+      ) : null}
+      {commandError ? (
+        <Notice tone="destructive" placement="inline" role="alert" title={renderChatLinks(commandError)} />
       ) : null}
       {pendingMainQuestion ? (
         <div className="mb-3" data-testid={`main-pending-footer:${pendingMainQuestion.toolId}`}>

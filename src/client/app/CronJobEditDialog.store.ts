@@ -39,12 +39,14 @@ export interface CronJobEditDraft {
   timeBudgetText: string
   modelDraft: CronModelDraft
   initialModelDraft: CronModelDraft
+  environmentId: string | null
   customModels: readonly CustomModelEntry[]
   setInstruction: (instruction: string) => void
   setScheduleText: (scheduleText: string) => void
   setMode: (mode: CronMode) => void
   setTimeBudgetText: (timeBudgetText: string) => void
   setModel: (model: string) => void
+  setEnvironmentId: (environmentId: string) => void
   applyModelOptionChange: (change: ModelOptionChange) => void
 }
 
@@ -162,11 +164,13 @@ export const CronJobEditStore = createScopedStore<CronJobEditInit, CronJobEditDr
       timeBudgetText: init.job.timeBudgetMinutes === undefined ? "" : String(init.job.timeBudgetMinutes),
       modelDraft: initial,
       initialModelDraft: initial,
+      environmentId: init.job.environmentId ?? null,
       customModels: init.customModels,
       setInstruction: (instruction) => set({ instruction }),
       setScheduleText: (scheduleText) => set({ scheduleText }),
       setMode: (mode) => set({ mode }),
       setTimeBudgetText: (timeBudgetText) => set({ timeBudgetText }),
+      setEnvironmentId: (environmentId) => set({ environmentId }),
       setModel: (model) => set({ modelDraft: withModel(get().modelDraft, model, get().customModels) }),
       applyModelOptionChange: (change) => set({ modelDraft: withOptionChange(get().modelDraft, change) }),
     }

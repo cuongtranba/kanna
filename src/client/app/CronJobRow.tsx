@@ -1,6 +1,11 @@
 import { useCallback, type KeyboardEvent, type ReactNode } from "react"
 import { Pause, Pencil, Play, X } from "lucide-react"
-import { hasActiveRun, type CronJobPatch, type CronJobSnapshot } from "#shared/cron/types.ts"
+import { cronJobRunProvider, hasActiveRun, type CronJobPatch, type CronJobSnapshot } from "#shared/cron/types.ts"
+import { splitClaudeApiModelId } from "#shared/provider-model-types.ts"
+import { modelLabelOf } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { ENVIRONMENT_ICONS, useRunEnvironmentOffer } from "#client/components/chat-ui/EnvironmentPicker.tsx"
+import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
+import { useProviderCatalog } from "#client/app/useProviderCatalog.ts"
 import { humanizeSchedule } from "#shared/cron/humanize.ts"
 import { CronPausedPill, CronRunStatusPill } from "#client/components/messages/CronRunMessage.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
@@ -30,6 +35,34 @@ const CONFIRM_REMOVE_BUTTON_CLASS = "inline-flex h-8 shrink-0 items-center round
 
 const EDIT_HINT = "Edit cron job"
 const EDIT_HINT_RUN_IN_FLIGHT = "Edit cron job — changes apply from the next run"
+
+const RUNS_ON_CLASS = "inline-flex items-center gap-1"
+const RUNS_ON_ICON_CLASS = "size-3.5"
+
+function CronJobModel({ job }: { job: CronJobSnapshot }) {
+  const providers = useProviderCatalog()
+  if (job.model === undefined) return null
+  const provider = cronJobRunProvider(job, null)
+  const modelId = splitClaudeApiModelId(job.model)?.modelId ?? job.model
+  return (
+    <span className={RUNS_ON_CLASS}>
+      <ProviderIcon provider={provider} className={RUNS_ON_ICON_CLASS} />
+      {modelLabelOf(providers.find((entry) => entry.id === provider), modelId)}
+    </span>
+  )
+}
+
+function CronJobEnvironment({ job }: { job: CronJobSnapshot }) {
+  const offer = useRunEnvironmentOffer(job.environmentId)
+  if (!offer) return null
+  const Icon = ENVIRONMENT_ICONS[offer.current.kind]
+  return (
+    <span className={RUNS_ON_CLASS}>
+      <Icon strokeWidth={1.7} className={RUNS_ON_ICON_CLASS} aria-hidden="true" />
+      {offer.current.name}
+    </span>
+  )
+}
 
 function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
   const now = useNow(1_000)
@@ -106,7 +139,8 @@ function CronJobRowContent({ job, chatId, trailing, divider }: Props) {
           <span className="font-mono">{job.jobId}</span>
           <span>{humanizeSchedule(job.schedule, job.scheduleText)}</span>
           <span>· {job.mode}</span>
-          {job.model ? <span className="font-mono">{job.model}</span> : null}
+          <CronJobModel job={job} />
+          <CronJobEnvironment job={job} />
           <HoverHint label={new Date(job.armedAt).toLocaleString()} side="top">
             <span className="tabular-nums">created {formatCompactDuration(elapsedMs)} ago</span>
           </HoverHint>

@@ -51,6 +51,7 @@ async function openChanges(page: Page) {
   await page.goto(`${boot.baseUrl}/chat/${chatId}`)
   await page.locator("[contenteditable='true']").first().waitFor()
   await page.keyboard.press("ControlOrMeta+b")
+  await page.getByRole("tab", { name: "Changes", exact: true }).click()
   const changes = page.getByRole("button", { name: "Changes", exact: true }).last()
   await changes.waitFor()
   await changes.click()

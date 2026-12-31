@@ -76,6 +76,7 @@ export interface CronJobSnapshot {
   provider?: AgentProvider
   model?: string
   modelOptions?: ModelOptions
+  environmentId?: string
   timeBudgetMinutes?: number
   nextFireAt: number | null
   lastRun: CronRunSnapshot | null
@@ -91,6 +92,20 @@ export function cronJobRunProvider(
   chatProvider: AgentProvider | null,
 ): AgentProvider {
   return job.provider ?? chatProvider ?? FALLBACK_AGENT_PROVIDER
+}
+
+export interface CronJobChat {
+  provider: AgentProvider | null
+  environmentId?: string
+}
+
+export function cronJobAsRunIn(job: CronJobSnapshot, chat: CronJobChat): CronJobSnapshot {
+  const environmentId = job.environmentId ?? chat.environmentId
+  return {
+    ...job,
+    provider: cronJobRunProvider(job, chat.provider),
+    ...(environmentId === undefined ? {} : { environmentId }),
+  }
 }
 
 export function hasActiveRun(job: CronJobSnapshot): boolean {

@@ -1,7 +1,7 @@
 ---
 id: c3-116
 c3-version: 4
-c3-seal: 429839fd507a0242e75084606f22e230b47a01e0d87ed68845704bab16cb2013
+c3-seal: ca9ce4cc6b30d03c00fc956333eb233dca58245f2263ec99267e7e0a8f02e120
 title: settings-page
 type: component
 category: feature
@@ -71,6 +71,7 @@ Typography scale is a root-font-size UI zoom: the row writes `typography.scale` 
 | Setting setters | OUT | Emit typed commands (settings.writeAppSettingsPatch, settings.writeKeybindings, appSettings.setCloudflareTunnel, ...) | c3-208 | src/client/app/useAppGlobalState.ts, src/client/app/KeybindingsSection.tsx |
 | Provider key form | IN/OUT | Reads/writes provider config via server | c3-213 | src/client/app/QuickResponseRow.tsx, src/client/app/CustomProvidersSection.tsx |
 | Share expiry row | IN/OUT | "Public share links" row: default expiry in hours, wired through settings.writeAppSettingsPatch | c3-228 | src/client/app/GeneralShareRow.tsx |
+| Notifications section | IN/OUT | /settings/notifications holds the Chat sounds and Chat sound rows and the Push notifications row for this device, wired through settings.writeAppSettingsPatch and the push commands | c3-228, c3-244 | src/client/app/NotificationSettingsBranch.tsx |
 | Typography Scale row | IN/OUT | Five-step UI zoom (sm/md/lg/xl/xxl). Shows the effective step, flags a device override, offers "Use account default". Writes the account default via settings.writeAppSettingsPatch ({ typography: { scale } }) | c3-102 | src/client/app/GeneralAppearanceRows.tsx |
 | Plugins section | IN/OUT | Lists installed Claude Code and Codex plugins by source with update availability from c3-237; Refresh sends packages.checkUpdates and a per-plugin button sends packages.update | c3-237 | src/client/components/settings/CliPluginPackagesSection.tsx |
 | Run environments section | IN/OUT | Lists environments with their slots, the waiting runs with reason and quota per provider from the runs and run-quotas topics; the page of one environment writes slots, kept slots, provider limits, warm processes, variables and folder policy; a saved secret is never shown | c3-251 | src/client/app/run-environments/RunEnvironmentsSection.tsx |

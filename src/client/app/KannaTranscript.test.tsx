@@ -38,6 +38,7 @@ const DEFAULT_ACTIONS: TranscriptActionsContextValue = {
   queuedMessages: [],
   runtimeStatus: null,
   isDraining: false,
+  commandError: null,
   onStopDraining: ASYNC_NOOP,
   onSteerQueuedMessage: ASYNC_NOOP,
   onRemoveQueuedMessage: ASYNC_NOOP,

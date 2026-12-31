@@ -245,7 +245,7 @@ export function PushNotificationsSection(props: PushNotificationsSectionProps) {
             >
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-sm font-medium text-foreground">{device.label}</span>
-                <span className="line-clamp-2 break-all text-xs leading-snug text-muted-foreground">
+                <span className="line-clamp-2 wrap-anywhere text-xs leading-snug text-muted-foreground">
                   {device.userAgent}
                 </span>
               </div>

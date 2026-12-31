@@ -44,6 +44,7 @@ export interface TranscriptActionsContextValue {
   queuedMessages: QueuedChatMessage[]
   runtimeStatus: string | null
   isDraining: boolean
+  commandError: string | null
   onStopDraining: () => Promise<void>
   onSteerQueuedMessage: (queuedMessageId: string) => Promise<void>
   onRemoveQueuedMessage: (queuedMessageId: string) => Promise<void>
@@ -80,6 +81,7 @@ export const DEFAULT_TRANSCRIPT_ACTIONS: TranscriptActionsContextValue = {
   queuedMessages: [],
   runtimeStatus: null,
   isDraining: false,
+  commandError: null,
   onStopDraining: ASYNC_NOOP,
   onSteerQueuedMessage: ASYNC_NOOP,
   onRemoveQueuedMessage: ASYNC_NOOP,

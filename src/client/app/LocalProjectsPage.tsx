@@ -15,6 +15,7 @@ export function LocalProjectsPage() {
         ready={state.localProjectsReady}
         snapshot={state.localProjects}
         startingLocalPath={state.startingLocalPath}
+        commandError={state.commandError}
         newProjectOpen={addProjectModalOpen}
         onNewProjectOpenChange={setAddProjectModalOpen}
         onOpenProject={state.handleOpenLocalProject}
