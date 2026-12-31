@@ -21,6 +21,26 @@ describe("parseOpenRouterModels", () => {
   })
 })
 
+describe("expiration parsing", () => {
+  test("keeps the expiration date OpenRouter lists for a retiring model", () => {
+    const models = parseOpenRouterModels({
+      data: [{ id: "google/gemini-3.6-flash", supported_parameters: ["tools"], expiration_date: "2027-01-28" }],
+    })
+    expect(models[0]?.expiresOn).toBe("2027-01-28")
+  })
+
+  test("leaves expiresOn out when the date is null, empty or missing", () => {
+    const models = parseOpenRouterModels({
+      data: [
+        { id: "a/null", supported_parameters: ["tools"], expiration_date: null },
+        { id: "a/empty", supported_parameters: ["tools"], expiration_date: "" },
+        { id: "a/missing", supported_parameters: ["tools"] },
+      ],
+    })
+    expect(models.map((model) => Object.hasOwn(model, "expiresOn"))).toEqual([false, false, false])
+  })
+})
+
 describe("pricing parsing", () => {
   test("parses per-token pricing when present", () => {
     const models = parseOpenRouterModels({
