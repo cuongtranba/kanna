@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kanna chat header redesign</title>
+<meta name="claude:search" content="A design review page for the header bar of a Kanna chat. It shows the current toolbar with its problems numbered, then two proposed layouts, each drawn in every session state and at desktop, tablet and phone widths, with their menus. A light and dark theme switch sits at the top. Also called a mockup, toolbar redesign or UI proposal.">
+<style>
+:root{
+  --font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --font-display:Georgia,serif;
+  --font-mono:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html[data-theme="dark"]{
+  --background:oklch(20% 0.01 13);--card:oklch(23% 0.01 13);--popover:oklch(20% 0.01 13);
+  --shell:oklch(16.5% 0.008 13);--foreground:oklch(98% 0.003 13);--muted-foreground:oklch(72% 0.012 13);
+  --header-text:oklch(82% 0.008 13);--rail-text:oklch(84% 0.008 13);
+  --border:oklch(29% 0.008 13);--card-border:oklch(29% 0.008 13);--input:oklch(33% 0.008 13);--frame-border:oklch(27% 0.008 13);
+  --hover:oklch(26% 0.01 13);--selected:oklch(28% 0.01 13);--chip:oklch(26% 0.01 13);--bubble:oklch(25% 0.01 13);
+  --logo:oklch(71.2% 0.194 13.428);--brand:oklch(72% 0.15 5);
+  --status-waiting:oklch(78% 0.13 65);--status-running:oklch(76% 0.1 265);--status-done:oklch(74% 0.12 160);--status-text:oklch(74% 0.012 13);
+  --destructive-text:oklch(78% 0.18 13);--warning:oklch(80% 0.13 78);--warning-text:oklch(80% 0.13 78);
+  --compose-border:oklch(31% 0.012 13);
+  --shadow-frame:0 2px 5px oklch(0% 0 0 / .25);--shadow-dialog:0 22px 80px oklch(0% 0 0 / .5);--shadow-compose:0 6px 22px oklch(0% 0 0 / .3),0 1px 4px oklch(0% 0 0 / .2);
+  --primary:oklch(98% 0.003 13);--primary-foreground:oklch(18% 0.01 13);
+}
+html[data-theme="light"]{
+  --background:#ffffff;--card:#ffffff;--popover:#ffffff;
+  --shell:#f6f5f6;--foreground:#28262d;--muted-foreground:#5b5761;
+  --header-text:#57525d;--rail-text:#504d56;
+  --border:#ebe9ec;--card-border:#e5e2e7;--input:#dedce1;--frame-border:#e6e4e7;
+  --hover:#eceaed;--selected:#e9e7eb;--chip:#f1f0f2;--bubble:#f5f4f6;
+  --logo:oklch(71.2% 0.194 13.428);--brand:#ba4064;
+  --status-waiting:#a8621c;--status-running:#4e69b6;--status-done:#339577;--status-text:#726f7a;
+  --destructive-text:oklch(56% 0.18 13);--warning:oklch(76% 0.14 78);--warning-text:oklch(42% 0.09 78);
+  --compose-border:#e4dce0;
+  --shadow-frame:0 2px 5px #31233305;--shadow-dialog:0 22px 80px #281e3826;--shadow-compose:0 6px 22px #4426370e,0 1px 4px #4426370a;
+  --primary:#28262c;--primary-foreground:#ffffff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--shell);color:var(--foreground);font:14px/1.45 var(--font-body);-webkit-font-smoothing:antialiased}
+.page{max-width:1240px;margin:0 auto;padding:40px 28px 96px}
+h1{font:400 39px/1.17 var(--font-display);letter-spacing:-1.7px;margin:0 0 10px;text-wrap:balance}
+h2{font:600 21px/1.45 var(--font-body);letter-spacing:-.65px;margin:64px 0 6px}
+h3{font:600 14px/1.45 var(--font-body);margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch;color:var(--muted-foreground)}
+p strong,li strong{color:var(--foreground);font-weight:600}
+.lede{font-size:16px;line-height:1.6}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.theme{display:inline-flex;border:1px solid var(--input);border-radius:9px;overflow:hidden;flex-shrink:0}
+.theme button{all:unset;cursor:pointer;padding:7px 13px;font-size:13px;color:var(--muted-foreground)}
+.theme button[aria-pressed="true"]{background:var(--selected);color:var(--foreground);font-weight:550}
+.theme button:focus-visible,.b:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.toc{display:flex;gap:6px 18px;flex-wrap:wrap;margin:18px 0 0;padding:0;list-style:none;font-size:13px}
+.toc a{color:var(--header-text);text-decoration:none;border-bottom:1px solid var(--input);padding-bottom:1px}
+.toc a:hover{color:var(--foreground)}
+
+/* stage that holds one mock bar */
+.scroller{overflow-x:auto;padding:2px 2px 10px;margin:14px 0 0}
+.stage{background:var(--background);border:1px solid var(--frame-border);border-radius:17px;box-shadow:var(--shadow-frame);min-width:var(--w,1080px);width:var(--w,100%);max-width:100%}
+.stage.fixed{max-width:none;width:var(--w)}
+.cap{display:flex;gap:10px;align-items:baseline;margin:22px 0 0;font-size:13px;color:var(--muted-foreground)}
+.cap b{color:var(--foreground);font-weight:600;font-size:14px;flex-shrink:0}
+.row{display:flex;flex-wrap:wrap;gap:8px 28px}
+
+/* the header bar itself */
+.bar{height:58px;display:flex;align-items:center;gap:9px;padding:0 22px;color:var(--header-text);font-size:14px;white-space:nowrap}
+.bar.phone{padding:0 10px;gap:2px}
+.crumbs{display:flex;align-items:center;gap:9px;min-width:0}
+.crumb{display:flex;align-items:center;gap:9px;padding:7px;border-radius:9px;min-width:0}
+.crumb span{overflow:hidden;text-overflow:ellipsis}
+.sep{flex-shrink:0;color:var(--muted-foreground)}
+.right{margin-left:auto;display:flex;align-items:center;gap:9px;flex-shrink:0}
+.group{display:flex;align-items:center;gap:2px}
+.gap{width:8px;flex-shrink:0}
+.rule{width:1px;height:20px;background:var(--border);margin:0 6px;flex-shrink:0}
+.b{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;min-width:32px;border-radius:9px;color:var(--header-text);flex-shrink:0;position:relative}
+.b:hover{background:var(--hover);color:var(--foreground)}
+.b[aria-pressed="true"]{background:var(--selected);color:var(--foreground)}
+.b.text{padding:0 9px}
+.b.lined{border:1px solid var(--input);padding:0 4px 0 9px;gap:7px}
+.b.lined .chev{border-left:1px solid var(--input);margin-left:3px;padding-left:5px;height:18px;display:flex;align-items:center;color:var(--muted-foreground)}
+.phone .b{height:44px;min-width:44px}
+.mono{font-family:var(--font-mono);font-size:13px;font-variant-numeric:tabular-nums}
+.tnum{font-variant-numeric:tabular-nums}
+.branch{color:var(--muted-foreground)}
+.branch:hover{color:var(--foreground)}
+.status{gap:7px;padding:0 9px;font-size:13px;color:var(--status-text)}
+.status .t{color:var(--muted-foreground)}
+.s-running{color:var(--status-running)}.s-waiting{color:var(--status-waiting)}.s-failed{color:var(--destructive-text)}.s-idle{color:var(--status-text)}
+.note{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted-foreground);padding:0 7px;height:24px;border-radius:7px;border:1px solid var(--input)}
+.note .dot{width:6px;height:6px;border-radius:50%;background:var(--warning)}
+.count{position:absolute;top:1px;right:0;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--primary);color:var(--primary-foreground);font-size:10.5px;font-weight:650;line-height:15px;text-align:center;font-variant-numeric:tabular-nums}
+.phone .count{top:7px;right:5px}
+svg{flex-shrink:0;display:block}
+
+/* annotated current bar */
+.pinned{position:relative;display:inline-flex;align-items:center}
+.pin{position:absolute;left:50%;top:-25px;transform:translateX(-50%);width:18px;height:18px;border-radius:50%;background:var(--logo);color:oklch(18% 0.01 13);font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.n{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--logo);color:oklch(18% 0.01 13);font-size:11px;font-weight:700;line-height:18px;text-align:center;margin-right:2px}
+.issues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px 32px;margin:22px 0 0;padding:0;list-style:none}
+.issues p{margin:0;font-size:13.5px}
+.issues .pins{display:block;margin-bottom:6px}
+
+/* in-context app frame */
+.app{display:grid;grid-template-columns:228px minmax(0,1fr);background:var(--shell);border:1px solid var(--frame-border);border-radius:17px;min-width:1080px;overflow:hidden}
+.rail{padding:18px 12px;color:var(--rail-text);font-size:14px}
+.word{font:800 19px/1 var(--font-body);letter-spacing:-.6px;color:var(--foreground);padding:4px 9px 16px;display:flex;gap:8px;align-items:center}
+.word i{width:14px;height:14px;border-radius:5px;background:var(--logo);display:block}
+.rr{display:flex;align-items:center;gap:9px;height:37px;padding:0 9px;border-radius:9px;min-width:0}
+.rr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr.on{background:var(--selected);color:var(--foreground);font-weight:550}
+.rh{font-size:13px;font-weight:550;color:var(--muted-foreground);padding:16px 9px 5px}
+.sheet{background:var(--background);border:1px solid var(--frame-border);border-radius:17px;box-shadow:var(--shadow-frame);margin:8px 8px 8px 0;min-width:0;display:flex;flex-direction:column}
+.talk{max-width:750px;width:100%;margin:0 auto;padding:18px 24px 20px;display:flex;flex-direction:column;gap:18px}
+.bubble{align-self:flex-end;max-width:92%;background:var(--bubble);border-radius:17px;padding:11px 15px;font-size:16px;line-height:1.65}
+.agent{color:var(--foreground)}
+.agent small{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--muted-foreground);margin-bottom:6px}
+.agent small i{width:10px;height:10px;border-radius:4px;background:var(--logo)}
+.tool{font-size:13px;color:var(--muted-foreground);display:flex;gap:8px;align-items:center}
+.compose{border:1px solid var(--compose-border);border-radius:20px;box-shadow:var(--shadow-compose);padding:14px 16px;color:var(--muted-foreground);display:flex;justify-content:space-between;align-items:center}
+.send{width:30px;height:30px;border-radius:50%;background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center}
+
+/* menus */
+.menus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:26px;margin-top:18px;align-items:start}
+.menu{background:var(--popover);border:1px solid var(--card-border);border-radius:14px;box-shadow:var(--shadow-dialog);padding:6px;font-size:14px}
+.mi{display:flex;align-items:center;gap:10px;height:34px;padding:0 9px;border-radius:9px;color:var(--foreground)}
+.mi.hot{background:var(--hover)}
+.mi kbd{margin-left:auto;font:12px var(--font-body);color:var(--muted-foreground)}
+.mi .end{margin-left:auto;color:var(--muted-foreground);font-size:13px}
+.mi svg{color:var(--header-text)}
+.ml{font-size:12px;color:var(--muted-foreground);padding:8px 9px 3px}
+.md{height:1px;background:var(--border);margin:5px 3px}
+.pop{padding:14px}
+.pop dl{display:grid;grid-template-columns:1fr auto;gap:7px 16px;margin:12px 0 0;font-size:13px}
+.pop dt{color:var(--muted-foreground)}.pop dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.pop .head{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.menucap{font-size:13px;color:var(--muted-foreground);margin:0 0 9px}
+
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:16px}
+th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-weight:600;color:var(--muted-foreground);font-size:13px}
+td:first-child{white-space:nowrap;color:var(--foreground);font-weight:550}
+td{color:var(--muted-foreground)}
+.tablewrap{overflow-x:auto}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:18px}
+.box{border:1px solid var(--card-border);border-radius:14px;padding:16px 18px;background:var(--card)}
+.box ul{margin:8px 0 0;padding-left:18px;color:var(--muted-foreground);font-size:13.5px}
+.box li{margin-bottom:4px}
+.tag{font-size:12px;border:1px solid var(--input);border-radius:7px;padding:2px 7px;color:var(--muted-foreground);margin-left:8px;font-weight:400}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div>
+      <h1>The chat header, cleaned up</h1>
+      <p class="lede">A proposal for the bar at the top of a chat. Nothing is built yet: this page is the mockup to review. Every control that exists today still has a home.</p>
+    </div>
+    <div class="theme" role="group" aria-label="Theme">
+      <button type="button" data-set="dark" aria-pressed="true">Dark</button>
+      <button type="button" data-set="light" aria-pressed="false">Light</button>
+    </div>
+  </div>
+  <ul class="toc">
+    <li><a href="#today">Today</a></li>
+    <li><a href="#a">Direction A: grouped toolbar</a></li>
+    <li><a href="#b">Direction B: project menu</a></li>
+    <li><a href="#moves">What moves where</a></li>
+    <li><a href="#decide">What to decide</a></li>
+  </ul>
+
+  <h2 id="today">Today: ten things in one flat row</h2>
+  <p>Redrawn from your screenshot. Each numbered control is a different kind of thing, yet they all sit at the same weight with the same spacing.</p>
+  <div class="scroller" style="padding-top:34px"><div class="stage" id="current"></div></div>
+  <ul class="issues">
+    <li><span class="pins"><span class="n">1</span><span class="n">2</span><span class="n">3</span></span><h3>Telemetry leads the row</h3><p>"Idle", then "33d 2h" in a different typeface, then a turn chart. Three pieces of read-only data take the first seat, and the timer matters only while a turn is live.</p></li>
+    <li><span class="pins"><span class="n">4</span><span class="n">10</span></span><h3>Two bells, two meanings</h3><p>One silences this chat. The other opens the Needs you queue for every chat. They look like the same feature.</p></li>
+    <li><span class="pins"><span class="n">5</span></span><h3>An unlabelled cube</h3><p>"Open in editor" is an app logo with a loose chevron beside it. Nothing says what a click will do.</p></li>
+    <li><span class="pins"><span class="n">8</span></span><h3>A button dressed as a label</h3><p>"Setup Git" is set in code type like a branch name, but it is the button that opens the inspector.</p></li>
+    <li><span class="pins"><span class="n">6</span><span class="n">7</span><span class="n">9</span></span><h3>No grouping</h3><p>Panel toggles (terminal, inspector) are interleaved with one-off actions (public link, new chat). Each control also hides at its own breakpoint, so the row reshuffles as the window resizes.</p></li>
+  </ul>
+
+  <h2 id="a">Direction A: grouped toolbar <span class="tag">recommended</span></h2>
+  <p>Three zones, read left to right: <strong>where you are</strong> (project and branch), <strong>this chat</strong> (its state, then its tools), and <strong>everywhere</strong> (new chat, Needs you). Rare actions move into one menu. One bell remains. A resting chat shows no status: "Idle" is gone, and a state appears only when there is one to report.</p>
+  <div class="scroller"><div class="app">
+    <div class="rail">
+      <div class="word"><i></i>Kanna</div>
+      <div class="rr"><span>Home</span></div><div class="rr"><span>Search</span></div><div class="rr"><span>Inbox</span></div>
+      <div class="rh">kanna</div>
+      <div class="rr on"><span>Redesign the chat header</span></div>
+      <div class="rr"><span>Fix flaky upload spec</span></div>
+      <div class="rr"><span>Release 1.151.1</span></div>
+      <div class="rh">wiki</div>
+      <div class="rr"><span>Beacon setup guide</span></div>
+    </div>
+    <div class="sheet">
+      <div id="hero"></div>
+      <div class="talk">
+        <div class="bubble">Clean up the chat header. It is too busy.</div>
+        <div class="agent"><small><i></i>Claude</small>I grouped the controls into three zones and moved the rare ones into a menu. The mockup is ready for review.</div>
+        <div class="tool" id="herotool"></div>
+        <div class="compose"><span>Reply to Claude</span><span class="send" id="send"></span></div>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="cap"><b>States</b><span>The timer and the turn chart appear only while the clock matters. A resting chat shows no status at all: the session list already carries each chat's state, the way Claude desktop does it.</span></div>
+  <div id="a-states"></div>
+
+  <div class="cap"><b>Narrower windows</b><span>One rule: labels drop first, then tools fold into the menu. Nothing jumps between positions.</span></div>
+  <div id="a-narrow"></div>
+
+  <div class="cap"><b>Menus and popovers</b><span>What opens from the three controls that open something.</span></div>
+  <div class="menus" id="a-menus"></div>
+
+  <h2 id="b">Direction B: project menu</h2>
+  <p>A quieter alternative. The project name becomes the one door to every workspace tool, so the right side holds only the chat's state, new chat and Needs you. The cost: terminal and inspector are one click further away, so they lean on their shortcuts.</p>
+  <div class="scroller"><div class="stage" id="b-main"></div></div>
+  <div class="cap"><b>States and widths</b><span>The same state rules as Direction A.</span></div>
+  <div id="b-states"></div>
+  <div class="menus" id="b-menus"></div>
+
+  <h2 id="moves">What moves where</h2>
+  <p>Nothing is removed. This is where each of the ten controls lands.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Today</th><th>Direction A</th><th>Direction B</th></tr></thead>
+    <tbody>
+      <tr><td>1 State word</td><td>"Idle" is removed. Running, Needs you and Failed still show, and open Session activity.</td><td>Same.</td></tr>
+      <tr><td>2 Time in state</td><td>Shown while running or waiting. For a resting chat it moves into Session activity, reached from the More menu.</td><td>Same.</td></tr>
+      <tr><td>3 Turn chart</td><td>Shown while running. Otherwise in Session activity, drawn larger.</td><td>Same.</td></tr>
+      <tr><td>4 Silence bell</td><td>More menu. A "Silenced" note appears beside the state only while it is on.</td><td>Project menu, same note.</td></tr>
+      <tr><td>5 Open in editor</td><td>One outlined button that names the app: "Open" with its picker.</td><td>Project menu, first group.</td></tr>
+      <tr><td>6 Terminal</td><td>Panel toggle pair, beside the inspector.</td><td>Project menu, with its shortcut.</td></tr>
+      <tr><td>7 Public link</td><td>More menu.</td><td>Project menu.</td></tr>
+      <tr><td>8 Branch / Setup Git</td><td>Branch sits beside the project name. The inspector gets its own panel icon. Without a repository the text reads "Set up Git".</td><td>Branch is part of the project button.</td></tr>
+      <tr><td>9 New chat</td><td>Right of a divider, with Needs you: the two that are not about this chat.</td><td>Same.</td></tr>
+      <tr><td>10 Needs you</td><td>The only bell. Gains a count.</td><td>Same.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="decide">What to decide</h2>
+  <div class="pick">
+    <div class="box"><h3>Direction A: grouped toolbar</h3><ul><li>Terminal and inspector stay one click away.</li><li>Six controls at rest, in three clear groups, down from ten in one.</li><li>Closest to today, so the smallest change to build and to relearn.</li></ul></div>
+    <div class="box"><h3>Direction B: project menu</h3><ul><li>The calmest bar: two controls on the right at rest.</li><li>Workspace tools need a click and a menu, or a shortcut.</li><li>Works identically at every width, because nothing has to fold.</li></ul></div>
+  </div>
+  <p style="margin-top:22px">One smaller question, whichever direction you pick: whether this pass should stop at the header or continue to the rest of the chat page.</p>
+</div>
+
+<script>
+const P={
+ plus:'<path d="M5 12h14M12 5v14"/>',
+ chev:'<path d="m6 9 6 6 6-6"/>',
+ term:'<path d="m4 17 6-6-6-6M12 19h8"/>',
+ bell:'<path d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+ ring:'<path d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326M22 8c0-2.3-.8-4.3-2-6M4 2C2.8 3.7 2 5.7 2 8"/>',
+ off:'<path d="M10.268 21a2 2 0 0 0 3.464 0M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742M2 2l20 20M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05"/>',
+ link:'<path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8"/>',
+ git:'<path d="M6 3v12M18 9a9 9 0 0 1-9 9"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>',
+ panel:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/>',
+ side:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
+ more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+ home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+ box:'<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7l8.7 5 8.7-5M12 22V12"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',
+ up:'<path d="M12 19V5M5 12l7-7 7 7"/>',
+ file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v5h6"/>',
+};
+const ic=(n,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const M={
+ running:[[2.5,1,2.5,12],[6.5,1,6.5,12]],
+ idle:[[4.5,1,4.5,10],[1,11.5,8,11.5]],
+ failed:[[4.5,1,4.5,12],[.5,9.5,8.5,3.5]],
+ waiting:[[4.5,5,4.5,12]],
+};
+const mark=(k,s=1)=>`<svg width="${9*s}" height="${13*s}" viewBox="0 0 9 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">${M[k].map(l=>`<line x1="${l[0]}" y1="${l[1]}" x2="${l[2]}" y2="${l[3]}"/>`).join('')}</svg>`;
+const sigil=(live,s=26)=>{const h=[5,9,4,12,7,3,10];let o=`<svg width="${s}" height="${s}" viewBox="0 0 26 26" fill="none" stroke-linecap="butt" aria-hidden="true"><line x1="1" y1="20.5" x2="25" y2="20.5" stroke="var(--border)"/>`;
+ h.forEach((v,i)=>o+=`<line x1="${3+i*2.7}" y1="20" x2="${3+i*2.7}" y2="${20-v}" stroke="var(--muted-foreground)" stroke-width="1.4"/>`);
+ if(live)o+=`<line x1="21.9" y1="20" x2="21.9" y2="6" stroke="var(--logo)" stroke-width="1.4"/><line x1="23.9" y1="20" x2="23.9" y2="6" stroke="var(--logo)" stroke-width="1.4"/>`;
+ return o+'</svg>'};
+const WORD={idle:'Idle',running:'Running',waiting:'Needs you',failed:'Failed'};
+const btn=(inner,label,cls='',pressed)=>`<button type="button" class="b ${cls}" aria-label="${label}"${pressed===undefined?'':` aria-pressed="${pressed}"`}>${inner}</button>`;
+const pin=(n,inner)=>`<span class="pinned"><span class="pin">${n}</span>${inner}</span>`;
+
+function status(o){
+  const live=o.state==='running'||o.state==='waiting';
+  let h=o.state==='idle'?'':`<button type="button" class="b status" aria-label="Session activity"><span class="s-${o.state}">${mark(o.state)}</span><span class="s-${o.state}">${WORD[o.state]}</span>`;
+  if(live&&o.w!=='phone')h+=`<span class="t tnum">${o.time}</span>`;
+  if(o.state==='running'&&o.w==='wide')h+=sigil(true);
+  if(o.state!=='idle')h+='</button>';
+  if(o.silenced)h+=o.w==='phone'?`<span class="note" style="border:0;padding:0 4px">${ic('off',15)}</span>`:`<span class="note">${ic('off',13)}Silenced</span>`;
+  if(o.following&&o.w!=='phone')h+=`<span class="note"><span class="dot"></span>Following</span>`;
+  return h;
+}
+function crumbs(o,project){
+  if(o.w==='phone')return `<div class="crumbs">${btn(ic('side'),'Open sidebar')}<span class="crumb"><span>kanna</span></span></div>`;
+  return `<div class="crumbs"><span class="crumb">${ic('home')}${o.w==='mid'?'':'<span>Home</span>'}</span><span class="sep">/</span>${project}</div>`;
+}
+const global=o=>`${o.w==='phone'?'':'<span class="rule"></span>'+btn(ic('plus'),'New chat')}${btn(ic('bell')+(o.needs?`<span class="count">${o.needs}</span>`:''),'Needs you')}`;
+
+function barA(o){
+  o={state:'idle',w:'wide',branch:'main',...o};
+  let ctx='';
+  if(o.w==='wide')ctx=o.noGit?`<button type="button" class="b text branch" style="font-size:13px">Set up Git</button>`:`<button type="button" class="b text branch mono" aria-label="Branch ${o.branch}, open changes">${ic('git',15)}<span>${o.branch}</span></button>`;
+  const project=`<span class="crumb">${ic('folder')}<span>kanna</span></span>${ctx}`;
+  let tools='';
+  if(o.w==='wide')tools=`<button type="button" class="b lined" aria-label="Open in Cursor">${ic('box',16)}<span>Open</span><span class="chev">${ic('chev',14)}</span></button><span class="gap"></span>`;
+  if(o.w!=='phone')tools+=`<span class="group">${btn(ic('term'),'Toggle terminal','',!!o.term)}${btn(ic('panel'),'Toggle inspector','',!!o.insp)}</span>`;
+  tools+=btn(ic('more'),'More actions');
+  return `<div class="bar ${o.w}">${crumbs(o,project)}<div class="right">${status(o)}<span class="gap"></span>${tools}${global(o)}</div></div>`;
+}
+function barB(o){
+  o={state:'idle',w:'wide',branch:'main',...o};
+  const tail=o.noGit?'':`<span class="sep">·</span><span class="mono branch">${o.branch}</span>`;
+  const project=`<button type="button" class="b text" aria-label="Project menu" style="gap:9px;padding:0 7px">${ic('folder')}<span>kanna</span>${o.w==='wide'?tail:''}<span style="color:var(--muted-foreground)">${ic('chev',14)}</span></button>`;
+  const left=o.w==='phone'?`<div class="crumbs">${btn(ic('side'),'Open sidebar')}${project}</div>`:crumbs(o,project);
+  return `<div class="bar ${o.w}">${left}<div class="right">${status(o)}${global(o)}</div></div>`;
+}
+function currentBar(){
+  return `<div class="bar wide"><div class="crumbs"><span class="crumb">${ic('home')}<span>Home</span></span><span class="sep">/</span><span class="crumb">${ic('folder')}<span>kanna</span></span></div><div class="right" style="gap:11px">
+  ${pin(1,`<span style="display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--status-text)">${mark('idle')}Idle</span>`)}
+  ${pin(2,`<span class="mono" style="font-size:12px">33d 2h</span>`)}
+  ${pin(3,sigil(false))}
+  <span class="group">${pin(4,btn(ic('ring'),'Silence notifications'))}${pin(5,`<span class="b" style="gap:9px;padding:0 6px">${ic('box',20)}${ic('chev',16)}</span>`)}${pin(6,btn(ic('term'),'Toggle terminal'))}${pin(7,btn(ic('link'),'Public link'))}${pin(8,`<span class="b text mono">${ic('git')}Setup Git</span>`)}${pin(9,btn(ic('plus'),'New chat'))}</span>
+  ${pin(10,btn(ic('bell'),'Needs you'))}</div></div>`;
+}
+const stage=(html,label,w)=>`<div style="min-width:0;max-width:100%"><div class="cap" style="margin-top:16px"><span>${label}</span></div><div class="scroller" style="margin-top:6px"><div class="stage fixed" style="--w:${w};min-width:0">${html}</div></div></div>`;
+const wide=(html,label)=>`<div class="cap" style="margin-top:16px"><span>${label}</span></div><div class="scroller" style="margin-top:6px"><div class="stage">${html}</div></div>`;
+const $=id=>document.getElementById(id);
+$('current').innerHTML=currentBar();
+$('hero').innerHTML=barA({needs:2});
+$('herotool').innerHTML=ic('file',15)+'<span>Wrote <span class="mono">.impeccable/mockups/chat-header/index.html</span></span>';
+$('send').innerHTML=ic('up',16);
+
+$('a-states').innerHTML=[
+ [{state:'idle'},'Resting. No status; the bar is only place and tools. Session activity is in the More menu.'],
+ [{state:'running',time:'2m 14s',term:true},'Running, terminal open. Timer and live turn chart appear.'],
+ [{state:'waiting',time:'3m',needs:1},'Needs you. The half mark, the word, and the wait.'],
+ [{state:'failed'},'Failed. Struck mark and coral ink.'],
+ [{state:'idle',noGit:true},'Resting, no repository. "Set up Git" reads as the action it is.'],
+ [{state:'idle',silenced:true,insp:true,branch:'feat/header'},'Resting and silenced, inspector open. The note shows only while silence is on.'],
+].map(([o,l])=>wide(barA(o),l)).join('');
+
+$('a-narrow').innerHTML='<div class="row">'+stage(barA({state:'running',time:'2m 14s',w:'mid',needs:2}),'Tablet or a split pane, 600px. "Open" and the branch fold into the menu.','600px')+stage(barA({state:'waiting',time:'3m',w:'phone',needs:1,silenced:true}),'Phone, 390px. 44px targets; every tool is in the menu.','390px')+'</div>';
+
+const mi=(i,t,end='',hot)=>`<div class="mi${hot?' hot':''}">${i?ic(i,16):'<span style="width:16px"></span>'}<span>${t}</span>${end}</div>`;
+const kbd=k=>`<kbd>${k}</kbd>`;
+const activity=`<div class="menu pop"><div class="head"><span class="s-idle">${mark('idle',1.2)}</span>Idle for 33d 2h</div><div style="margin-top:12px;color:var(--muted-foreground);display:flex;align-items:center;gap:12px">${sigil(false,56)}<span style="font-size:13px">7 turns<br>longest 12m 40s</span></div><dl><dt>Last turn</dt><dd>4m 12s</dd><dt>Running in total</dt><dd>41m</dd><dt>Waiting for you in total</dt><dd>1h 08m</dd><dt>Chat created</dt><dd>34d ago</dd></dl></div>`;
+$('a-menus').innerHTML=
+ `<div><p class="menucap">Session activity: from the state word, or the More menu at rest</p>${activity}</div>`+
+ `<div><p class="menucap">Open: pick the app, remembered next time</p><div class="menu"><div class="ml">Open kanna in</div>${mi('box','Cursor',`<span class="end">${ic('check',15)}</span>`,true)}${mi('box','VS Code')}${mi('folder','Finder')}${mi('term','Terminal')}</div></div>`+
+ `<div><p class="menucap">More: the rare actions</p><div class="menu">${mi('link','Public link')}${mi('off','Silence notifications')}${mi('file','Session activity')}<div class="md"></div><div class="ml">Shown here only when the bar is narrow</div>${mi('box','Open in Cursor')}${mi('term','Terminal',kbd('⌘J'))}${mi('panel','Inspector',kbd('⌘B'))}${mi('plus','New chat')}</div></div>`;
+
+$('b-main').innerHTML=barB({needs:2});
+$('b-states').innerHTML=wide(barB({state:'running',time:'2m 14s'}),'Running.')+wide(barB({state:'waiting',time:'3m',needs:1,silenced:true}),'Needs you, silenced.')+'<div class="row">'+stage(barB({state:'idle',noGit:true,w:'mid'}),'600px, resting, no repository.','600px')+stage(barB({state:'running',time:'2m',w:'phone',needs:2}),'Phone, 390px.','390px')+'</div>';
+$('b-menus').innerHTML=
+ `<div><p class="menucap">Project button: every workspace tool</p><div class="menu"><div class="ml mono">~/code/kanna · main</div>${mi('box','Open in Cursor','',true)}${mi('folder','Open in Finder')}<div class="md"></div>${mi('term','Terminal',kbd('⌘J'))}${mi('panel','Inspector',kbd('⌘B'))}${mi('git','Changes on main',`<span class="end tnum">3</span>`)}<div class="md"></div>${mi('link','Public link')}${mi('off','Silence notifications')}${mi('file','Session activity')}</div></div>`+
+ `<div><p class="menucap">Session activity, as in Direction A</p>${activity}</div>`;
+
+document.querySelectorAll('.theme button').forEach(b=>b.addEventListener('click',()=>{
+  document.documentElement.dataset.theme=b.dataset.set;
+  document.querySelectorAll('.theme button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+}));
+document.addEventListener('click',e=>{const b=e.target.closest('.b[aria-pressed]');if(b)b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))});
+</script>
+</body>
+</html>

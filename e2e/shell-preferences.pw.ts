@@ -124,7 +124,8 @@ test("a silenced chat stays silenced through a server restart, and the rail show
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${boot.baseUrl}/chat/${chatId}`)
   const row = page.locator(`[data-sidebar] [data-chat-id="${chatId}"]`).first()
-  await page.locator("[data-chat-navbar]").getByRole("button", { name: "Silence notifications" }).click()
+  await page.locator("[data-chat-navbar]").getByRole("button", { name: "More actions" }).filter({ visible: true }).click()
+  await page.getByRole("menuitem", { name: "Silence notifications" }).click()
   await expect(row.getByLabel("Silenced")).toBeVisible()
 
   await page.evaluate(() => {
