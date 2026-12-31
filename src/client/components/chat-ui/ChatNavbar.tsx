@@ -19,6 +19,7 @@ import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
 
 import { branchLabel as computeBranchLabel, checkoutLabel } from "#client/lib/branchLabel.ts"
 import { openContextMenuFromButton } from "#client/lib/openContextMenuFromButton.ts"
+import { selectRoomyViewport, useViewportStore } from "#client/stores/viewportStore.ts"
 import { OpenExternalMenuItems, OpenExternalSelect } from "#client/components/open-external-menu.tsx"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "#client/components/ui/context-menu.tsx"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
@@ -317,6 +318,7 @@ export function ChatNavbar({
   const inProject = Boolean(localPath)
   const toggleTerminal = inProject ? onToggleEmbeddedTerminal : undefined
   const toggleInspector = inProject ? onToggleRightSidebar : undefined
+  const roomy = useViewportStore(selectRoomyViewport)
   const session = timings && status ? { timings, status } : null
 
   const moreMenu = (folded: boolean) => (
@@ -328,7 +330,7 @@ export function ChatNavbar({
       newChatPending={newChatPending}
       onOpenExternal={inProject ? onOpenExternal : undefined}
       onToggleEmbeddedTerminal={toggleTerminal}
-      inspector={toggleInspector ? { label: inspectorLabel, pending: rightSidebarPending, onToggle: toggleInspector } : undefined}
+      inspector={toggleInspector && roomy ? { label: inspectorLabel, pending: rightSidebarPending, onToggle: toggleInspector } : undefined}
       onShare={sharing ? () => setSharePopoverOpen(true) : undefined}
       silence={onToggleSilent ? { label: silenceLabel(silent ?? false), silent: silent ?? false, pending: silentPending, onToggle: onToggleSilent } : undefined}
       onShowActivity={session ? () => setSessionActivityOpen(true) : undefined}
@@ -376,7 +378,7 @@ export function ChatNavbar({
             <HotkeyTooltipContent side="bottom" shortcut={terminalShortcut} />
           </HotkeyTooltip>
         ) : null}
-        {toggleInspector ? (
+        {toggleInspector && !roomy ? (
           <HotkeyTooltip>
             <HotkeyTooltipTrigger asChild>
               <Button
@@ -387,7 +389,7 @@ export function ChatNavbar({
                 aria-label={inspectorLabel}
                 aria-pressed={rightSidebarVisible}
                 aria-busy={rightSidebarPending || undefined}
-                className={cn(NAV_ICON_BUTTON_CLASS, NAV_WIDE_ONLY_CLASS, rightSidebarVisible && NAV_PRESSED_CLASS)}
+                className={cn(NAV_ICON_BUTTON_CLASS, rightSidebarVisible && NAV_PRESSED_CLASS)}
               >
                 <InspectorIcon pending={rightSidebarPending} className="size-[18px]" />
               </Button>

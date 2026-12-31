@@ -195,3 +195,22 @@ for (const width of [390, 767, 768, 800, 801]) {
     expect([...reached].sort()).toEqual([...names].sort())
   })
 }
+
+test("the Inspector toggle stays in the chat header while the Inspector it opened narrows the chat pane at 1440 px, so the same button closes it, and it is still in the header at 720 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openChat(page, SHORT_TITLE)
+  const toggle = page.getByRole("button", { name: /^Inspector\b/ })
+  const inspector = page.getByRole("region", { name: "Inspector" })
+  await expect(toggle).toHaveAttribute("aria-pressed", "false")
+  await toggle.click()
+  await expect(inspector).toBeVisible()
+  await expect(toggle).toHaveAttribute("aria-pressed", "true")
+  await toggle.click()
+  await expect(inspector).toHaveCount(0)
+  await expect(toggle).toHaveAttribute("aria-pressed", "false")
+
+  await page.setViewportSize({ width: 720, height: 900 })
+  await expect(toggle).toBeInViewport()
+  await toggle.click()
+  await expect(inspector).toBeVisible()
+})
