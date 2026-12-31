@@ -9,6 +9,8 @@ import { resolveChatCwd } from "#server/claude-session-config.ts"
 import { decodeClaudeSessionRecord } from "#server/claude-session-decode.ts"
 import type { ClaudeSessionRecord } from "#server/claude-session-types.ts"
 import type { CloudCli, CloudTranscript } from "#server/cloud-runs/cloud-cli.ts"
+import type { CloudPrompt, CloudPromptNews, CloudVerdict } from "#server/cloud-runs/cloud-prompts.ts"
+import type { JsonObject, JsonValue } from "#shared/json.ts"
 import { CloudRuns } from "#server/cloud-runs/cloud-runs.ts"
 import { EventStore } from "#server/event-store.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
@@ -36,6 +38,8 @@ class FakeClaudeCloud implements CloudCli {
   failure: string | null = null
   transcriptRefusal: string | null = null
   transcriptReads = 0
+  readonly verdicts: { requestId: string; verdict: CloudVerdict }[] = []
+  private readonly promptEvents: ({ asked: CloudPrompt } | { settled: string })[] = []
   private readonly said: ClaudeSessionRecord[] = []
   private lastWords: { afterRead: number; text: string } | null = null
   private readonly checkout = tempDir()
@@ -67,7 +71,33 @@ class FakeClaudeCloud implements CloudCli {
     return { kind: "records", records: [...this.said], resumeAt: null }
   }
 
-  private record(type: "user" | "assistant", content: string | { type: string; [key: string]: string }[], message: { id?: string; stop_reason?: string } = {}) {
+  async readPrompts({ resumeAt }: { resumeAt: string | null }): Promise<CloudPromptNews> {
+    const news = this.promptEvents.slice(Number(resumeAt ?? 0))
+    return {
+      asked: news.flatMap((event) => ("asked" in event ? [event.asked] : [])),
+      settled: news.flatMap((event) => ("settled" in event ? [event.settled] : [])),
+      resumeAt: String(this.promptEvents.length),
+    }
+  }
+
+  async answerPrompt({ prompt, verdict }: { prompt: CloudPrompt; verdict: CloudVerdict }) {
+    this.verdicts.push({ requestId: prompt.requestId, verdict })
+    this.promptEvents.push({ settled: prompt.requestId })
+  }
+
+  wantsTo(title: string, toolName: string, input: JsonObject): CloudPrompt {
+    const toolUseId = `toolu-${this.promptEvents.length}`
+    const asked = { requestId: `request-${this.promptEvents.length}`, toolUseId, toolName, title, input }
+    this.record("assistant", [{ type: "tool_use", id: toolUseId, name: toolName, input }])
+    this.promptEvents.push({ asked })
+    return asked
+  }
+
+  isAnsweredInClaude(prompt: CloudPrompt) {
+    this.promptEvents.push({ settled: prompt.requestId })
+  }
+
+  private record(type: "user" | "assistant", content: string | { type: string; [key: string]: JsonValue }[], message: { id?: string; stop_reason?: string } = {}) {
     const record = decodeClaudeSessionRecord({ type, uuid: `said-${this.said.length}`, message: { role: type, content, ...message } })
     if (record) this.said.push(record)
   }
@@ -122,6 +152,7 @@ async function openWorld() {
   const storage = new OversizedTranscriptsStorage()
   const cloud = new FakeClaudeCloud(remote)
   const localStarts: string[] = []
+  const thisMachine = { runsAgentsWithoutAsking: true }
 
   async function startKanna() {
     let running = true
@@ -140,6 +171,7 @@ async function openWorld() {
         store,
         cli: cloud,
         now: Date.now,
+        allowsWithoutAsking: () => thisMachine.runsAgentsWithoutAsking,
         wait: () => new Promise((resolve) => {
           if (running) setImmediate(resolve)
           else halted.resolve()
@@ -160,7 +192,7 @@ async function openWorld() {
   const { store, coordinator } = await startKanna()
   const project = await store.openProject(repo.dir)
   const chat = await store.createChat(project.id)
-  return { repo, storage, cloud, store, coordinator, chatId: chat.id, localStarts, startKanna }
+  return { repo, storage, cloud, store, coordinator, chatId: chat.id, localStarts, startKanna, thisMachine }
 }
 
 function attachedFile(name: string, content: string): ChatAttachment {
@@ -313,6 +345,71 @@ describe("cloud runs", () => {
     await waitFor(() => !restarted.coordinator.hasActiveTurn(chatId))
     expect(spoken(restarted.store, chatId)).toContain("Made it blue.")
     expect(restarted.store.getChat(chatId)?.lastTurnOutcome).toBe("success")
+  })
+
+  test("a permission prompt of the cloud session is allowed by Kanna and named in the chat, where this machine runs agents without asking", async () => {
+    const { cloud, store, coordinator, chatId } = await openWorld()
+    await send(coordinator, chatId, "remove the watch routine")
+    const prompt = cloud.wantsTo("Claude wants to delete a routine", "mcp__claude-code-remote__delete_trigger", { trigger_id: "trig_1" })
+    await waitFor(() => cloud.verdicts.length === 1)
+
+    expect(cloud.verdicts).toEqual([{ requestId: prompt.requestId, verdict: { behavior: "allow", updatedInput: { trigger_id: "trig_1" } } }])
+    expect(spoken(store, chatId)).toContain("Claude wants to delete a routine")
+    expect(coordinator.getPendingTool(chatId)).toBeNull()
+    cloud.handBack("done", "Removed it.")
+    await waitFor(() => !coordinator.hasActiveTurn(chatId))
+    expect(cloud.verdicts).toHaveLength(1)
+  })
+
+  test("where agents must ask first, a permission prompt of the cloud session waits as Allow or Deny in the chat, and the choice reaches the session", async () => {
+    const { cloud, store, coordinator, chatId, thisMachine } = await openWorld()
+    thisMachine.runsAgentsWithoutAsking = false
+    await send(coordinator, chatId, "remove the watch routine")
+    const choose = async (title: string, choice: string) => {
+      const answered = cloud.verdicts.length
+      cloud.wantsTo(title, "mcp__claude-code-remote__delete_trigger", { trigger_id: "trig_1" })
+      await waitFor(() => coordinator.getPendingTool(chatId) !== null)
+      const card = store.getMessages(chatId).flatMap((entry) => (entry.kind === "tool_call" && entry.tool.toolKind === "ask_user_question" ? [entry.tool] : [])).at(-1)
+      const question = card?.input.questions[0]
+      expect(question).toMatchObject({ options: [{ label: "Allow" }, { label: "Deny" }] })
+      expect(question?.question).toContain(title)
+      expect(cloud.verdicts).toHaveLength(answered)
+      await coordinator.respondTool({ type: "chat.respondTool", chatId, toolUseId: card?.toolId ?? "", result: { answers: { [question?.question ?? ""]: [choice] } } })
+      await waitFor(() => cloud.verdicts.length === answered + 1)
+      return cloud.verdicts.at(-1)?.verdict
+    }
+
+    expect(await choose("Claude wants to delete a routine", "Allow")).toEqual({ behavior: "allow", updatedInput: { trigger_id: "trig_1" } })
+    expect(await choose("Claude wants to delete another routine", "Deny")).toMatchObject({ behavior: "deny" })
+    expect(coordinator.hasActiveTurn(chatId)).toBe(true)
+  })
+
+  test("a question the cloud session asks the user is never answered by Kanna itself, and the user's answer reaches the session", async () => {
+    const { cloud, store, coordinator, chatId } = await openWorld()
+    await send(coordinator, chatId, "pick a colour")
+    const prompt = cloud.wantsTo("Claude has a question for you", "AskUserQuestion", { questions: [{ question: "Which colour?", header: "Colour", options: [{ label: "Blue" }, { label: "Red" }] }] })
+    await waitFor(() => coordinator.getPendingTool(chatId) !== null)
+
+    expect(cloud.verdicts).toEqual([])
+    expect(store.getMessages(chatId).filter((entry) => entry.kind === "tool_call")).toMatchObject([{ tool: { toolId: prompt.toolUseId, toolKind: "ask_user_question" } }])
+    await coordinator.respondTool({ type: "chat.respondTool", chatId, toolUseId: prompt.toolUseId, result: { answers: { "Which colour?": ["Blue"] } } })
+    await waitFor(() => cloud.verdicts.length === 1)
+    expect(cloud.verdicts[0]).toMatchObject({ requestId: prompt.requestId, verdict: { behavior: "allow", updatedInput: { answers: { "Which colour?": ["Blue"] } } } })
+  })
+
+  test("a prompt answered in Claude while its card waits in Kanna closes the card, and Kanna sends no answer of its own", async () => {
+    const { cloud, coordinator, chatId, thisMachine } = await openWorld()
+    thisMachine.runsAgentsWithoutAsking = false
+    await send(coordinator, chatId, "remove the watch routine")
+    const prompt = cloud.wantsTo("Claude wants to delete a routine", "mcp__claude-code-remote__delete_trigger", { trigger_id: "trig_1" })
+    await waitFor(() => coordinator.getPendingTool(chatId) !== null)
+
+    cloud.isAnsweredInClaude(prompt)
+    await waitFor(() => coordinator.getPendingTool(chatId) === null)
+
+    expect(cloud.verdicts).toEqual([])
+    cloud.handBack("done", "Removed it.")
+    await waitFor(() => !coordinator.hasActiveTurn(chatId))
   })
 
   test("stopping a chat that waits for an answer to a cloud question frees it for the next message", async () => {

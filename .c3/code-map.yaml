@@ -1168,6 +1168,7 @@ c3-251:
   - src/server/cloud-runs/cloud-runs.test.ts
   - src/server/cloud-runs/cloud-branch.ts
   - src/server/cloud-runs/cloud-report.ts
+  - src/server/cloud-runs/cloud-prompts.ts
   - src/server/cloud-runs/cloud-cli.ts
   - src/server/cloud-runs/cloud-cli.adapter.ts
   - src/server/cloud-runs/cloud-run-refused.ts

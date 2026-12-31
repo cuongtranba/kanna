@@ -1,4 +1,4 @@
-import { isJsonObject, objectField, safeJsonParse, stringField } from "#shared/json.ts"
+import { isJsonObject, objectField, safeJsonParse, stringField, type JsonObject } from "#shared/json.ts"
 import type { ClaudeSessionRecord } from "#server/claude-session-types.ts"
 import { claudeCommand, readSignedInAccount, signedInCliEnv, type SignedInAccount } from "#server/signed-in-claude.adapter.ts"
 import { spawnCapture } from "#server/process-utils.adapter.ts"
@@ -12,6 +12,7 @@ import {
   transcriptRefusalOf,
   type CloudCli,
 } from "#server/cloud-runs/cloud-cli.ts"
+import { promptPageOf, verdictEvents, type CloudPrompt } from "#server/cloud-runs/cloud-prompts.ts"
 import { defaultSchedule } from "#server/service-bus/scheduler.ts"
 
 const LAUNCH_TIMEOUT_MS = 120_000
@@ -23,6 +24,7 @@ const CLAUDE_API = "https://api.anthropic.com"
 const TRANSCRIPT_TIMEOUT_MS = 20_000
 const TRANSCRIPT_PAGE_SIZE = 1000
 const TRANSCRIPT_PAGE_CAP = 100
+const SESSION_EVENTS_BETA = "ccr-byoc-2025-07-29"
 const NOT_SIGNED_IN = "The Claude CLI on this machine is not signed in with a Claude account."
 const DOWN_KEY = "\u001b[B"
 const ENTER_KEY = "\r"
@@ -70,7 +72,7 @@ function capture(argv: string[], cwd: string, timeoutMs: number) {
 
 export interface ClaudeApi {
   readonly readAccount: () => Promise<SignedInAccount | null>
-  readonly fetch: (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<Response>
+  readonly fetch: (url: string, init: { method?: string; headers: Record<string, string>; body?: string; signal: AbortSignal }) => Promise<Response>
 }
 
 const signedInClaudeApi: ClaudeApi = {
@@ -78,12 +80,16 @@ const signedInClaudeApi: ClaudeApi = {
   fetch: (url, init) => fetch(url, init),
 }
 
-async function askClaude(api: ClaudeApi, accessToken: string, organizationUuid: string | null, path: string) {
+async function askClaude(
+  api: ClaudeApi, accessToken: string, organizationUuid: string | null, path: string, sessionEvents?: { send?: JsonObject },
+) {
   const response = await api.fetch(`${CLAUDE_API}${path}`, {
+    ...(sessionEvents?.send === undefined ? {} : { method: "POST", body: JSON.stringify(sessionEvents.send) }),
     headers: {
       authorization: `Bearer ${accessToken}`,
       "content-type": "application/json",
       "anthropic-version": "2023-06-01",
+      ...(sessionEvents === undefined ? {} : { "anthropic-beta": SESSION_EVENTS_BETA }),
       ...(organizationUuid === null ? {} : { "x-organization-uuid": organizationUuid }),
     },
     signal: AbortSignal.timeout(TRANSCRIPT_TIMEOUT_MS),
@@ -99,7 +105,37 @@ async function organizationOf(api: ClaudeApi, account: SignedInAccount): Promise
 }
 
 export function createClaudeCloudCli(command: typeof claudeCommand = claudeCommand, api: ClaudeApi = signedInClaudeApi): CloudCli {
+  const askAboutEvents = async (sessionId: string, query: string, send?: JsonObject) => {
+    const account = await api.readAccount()
+    const organizationUuid = account && await organizationOf(api, account)
+    if (!account || !organizationUuid) return null
+    return askClaude(api, account.accessToken, organizationUuid, `/v1/sessions/${encodeURIComponent(sessionId)}/events${query}`, { send })
+  }
+
   return {
+    async readPrompts({ sessionId, resumeAt }) {
+      const asked: CloudPrompt[] = []
+      const settled: string[] = []
+      let after = resumeAt
+      for (let read = 0; read < TRANSCRIPT_PAGE_CAP; read += 1) {
+        const query = new URLSearchParams({ limit: String(TRANSCRIPT_PAGE_SIZE), ...(after === null ? {} : { after_id: after }) })
+        const answer = await askAboutEvents(sessionId, `?${query.toString()}`)
+        if (answer === null || transcriptRefusalOf(answer.status, answer.body) !== null) return null
+        const page = answer.status === 200 ? promptPageOf(answer.body) : null
+        if (page === null) throw new Error(`Claude answered ${answer.status} when asked for the prompts of the cloud session.`)
+        asked.push(...page.asked)
+        settled.push(...page.settled)
+        after = page.lastId ?? after
+        if (!page.hasMore || page.lastId === null) break
+      }
+      return { asked, settled, resumeAt: after }
+    },
+
+    async answerPrompt({ sessionId, prompt, verdict }) {
+      const answer = await askAboutEvents(sessionId, "", verdictEvents(prompt, verdict))
+      if (answer?.status !== 200) throw new Error(answer ? `Claude answered ${answer.status}.` : NOT_SIGNED_IN)
+    },
+
     async readTranscript({ sessionId, resumeAt }) {
       const account = await api.readAccount()
       const organizationUuid = account && await organizationOf(api, account)
