@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.159.0](https://github.com/cuongtranba/kanna/compare/v1.158.2...v1.159.0) (2026-12-31)
+
+
+### Features
+
+* **cloud:** stream a cloud session into its chat while it is idle or asking ([#1972](https://github.com/cuongtranba/kanna/issues/1972)) ([0c6b40f](https://github.com/cuongtranba/kanna/commit/0c6b40f1d156672f67d54a672321cfec3a41c4a6))
+
 ## [1.158.2](https://github.com/cuongtranba/kanna/compare/v1.158.1...v1.158.2) (2026-12-31)
 
 
