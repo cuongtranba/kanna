@@ -41,7 +41,7 @@ function makeToolCallbackService(
 
 function makeAgent(overrides: Partial<ChatAgentDep> = {}): ChatAgentDep {
   return {
-    placement: { choose: async () => {}, beginShutdown: () => [], runsSnapshot: () => ({ running: [], waiting: [] }), quotasSnapshot: () => ({}), resumeCloudTurns: async () => {}, continueHere: async () => {} },
+    placement: { choose: async () => {}, beginShutdown: () => [], runsSnapshot: () => ({ running: [], waiting: [] }), quotasSnapshot: () => ({}), resumeCloudTurns: async () => {}, followCloudSessions: () => {}, continueHere: async () => {} },
     send: vi.fn(async () => ({ chatId: "chat-1" })),
     forkChat: vi.fn(async () => ({ chatId: "forked-1" })),
     cancel: vi.fn(async () => {}),

@@ -1,8 +1,9 @@
-import { errorMessage } from "#shared/errors.ts"
+import { errorMessage, toError } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
 import type { AgentProvider } from "#shared/core-types.ts"
 import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
-import type { RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
+import type { CloudRun } from "#shared/run-environments/cloud-run.ts"
+import { CLOUD_ENVIRONMENT_ID, type RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
 import type { AgentCoordinatorArgs } from "#server/agent-coordinator-types.ts"
 import type { ActiveTurn, ClaudeSessionState } from "#server/claude-session-state.ts"
 import { recordTurnError } from "#server/claude-turn-outcome.ts"
@@ -26,7 +27,7 @@ export interface PlacedChats {
   store: EventStore
   cloudRuns: CloudRuns | null
   runQuotas: RunQuotas | null
-  runs: Pick<RunScheduler, "close" | "notify" | "whileBlocked" | "runningRuns" | "waitingRuns" | "blockedRuns">
+  runs: Pick<RunScheduler, "close" | "closed" | "notify" | "whileBlocked" | "runningRuns" | "waitingRuns" | "blockedRuns">
   activeTurns: Map<string, ActiveTurn>
   pendingTools: PendingToolSlots
   environmentOf: (chatId: string) => Pick<RunEnvironmentPublic, "id">
@@ -76,26 +77,58 @@ async function resumeCloudTurns(chats: PlacedChats): Promise<void> {
       }
       continue
     }
-    const active: ActiveTurn = {
-      chatId: chat.id,
-      provider: "claude",
-      turn: cloudRuns.resumeTurn(chat.id, run, askInChat(chats, chat.id, "claude")),
-      startedAt: run.startedAt,
-      model: run.model,
-      planMode: false,
-      status: "running",
-      postToolFollowUp: null,
-      hasFinalResult: false,
-      cancelRequested: false,
-      cancelRecorded: false,
-      waitStartedAt: null,
-      runOrigin: run.runOrigin,
-      environmentId: chats.environmentOf(chat.id).id,
-      userMessageId: chats.findLastUserMessageId(chat.id),
+    startCloudTurn(chats, attachCloudTurn(chats, cloudRuns, chat.id, run))
+  }
+}
+
+function attachCloudTurn(chats: PlacedChats, cloudRuns: CloudRuns, chatId: string, run: CloudRun): ActiveTurn {
+  const active: ActiveTurn = {
+    chatId,
+    provider: "claude",
+    turn: cloudRuns.resumeTurn(chatId, run, askInChat(chats, chatId, "claude")),
+    startedAt: run.startedAt,
+    model: run.model,
+    planMode: false,
+    status: "running",
+    postToolFollowUp: null,
+    hasFinalResult: false,
+    cancelRequested: false,
+    cancelRecorded: false,
+    waitStartedAt: null,
+    runOrigin: run.runOrigin,
+    environmentId: chats.environmentOf(chatId).id,
+    userMessageId: chats.findLastUserMessageId(chatId),
+  }
+  chats.activeTurns.set(chatId, active)
+  return active
+}
+
+function startCloudTurn(chats: PlacedChats, active: ActiveTurn): void {
+  chats.runTurn(active)
+  chats.emitStateChange(active.chatId)
+}
+
+async function followCloudSessions(placed: () => PlacedChats, signal: AbortSignal): Promise<void> {
+  const { cloudRuns } = placed()
+  if (!cloudRuns) return
+  for (;;) {
+    await cloudRuns.untilNextLook(signal)
+    if (signal.aborted) return
+    const chats = placed()
+    for (const chat of [...chats.store.state.chatsById.values()]) {
+      if (chat.cloudRun?.state !== "ended" || chat.deletedAt !== undefined || chats.isChatBusy(chat.id)) continue
+      if (chats.environmentOf(chat.id).id !== CLOUD_ENVIRONMENT_ID) continue
+      try {
+        const run = await cloudRuns.turnStartedInClaude(chat.id)
+        if (signal.aborted) return
+        if (!run || chats.isChatBusy(chat.id)) continue
+        const active = attachCloudTurn(chats, cloudRuns, chat.id, run)
+        await chats.store.recordTurnStarted(chat.id, { provider: "claude", model: run.model, planMode: false, runOrigin: run.runOrigin })
+        startCloudTurn(chats, active)
+      } catch (error) {
+        log.warn("[kanna/cloud] following the cloud session failed, trying again", { chatId: chat.id, error: errorMessage(toError(error)) })
+      }
     }
-    chats.activeTurns.set(chat.id, active)
-    chats.runTurn(active)
-    chats.emitStateChange(chat.id)
   }
 }
 
@@ -105,11 +138,15 @@ export interface ChatPlacement {
   quotasSnapshot(): RunQuotasSnapshot
   choose(chatId: string, environmentId: string): Promise<void>
   resumeCloudTurns(): Promise<void>
+  followCloudSessions(): void
   continueHere(chatId: string): Promise<void>
 }
 
 export function createChatPlacement(chats: () => PlacedChats): ChatPlacement {
   return {
+    followCloudSessions() {
+      void followCloudSessions(chats, chats().runs.closed)
+    },
     async choose(chatId, environmentId) {
       const { store, runs, emitStateChange } = chats()
       await store.setChatEnvironment(chatId, environmentId)

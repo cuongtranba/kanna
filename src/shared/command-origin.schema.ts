@@ -21,5 +21,7 @@ export const peerChatOriginSchema = z.object({
   inReplyTo: z.string().optional(),
 })
 
-export const commandOriginSchema = z.discriminatedUnion("kind", [remoteMcpOriginSchema, peerChatOriginSchema])
+export const claudeCloudOriginSchema = z.object({ kind: z.literal("claude_cloud") })
+
+export const commandOriginSchema = z.discriminatedUnion("kind", [remoteMcpOriginSchema, peerChatOriginSchema, claudeCloudOriginSchema])
 

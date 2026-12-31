@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { AGENT_PROVIDERS } from "#shared/core-types.ts"
 import { errorMessage, toError } from "#shared/errors.ts"
 import { log } from "#shared/log.ts"
-import type { ChatAttachment } from "#shared/types.ts"
+import type { AskUserQuestionToolCall, ChatAttachment } from "#shared/types.ts"
 import type { CloudRun } from "#shared/run-environments/cloud-run.ts"
 import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
 import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
@@ -25,7 +25,7 @@ import { NOBODY_ANSWERS, permissionCardOf, permissionVerdictOf, questionOf, type
 import { toolRequestVerdict } from "#server/claude-spawn-helpers.ts"
 import { toJsonObject } from "#server/json-boundary.ts"
 import { isJsonObject, type JsonValue } from "#shared/json.ts"
-import { answerPrompt, attachmentsForCloud, cloudPrompt, questionIn, reportIn, runIdLine, STOP_MESSAGE, subjectOf, type CloudReport, type PushedCommit } from "#server/cloud-runs/cloud-report.ts"
+import { answerPrompt, attachmentsForCloud, cloudPrompt, isSentByKanna, questionIn, QUESTION_ID_PREFIX, reportIn, runIdLine, STOP_MESSAGE, subjectOf, type CloudReport, type PushedCommit } from "#server/cloud-runs/cloud-report.ts"
 import { CloudRunRefused } from "#server/cloud-runs/cloud-run-refused.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
 import type { EventStore } from "#server/event-store.ts"
@@ -39,6 +39,8 @@ const TRANSCRIPT_WATCH_MS = 5_000
 const LAST_WORDS_READS = 12
 const QUIET_NOTICE_MS = 30 * 60_000
 const LOST_AFTER_MS = 24 * 60 * 60_000
+const WRITTEN_BY_THE_SESSION = /^\s*<[a-z][a-z-]*>/u
+const ANSWERED_IN_CLAUDE = "Answered in Claude."
 
 export interface CloudTurnRequest {
   readonly chatId: string
@@ -68,6 +70,8 @@ function watchDelay(watchedMs: number): number {
   return watchedMs < FAST_WATCH_MS ? 15_000 : 60_000
 }
 
+const FOLLOW_MS = watchDelay(0)
+
 function status(text: string, tone?: "info"): HarnessEvent {
   return { type: "transcript", entry: timestamped({ kind: "status", status: text, persistent: true, tone }) }
 }
@@ -79,8 +83,13 @@ function result(text: string, isError: boolean, durationMs: number): HarnessEven
   }
 }
 
-function isPrompt(record: ClaudeSessionRecord): boolean {
-  return record.type === "user" && typeof record.content === "string"
+function isShown(record: ClaudeSessionRecord): boolean {
+  if (record.type !== "user" || typeof record.content !== "string") return true
+  return !isSentByKanna(record.content) && !WRITTEN_BY_THE_SESSION.test(record.content)
+}
+
+function isTypedInClaude(event: HarnessEvent): boolean {
+  return event.type === "transcript" && event.entry.kind === "user_prompt"
 }
 
 function canAsk(runOrigin: RunOrigin): boolean {
@@ -104,8 +113,38 @@ const OUTCOME_HEADING: Readonly<Record<CloudReport["outcome"], string>> = {
   failed: "The run in Claude cloud failed",
 }
 
+type SessionTranscript = ReturnType<CloudRuns["transcriptOf"]>
+type SessionPrompts = ReturnType<CloudRuns["promptsOf"]>
+
 export class CloudRuns {
+  private readonly followed = new Map<string, { readonly transcript: SessionTranscript; looks: number }>()
+
   constructor(private readonly ports: CloudRunsPorts) {}
+
+  untilNextLook(signal: AbortSignal): Promise<void> {
+    return this.ports.wait(FOLLOW_MS, signal)
+  }
+
+  async turnStartedInClaude(chatId: string): Promise<CloudRun | null> {
+    const { store, now } = this.ports
+    const ended = store.getChat(chatId)?.cloudRun
+    if (!ended || ended.state !== "ended" || ended.sessionId === null) return null
+    const idleMs = now() - ended.lastPushAt
+    if (idleMs >= LOST_AFTER_MS) return null
+    const follower = this.followed.get(chatId) ?? { transcript: this.transcriptOf(chatId, ended), looks: 0 }
+    this.followed.set(chatId, follower)
+    follower.looks += 1
+    if (!follower.transcript.isReadable() || follower.looks % (watchDelay(idleMs) / FOLLOW_MS) !== 0) return null
+    const said = await follower.transcript.news()
+    const current = store.getChat(chatId)?.cloudRun
+    if (said.length === 0 || !follower.transcript.isReadable()) return null
+    if (current?.state !== "ended" || current.startedAt !== ended.startedAt) return null
+    const started: CloudRun = {
+      ...ended, state: "working", startedIn: "claude", runOrigin: "user", baseSha: ended.seenSha, startedAt: now(), lastPushAt: now(), awaitsAnswer: false,
+    }
+    await store.setCloudRun(chatId, started)
+    return started
+  }
 
   async startTurn(request: CloudTurnRequest): Promise<HarnessTurn> {
     const chat = this.ports.store.requireChat(request.chatId)
@@ -232,7 +271,7 @@ export class CloudRuns {
 
   private freshRun(request: CloudMessage, runId: string, sha: string) {
     const now = this.ports.now()
-    return { runId, baseSha: sha, seenSha: sha, startedAt: now, lastPushAt: now, model: request.model, runOrigin: request.runOrigin, awaitsAnswer: false }
+    return { runId, baseSha: sha, seenSha: sha, startedAt: now, lastPushAt: now, model: request.model, runOrigin: request.runOrigin, awaitsAnswer: false, startedIn: undefined }
   }
 
   private async sendAttachments(chatId: string, folder: string, runId: string, attachments: readonly ChatAttachment[]): Promise<string | null> {
@@ -258,6 +297,7 @@ export class CloudRuns {
 
   private watch(chatId: string, run: CloudRun, ask: AskUser): HarnessTurn {
     const stop = new AbortController()
+    this.followed.delete(chatId)
     return {
       provider: "claude",
       stream: this.eventsOf(chatId, run, ask, stop.signal),
@@ -314,8 +354,10 @@ export class CloudRuns {
         shown = known
         const unseen = transcript.records.filter((record) => record.uuid !== undefined && !known.has(record.uuid))
         for (const record of unseen) if (record.uuid !== undefined) known.add(record.uuid)
-        return mapClaudeRecordsToEntries(unseen.filter((record) => !isPrompt(record)))
-          .map((entry) => ({ type: "transcript", entry: { ...entry, messageId: entry._id } }))
+        return mapClaudeRecordsToEntries(unseen.filter(isShown)).map((entry) => ({
+          type: "transcript",
+          entry: entry.kind === "user_prompt" ? { ...entry, messageId: entry._id, origin: { kind: "claude_cloud" } } : { ...entry, messageId: entry._id },
+        }))
       },
     }
   }
@@ -356,22 +398,24 @@ export class CloudRuns {
     return this.ports.store.getEntriesSince(chatId, run.startedAt).some((entry) => entry.kind === "tool_call" && entry.tool.toolId === toolId)
   }
 
-  private async answerInChat(
-    prompts: ReturnType<CloudRuns["promptsOf"]>, prompt: CloudPrompt, tool: Parameters<AskUser>[0]["tool"], ask: AskUser, signal: AbortSignal,
-  ): Promise<JsonValue | null> {
+  private async *askWhileWatching(
+    ask: AskUser, tool: Parameters<AskUser>[0]["tool"], signal: AbortSignal,
+    look: () => Promise<{ readonly said: readonly HarnessEvent[]; readonly answeredInClaude: boolean }>,
+  ): AsyncGenerator<HarnessEvent, JsonValue | null> {
     const answeredElsewhere = new AbortController()
     const asking = ask({ tool }, answeredElsewhere.signal).then((response) => ({ response }))
     for (;;) {
       const answered = await Promise.race([asking, this.ports.wait(TRANSCRIPT_WATCH_MS, signal).then(() => null)])
       if (answered) return isJsonObject(answered.response) && answered.response.discarded === true ? null : answered.response
       if (signal.aborted) return null
-      if (!(await prompts.open()).some((open) => open.requestId === prompt.requestId)) answeredElsewhere.abort()
+      const { said, answeredInClaude } = await look()
+      yield* said
+      if (answeredInClaude) answeredElsewhere.abort()
     }
   }
 
   private async *answerPrompts(
-    chatId: string, run: CloudRun, prompts: ReturnType<CloudRuns["promptsOf"]>, transcript: ReturnType<CloudRuns["transcriptOf"]>,
-    ask: AskUser, signal: AbortSignal,
+    chatId: string, run: CloudRun, prompts: SessionPrompts, transcript: SessionTranscript, ask: AskUser, signal: AbortSignal,
   ): AsyncGenerator<HarnessEvent> {
     for (const prompt of await prompts.open()) {
       if (signal.aborted) return
@@ -390,10 +434,13 @@ export class CloudRuns {
         if (question && transcript.isReadable()) continue
         yield { type: "transcript", entry: timestamped({ kind: "tool_call", tool }) }
       }
-      const response = await this.answerInChat(prompts, prompt, tool, ask, signal)
+      const response = yield* this.askWhileWatching(ask, tool, signal, async () => ({
+        said: [],
+        answeredInClaude: !(await prompts.open()).some((open) => open.requestId === prompt.requestId),
+      }))
       if (signal.aborted) return
       if (response === null) {
-        if (!question) yield { type: "transcript", entry: timestamped({ kind: "tool_result", toolId: tool.toolId, content: "Answered in Claude." }) }
+        if (!question) yield { type: "transcript", entry: timestamped({ kind: "tool_result", toolId: tool.toolId, content: ANSWERED_IN_CLAUDE }) }
         continue
       }
       if (!question) {
@@ -408,7 +455,7 @@ export class CloudRuns {
     }
   }
 
-  private async *lastWords(transcript: ReturnType<CloudRuns["transcriptOf"]>, signal: AbortSignal): AsyncGenerator<HarnessEvent> {
+  private async *lastWords(transcript: SessionTranscript, signal: AbortSignal): AsyncGenerator<HarnessEvent> {
     for (let read = 1; ; read += 1) {
       yield* await transcript.news()
       if (transcript.isOver() || read === LAST_WORDS_READS) return
@@ -417,24 +464,48 @@ export class CloudRuns {
     }
   }
 
+  private questionCard(chatId: string, run: CloudRun, report: CloudReport, head: string): AskUserQuestionToolCall | null {
+    const asked = canAsk(run.runOrigin) ? questionIn(report, `${run.runId}-${head.slice(0, 8)}`) : null
+    if (!asked || !run.awaitsAnswer) return asked
+    const shown = this.ports.store.getEntriesSince(chatId, run.startedAt)
+      .flatMap((entry) => (entry.kind === "tool_call" && entry.tool.toolId.startsWith(QUESTION_ID_PREFIX) ? [entry.tool.toolId] : []))
+      .at(-1)
+    return shown === undefined ? asked : { ...asked, toolId: shown }
+  }
+
   private async *handBack(
-    chatId: string, run: CloudRun, report: CloudReport, head: string, ask: AskUser, signal: AbortSignal,
+    chatId: string, run: CloudRun, report: CloudReport, head: string, transcript: SessionTranscript, ask: AskUser, signal: AbortSignal,
   ): AsyncGenerator<HarnessEvent, CloudRun | null> {
     const { store, now } = this.ports
-    const question = canAsk(run.runOrigin) ? questionIn(report, run.runId) : null
+    const question = this.questionCard(chatId, run, report, head)
     if (!run.awaitsAnswer) {
       const text = await this.reportText(report, this.folderOf(chatId), run, head)
       yield { type: "transcript", entry: timestamped({ kind: "assistant_text", text }) }
       if (question) yield { type: "transcript", entry: timestamped({ kind: "tool_call", tool: question }) }
       await this.dropAttachments(chatId, run.attachmentsBranch)
     }
+    const read: CloudRun = { ...run, seenSha: head, lastPushAt: now(), attachmentsBranch: undefined, awaitsAnswer: false }
     let answer: string | null = null
     if (question) {
-      await store.setCloudRun(chatId, { ...run, attachmentsBranch: undefined, awaitsAnswer: true })
-      answer = answerPrompt(question, await ask({ tool: question }))
-      if (signal.aborted) return null
+      let answeredInClaude = run.awaitsAnswer === true && run.startedIn === "claude"
+      if (!answeredInClaude) {
+        await store.setCloudRun(chatId, { ...run, attachmentsBranch: undefined, awaitsAnswer: true, startedIn: undefined })
+        const response = yield* this.askWhileWatching(ask, question, signal, async () => {
+          const said = await transcript.news()
+          answeredInClaude ||= said.some(isTypedInClaude)
+          return { said, answeredInClaude }
+        })
+        if (signal.aborted) return null
+        if (response !== null) answer = answerPrompt(question, response)
+      }
+      if (answeredInClaude && answer === null) {
+        yield { type: "transcript", entry: timestamped({ kind: "tool_result", toolId: question.toolId, content: ANSWERED_IN_CLAUDE }) }
+        const watching: CloudRun = { ...read, startedIn: "claude" }
+        await store.setCloudRun(chatId, watching)
+        return watching
+      }
     }
-    const ended: CloudRun = { ...run, seenSha: head, lastPushAt: now(), attachmentsBranch: undefined, awaitsAnswer: false, state: "ended" }
+    const ended: CloudRun = { ...read, state: "ended" }
     await store.setCloudRun(chatId, ended)
     if (answer !== null && ended.sessionId !== null) {
       const { sessionId, model, runOrigin } = ended
@@ -468,12 +539,15 @@ export class CloudRuns {
       const delay = transcript.watchDelay(Math.max(branchDelay - sinceBranchReadMs, 0))
       await wait(delay, signal)
       if (signal.aborted) return
-      yield* await transcript.news()
+      const said = await transcript.news()
+      yield* said
       if (signal.aborted) return
+      if (run.startedIn !== "claude" && said.some(isTypedInClaude)) await save({ startedIn: "claude" })
       yield* this.answerPrompts(chatId, run, prompts, transcript, ask, signal)
       if (signal.aborted) return
+      const rested = run.startedIn === "claude" && transcript.isOver() && (await prompts.open()).length === 0
       sinceBranchReadMs += delay
-      if (sinceBranchReadMs < branchDelay) continue
+      if (sinceBranchReadMs < branchDelay && !rested) continue
       sinceBranchReadMs = 0
       const heads = await readRemoteHeads(repo, run.branch)
       if (signal.aborted) return
@@ -500,16 +574,23 @@ export class CloudRuns {
         quietNoted = false
         if (commits.length > 0 && !run.awaitsAnswer) yield status(pushedNotice(commits), "info")
         const report = reportIn(commits, run.runId)
-        if (!report) {
-          await save({ seenSha: heads.branchHead, lastPushAt: now() })
+        if (report) {
+          yield* this.lastWords(transcript, signal)
+          if (signal.aborted) return
+          const next = yield* this.handBack(chatId, run, report, heads.branchHead, transcript, ask, signal)
+          if (next === null) return
+          run = next
           continue
         }
+        await save({ seenSha: heads.branchHead, lastPushAt: now() })
+      }
+      if (rested) {
         yield* this.lastWords(transcript, signal)
         if (signal.aborted) return
-        const next = yield* this.handBack(chatId, run, report, heads.branchHead, ask, signal)
-        if (next === null) return
-        run = next
-        continue
+        if (!transcript.isOver()) continue
+        await save({ state: "ended", lastPushAt: now() })
+        yield result("", false, now() - run.startedAt)
+        return
       }
       const quietMs = now() - run.lastPushAt
       if (quietMs >= LOST_AFTER_MS) {
