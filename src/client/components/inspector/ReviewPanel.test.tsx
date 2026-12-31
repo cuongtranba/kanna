@@ -7,7 +7,7 @@ import { buttonNamed, clickOn, mountView, type MountedView } from "#client/lib/t
 import { waitFor } from "#client/lib/testing/waitFor.ts"
 import { ToolCallMessage } from "#client/components/messages/ToolCallMessage.tsx"
 import { ReviewPanel } from "#client/components/inspector/ReviewPanel.tsx"
-import { InspectorReviewProvider, reviewOfLocalFile, type InspectorReview } from "#client/components/inspector/reviewTarget.tsx"
+import { editReviewsOfFile, InspectorReviewProvider, reviewOfLocalFile, type InspectorReview } from "#client/components/inspector/reviewTarget.tsx"
 import { __seedTextBodyCacheForTests } from "#client/components/messages/file-preview/bodies/textLoader.ts"
 
 const CLOUD_PATH = "/home/user/ops/design/characters.jpg"
@@ -52,6 +52,8 @@ async function openMissingFile(review: InspectorReview, inCloud: boolean): Promi
   const panel = await mountView(
     <ReviewPanel
       review={review}
+      edits={[]}
+      onReview={() => {}}
       viewer={null}
       inCloud={inCloud}
       backLabel="Back to Overview"
@@ -88,7 +90,10 @@ test("a cloud file the transcript holds no copy of says where it lives and offer
 })
 
 async function openFileOnDisk(path: string, mimeType: string, content: string): Promise<HTMLElement> {
-  const review = reviewOfLocalFile(path)
+  return openReviewOnDisk(reviewOfLocalFile(path), [], () => {}, mimeType, content)
+}
+
+async function openReviewOnDisk(review: InspectorReview, edits: readonly InspectorReview[], onReview: (review: InspectorReview) => void, mimeType: string, content: string): Promise<HTMLElement> {
   const size = content.length
   __seedTextBodyCacheForTests({ ...review.source, mimeType, size }, { status: "ready", content, truncated: false })
   const http = makeFakeHttpPort()
@@ -96,6 +101,8 @@ async function openFileOnDisk(path: string, mimeType: string, content: string): 
   const panel = await mountView(
     <ReviewPanel
       review={review}
+      edits={edits}
+      onReview={onReview}
       viewer={null}
       inCloud={false}
       backLabel="Back to Artifacts"
@@ -128,4 +135,61 @@ test("an HTML mockup opens as the rendered page and switches to its source and b
 test("a file with only one way to show it offers no view switch", async () => {
   const panel = await openFileOnDisk("/repo/src/rail.ts", "text/plain", "export const rail = 1")
   expect(buttonLabels(panel)).toEqual(["Back to Artifacts", "Open in editor", "Copy path", "Download"])
+})
+
+const GO_PATH = "/repo/convert.go"
+const GO_FILE = ["func price(src *Price) *Price {", "\tif src == nil {", "\t\treturn nil", "\t}", "\treturn convert(src)", "}", ""].join("\n")
+
+function editOf(id: string, oldString: string, newString: string): HydratedToolCall {
+  return {
+    kind: "tool",
+    toolKind: "edit_file",
+    toolName: "Edit",
+    toolId: `t-${id}`,
+    input: { filePath: GO_PATH, oldString, newString },
+    id,
+    timestamp: "2026-01-01T00:00:00.000Z",
+  }
+}
+
+const REMOVED_GUARD = editOf("msg-edit-1", "\tif src == nil {\n\t\treturn nil\n\t}\n\treturn convert(src)", "\treturn convert(src)")
+const RESTORED_GUARD = editOf("msg-edit-2", "\treturn convert(src)", "\tif src == nil {\n\t\treturn nil\n\t}\n\treturn convert(src)")
+
+function editLines(panel: HTMLElement): string[] {
+  return [...panel.querySelectorAll("[data-edit-line]")].map((line) => `${line.getAttribute("data-edit-line")}|${line.textContent}`)
+}
+
+test("an edited file opens as the whole file with the edit's lines marked, and switches to the edit alone", async () => {
+  const edits = editReviewsOfFile([REMOVED_GUARD, RESTORED_GUARD], GO_PATH)
+  const panel = await openReviewOnDisk(edits[1], edits, () => {}, "text/x-go", GO_FILE)
+
+  expect(buttonNamed(panel, "Full file").getAttribute("aria-pressed")).toBe("true")
+  expect(panel.querySelector('[aria-label="File preview"]')?.textContent).toContain("func price(src *Price) *Price {")
+  expect(editLines(panel)).toEqual(["added|2+\tif src == nil {", "added|3+\t\treturn nil", "added|4+\t}", "context|5\treturn convert(src)"])
+  expect(panel.querySelector("[data-edit-counts]")?.textContent).toBe("+3 −0")
+  expect(panel.querySelector("[data-edit-position]")?.textContent).toBe("Edit 2 of 2")
+
+  await clickOn(buttonNamed(panel, "This edit"))
+  expect(panel.querySelector('[aria-label="File preview"]')?.textContent).not.toContain("func price")
+  expect(editLines(panel)).toEqual(["added|+\tif src == nil {", "added|+\t\treturn nil", "added|+\t}", "context|\treturn convert(src)"])
+})
+
+test("stepping to an earlier edit of the same file asks to review that edit", async () => {
+  const edits = editReviewsOfFile([REMOVED_GUARD, RESTORED_GUARD], GO_PATH)
+  const asked: InspectorReview[] = []
+  const panel = await openReviewOnDisk(edits[1], edits, (review) => asked.push(review), "text/x-go", GO_FILE)
+
+  expect(buttonNamed(panel, "Later edit of this file").hasAttribute("disabled")).toBe(true)
+  await clickOn(buttonNamed(panel, "Earlier edit of this file"))
+  expect(asked.map((review) => review.messageId)).toEqual(["msg-edit-1"])
+})
+
+test("an edit the file no longer holds says so and still shows the file", async () => {
+  const edits = editReviewsOfFile([REMOVED_GUARD], GO_PATH)
+  const panel = await openReviewOnDisk(edits[0], edits, () => {}, "text/x-go", "package other\n")
+
+  expect(panel.querySelector('[role="status"]')?.textContent).toContain("This edit is not in the file as it is now")
+  expect(panel.querySelector("[data-edit-position]")).toBeNull()
+  await clickOn(buttonNamed(panel, "This edit"))
+  expect(editLines(panel)).toEqual(["removed|−\tif src == nil {", "removed|−\t\treturn nil", "removed|−\t}", "context|\treturn convert(src)"])
 })

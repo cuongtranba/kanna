@@ -1,15 +1,17 @@
 import { createContext, useContext, type ReactNode } from "react"
 import { toPreviewSourceFromAttachment, type PreviewSource } from "#client/components/messages/file-preview/types.ts"
+import type { FileEdit } from "#client/lib/editDiff.ts"
 import type { InspectorArtifact } from "#client/lib/inspectorArtifacts.ts"
 import { fileNameOfPath, toLocalFileUrl } from "#client/lib/pathUtils.ts"
 import { readImageDataUrl, readImageMimeType, readResultImages } from "#client/lib/toolPresentation.ts"
-import type { HydratedToolCall } from "#shared/types.ts"
+import type { HydratedToolCall, HydratedTranscriptMessage } from "#shared/types.ts"
 
 export interface InspectorReview {
   source: PreviewSource
   transcriptCopy: PreviewSource | null
   path: string | null
   messageId: string | null
+  edit: FileEdit | null
 }
 
 export type InspectorReviewHandler = (review: InspectorReview) => void
@@ -42,11 +44,13 @@ export function reviewOfLocalFile(path: string, messageId: string | null = null)
     transcriptCopy: null,
     path,
     messageId,
+    edit: null,
   }
 }
 
 export function reviewOfToolFile(tool: HydratedToolCall, path: string): InspectorReview {
-  const review = reviewOfLocalFile(path, tool.id)
+  const located = reviewOfLocalFile(path, tool.id)
+  const review = tool.toolKind === "edit_file" ? { ...located, edit: { oldString: tool.input.oldString, newString: tool.input.newString } } : located
   const [image] = readResultImages(tool)
   if (image === undefined) return review
   return {
@@ -68,5 +72,12 @@ export function reviewOfArtifact(artifact: InspectorArtifact): InspectorReview |
     transcriptCopy: null,
     path: artifact.attachment.absolutePath === "" ? null : artifact.attachment.absolutePath,
     messageId: artifact.messageId,
+    edit: null,
   }
+}
+
+export function editReviewsOfFile(messages: readonly HydratedTranscriptMessage[], path: string): InspectorReview[] {
+  return messages.flatMap((message) => message.kind === "tool" && message.toolKind === "edit_file" && message.input.filePath === path
+    ? [reviewOfToolFile(message, path)]
+    : [])
 }
