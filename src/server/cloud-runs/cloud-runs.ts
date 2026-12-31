@@ -489,7 +489,7 @@ export class CloudRuns {
     if (question) {
       let answeredInClaude = run.awaitsAnswer === true && run.startedIn === "claude"
       if (!answeredInClaude) {
-        await store.setCloudRun(chatId, { ...run, attachmentsBranch: undefined, awaitsAnswer: true })
+        await store.setCloudRun(chatId, { ...run, attachmentsBranch: undefined, awaitsAnswer: true, startedIn: undefined })
         const response = yield* this.askWhileWatching(ask, question, signal, async () => {
           const said = await transcript.news()
           answeredInClaude ||= said.some(isTypedInClaude)
