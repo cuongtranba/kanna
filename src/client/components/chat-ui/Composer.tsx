@@ -209,7 +209,7 @@ export function Composer({
           </Button>
           {footerStart}
           <ComposerPreferencesRow composerId={composerId} preferences={preferences} foldsEarly={startsSession} />
-          <div className="ml-auto flex shrink-0 items-center gap-[5px] max-roomy:gap-0.5">
+          <div className="ml-auto flex shrink-0 items-center gap-[5px] max-roomy:gap-1 max-roomy:pl-0.5">
             <VoiceInputButton composerId={composerId} editorRef={editorRef} disabled={disabled} />
             {submitButton}
           </div>

@@ -74,6 +74,8 @@ test("Start and send, by keyboard and by touch, starts the session in its own sa
       await expect(setting).toBeFocused()
     }
     await desk.keyboard.press("Tab")
+    await expect(region.getByRole("button", { name: /^Dictate/ })).toBeFocused()
+    await desk.keyboard.press("Tab")
     await expect(region.getByRole("button", { name: "Start and send", exact: true })).toBeFocused()
     await desk.keyboard.press("Enter")
     await expect(desk).toHaveURL(/\/chat\//)
@@ -137,7 +139,7 @@ test("by keyboard the rail's New session inside a project explains that nothing 
   }
 })
 
-test("on a phone at 390 and 320 px the Start composer's attach, project, settings and send controls share one row and each take taps across at least 44 px inside the card without covering each other", async ({ browser }) => {
+test("on a phone at 390 and 320 px the Start composer's attach, project, settings, dictate and send controls share one row and each take taps across at least 44 px inside the card without covering each other", async ({ browser }) => {
   test.setTimeout(120_000)
   const kanna = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) }, agent: "fixture" })
   try {
@@ -159,6 +161,7 @@ test("on a phone at 390 and 320 px the Start composer's attach, project, setting
         region.getByRole("button", { name: "Add attachment" }),
         project,
         region.locator('button[aria-haspopup="dialog"]:visible'),
+        region.getByRole("button", { name: /^Dictate/ }),
         region.getByRole("button", { name: "Create empty session", exact: true }),
       ]
       const card = await region.locator(":scope > div").first().boundingBox()
