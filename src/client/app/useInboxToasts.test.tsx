@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom"
 import type { InboxSnapshot, InboxThread, InboxThreadState } from "#shared/inbox/types.ts"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { useInboxStore } from "#client/stores/inboxStore.ts"
-import type { InboxToastPort, InboxToastRequest } from "#client/lib/inboxToast.ts"
+import type { NoticePort, NoticeRequest } from "#client/lib/notice.tsx"
 import { MAX_INBOX_TOASTS, useInboxToasts } from "#client/app/useInboxToasts.ts"
 
 function thread(id: string, state: InboxThreadState = "needs_you"): InboxThread {
@@ -30,14 +30,14 @@ function snapshot(threads: InboxThread[]): InboxSnapshot {
   return { threads, items: [], unreadCount: threads.length, total: threads.length }
 }
 
-class RecordingPort implements InboxToastPort {
-  shown: InboxToastRequest[] = []
-  show(request: InboxToastRequest): void {
+class RecordingPort implements NoticePort {
+  shown: NoticeRequest[] = []
+  show(request: NoticeRequest): void {
     this.shown.push(request)
   }
 }
 
-function Probe({ port }: { port: InboxToastPort }) {
+function Probe({ port }: { port: NoticePort }) {
   useInboxToasts(port)
   return null
 }

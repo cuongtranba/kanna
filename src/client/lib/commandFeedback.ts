@@ -1,40 +1,35 @@
 import { errorMessage, toError } from "#shared/errors.ts"
 import type { ClientCommand } from "#shared/protocol.ts"
 import type { CommandPort, CommandReply } from "#client/ports/commandPort.ts"
-import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
+import { sonnerNoticePort, type NoticePort } from "#client/lib/notice.tsx"
 
 const NOT_CONNECTED_MESSAGE = "Not connected to the Kanna server"
+export const COMMAND_FAILURE_TITLE = "Action failed"
 
-export function clearCommandError(): void {
-  useKannaStateStore.getState().setCommandError(null)
-}
-
-export function reportCommandFailure(error: Error): void {
-  useKannaStateStore.getState().setCommandError(error.message)
+export function reportCommandFailure(error: Error, notices: NoticePort = sonnerNoticePort): void {
+  notices.show({ tone: "error", title: COMMAND_FAILURE_TITLE, description: error.message })
 }
 
 type CommandOutcome<T> = { ok: true; value: T } | { ok: false; error: Error }
 
-async function settleWithFeedback<T>(run: () => Promise<T>): Promise<CommandOutcome<T>> {
+async function settleWithFeedback<T>(run: () => Promise<T>, notices: NoticePort): Promise<CommandOutcome<T>> {
   try {
-    const value = await run()
-    clearCommandError()
-    return { ok: true, value }
+    return { ok: true, value: await run() }
   } catch (error) {
     const failure = toError(error)
-    reportCommandFailure(failure)
+    reportCommandFailure(failure, notices)
     return { ok: false, error: failure }
   }
 }
 
-export async function withCommandFeedback<T>(run: () => Promise<T>): Promise<T> {
-  const outcome = await settleWithFeedback(run)
+export async function withCommandFeedback<T>(run: () => Promise<T>, notices: NoticePort = sonnerNoticePort): Promise<T> {
+  const outcome = await settleWithFeedback(run, notices)
   if (!outcome.ok) throw outcome.error
   return outcome.value
 }
 
-export async function surfaceCommandError<T>(run: () => Promise<T>): Promise<T | undefined> {
-  const outcome = await settleWithFeedback(run)
+export async function surfaceCommandError<T>(run: () => Promise<T>, notices: NoticePort = sonnerNoticePort): Promise<T | undefined> {
+  const outcome = await settleWithFeedback(run, notices)
   return outcome.ok ? outcome.value : undefined
 }
 

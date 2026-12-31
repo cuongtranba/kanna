@@ -749,13 +749,6 @@
     background-color: color-mix(in oklch, var(--muted-foreground) 30%, transparent);
   }
 
-  /* Sonner toaster: auto-width + proper centering on desktop */
-  @media (min-width: 641px) {
-    [data-sonner-toaster] {
-      width: fit-content !important;
-    }
-  }
-
   /* Disable focus outline on Recharts elements */
   .recharts-wrapper *:focus,
   .recharts-wrapper *:focus-visible {
@@ -1382,3 +1375,74 @@
  * no border. That package is gone; `KannaBoard` owns its own markup, so the
  * column's geometry is an ordinary utility class again and needs no override.
  */
+
+/* The one notification stack (DESIGN.md, Elevation). Unlayered and prefixed
+   with :root so these rules outrank the stylesheet sonner injects. */
+:root .kanna-toaster[data-sonner-toaster] {
+  --normal-bg: var(--card);
+  --normal-border: var(--card-border);
+  --normal-text: var(--foreground);
+  --border-radius: 14px;
+  font-family: inherit;
+}
+
+:root .kanna-toaster [data-sonner-toast][data-styled="true"] {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 11px;
+  padding: 12px 42px 12px 14px;
+  font-size: 14px;
+}
+
+:root .kanna-toaster [data-sonner-toast] [data-icon] {
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+}
+
+:root .kanna-toaster [data-sonner-toast] [data-content] {
+  flex: 1 1 calc(100% - 31px);
+  min-width: 0;
+}
+
+:root .kanna-toaster [data-sonner-toast] [data-title] {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+:root .kanna-toaster [data-sonner-toast] [data-description] {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+:root .kanna-toaster [data-sonner-toast] [data-button] {
+  flex: none;
+  height: 28px;
+  margin: 5px 0 0 31px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+:root .kanna-toaster [data-sonner-toast] [data-close-button] {
+  top: 8px;
+  right: 8px;
+  left: auto;
+  width: 26px;
+  height: 26px;
+  transform: none;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+:root .kanna-toaster [data-sonner-toast] [data-close-button]:hover {
+  background: var(--hover);
+  color: var(--foreground);
+}

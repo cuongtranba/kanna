@@ -34,7 +34,6 @@ import { AskUserQuestionMessage } from "#client/components/messages/AskUserQuest
 import { TranscriptRenderOptionsProvider } from "#client/components/messages/render-context.tsx"
 import { GenUIHostProvider } from "#client/components/genui/host.tsx"
 import { useChatGenUIHost } from "#client/components/genui/useChatGenUIHost.ts"
-import { renderChatLinks } from "#client/components/messages/renderChatLinks.tsx"
 import React from "react"
 import { CloudflareTunnelCard } from "#client/components/chat-ui/CloudflareTunnelCard.tsx"
 import { cn } from "#client/lib/utils.ts"
@@ -181,7 +180,6 @@ export const ChatTranscriptViewport = memo(({
     queuedMessages,
     runtimeStatus,
     isDraining,
-    commandError,
     onStopDraining,
     onSteerQueuedMessage,
     onRemoveQueuedMessage,
@@ -472,11 +470,6 @@ export const ChatTranscriptViewport = memo(({
       ))}
       {!isProcessing && isDraining ? (
         <DrainingIndicator chatId={activeChatId} onStop={onStopDraining} />
-      ) : null}
-      {commandError ? (
-        <div className="rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive whitespace-pre-wrap">
-          {renderChatLinks(commandError)}
-        </div>
       ) : null}
       {pendingMainQuestion ? (
         <div className="mb-3" data-testid={`main-pending-footer:${pendingMainQuestion.toolId}`}>

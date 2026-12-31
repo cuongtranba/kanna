@@ -11,7 +11,6 @@ import {
   Command,
   Code,
   Cpu,
-  Info,
   Loader2,
   MessageSquareQuote,
   Plug,
@@ -305,13 +304,6 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
                 <SelectedPage state={state} />
               </div>
             )}
-
-            {state.commandError ? (
-              <div className="mx-auto mt-4 flex max-w-4xl items-start gap-3 rounded-[9px] border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive-text">
-                <Info className="mt-0.5 h-4 w-4 flex-shrink-0" />
-                <span>{state.commandError}</span>
-              </div>
-            ) : null}
           </div>
 
         </div>

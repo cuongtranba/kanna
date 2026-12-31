@@ -253,7 +253,7 @@ Content is flat. Inside a surface, depth comes from spacing, a 1px border and a 
 | `shadow-dialog` | dialogs, popovers, context menus |
 
 - **Dialog backdrop**: the dimming layer (`--backdrop`). The five dialogs the reference draws (Search, Needs you, Display options, Automations, New project) pass `backdropBlur="dim-layer"` to `DialogContent`; in light mode their dim layer carries `backdrop-filter: blur(4px)`, exactly the reference `dialog::backdrop`. Every other dialog, and every dialog in dark mode, which has no reference, blurs the app shell behind the modal 4px with `filter` instead (`.kanna-dialog-overlay` and `.kanna-behind-modal` in `src/index.css`). Stacked dialogs blur the page once: the bottom dim layer or the shell filter, never both.
-- **Toaster**: sonner's own shadow, bottom right at every width.
+- **Toaster**: the one notification stack (`src/client/lib/notice.tsx`). Sonner's own shadow, top right under the navbar on desktop and full width under the navbar on a phone, newest first, three visible. Tone is a filled icon disc; an error stays until dismissed. A failed command, an update or import result and an inbox notice are all raised here, never as an inline banner or an alert dialog.
 - Selects, the typeahead menu, the tab switcher and a few small previews still carry Tailwind's stock `shadow-sm/md/lg`. Do not add more.
 
 ### Named Rules

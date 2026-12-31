@@ -32,7 +32,6 @@ interface LocalDevProps {
   ready: boolean
   snapshot: LocalProjectsSnapshot | null
   startingLocalPath: string | null
-  commandError: string | null
   newProjectOpen: boolean
   onNewProjectOpenChange: (open: boolean) => void
   onOpenProject: (localPath: string) => Promise<void>
@@ -172,7 +171,6 @@ export function LocalDev({
   ready,
   snapshot,
   startingLocalPath,
-  commandError,
   newProjectOpen,
   onNewProjectOpenChange,
   onOpenProject,
@@ -296,11 +294,6 @@ export function LocalDev({
                 </p>
               </InfoCard>
             )}
-            {commandError ? (
-              <div className="text-sm text-destructive border border-destructive/20 bg-destructive/5 rounded-xl px-4 py-3 mt-4">
-                {commandError}
-              </div>
-            ) : null}
           </div>
         </>
       )}

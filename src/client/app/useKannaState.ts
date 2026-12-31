@@ -11,7 +11,7 @@ import type { ChatOpsEvent } from "#shared/chat-ops.ts"
 import { processTranscriptMessages } from "#client/lib/parseTranscript.ts"
 import { generateUUID } from "#client/lib/utils.ts"
 import { mergeTranscriptEntries } from "#client/lib/mergeTranscriptEntries.ts"
-import { clearCommandError, reportCommandFailure, surfaceCommandError, withCommandFeedback } from "#client/lib/commandFeedback.ts"
+import { reportCommandFailure, surfaceCommandError, withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { onRejected, toError } from "#shared/errors.ts"
 import { getLatestToolIds, isActiveChatStatus, isPrimaryChatInstance } from "#client/app/derived.ts"
 import type { ToolRequestDecision } from "#shared/permission-policy.ts"
@@ -364,7 +364,6 @@ export function useKannaState(activeChatId: string | null, options: KannaStateOp
         hasOlder: snapshot?.history.hasOlder ?? false,
       })
       chatStore.setChatReady(activeChatId, true)
-      clearCommandError()
     }, (event) => {
       if (event.type === "chat.live") {
         if (event.chatId === activeChatId) useLiveBlockStore.getState().setLiveBlock(activeChatId, event.block)
@@ -603,7 +602,6 @@ export function useKannaState(activeChatId: string | null, options: KannaStateOp
         useKannaStateStore.getState().setPendingChatId(result.chatId)
         appGlobal.chatNavigator.openChat(result.chatId)
       }
-      clearCommandError()
     } catch (error) {
       useKannaStateStore.getState().setOptimisticUserPrompts((current) => current.filter((prompt) => prompt.id !== optimisticId))
       useChatStateStore.getState().setOptimisticProcessing(optimisticScopeId, null)

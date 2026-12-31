@@ -8,12 +8,13 @@ import { ChatPolicyDialog } from "#client/components/chat-ui/ChatPolicyDialog.ts
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { POLICY_DEFAULT, type ChatPermissionPolicyOverride } from "#shared/permission-policy.ts"
-import { AppDialogProvider, useAppDialog } from "#client/components/ui/app-dialog.tsx"
+import { AppDialogProvider } from "#client/components/ui/app-dialog.tsx"
 import { Button } from "#client/components/ui/button.tsx"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#client/components/ui/card.tsx"
 import { Input } from "#client/components/ui/input.tsx"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { Toaster } from "#client/components/ui/toaster.tsx"
+import { sonnerNoticePort } from "#client/lib/notice.tsx"
 import { APP_NAME, APP_VERSION } from "#shared/branding.ts"
 import type { ChatSoundPreference } from "#client/stores/chatSoundPreferencesStore.ts"
 import { selectChatSoundId, selectChatSoundPreference, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
@@ -277,7 +278,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const navigate = useNavigate()
   const params = useParams()
   const state = useKannaState(params.chatId ?? null)
-  const dialog = useAppDialog()
   usePluginContributions()
   const chatSoundPreference = useAppSettingsStore(selectChatSoundPreference)
   const chatSoundId = useAppSettingsStore(selectChatSoundId)
@@ -309,18 +309,16 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
         `failed ${result.failed}`,
       ]
       const suffix = result.newProjects > 0 ? ` (${result.newProjects} new projects)` : ""
-      await dialog.alert({
+      sonnerNoticePort.show({
+        tone: result.failed > 0 ? "warning" : "success",
         title: "Import complete",
         description: `${parts.join(", ")}.${suffix}`,
       })
     } catch (error) {
       log.error("[kanna/import] failed", String(error))
-      await dialog.alert({
-        title: "Import failed",
-        description: "See console for details.",
-      })
+      sonnerNoticePort.show({ tone: "error", title: "Import failed", description: "See console for details." })
     }
-  }, [dialog, socket])
+  }, [socket])
 
   const handleImportClaudeSessionIds = useCallback(async (sessionIds: string[]) => {
     try {
@@ -328,7 +326,8 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       const firstChat = result.results.find((r) => r.chatId)
       const failures = result.results.filter((r) => r.status === "failed")
       if (failures.length > 0) {
-        await dialog.alert({
+        sonnerNoticePort.show({
+          tone: "error",
           title: firstChat ? "Imported with errors" : "Import failed",
           description: failures.map((f) => `${f.sessionId}: ${f.error}`).join("\n"),
         })
@@ -336,9 +335,9 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       if (firstChat?.chatId) navigate(chatPath(firstChat.chatId))
     } catch (error) {
       log.error("[kanna/import] failed", String(error))
-      await dialog.alert({ title: "Import failed", description: "See console for details." })
+      sonnerNoticePort.show({ tone: "error", title: "Import failed", description: "See console for details." })
     }
-  }, [dialog, navigate, socket])
+  }, [navigate, socket])
 
   const permissionsChatId = useAppShellStore((s) => s.permissionsChatId)
   const setPermissionsChatId = useAppShellStore((s) => s.setPermissionsChatId)

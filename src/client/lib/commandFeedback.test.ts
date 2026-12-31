@@ -1,29 +1,35 @@
-import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
-import { clearCommandError, surfaceCommandError, surfaceErrorIn, withCommandFeedback } from "#client/lib/commandFeedback.ts"
+import { describe, expect, test } from "vite-plus/test"
+import { COMMAND_FAILURE_TITLE, reportCommandFailure, surfaceCommandError, surfaceErrorIn, withCommandFeedback } from "#client/lib/commandFeedback.ts"
+import type { NoticePort, NoticeRequest } from "#client/lib/notice.tsx"
 
-beforeEach(() => {
-  clearCommandError()
-})
+function recordingNotices() {
+  const shown: NoticeRequest[] = []
+  const notices: NoticePort = { show: (request) => shown.push(request) }
+  return { notices, shown }
+}
 
 describe("command feedback", () => {
-  test("both primitives clear a previous error on success and pass the value through", async () => {
-    useKannaStateStore.getState().setCommandError("stale")
-    expect(await withCommandFeedback(async () => 1)).toBe(1)
-    expect(useKannaStateStore.getState().commandError).toBeNull()
-
-    useKannaStateStore.getState().setCommandError("stale")
-    expect(await surfaceCommandError(async () => 2)).toBe(2)
-    expect(useKannaStateStore.getState().commandError).toBeNull()
+  test("both primitives pass the value through on success and raise no notice", async () => {
+    const { notices, shown } = recordingNotices()
+    expect(await withCommandFeedback(async () => 1, notices)).toBe(1)
+    expect(await surfaceCommandError(async () => 2, notices)).toBe(2)
+    expect(shown).toEqual([])
   })
 
-  test("withCommandFeedback reports and rethrows, surfaceCommandError reports and resolves undefined", async () => {
-    await expect(withCommandFeedback(async () => { throw new Error("boom") })).rejects.toThrow("boom")
-    expect(useKannaStateStore.getState().commandError).toBe("boom")
+  test("withCommandFeedback raises an error notice and rethrows, surfaceCommandError raises one and resolves undefined", async () => {
+    const { notices, shown } = recordingNotices()
+    await expect(withCommandFeedback(async () => { throw new Error("boom") }, notices)).rejects.toThrow("boom")
+    expect(await surfaceCommandError(async () => { throw new Error("bang") }, notices)).toBeUndefined()
+    expect(shown).toEqual([
+      { tone: "error", title: COMMAND_FAILURE_TITLE, description: "boom" },
+      { tone: "error", title: COMMAND_FAILURE_TITLE, description: "bang" },
+    ])
+  })
 
-    clearCommandError()
-    expect(await surfaceCommandError(async () => { throw new Error("bang") })).toBeUndefined()
-    expect(useKannaStateStore.getState().commandError).toBe("bang")
+  test("reportCommandFailure raises the failure as an error notice", () => {
+    const { notices, shown } = recordingNotices()
+    reportCommandFailure(new Error("socket closed"), notices)
+    expect(shown).toEqual([{ tone: "error", title: COMMAND_FAILURE_TITLE, description: "socket closed" }])
   })
 
   test("surfaceErrorIn clears the local error first and reports a failure into it", async () => {

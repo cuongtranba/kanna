@@ -31,7 +31,6 @@ interface KannaStateStoreState {
   sidebarOpen: boolean
   sidebarCollapsed: boolean
   addProjectModalOpen: boolean
-  commandError: string | null
   startingLocalPath: string | null
   pendingChatId: string | null
   optimisticUserPrompts: OptimisticUserPrompt[]
@@ -53,7 +52,6 @@ interface KannaStateStoreState {
   setSidebarOpen: (value: boolean) => void
   setSidebarCollapsed: (value: boolean) => void
   setAddProjectModalOpen: (value: boolean) => void
-  setCommandError: (value: string | null) => void
   setStartingLocalPath: (value: string | null) => void
   setPendingChatId: (value: string | null) => void
   setOptimisticUserPrompts: (value: OptimisticUserPrompt[] | ((current: OptimisticUserPrompt[]) => OptimisticUserPrompt[])) => void
@@ -77,7 +75,6 @@ export const useKannaStateStore = create<KannaStateStoreState>()((set) => ({
   sidebarOpen: false,
   sidebarCollapsed: false,
   addProjectModalOpen: false,
-  commandError: null,
   startingLocalPath: null,
   pendingChatId: null,
   optimisticUserPrompts: EMPTY_OPTIMISTIC_PROMPTS,
@@ -105,7 +102,6 @@ export const useKannaStateStore = create<KannaStateStoreState>()((set) => ({
   setSidebarOpen: (value) => set({ sidebarOpen: value }),
   setSidebarCollapsed: (value) => set({ sidebarCollapsed: value }),
   setAddProjectModalOpen: (value) => set({ addProjectModalOpen: value }),
-  setCommandError: (value) => set({ commandError: value }),
   setStartingLocalPath: (value) => set({ startingLocalPath: value }),
   setPendingChatId: (value) => set({ pendingChatId: value }),
   setOptimisticUserPrompts: (value) =>

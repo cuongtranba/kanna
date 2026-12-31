@@ -1,6 +1,5 @@
 import { allProjectGroups, type SidebarGroupLists } from "#shared/sidebar-data.ts"
 import type { AgentProvider, SidebarData, SidebarProjectGroup } from "#shared/types.ts"
-import { clearCommandError } from "#client/lib/commandFeedback.ts"
 import { composerWithHarnessDefaults } from "#client/lib/harnessDefaults.ts"
 import { harnessOf } from "#shared/harness-profile.ts"
 import { useChatPreferencesStore, type ComposerState } from "#client/stores/chatPreferencesStore.ts"
@@ -66,5 +65,4 @@ export function adoptNewChat(chatNavigator: ChatNavigatorPort, chat: AdoptedChat
   store.setPendingChatId(chat.chatId)
   chatNavigator.openChat(chat.chatId)
   store.setSidebarOpen(false)
-  clearCommandError()
 }

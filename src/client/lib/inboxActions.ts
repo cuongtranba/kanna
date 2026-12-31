@@ -4,7 +4,7 @@ import { useInboxStore } from "#client/stores/inboxStore.ts"
 import { pendingActionKey, runPendingAction } from "#client/stores/pendingActionsStore.ts"
 import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
 import { formatSnoozeUntil } from "#client/lib/inboxSnooze.ts"
-import { sonnerInboxToastPort, type InboxToastPort } from "#client/lib/inboxToast.ts"
+import { sonnerNoticePort, type NoticePort } from "#client/lib/notice.tsx"
 
 export function archiveActionKey(threadIds: readonly string[]): string {
   return pendingActionKey("inbox.archive", ...threadIds)
@@ -28,16 +28,16 @@ export function archiveInboxThreads(
   socket: CommandPort | null,
   threadIds: readonly string[],
   onArchived: () => void,
-  toast: InboxToastPort = sonnerInboxToastPort,
+  toast: NoticePort = sonnerNoticePort,
 ): void {
   if (threadIds.length === 0) return
   runPendingAction(archiveActionKey(threadIds), async () => {
     await sendCommandWithFeedback(socket, { type: "inbox.archive", threadIds: [...threadIds] })
     onArchived()
     toast.show({
+      tone: "success",
       title: archivedTitle(threadIds.length),
-      actionLabel: "Undo",
-      onAction: () => undoArchive(socket, threadIds),
+      action: { label: "Undo", onSelect: () => undoArchive(socket, threadIds) },
     })
   })
 }
@@ -66,7 +66,7 @@ export function snoozeInboxThreads(
   threadIds: readonly string[],
   until: number,
   onSnoozed: () => void,
-  toast: InboxToastPort = sonnerInboxToastPort,
+  toast: NoticePort = sonnerNoticePort,
   now: number = Date.now(),
 ): void {
   if (threadIds.length === 0) return
@@ -74,9 +74,9 @@ export function snoozeInboxThreads(
     await sendCommandWithFeedback(socket, { type: "inbox.snooze", threadIds: [...threadIds], until })
     onSnoozed()
     toast.show({
+      tone: "success",
       title: snoozedTitle(threadIds.length, until, now),
-      actionLabel: "Undo",
-      onAction: () => undoSnooze(socket, threadIds),
+      action: { label: "Undo", onSelect: () => undoSnooze(socket, threadIds) },
     })
   })
 }
