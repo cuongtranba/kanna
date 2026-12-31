@@ -159,6 +159,15 @@ name, type, size and full path, then **Open in editor**, **Jump to source**,
 section you came from. Choosing a section, or switching session, also closes the
 review.
 
+A file that can be drawn as well as read opens drawn, and a **Preview** /
+**Source** switch beside its name changes between the two: an HTML file as the
+page it describes, Markdown as formatted text, an SVG as the image, a Mermaid
+file as the diagram, and CSV or TSV as a table. **Source** shows the same file
+as highlighted text. An HTML page runs its own scripts in a sandboxed frame that
+cannot reach Kanna or your session, and it is drawn from the one file, so a page
+that loads a stylesheet, script or image from a neighbouring file shows without
+it. The same switch is in the full-screen file preview that a file card opens.
+
 ## Slash commands & @-mentions
 
 The composer offers in-place pickers for slash commands, file mentions, project mentions, and subagent mentions. `@project/<name>` lets the chat [work in another project too](/features/multi-project-chats/). `/clear`, `/compact` and `/cron` are Kanna's own — see [Slash commands](/features/slash-commands/).

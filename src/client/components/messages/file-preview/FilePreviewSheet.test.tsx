@@ -2,7 +2,7 @@ import "#client/lib/testing/setupHappyDom.ts"
 import { describe, expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { renderThemed } from "#client/lib/testing/renderThemed.tsx"
-import { SheetBody, shouldCloseFromDragEnd } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
+import { PreviewBody, SheetBody, shouldCloseFromDragEnd } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
 import { Dialog } from "#client/components/ui/dialog.tsx"
 import { __seedTextBodyCacheForTests } from "#client/components/messages/file-preview/bodies/textLoader.ts"
 import type { PreviewOrigin, PreviewSource } from "#client/components/messages/file-preview/types.ts"
@@ -55,5 +55,39 @@ describe("SheetBody — mermaid routing", () => {
     }
     __seedTextBodyCacheForTests(mermaidSrc, { status: "ready", content: "flowchart TB\n  A --> B\n", truncated: false })
     expect(renderSheetBody(mermaidSrc)).toContain("group/mermaid")
+  })
+})
+
+describe("PreviewBody views", () => {
+  const page: PreviewSource = {
+    id: "h1", contentUrl: "/u/index.html", displayName: "index.html", fileName: "index.html",
+    mimeType: "text/html", size: 40, origin: "local_file_link",
+  }
+  const PAGE_HTML = "<h1>The chat header</h1><script>document.title = 'x'</script>"
+
+  function frameOf(html: string): HTMLIFrameElement | null {
+    const container = document.createElement("div")
+    container.innerHTML = html
+    return container.querySelector("iframe")
+  }
+
+  test("an HTML file is drawn as the page it describes, in a frame that runs its scripts without access to Kanna", () => {
+    __seedTextBodyCacheForTests(page, { status: "ready", content: PAGE_HTML, truncated: false })
+    const frame = frameOf(renderThemed(<PreviewBody source={page} view="rendered" />))
+    expect(frame?.getAttribute("srcdoc")).toBe(PAGE_HTML)
+    expect(frame?.getAttribute("sandbox")).toBe("allow-scripts")
+  })
+
+  test("the source view shows the same HTML file as its code", () => {
+    __seedTextBodyCacheForTests(page, { status: "ready", content: PAGE_HTML, truncated: false })
+    const html = renderThemed(<PreviewBody source={page} view="source" />)
+    expect(frameOf(html)).toBeNull()
+    expect(html).toContain("&lt;h1&gt;The chat header&lt;/h1&gt;")
+  })
+
+  test("the source view of a markdown file shows its markup instead of the rendered prose", () => {
+    const notes: PreviewSource = { ...page, id: "n1", contentUrl: "/u/notes.md", displayName: "notes.md", fileName: "notes.md", mimeType: "text/markdown" }
+    __seedTextBodyCacheForTests(notes, { status: "ready", content: "# Plan", truncated: false })
+    expect(renderThemed(<PreviewBody source={notes} view="source" />)).toContain("# Plan</pre>")
   })
 })

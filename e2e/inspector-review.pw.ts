@@ -4,15 +4,17 @@ import { test, expect, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
 import { seedWorkspace } from "#e2e/workspace-fixture.ts"
 import { wsCommand } from "#e2e/ws-command.ts"
-import { ARTIFACT_SESSION, seedArtifactSession } from "#e2e/artifact-session-fixture.ts"
+import { ARTIFACT_SESSION, MOCKUP_SESSION, seedArtifactSession, seedMockupSession } from "#e2e/artifact-session-fixture.ts"
 
 let boot: KannaBoot | undefined
 let chatId = ""
+let mockupChatId = ""
 
 test.beforeAll(async ({ browser }) => {
   boot = await bootKanna({ seed: async (home) => {
     await seedWorkspace(home, 0)
     await seedArtifactSession(home)
+    await seedMockupSession(home)
     const source = join(home, "work/alpha/kanna-app/src")
     await mkdir(source, { recursive: true })
     await writeFile(join(source, "rail.ts"), "export const RAIL = []\n")
@@ -22,18 +24,21 @@ test.beforeAll(async ({ browser }) => {
   await page.waitForSelector("[data-sidebar]", { state: "attached" })
   const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: [ARTIFACT_SESSION] }))
   chatId = imported.result?.results?.[0]?.chatId ?? ""
-  await page.close()
   if (chatId === "") throw new Error(`import failed: ${JSON.stringify(imported)}`)
+  const mockup = JSON.parse(await wsCommand(page, "import-mockup", { type: "sessions.importClaudeSession", sessionIds: [MOCKUP_SESSION] }))
+  mockupChatId = mockup.result?.results?.[0]?.chatId ?? ""
+  await page.close()
+  if (mockupChatId === "") throw new Error(`mockup import failed: ${JSON.stringify(mockup)}`)
 })
 
 test.afterAll(async () => {
   await boot?.stop()
 })
 
-async function openSession(page: Page) {
+async function openSession(page: Page, session = chatId) {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(`${boot.baseUrl}/chat/${chatId}`)
+  await page.goto(`${boot.baseUrl}/chat/${session}`)
   await page.locator("[contenteditable='true']").first().waitFor()
 }
 
@@ -78,4 +83,24 @@ test("the Inspector opens on Overview, whose headings lead to the full sections"
   await expect(inspector.getByRole("list", { name: "Latest rendered output" }).getByRole("listitem")).toHaveCount(4)
   await inspector.getByRole("button", { name: "Open Artifacts" }).click()
   await expect(inspector.getByRole("tab", { name: "Artifacts" })).toHaveAttribute("aria-selected", "true")
+})
+
+test("an HTML file the agent wrote is reviewed as the rendered page, with its scripts running cut off from Kanna, and switches to its source", async ({ page }) => {
+  await openSession(page, mockupChatId)
+  await page.getByRole("button", { name: "Wrote 1 file", exact: true }).click()
+  await page.getByRole("button", { name: "Review index.html", exact: true }).click()
+  const inspector = page.getByRole("region", { name: "Inspector" })
+  const preview = inspector.getByRole("region", { name: "File preview" })
+  const rendered = preview.frameLocator("iframe")
+  await expect(inspector.getByRole("button", { name: "Preview", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(rendered.getByRole("heading", { name: "The chat header, cleaned up" })).toBeVisible()
+  await expect(rendered.locator("#ran")).toHaveText("scripts on")
+  await expect(rendered.locator("#reach")).toHaveText("cut off from Kanna")
+
+  await inspector.getByRole("button", { name: "Source", exact: true }).click()
+  await expect(preview.locator("iframe")).toHaveCount(0)
+  await expect(preview).toContainText("<h1>The chat header, cleaned up</h1>")
+
+  await inspector.getByRole("button", { name: "Preview", exact: true }).click()
+  await expect(rendered.locator("#ran")).toHaveText("scripts on")
 })

@@ -29,3 +29,39 @@ export async function seedArtifactSession(home: string) {
   }
   await writeFile(join(dir, `${ARTIFACT_SESSION}.jsonl`), records.map((record) => JSON.stringify(record)).join("\n") + "\n")
 }
+
+export const MOCKUP_SESSION = "5e5510aa-0000-4000-8000-00000000a002"
+export const MOCKUP_PATH = "mockups/chat-header/index.html"
+export const MOCKUP_HTML = [
+  "<!doctype html>",
+  "<title>Chat header</title>",
+  "<h1>The chat header, cleaned up</h1>",
+  "<p id=\"ran\">scripts off</p>",
+  "<p id=\"reach\">unchecked</p>",
+  "<script>",
+  "document.getElementById('ran').textContent = 'scripts on'",
+  "let reach = 'can reach Kanna'",
+  "try { window.parent.document.title } catch { reach = 'cut off from Kanna' }",
+  "document.getElementById('reach').textContent = reach",
+  "</script>",
+  "",
+].join("\n")
+
+export async function seedMockupSession(home: string) {
+  const cwd = join(home, "work/alpha/kanna-app")
+  const dir = join(home, ".claude", "projects", cwd.replace(/[^a-zA-Z0-9]/g, "-"))
+  const file = join(cwd, MOCKUP_PATH)
+  await mkdir(dir, { recursive: true })
+  await mkdir(join(file, ".."), { recursive: true })
+  await writeFile(file, MOCKUP_HTML)
+  const start = Date.now() - 30 * 60_000
+  const at = (offset: number) => new Date(start + offset * 1_000).toISOString()
+  const base = { sessionId: MOCKUP_SESSION, cwd, version: "2.1.0" }
+  const records: object[] = [
+    { ...base, type: "user", uuid: "mock-u0", timestamp: at(0), message: { role: "user", content: "Mock up a cleaner chat header" } },
+    { ...base, type: "assistant", uuid: "mock-t0", timestamp: at(1), message: { id: "mock-mt0", role: "assistant", model: "claude-opus-5-5", content: [{ type: "tool_use", id: "toolu_mock_write", name: "Write", input: { file_path: file, content: MOCKUP_HTML } }] } },
+    { ...base, type: "user", uuid: "mock-r0", timestamp: at(2), message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_mock_write", content: "File written" }] } },
+    { ...base, type: "assistant", uuid: "mock-a0", timestamp: at(3), message: { id: "mock-m0", role: "assistant", model: "claude-opus-5-5", content: [{ type: "text", text: "The mockup is ready for review." }] } },
+  ]
+  await writeFile(join(dir, `${MOCKUP_SESSION}.jsonl`), records.map((record) => JSON.stringify(record)).join("\n") + "\n")
+}
