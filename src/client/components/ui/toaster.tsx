@@ -84,7 +84,7 @@ export function Toaster({ timer = timerAdapter }: { timer?: TimerPort }) {
       onPointerLeave={release}
       onFocus={hold}
       onBlur={release}
-      className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2"
+      className="pointer-events-none fixed right-4 top-16 z-[60] flex w-[min(380px,calc(100vw-2rem))] flex-col-reverse gap-2"
     >
       {hiddenCount > 0 ? (
         <div className="pointer-events-auto flex items-center justify-between gap-3 rounded-[14px] border border-card-border bg-popover py-1 pl-3.5 pr-1 text-13 text-row-meta shadow-dialog">
