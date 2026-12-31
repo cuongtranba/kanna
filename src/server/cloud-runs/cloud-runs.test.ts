@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { basename, dirname, join } from "node:path"
 import { afterEach, describe, expect, test } from "vite-plus/test"
+import { originLabel } from "#shared/command-origin.ts"
 import type { ChatAttachment } from "#shared/types.ts"
 import { CLOUD_ENVIRONMENT_ID, defaultRunEnvironment, LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import type { AgentCoordinator } from "#server/agent-coordinator.ts"
@@ -231,6 +232,17 @@ function spoken(store: EventStore, chatId: string): string {
   }).join("\n")
 }
 
+function userMessages(store: EventStore, chatId: string): string[] {
+  return store.getMessages(chatId).flatMap((entry) => {
+    if (entry.kind !== "user_prompt") return []
+    return [entry.origin ? `${entry.content} (${originLabel(entry.origin)})` : entry.content]
+  })
+}
+
+function turnsEnded(store: EventStore, chatId: string): number {
+  return store.getMessages(chatId).filter((entry) => entry.kind === "result").length
+}
+
 describe("cloud runs", () => {
   test("a cloud run brings its commits, diff and reply into the chat and frees its slot, with no local agent", async () => {
     const { cloud, store, coordinator, chatId, localStarts } = await openWorld()
@@ -410,6 +422,62 @@ describe("cloud runs", () => {
     expect(cloud.verdicts).toEqual([])
     cloud.handBack("done", "Removed it.")
     await waitFor(() => !coordinator.hasActiveTurn(chatId))
+  })
+
+  test("a hand-back question answered by typing in Claude closes its card, and what the session does next reaches the chat without a message from Kanna (chat 008220ba)", async () => {
+    const { cloud, store, coordinator, chatId } = await openWorld()
+    await send(coordinator, chatId, "pick a colour")
+    cloud.handBack("blocked", "I need a colour.", undefined, QUESTION)
+    await waitFor(() => coordinator.getPendingTool(chatId) !== null)
+
+    cloud.hears("Make it blue.")
+    await waitFor(() => coordinator.getPendingTool(chatId) === null)
+    expect(coordinator.hasActiveTurn(chatId)).toBe(true)
+    cloud.says("It is blue now.", { stop_reason: "end_turn" })
+    await waitFor(() => !coordinator.hasActiveTurn(chatId))
+
+    expect(userMessages(store, chatId)).toEqual(["pick a colour", "Make it blue. (sent in Claude)"])
+    expect(store.getMessages(chatId).filter((entry) => entry.kind === "tool_result")).toMatchObject([{ content: "Answered in Claude." }])
+    expect(spoken(store, chatId)).toContain("It is blue now.")
+    expect(cloud.prompts).toHaveLength(1)
+    expect(store.getChat(chatId)).toMatchObject({ lastTurnOutcome: "success", cloudRun: { state: "ended" } })
+  })
+
+  test("a message typed in Claude while the chat is idle appears as the user's message sent in Claude with the session's reply, and the turn ends when the session ends its turn", async () => {
+    const { cloud, store, coordinator, chatId } = await openWorld()
+    await send(coordinator, chatId, "add a greeting")
+    cloud.handBack("done", "I added it.")
+    await waitFor(() => !coordinator.hasActiveTurn(chatId))
+    coordinator.placement.followCloudSessions()
+
+    cloud.hears("Now make it louder.")
+    cloud.says("It shouts now.", { stop_reason: "end_turn" })
+    await waitFor(() => turnsEnded(store, chatId) === 2 && !coordinator.hasActiveTurn(chatId))
+    const readsWhenEnded = cloud.transcriptReads
+    await waitFor(() => cloud.transcriptReads > readsWhenEnded + 5)
+
+    expect(userMessages(store, chatId)).toEqual(["add a greeting", "Now make it louder. (sent in Claude)"])
+    expect(spoken(store, chatId).split("It shouts now.")).toHaveLength(2)
+    expect(turnsEnded(store, chatId)).toBe(2)
+    expect(cloud.prompts).toHaveLength(1)
+    expect(store.getChat(chatId)).toMatchObject({ lastTurnOutcome: "success", cloudRun: { state: "ended" } })
+  })
+
+  test("what Kanna sent to the session and what the session noted to itself are not shown as messages typed in Claude", async () => {
+    const { cloud, store, coordinator, chatId } = await openWorld()
+    await send(coordinator, chatId, "add a greeting")
+    cloud.hears(cloud.prompts[0] ?? "")
+    cloud.says("Working on it.")
+    await waitFor(() => spoken(store, chatId).includes("Working on it."))
+    await coordinator.cancel(chatId)
+    cloud.hears(cloud.prompts[1] ?? "")
+    cloud.hears("<task-notification>\n<status>pending</status>\n</task-notification>")
+    cloud.says("Stopped.", { stop_reason: "end_turn" })
+    coordinator.placement.followCloudSessions()
+    await waitFor(() => spoken(store, chatId).includes("Stopped.") && !coordinator.hasActiveTurn(chatId))
+
+    expect(cloud.prompts).toHaveLength(2)
+    expect(userMessages(store, chatId)).toEqual(["add a greeting"])
   })
 
   test("stopping a chat that waits for an answer to a cloud question frees it for the next message", async () => {

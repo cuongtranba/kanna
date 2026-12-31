@@ -29,6 +29,7 @@ export function rehydrateScheduledWork(services: {
   })
 
   void agent.placement.resumeCloudTurns().then(async () => {
+    agent.placement.followCloudSessions()
     const crashed = await queueResumeForCrashedTurns({ store, now: () => Date.now() })
     if (crashed.length > 0) {
       log.info("[kanna] resuming turns cut off by a crash", { chats: crashed.length })

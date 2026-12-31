@@ -67,6 +67,8 @@ function bodyOf(message: string): string {
   return lastSpoken === undefined ? "" : lines.slice(0, lines.lastIndexOf(lastSpoken) + 1).join("\n").trim()
 }
 
+export const QUESTION_ID_PREFIX = "cloud-question-"
+
 export function reportIn(commits: readonly PushedCommit[], runId: string): CloudReport | null {
   const closing = commits.filter((commit) => trailerOf(commit.message, TRAILER.runId) === runId).at(-1)
   if (!closing) return null
@@ -78,11 +80,11 @@ export function reportIn(commits: readonly PushedCommit[], runId: string): Cloud
   }
 }
 
-export function questionIn(report: CloudReport, runId: string): AskUserQuestionToolCall | null {
+export function questionIn(report: CloudReport, handBackId: string): AskUserQuestionToolCall | null {
   if (report.question === null) return null
   const tool = normalizeToolCall({
     toolName: CLAUDE_ASK_USER_QUESTION_TOOL_NAME,
-    toolId: `cloud-question-${runId}`,
+    toolId: `${QUESTION_ID_PREFIX}${handBackId}`,
     input: report.question,
   })
   return tool.toolKind === "ask_user_question" && tool.input.questions.length > 0 ? tool : null
@@ -110,6 +112,8 @@ const QUESTION_STEP = `
 
 ${TRAILER.question}: {"questions":[{"question":"Which colour?","header":"Colour","options":[{"label":"Blue","description":"Matches the logo"},{"label":"Red","description":"Stands out"}],"multiSelect":false}]}`
 
+const HAND_BACK_HEADING = "How to hand this work back (from Kanna, the app that started this session)"
+
 export function cloudPrompt(
   { request, runId, branch, attachmentsBranch, canAsk }:
     { request: string; runId: string; branch: string; attachmentsBranch: string | null; canAsk: boolean },
@@ -117,7 +121,7 @@ export function cloudPrompt(
   return `${request}
 
 ---
-How to hand this work back (from Kanna, the app that started this session)
+${HAND_BACK_HEADING}
 
 You run in a cloud session. Kanna's own tools (names starting with mcp__kanna__) and the user's machine are not available here: do the work the request asks for yourself, in this session. ${canAsk ? ASKING : NOBODY_WATCHES}
 ${attachmentsStep(attachmentsBranch)}
@@ -134,3 +138,7 @@ Use the status done, blocked or failed.${canAsk ? QUESTION_STEP : ""}`
 
 export const STOP_MESSAGE =
   "The user stopped this run in Kanna. Stop now. Do not commit or push anything more until you get a new message."
+
+export function isSentByKanna(text: string): boolean {
+  return text.trim() === STOP_MESSAGE || text.includes(HAND_BACK_HEADING)
+}

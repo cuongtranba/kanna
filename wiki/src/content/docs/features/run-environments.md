@@ -131,6 +131,14 @@ to the session in Claude.
   answer a prompt in Claude instead, its card in Kanna closes. A scheduled run
   that would have to ask is denied.
 - A follow-up message continues the same session.
+- You can also continue in Claude. A message you type in the session on
+  claude.ai appears in the chat, marked **sent in Claude**, followed by
+  everything the session does next. While a run is open it arrives within a few
+  seconds. While the chat is idle, Kanna looks every 15 seconds for ten minutes
+  after the last activity, then once a minute, and stops after a day until you
+  send a message from Kanna. A question that waits in Kanna closes when you
+  answer it by typing in Claude. A turn you start in Claude ends in Kanna when
+  the session ends its turn.
 - **Continue here** brings the branch and the conversation back to this machine,
   in a worktree.
 - The choice stays with the chat until you change it, or until that environment
