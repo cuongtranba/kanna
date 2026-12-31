@@ -92,20 +92,31 @@ export class PendingToolSlots {
   }
 }
 
-export type AskUser = (request: HarnessToolRequest) => Promise<JsonValue>
+export type AskUser = (request: HarnessToolRequest, answeredElsewhere?: AbortSignal) => Promise<JsonValue>
 
 export function askInChat(
   deps: Pick<StartTurnDeps, "activeTurns" | "pendingTools" | "runs" | "emitStateChange">,
   chatId: string,
   provider: AgentProvider,
 ): AskUser {
-  return async ({ tool }) => {
+  return async ({ tool }, answeredElsewhere) => {
     const active = deps.activeTurns.get(chatId)
     if (active) {
       active.status = "waiting_for_user"
       active.waitStartedAt = Date.now()
     }
     deps.emitStateChange(chatId)
+    answeredElsewhere?.addEventListener("abort", () => {
+      const parked = deps.pendingTools.take(chatId, tool.toolId, "superseded")
+      if (!parked) return
+      const waiting = deps.activeTurns.get(chatId)
+      if (waiting) {
+        waiting.status = "running"
+        waiting.waitStartedAt = null
+      }
+      parked.resolve(discardedToolResult(parked.tool))
+      deps.emitStateChange(chatId)
+    }, { once: true })
     return deps.runs.whileBlocked(chatId, "needs_answer", () => new Promise<JsonValue>((resolve) => {
       deps.pendingTools.park(chatId, { toolUseId: tool.toolId, provider, tool, parkedAt: Date.now(), resolve })
     }))

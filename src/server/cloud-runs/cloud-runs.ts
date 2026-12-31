@@ -21,6 +21,10 @@ import {
 import { mapClaudeRecordsToEntries, sourceUuidsOfEntries } from "#server/claude-session-mapper.ts"
 import type { ClaudeSessionRecord } from "#server/claude-session-types.ts"
 import type { CloudCli } from "#server/cloud-runs/cloud-cli.ts"
+import { NOBODY_ANSWERS, permissionCardOf, permissionVerdictOf, questionOf, type CloudPrompt, type CloudVerdict } from "#server/cloud-runs/cloud-prompts.ts"
+import { toolRequestVerdict } from "#server/claude-spawn-helpers.ts"
+import { toJsonObject } from "#server/json-boundary.ts"
+import { isJsonObject, type JsonValue } from "#shared/json.ts"
 import { answerPrompt, attachmentsForCloud, cloudPrompt, questionIn, reportIn, runIdLine, STOP_MESSAGE, subjectOf, type CloudReport, type PushedCommit } from "#server/cloud-runs/cloud-report.ts"
 import { CloudRunRefused } from "#server/cloud-runs/cloud-run-refused.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
@@ -55,6 +59,7 @@ export interface CloudRunsPorts {
     | "attachChatProjects" | "setChatEnvironment"
   >
   readonly cli: CloudCli
+  readonly allowsWithoutAsking: () => boolean
   readonly now: () => number
   readonly wait: (delayMs: number, signal: AbortSignal) => Promise<void>
 }
@@ -286,6 +291,7 @@ export class CloudRuns {
     let refusalNoted = false
     return {
       watchDelay: (branchDelay: number) => (readable ? Math.min(TRANSCRIPT_WATCH_MS, branchDelay) : branchDelay),
+      isReadable: () => readable,
       isOver: () => !readable || turnOver,
       news: async (): Promise<HarnessEvent[]> => {
         if (sessionId === null) return []
@@ -311,6 +317,94 @@ export class CloudRuns {
         return mapClaudeRecordsToEntries(unseen.filter((record) => !isPrompt(record)))
           .map((entry) => ({ type: "transcript", entry: { ...entry, messageId: entry._id } }))
       },
+    }
+  }
+
+  private promptsOf(chatId: string, { sessionId }: CloudRun) {
+    const { cli } = this.ports
+    const open = new Map<string, CloudPrompt>()
+    let resumeAt: string | null = null
+    let readable = sessionId !== null
+    return {
+      open: async (): Promise<CloudPrompt[]> => {
+        if (!readable || sessionId === null) return []
+        try {
+          const news = await cli.readPrompts({ sessionId, resumeAt })
+          readable = news !== null
+          resumeAt = news?.resumeAt ?? resumeAt
+          for (const prompt of news?.asked ?? []) open.set(prompt.requestId, prompt)
+          for (const requestId of news?.settled ?? []) open.delete(requestId)
+        } catch (error) {
+          log.warn("[kanna/cloud] reading the session's prompts failed, trying again", { chatId, error: errorMessage(toError(error)) })
+        }
+        return [...open.values()]
+      },
+      answer: async (prompt: CloudPrompt, verdict: CloudVerdict): Promise<HarnessEvent[]> => {
+        open.delete(prompt.requestId)
+        if (sessionId === null) return []
+        try {
+          await cli.answerPrompt({ sessionId, prompt, verdict })
+          return []
+        } catch (error) {
+          return [status(`Kanna could not answer the cloud session: ${prompt.title}. Open it in Claude to answer there. ${errorMessage(toError(error))}`)]
+        }
+      },
+    }
+  }
+
+  private showsToolCall(chatId: string, run: CloudRun, toolId: string): boolean {
+    return this.ports.store.getEntriesSince(chatId, run.startedAt).some((entry) => entry.kind === "tool_call" && entry.tool.toolId === toolId)
+  }
+
+  private async answerInChat(
+    prompts: ReturnType<CloudRuns["promptsOf"]>, prompt: CloudPrompt, tool: Parameters<AskUser>[0]["tool"], ask: AskUser, signal: AbortSignal,
+  ): Promise<JsonValue | null> {
+    const answeredElsewhere = new AbortController()
+    const asking = ask({ tool }, answeredElsewhere.signal).then((response) => ({ response }))
+    for (;;) {
+      const answered = await Promise.race([asking, this.ports.wait(TRANSCRIPT_WATCH_MS, signal).then(() => null)])
+      if (answered) return isJsonObject(answered.response) && answered.response.discarded === true ? null : answered.response
+      if (signal.aborted) return null
+      if (!(await prompts.open()).some((open) => open.requestId === prompt.requestId)) answeredElsewhere.abort()
+    }
+  }
+
+  private async *answerPrompts(
+    chatId: string, run: CloudRun, prompts: ReturnType<CloudRuns["promptsOf"]>, transcript: ReturnType<CloudRuns["transcriptOf"]>,
+    ask: AskUser, signal: AbortSignal,
+  ): AsyncGenerator<HarnessEvent> {
+    for (const prompt of await prompts.open()) {
+      if (signal.aborted) return
+      const question = questionOf(prompt)
+      if (!question && this.ports.allowsWithoutAsking()) {
+        yield status(`Kanna allowed this for the cloud session: ${prompt.title}`, "info")
+        yield* await prompts.answer(prompt, { behavior: "allow", updatedInput: prompt.input })
+        continue
+      }
+      if (!canAsk(run.runOrigin)) {
+        yield* await prompts.answer(prompt, { behavior: "deny", message: NOBODY_ANSWERS })
+        continue
+      }
+      const tool = question ?? permissionCardOf(prompt)
+      if (!this.showsToolCall(chatId, run, tool.toolId)) {
+        if (question && transcript.isReadable()) continue
+        yield { type: "transcript", entry: timestamped({ kind: "tool_call", tool }) }
+      }
+      const response = await this.answerInChat(prompts, prompt, tool, ask, signal)
+      if (signal.aborted) return
+      if (response === null) {
+        if (!question) yield { type: "transcript", entry: timestamped({ kind: "tool_result", toolId: tool.toolId, content: "Answered in Claude." }) }
+        continue
+      }
+      if (!question) {
+        yield* await prompts.answer(prompt, permissionVerdictOf(prompt, response))
+        continue
+      }
+      const verdict = toolRequestVerdict(question, response)
+      yield* await prompts.answer(
+        prompt,
+        verdict.behavior === "allow" ? { behavior: "allow", updatedInput: toJsonObject(verdict.updatedInput ?? {}) } : { behavior: "deny", message: verdict.message },
+      )
     }
   }
 
@@ -358,6 +452,7 @@ export class CloudRuns {
     let seenSessionHeads = ""
     let sinceBranchReadMs = 0
     const transcript = this.transcriptOf(chatId, started)
+    const prompts = this.promptsOf(chatId, started)
     const save = async (change: Partial<CloudRun>) => {
       run = { ...run, ...change }
       await store.setCloudRun(chatId, run)
@@ -374,6 +469,8 @@ export class CloudRuns {
       await wait(delay, signal)
       if (signal.aborted) return
       yield* await transcript.news()
+      if (signal.aborted) return
+      yield* this.answerPrompts(chatId, run, prompts, transcript, ask, signal)
       if (signal.aborted) return
       sinceBranchReadMs += delay
       if (sinceBranchReadMs < branchDelay) continue
@@ -445,6 +542,6 @@ function waitOrAbort(delayMs: number, signal: AbortSignal): Promise<void> {
   })
 }
 
-export function createCloudRuns(store: CloudRunsPorts["store"], cli: CloudCli): CloudRuns {
-  return new CloudRuns({ store, cli, now: Date.now, wait: waitOrAbort })
+export function createCloudRuns(store: CloudRunsPorts["store"], cli: CloudCli, allowsWithoutAsking: () => boolean): CloudRuns {
+  return new CloudRuns({ store, cli, allowsWithoutAsking, now: Date.now, wait: waitOrAbort })
 }

@@ -1,6 +1,7 @@
 import { isJsonArray, isJsonObject, objectField, parseJsonObject, stringField, type JsonObject, type JsonValue } from "#shared/json.ts"
 import { decodeClaudeSessionRecord } from "#server/claude-session-decode.ts"
 import type { ClaudeSessionRecord } from "#server/claude-session-types.ts"
+import type { CloudPrompt, CloudPromptNews, CloudVerdict } from "#server/cloud-runs/cloud-prompts.ts"
 
 export interface CloudSession {
   readonly sessionId: string
@@ -16,6 +17,8 @@ export interface CloudCli {
   createSession(args: { cwd: string; prompt: string; name: string; model: string | null }): Promise<CloudSession>
   sendMessage(args: { sessionId: string; text: string; cwd: string }): Promise<void>
   bringHere(args: { sessionId: string; cwd: string }): Promise<string>
+  readPrompts(args: { sessionId: string; resumeAt: string | null }): Promise<CloudPromptNews | null>
+  answerPrompt(args: { sessionId: string; prompt: CloudPrompt; verdict: CloudVerdict }): Promise<void>
 }
 
 const ESCAPE_SEQUENCES = /\u001b(?:\][^\u0007\u001b]*(?:\u0007|\u001b\\)|\[[0-9;?<>=]*[A-Za-z]|[()][A-Z0-9]|[=>78])/gu
