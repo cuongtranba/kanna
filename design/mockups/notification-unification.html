@@ -137,7 +137,7 @@
     <div class="group"><span>View</span>
       <div class="seg" data-key="view"><button data-v="today">Today</button><button data-v="proposed">Proposed</button></div></div>
     <div class="group" id="posGroup"><span>Placement</span>
-      <div class="seg" data-key="pos"><button data-v="bottom-right">Bottom right</button><button data-v="top-right">Top right</button><button data-v="top-center">Top center</button></div></div>
+      <div class="seg" data-key="pos"><button data-v="top-right">Top right</button><button data-v="top-center">Top center</button><button data-v="bottom-right">Bottom right (today)</button></div></div>
     <div class="group"><span>Width</span>
       <div class="seg" data-key="width"><button data-v="desktop">Desktop</button><button data-v="phone">Phone</button></div></div>
     <div class="group"><span>Theme</span>
@@ -188,7 +188,7 @@
             <div class="foot"><button class="btn" id="legacyModalOk">OK</button></div>
           </div>
         </div>
-        <div class="toaster" id="toaster" data-pos="bottom-right" aria-live="polite"></div>
+        <div class="toaster" id="toaster" data-pos="top-right" aria-live="polite"></div>
       </div>
     </div>
 
@@ -213,7 +213,7 @@
         <h2>Proposed: one stack, one place</h2>
         <ol>
           <li><b>Every event is a toast.</b> Command errors and failure dialogs move into the same stack as inbox notices.</li>
-          <li><b>One position.</b> Bottom right on desktop. On a phone the stack sits under the navbar at full width, so it never covers the composer.</li>
+          <li><b>One position, at the top.</b> Top right on desktop, just under the navbar, with the newest notice first. On a phone the stack sits under the navbar at full width. Neither covers the composer.</li>
           <li><b>Tone is a filled icon.</b> Error, warning, success and info each get a coloured disc; the text stays in the normal foreground colour.</li>
           <li><b>Errors stay until dismissed.</b> Everything else leaves after 6 seconds; hovering pauses the timer.</li>
           <li><b>Three visible at most.</b> Older ones fold into a "+N more" chip.</li>
@@ -230,7 +230,7 @@
   </div>
 
 <script>
-  const state = { view: "proposed", pos: "bottom-right", width: "desktop", theme: "dark" };
+  const state = { view: "proposed", pos: "top-right", width: "desktop", theme: "dark" };
   const $ = (id) => document.getElementById(id);
   const ICONS = {
     error: '<path d="M6 6l12 12M18 6L6 18"/>',
