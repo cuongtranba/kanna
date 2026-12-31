@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:6fc9a38c2a17efbf31416e3f3cfaea5c1e590636ca5351f00c20b69335eab953 -->
+<!-- hash: sha256:77ec805fd89f60616086f816c4d5ef96667d24cdc87d9b125be3d83c024d5885 -->
 
 ## c3-0 — Kanna (system)
 
@@ -358,12 +358,12 @@ files: src/server/agent-tools-bridge.test.ts, src/server/agent-tools-bridge.ts, 
 ## c3-251 — run-environments (component)
 container: c3-2 | context: c3-0
 refs: ref-event-sourcing, ref-provider-adapter, ref-side-effect-adapter, rule-strong-typing
-files: src/server/cloud-runs/cloud-branch.ts, src/server/cloud-runs/cloud-cli.adapter.ts, src/server/cloud-runs/cloud-cli.ts, src/server/cloud-runs/cloud-report.ts, src/server/cloud-runs/cloud-run-refused.ts, src/server/cloud-runs/cloud-runs.test.ts, src/server/cloud-runs/cloud-runs.ts, src/server/codex-one-shot-rpc.ts, src/server/run-quotas/claude-quota.adapter.ts, src/server/run-quotas/claude-quota.ts, src/server/run-quotas/codex-quota.ts, src/server/run-quotas/run-quotas.ts, src/server/run-scheduler/chat-runs.test.ts, src/server/run-scheduler/chat-runs.ts, src/server/run-scheduler/chat-worktrees.test.ts, src/server/run-scheduler/chat-worktrees.ts, src/server/run-scheduler/plan-runs.test.ts, src/server/run-scheduler/plan-runs.ts, src/server/run-scheduler/run-placement.ts, src/server/run-scheduler/run-scheduler.test.ts, src/server/run-scheduler/run-scheduler.ts, src/server/run-scheduler/wire-run-environments.ts, src/server/signed-in-claude.adapter.ts, src/server/test-helpers/run-scheduler.ts, src/shared/run-environments/cloud-run.ts, src/shared/run-environments/run-origin.ts, src/shared/run-environments/runs-snapshot.ts, src/shared/run-environments/wait-reason.ts
+files: src/server/cloud-runs/cloud-branch.ts, src/server/cloud-runs/cloud-cli.adapter.ts, src/server/cloud-runs/cloud-cli.ts, src/server/cloud-runs/cloud-prompts.ts, src/server/cloud-runs/cloud-report.ts, src/server/cloud-runs/cloud-run-refused.ts, src/server/cloud-runs/cloud-runs.test.ts, src/server/cloud-runs/cloud-runs.ts, src/server/codex-one-shot-rpc.ts, src/server/run-quotas/claude-quota.adapter.ts, src/server/run-quotas/claude-quota.ts, src/server/run-quotas/codex-quota.ts, src/server/run-quotas/run-quotas.ts, src/server/run-scheduler/chat-runs.test.ts, src/server/run-scheduler/chat-runs.ts, src/server/run-scheduler/chat-worktrees.test.ts, src/server/run-scheduler/chat-worktrees.ts, src/server/run-scheduler/plan-runs.test.ts, src/server/run-scheduler/plan-runs.ts, src/server/run-scheduler/run-placement.ts, src/server/run-scheduler/run-scheduler.test.ts, src/server/run-scheduler/run-scheduler.ts, src/server/run-scheduler/wire-run-environments.ts, src/server/signed-in-claude.adapter.ts, src/server/test-helpers/run-scheduler.ts, src/shared/run-environments/cloud-run.ts, src/shared/run-environments/run-origin.ts, src/shared/run-environments/runs-snapshot.ts, src/shared/run-environments/wait-reason.ts
 
 ## c3-252 — memory (component)
 container: c3-2 | context: c3-0
 refs: ref-local-first-data, ref-side-effect-adapter, ref-strong-typing
-files: src/client/app/MemoryNoteEditor.tsx, src/client/app/MemoryNotesSection.test.tsx, src/client/app/MemoryNotesSection.tsx, src/client/app/MemorySettingsBranch.tsx, src/client/app/MemorySettingsRows.test.tsx, src/client/app/MemorySettingsRows.tsx, src/client/lib/memoryNotes.ts, src/client/stores/memorySectionStore.ts, src/server/memory/memory-access.test.ts, src/server/memory/memory-access.ts, src/server/memory/memory-boot.ts, src/server/memory/memory-eval.live.test.ts, src/server/memory/memory-eval.test.ts, src/server/memory/memory-files.adapter.ts, src/server/memory/memory-passes.test.ts, src/server/memory/memory-passes.ts, src/server/memory/memory-store.test.ts, src/server/memory/memory-store.ts, src/server/memory/memory-tools.ts, src/server/memory/test-helpers/in-memory-memory-files.ts, src/server/ws-router-memory.test.ts, src/server/ws-router-memory.ts, src/shared/memory/document.test.ts, src/shared/memory/document.ts, src/shared/memory/memory.schema.ts, src/shared/memory/prompt.ts, src/shared/memory/vocabulary.ts
+files: src/client/app/MemoryNoteEditor.tsx, src/client/app/MemoryNoteView.tsx, src/client/app/MemoryNotesSection.test.tsx, src/client/app/MemoryNotesSection.tsx, src/client/app/MemorySettingsBranch.test.tsx, src/client/app/MemorySettingsBranch.tsx, src/client/app/MemorySettingsRows.test.tsx, src/client/app/MemorySettingsRows.tsx, src/client/lib/memoryNotes.ts, src/client/stores/memorySectionStore.ts, src/server/memory/memory-access.test.ts, src/server/memory/memory-access.ts, src/server/memory/memory-boot.ts, src/server/memory/memory-eval.live.test.ts, src/server/memory/memory-eval.test.ts, src/server/memory/memory-files.adapter.ts, src/server/memory/memory-passes.test.ts, src/server/memory/memory-passes.ts, src/server/memory/memory-store.test.ts, src/server/memory/memory-store.ts, src/server/memory/memory-tools.ts, src/server/memory/test-helpers/in-memory-memory-files.ts, src/server/ws-router-memory.test.ts, src/server/ws-router-memory.ts, src/shared/memory/document.test.ts, src/shared/memory/document.ts, src/shared/memory/memory.schema.ts, src/shared/memory/prompt.ts, src/shared/memory/vocabulary.ts
 
 ## c3-3 — Shared (container)
 context: c3-0
@@ -1506,6 +1506,7 @@ src/server/antigravity-spawn.adapter.ts → c3-250
 src/server/cloud-runs/cloud-branch.ts → c3-251
 src/server/cloud-runs/cloud-cli.adapter.ts → c3-251
 src/server/cloud-runs/cloud-cli.ts → c3-251
+src/server/cloud-runs/cloud-prompts.ts → c3-251
 src/server/cloud-runs/cloud-report.ts → c3-251
 src/server/cloud-runs/cloud-run-refused.ts → c3-251
 src/server/cloud-runs/cloud-runs.test.ts → c3-251
@@ -1532,8 +1533,10 @@ src/shared/run-environments/run-origin.ts → c3-251
 src/shared/run-environments/runs-snapshot.ts → c3-251
 src/shared/run-environments/wait-reason.ts → c3-251
 src/client/app/MemoryNoteEditor.tsx → c3-252
+src/client/app/MemoryNoteView.tsx → c3-252
 src/client/app/MemoryNotesSection.test.tsx → c3-252
 src/client/app/MemoryNotesSection.tsx → c3-252
+src/client/app/MemorySettingsBranch.test.tsx → c3-252
 src/client/app/MemorySettingsBranch.tsx → c3-252
 src/client/app/MemorySettingsRows.test.tsx → c3-252
 src/client/app/MemorySettingsRows.tsx → c3-252

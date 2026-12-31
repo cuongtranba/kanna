@@ -1,6 +1,6 @@
 ---
 id: c3-251
-c3-seal: 8ca69348bd3917eb6a15997cdfd3a6d2a2231d6755c0dee58020e24eb9def0ac
+c3-seal: c762253917a0a01cd8d7b858f308b8cd978b0f41db9f60833726c917768c2fe4
 title: run-environments
 type: component
 category: feature
@@ -49,7 +49,7 @@ Owns the plan of runs (planRuns), the scheduler around it, the worktree a chat w
 | Primary path | A run enters the line, planRuns gives it a shared or kept slot or a reason, and the admitted run starts | c3-210 |
 | Alternate — typed chat | Takes a shared slot when slots and provider limit allow, otherwise a kept slot, otherwise waits ahead of automatic runs | c3-210 |
 | Alternate — blocked run | A run that needs an answer or waits for its children gives up slot and folder and is first in line afterwards | c3-226 |
-| Alternate — cloud run | A task branch is pushed, claude --cloud starts the session from a clean worktree and exits, git ls-remote polls the branch, and the trailers of the last commit end the turn once the session has written its closing message; meanwhile the session's transcript is read from Claude every five seconds and each message and tool call is added to the chat once, and a refusal to show it is said once and leaves the branch watch alone. A question trailer in that commit is asked in the chat like any AskUserQuestion, stays open across a restart, and its answer continues the same session; a cron run is told not to ask | c3-210 |
+| Alternate — cloud run | A task branch is pushed, claude --cloud starts the session from a clean worktree and exits, git ls-remote polls the branch, and the trailers of the last commit end the turn once the session has written its closing message; meanwhile the session's transcript is read from Claude every five seconds and each message and tool call is added to the chat once, and a refusal to show it is said once and leaves the branch watch alone. A question trailer in that commit is asked in the chat like any AskUserQuestion, stays open across a restart, and its answer continues the same session; a cron run is told not to ask. A permission prompt of the session is read from its events on the same five seconds: where this machine runs agents without asking, Kanna allows it and names it in the chat, elsewhere it waits as an Allow or Deny card; a question the session asks with AskUserQuestion always waits for the user, a card closes when the prompt is answered in Claude, and a cron run that would have to ask is denied | c3-210 |
 | Failure — quota or limit | The run waits with its reason and, when the provider reports a reset, a start time | c3-207 |
 
 ## Governance
@@ -68,7 +68,7 @@ Owns the plan of runs (planRuns), the scheduler around it, the worktree a chat w
 | planRuns | OUT | Pure: environments, running runs, waiting runs, quota and time in; started runs and a reason per waiting run out. Slots have a minimum and no maximum | c3-210 | src/server/run-scheduler/plan-runs.ts |
 | RunScheduler | IN/OUT | Admits runs, gives a blocked run's slot away through whileBlocked and calls onRunsChanged when the plan changes | c3-210 | src/server/run-scheduler/run-scheduler.ts |
 | runs and run-quotas topics | OUT | The running and waiting runs with title, slot, reason and start time, and the quota windows per provider | c3-208 | src/shared/run-environments/runs-snapshot.ts |
-| CloudRuns | IN/OUT | Documented claude commands with the CLI login start, continue and stop a run; the session's transcript is read from api.anthropic.com with the sign-in the CLI stores, which is sent to no other host and never stored, logged or sent to a client; the OAuth pool is never used | c3-224 | src/server/cloud-runs/cloud-runs.ts |
+| CloudRuns | IN/OUT | Documented claude commands with the CLI login start, continue and stop a run; the session's transcript and its permission prompts are read from api.anthropic.com, and a verdict on a prompt is posted there, with the sign-in the CLI stores, which is sent to no other host and never stored, logged or sent to a client; the OAuth pool is never used | c3-224 | src/server/cloud-runs/cloud-runs.ts |
 
 ## Change Safety
 

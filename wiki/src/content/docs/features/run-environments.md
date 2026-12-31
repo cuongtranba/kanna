@@ -121,6 +121,15 @@ to the session in Claude.
   buttons, as for a run on this machine. Your answer continues the same session.
   The question stays open when Kanna restarts. A scheduled run does not ask: it
   ends and says in the chat what it needs.
+- When the session asks for permission, for example to delete a routine, you
+  answer in Kanna and do not have to open Claude. A cloud session cannot run
+  with permissions bypassed, so Kanna follows the rule it has for agents on this
+  machine. Where those run without asking, which is the default, Kanna allows
+  the prompt for you and names it in the chat. Where they must ask (Kanna runs
+  as root outside a sandbox), the prompt waits in the chat with **Allow** and
+  **Deny**. A question the session asks you is never answered for you. When you
+  answer a prompt in Claude instead, its card in Kanna closes. A scheduled run
+  that would have to ask is denied.
 - A follow-up message continues the same session.
 - **Continue here** brings the branch and the conversation back to this machine,
   in a worktree.
@@ -138,9 +147,11 @@ to the session in Claude.
   it can still finish the step it is on.
 - Cloud runs use the quota of the account signed in to the CLI, not the OAuth
   token pool.
-- To read the session's messages, Kanna uses the sign-in the Claude Code CLI
-  stores on this machine and sends it only to `api.anthropic.com`. Claude does
-  not document this way of reading a session, so an update of Claude can stop it.
-  When it stops, or Claude refuses this machine, the chat says why once, and the
-  run still ends with its answer, commits and changes. Text arrives one whole
+- To read the session's messages and permission prompts, and to answer a
+  prompt, Kanna uses the sign-in the Claude Code CLI stores on this machine and
+  sends it only to `api.anthropic.com`. Claude does not document this way of
+  reading a session, so an update of Claude can stop it. When it stops, or
+  Claude refuses this machine, the chat says why once, and the run still ends
+  with its answer, commits and changes. A prompt Kanna can no longer read or
+  answer waits in Claude, as before. Text arrives one whole
   message at a time, not letter by letter.
