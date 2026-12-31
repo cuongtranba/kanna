@@ -16,6 +16,7 @@ import type { InspectorReview } from "#client/components/inspector/reviewTarget.
 export interface ReviewPanelProps {
   review: InspectorReview
   viewer: TranscriptViewer | null
+  inCloud: boolean
   backLabel: string
   onBack: () => void
   onOpenInEditor: (path: string) => Promise<void>
@@ -23,8 +24,12 @@ export interface ReviewPanelProps {
   http?: HttpPort
 }
 
-function ReviewPanelInner({ review, viewer, backLabel, onBack, onOpenInEditor, onCopyPath, http }: ReviewPanelProps) {
-  const { source, path, messageId } = review
+function missingFileText(inCloud: boolean): string {
+  return inCloud ? "This file is in the Claude cloud session, not on this machine." : "This file is no longer on disk."
+}
+
+function ReviewPanelInner({ review, viewer, inCloud, backLabel, onBack, onOpenInEditor, onCopyPath, http }: ReviewPanelProps) {
+  const { source, transcriptCopy, path, messageId } = review
   const contentUrl = source.contentUrl
   const probe = ReviewPanelStore.useScopedStore((s) => s.probe)
   const patch = ReviewPanelStore.useScopedStore((s) => s.patch)
@@ -38,10 +43,12 @@ function ReviewPanelInner({ review, viewer, backLabel, onBack, onOpenInEditor, o
     return () => controller.abort()
   }, [contentUrl, http, patch])
 
-  const probed = useMemo(
-    () => (probe.kind === "ready" ? { ...source, mimeType: probe.mimeType, size: probe.size } : source),
-    [probe, source],
-  )
+  const missing = probe.kind === "missing"
+  const shown = useMemo(() => {
+    if (probe.kind === "ready") return { ...source, mimeType: probe.mimeType, size: probe.size }
+    return probe.kind === "missing" ? transcriptCopy : null
+  }, [probe, source, transcriptCopy])
+  const described = shown ?? source
 
   const openKey = pendingActionKey("system.openExternal", path ?? "")
   const opening = usePendingAction(openKey)
@@ -60,11 +67,11 @@ function ReviewPanelInner({ review, viewer, backLabel, onBack, onOpenInEditor, o
         </Button>
         <div className="min-w-0 px-2.5">
           <h3 className="truncate text-21 font-semibold leading-[1.45] text-foreground">{source.displayName}</h3>
-          <p className={INSPECTOR_META}>{describePreviewMeta(probed)}</p>
+          <p className={INSPECTOR_META}>{describePreviewMeta(described)}</p>
           {path === null ? null : <p className="mt-1 wrap-anywhere font-mono text-xs text-muted-foreground">{path}</p>}
         </div>
         <div className="flex flex-wrap gap-2 px-2.5">
-          {path === null ? null : (
+          {path === null || missing ? null : (
             <Button type="button" size="sm" pending={opening} onClick={() => runPendingAction(openKey, () => onOpenInEditor(path))}>Open in editor</Button>
           )}
           {messageId === null || viewer === null ? null : (
@@ -73,7 +80,9 @@ function ReviewPanelInner({ review, viewer, backLabel, onBack, onOpenInEditor, o
           {path === null ? null : (
             <Button type="button" size="sm" variant="outline" pending={copying} onClick={() => runPendingAction(copyKey, () => onCopyPath(path))}>Copy path</Button>
           )}
-          <Button type="button" size="sm" variant="outline" onClick={() => downloadFile(source)}>Download</Button>
+          {missing && shown === null ? null : (
+            <Button type="button" size="sm" variant="outline" onClick={() => downloadFile(described)}>Download</Button>
+          )}
         </div>
         {jumpOutcome === "not-loaded" ? (
           <p role="status" className={`px-2.5 ${INSPECTOR_META}`}>Not in the loaded transcript. Load older messages in the session to reach it.</p>
@@ -81,9 +90,10 @@ function ReviewPanelInner({ review, viewer, backLabel, onBack, onOpenInEditor, o
       </div>
       <div role="region" aria-label="File preview" className="min-h-0 flex-1 overflow-y-auto border-t border-border">
         {probe.kind === "loading" ? <p role="status" aria-busy className={`pt-[14px] ${INSPECTOR_EMPTY}`}>Loading…</p> : null}
-        {probe.kind === "missing" ? <p role="status" className={`pt-[14px] ${INSPECTOR_EMPTY}`}>This file is no longer on disk.</p> : null}
+        {missing && shown === null ? <p role="status" className={`pt-[14px] ${INSPECTOR_EMPTY}`}>{missingFileText(inCloud)}</p> : null}
+        {missing && shown !== null ? <p role="status" className={`px-2.5 pt-[14px] ${INSPECTOR_META}`}>Showing the copy saved in the transcript. {missingFileText(inCloud)}</p> : null}
         {probe.kind === "error" ? <p role="status" className={`pt-[14px] ${INSPECTOR_EMPTY}`}>Kanna could not read this file.</p> : null}
-        {probe.kind === "ready" ? <PreviewBody source={probed} /> : null}
+        {shown === null ? null : <PreviewBody source={shown} />}
       </div>
     </div>
   )
