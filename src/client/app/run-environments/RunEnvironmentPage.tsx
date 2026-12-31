@@ -176,7 +176,7 @@ function WorkingFolderBlock({ environment, update }: EnvironmentProps) {
   return (
     <EnvironmentBlock
       title="Working folder"
-      description="Runs that share a folder take turns, even when slots are free, so two agents never edit the same files."
+      description="Chats that share a folder work at the same time and can overwrite each other's files. Kanna warns you in both chats."
       action={(
         <Select
           value={environment.folderPolicy}

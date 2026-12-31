@@ -17,7 +17,6 @@ export type RunWaitReason =
   | { kind: "slots_full"; sharedSlots: number }
   | { kind: "provider_limit"; harness: RunHarness; limit: number }
   | { kind: "provider_not_allowed"; harness: RunHarness }
-  | { kind: "folder_busy"; heldByChatId: string }
   | { kind: "quota_paused"; harness: RunHarness; window: QuotaWindowId; usedPercent: number }
   | { kind: "quota_reached"; harness: RunHarness; window: QuotaWindowId }
   | BlockedReason
