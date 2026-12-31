@@ -19,6 +19,8 @@ import { AudioBody } from "#client/components/messages/file-preview/bodies/Audio
 import { VideoBody } from "#client/components/messages/file-preview/bodies/VideoBody.tsx"
 import { CodeBody } from "#client/components/messages/file-preview/bodies/CodeBody.tsx"
 import { MermaidBody } from "#client/components/messages/file-preview/bodies/MermaidBody.tsx"
+import { HtmlBody } from "#client/components/messages/file-preview/bodies/HtmlBody.tsx"
+import { DEFAULT_PREVIEW_VIEW, PreviewViewToggle, hasSourceView, isHtmlPreview, type PreviewView } from "#client/components/messages/file-preview/PreviewViewToggle.tsx"
 import { downloadFile, hasShareableLink, shareViaWebShare } from "#client/components/messages/file-preview/actions.ts"
 import type { PreviewSource } from "#client/components/messages/file-preview/types.ts"
 import { SheetBodyStore } from "#client/components/messages/file-preview/SheetBody.store.ts"
@@ -98,6 +100,8 @@ function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: (
   const shareKey = pendingActionKey("file.share", source.id)
   const sharing = usePendingAction(shareKey)
   const shareOutcome = SheetBodyStore.useScopedStore((s) => s.shareOutcome)
+  const view = SheetBodyStore.useScopedStore((s) => s.view)
+  const handleViewChange = useCallback((next: PreviewView) => patch({ view: next }), [patch])
   const handleShare = useCallback(() => {
     runPendingAction(shareKey, async () => {
       patch({ shareOutcome: await shareViaWebShare(source) })
@@ -119,9 +123,10 @@ function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: (
         <DialogDescription className="truncate text-13">{meta}</DialogDescription>
       </div>
       <div key={source.id} className="-mx-[18px] min-h-0 flex-1 overflow-y-auto overscroll-contain border-y border-border touch-pan-y [-webkit-overflow-scrolling:touch]" role="region" aria-label="File preview">
-        <PreviewBody source={source} />
+        <PreviewBody source={source} view={view} />
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <PreviewViewToggle source={source} view={view} onViewChange={handleViewChange} className="mr-auto" />
         {shareOutcome === "copied" || shareOutcome === "failed" ? (
           <span role="status" className="mr-auto text-13 text-muted-foreground">
             {shareOutcome === "copied" ? "Link copied" : "Couldn't share this file"}
@@ -144,7 +149,9 @@ function SheetBodyInner({ source, onClose }: { source: PreviewSource; onClose: (
 
 export const SheetBody = withScopedStore(SheetBodyStore, SheetBodyInner)
 
-function pickBody(source: PreviewSource): React.ComponentType<{ source: PreviewSource }> {
+function pickBody(source: PreviewSource, view: PreviewView): React.ComponentType<{ source: PreviewSource }> {
+  if (view === "source" && hasSourceView(source)) return CodeBody
+  if (isHtmlPreview(source)) return HtmlBody
   const iconKind = classifyAttachmentIcon(source)
   if (iconKind === "image") return ImageBody
   if (iconKind === "pdf") return PdfBody
@@ -160,8 +167,8 @@ function pickBody(source: PreviewSource): React.ComponentType<{ source: PreviewS
   return TextBody
 }
 
-export function PreviewBody({ source }: { source: PreviewSource }) {
-  return createElement(pickBody(source), { source })
+export function PreviewBody({ source, view = DEFAULT_PREVIEW_VIEW }: { source: PreviewSource; view?: PreviewView }) {
+  return createElement(pickBody(source, view), { source })
 }
 
 export function describePreviewMeta(source: PreviewSource): string {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react"
+import { useCallback, useEffect, useMemo } from "react"
 import { ChevronLeft } from "lucide-react"
 import { probeFileUrl } from "#client/api/files.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
@@ -9,6 +9,7 @@ import { useTranscriptJumpStore, type TranscriptViewer } from "#client/stores/tr
 import { Button } from "#client/components/ui/button.tsx"
 import { downloadFile } from "#client/components/messages/file-preview/actions.ts"
 import { describePreviewMeta, PreviewBody } from "#client/components/messages/file-preview/FilePreviewSheet.tsx"
+import { PreviewViewToggle, type PreviewView } from "#client/components/messages/file-preview/PreviewViewToggle.tsx"
 import { INSPECTOR_EMPTY, INSPECTOR_ICON_STROKE, INSPECTOR_META } from "#client/components/inspector/inspectorStyle.ts"
 import { ReviewPanelStore } from "#client/components/inspector/ReviewPanel.store.ts"
 import type { InspectorReview } from "#client/components/inspector/reviewTarget.tsx"
@@ -33,6 +34,8 @@ function ReviewPanelInner({ review, viewer, inCloud, backLabel, onBack, onOpenIn
   const contentUrl = source.contentUrl
   const probe = ReviewPanelStore.useScopedStore((s) => s.probe)
   const patch = ReviewPanelStore.useScopedStore((s) => s.patch)
+  const view = ReviewPanelStore.useScopedStore((s) => s.view)
+  const handleViewChange = useCallback((next: PreviewView) => patch({ view: next }), [patch])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -66,7 +69,10 @@ function ReviewPanelInner({ review, viewer, inCloud, backLabel, onBack, onOpenIn
           {backLabel}
         </Button>
         <div className="min-w-0 px-2.5">
-          <h3 className="truncate text-21 font-semibold leading-[1.45] text-foreground">{source.displayName}</h3>
+          <div className="flex min-w-0 items-center gap-2">
+            <h3 className="min-w-0 flex-1 truncate text-21 font-semibold leading-[1.45] text-foreground">{source.displayName}</h3>
+            {shown === null ? null : <PreviewViewToggle source={shown} view={view} onViewChange={handleViewChange} className="shrink-0" />}
+          </div>
           <p className={INSPECTOR_META}>{describePreviewMeta(described)}</p>
           {path === null ? null : <p className="mt-1 wrap-anywhere font-mono text-xs text-muted-foreground">{path}</p>}
         </div>
@@ -93,7 +99,7 @@ function ReviewPanelInner({ review, viewer, inCloud, backLabel, onBack, onOpenIn
         {missing && shown === null ? <p role="status" className={`pt-[14px] ${INSPECTOR_EMPTY}`}>{missingFileText(inCloud)}</p> : null}
         {missing && shown !== null ? <p role="status" className={`px-2.5 pt-[14px] ${INSPECTOR_META}`}>Showing the copy saved in the transcript. {missingFileText(inCloud)}</p> : null}
         {probe.kind === "error" ? <p role="status" className={`pt-[14px] ${INSPECTOR_EMPTY}`}>Kanna could not read this file.</p> : null}
-        {shown === null ? null : <PreviewBody source={shown} />}
+        {shown === null ? null : <PreviewBody source={shown} view={view} />}
       </div>
     </div>
   )
