@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.161.0](https://github.com/cuongtranba/kanna/compare/v1.160.1...v1.161.0) (2026-12-31)
+
+
+### Features
+
+* **inspector:** show which lines an edit changed when an edited file is opened ([#1979](https://github.com/cuongtranba/kanna/issues/1979)) ([1615484](https://github.com/cuongtranba/kanna/commit/1615484bbe9cd6c6f76ee78eeecdc8da15b6f921))
+
 ## [1.160.1](https://github.com/cuongtranba/kanna/compare/v1.160.0...v1.160.1) (2026-12-31)
 
 
