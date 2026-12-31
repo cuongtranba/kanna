@@ -53,18 +53,27 @@ URL) or to open a page a release note points to.
 | OpenRouter | API changes | dated entries of `openrouter.ai/docs/changelog.md` and models added to `/api/v1/models` |
 | Runtime and build | Bun, Vite+, React, the MCP SDKs | releases of `oven-sh/bun`, `voidzero-dev/vite-plus`, `facebook/react`; pin against latest from `registry.npmjs.org` |
 | MCP | Specification changes | releases of `modelcontextprotocol/modelcontextprotocol` |
-| Discussion | Hacker News and Reddit threads about the above | `hn.algolia.com` stories whose titles name a source; Reddit search; X is not reachable from the container |
+| Discussion | Hacker News threads about the above | `hn.algolia.com` stories whose titles name a source; X is not reachable from the container |
+| Discussion | Reddit threads about the above | not in the digest: search with the `mcp-reddit` tools, see below |
 | Competing front ends | Open-source agent UIs | GitHub repository search, recently pushed; only as pointers |
 
 Every list covers what changed since Kanna's pinned version or in the last seven days.
 For a manual fetch, use the releases API rather than `gh release`, which the deny rules
 block.
 
+Reddit refuses requests that are not signed in, so the script cannot fetch it. Search it
+with `mcp__mcp-reddit__reddit_search_posts`, once for `Claude Code subreddit:ClaudeAI` and
+once for `Claude Agent SDK`, both calls in one message, and open a thread with
+`mcp__mcp-reddit__reddit_get_post` only when its title names a change that might matter
+to Kanna. These two tools read through the owner's logged-in Reddit session under a
+read-only grant; the server's other tools are denied, so do not call them. If the tools
+are missing or a call fails, record Reddit as unreachable with the error and go on.
+
 From the digest, build the shortlist. For each change that might matter to Kanna, check
 its relevance with a quick `rg` at the base commit, running all of these checks in one
 message rather than one per turn, and add one line: source, what changed, the Kanna file
 it may touch, and a rough value. Do no reproduction, measurement or deep code reading in
-this pass. Pass 1 is finished only when every row of the status table has either
+this pass. Pass 1 is finished only when every row of the status table, and Reddit, has either
 shortlist lines, a note that nothing relevant changed, or an unreachable note.
 
 ## Pass 2: rank, then verify the best candidates

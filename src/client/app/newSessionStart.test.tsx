@@ -10,7 +10,7 @@ import type { WebSocketLike, WebSocketPort } from "#client/ports/webSocketPort.t
 import { currentModelFor, useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
-import { CLOUD_ENVIRONMENT_ID, defaultRunEnvironment } from "#shared/run-environments/settings.ts"
+import { CLOUD_ENVIRONMENT_ID, defaultRunEnvironment, LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { useSessionScopeStore } from "#client/stores/sessionScopeStore.ts"
 import { FULL_ACCESS_HARNESS } from "#shared/harness-profile.ts"
@@ -216,4 +216,27 @@ test("a session started in Claude cloud runs there, and the next one is back on 
   await send(container, "first")
   await send(container, "second")
   expect(details.map((start) => start.environmentId)).toEqual([CLOUD_ENVIRONMENT_ID, undefined])
+})
+
+test("a new session shows the default environment and names it only when another one is chosen", async () => {
+  useAppSettingsStore.getState().setFromServer({
+    ...defaultAppSettingsSnapshot(),
+    runEnvironments: [{ ...defaultRunEnvironment("local"), isDefault: false }, { ...defaultRunEnvironment("cloud"), isDefault: true }],
+  })
+  const { container, details } = await mountHome("p-alpha")
+  await chooseProvider(container, "Claude")
+  await send(container, "first")
+  await chooseSetting(container, "Claude cloud", "This machine")
+  await send(container, "second")
+  expect(details.map((start) => start.environmentId)).toEqual([undefined, LOCAL_ENVIRONMENT_ID])
+})
+
+test("an environment that is turned off is not offered to a new session", async () => {
+  useAppSettingsStore.getState().setFromServer({
+    ...defaultAppSettingsSnapshot(),
+    runEnvironments: [defaultRunEnvironment("local"), { ...defaultRunEnvironment("cloud"), enabled: false }],
+  })
+  const { container } = await mountHome("p-alpha")
+  await chooseProvider(container, "Claude")
+  expect(container.textContent).not.toContain("This machine")
 })

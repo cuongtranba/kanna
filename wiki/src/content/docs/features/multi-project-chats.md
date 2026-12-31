@@ -58,8 +58,8 @@ A turn's system prompt carries up to three layers, broadest first:
 1. **Workspace instructions** — one global setting, edited in Settings →
    Instructions. Applies everywhere.
 2. **Project instructions** — one block per project in the chat, each headed with
-   that project's title. Edited from the project's sidebar menu →
-   **Edit instructions**. *(e.g. "never edit `generated/` by hand")*
+   that project's title. Edited from the project's menu in the sidebar's
+   **By project** view → **Edit instructions**. *(e.g. "never edit `generated/` by hand")*
 3. **Projects in this chat** — the title, role and path listing above, when there
    is more than one.
 

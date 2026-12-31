@@ -15,9 +15,9 @@ import HomeOutro from '../../components/HomeOutro.astro'
   install="bun install -g @cuongtran001/kanna"
   primaryHref="/getting-started/install/"
   secondaryHref="https://github.com/cuongtranba/kanna"
-  screenshotDark="/screenshots/dark/transcript-tool-call.png"
-  screenshotLight="/screenshots/light/transcript-tool-call.png"
-  screenshotAlt="Kanna chat transcript with an expanded tool call group"
+  screenshotDark="/screenshots/dark/home.png"
+  screenshotLight="/screenshots/light/home.png"
+  screenshotAlt="Kanna Home with the start composer and every session listed by status"
 />
 
 <Narrative
@@ -25,7 +25,7 @@ import HomeOutro from '../../components/HomeOutro.astro'
   title="Your plan, across as many tokens as you have."
   screenshotDark="/screenshots/dark/settings-providers.png"
   screenshotLight="/screenshots/light/settings-providers.png"
-  screenshotAlt="OAuth pool configuration in Kanna settings"
+  screenshotAlt="Claude tokens in the Providers settings"
 >
   Register one Claude OAuth token, or several. Kanna picks the least-loaded
   one per chat and falls over automatically when a token hits a rate limit,
@@ -39,9 +39,9 @@ import HomeOutro from '../../components/HomeOutro.astro'
   index="02"
   title="Subagents that report back."
   reverse
-  screenshotDark="/screenshots/dark/chat-subagent.png"
-  screenshotLight="/screenshots/light/chat-subagent.png"
-  screenshotAlt="Live subagent delegation inside a Kanna chat"
+  screenshotDark="/screenshots/dark/settings-subagents.png"
+  screenshotLight="/screenshots/light/settings-subagents.png"
+  screenshotAlt="Named subagents in the Subagents settings"
 >
   Configure named subagents with their own system prompt, provider and
   model. The main agent decides when to delegate, calls
@@ -54,9 +54,9 @@ import HomeOutro from '../../components/HomeOutro.astro'
 <Narrative
   index="03"
   title="A transcript you can audit."
-  screenshotDark="/screenshots/dark/chat-transcript.png"
-  screenshotLight="/screenshots/light/chat-transcript.png"
-  screenshotAlt="Kanna chat transcript with tool calls and inline diffs"
+  screenshotDark="/screenshots/dark/session.png"
+  screenshotLight="/screenshots/light/session.png"
+  screenshotAlt="Kanna session with a tool call group and an inline diff"
 >
   Tool calls render hydrated with collapsible groups. File diffs show
   inline. Plan-mode and `AskUserQuestion` prompts wait in the chat until you
@@ -68,9 +68,9 @@ import HomeOutro from '../../components/HomeOutro.astro'
   index="04"
   title="Projects up front, chats below."
   reverse
-  screenshotDark="/screenshots/dark/sidebar-projects.png"
-  screenshotLight="/screenshots/light/sidebar-projects.png"
-  screenshotAlt="Kanna sidebar grouped by project"
+  screenshotDark="/screenshots/dark/projects.png"
+  screenshotLight="/screenshots/light/projects.png"
+  screenshotAlt="Projects directory with a card per project"
 >
   Chats live under projects with live status (idle, running, waiting,
   failed). Kanna auto-discovers projects from your local Claude and

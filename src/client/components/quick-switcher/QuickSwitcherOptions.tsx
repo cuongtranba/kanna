@@ -39,7 +39,7 @@ function optionTone(active: boolean): string {
 function OptionText({ title, detail, muted = false }: { title: React.ReactNode; detail?: React.ReactNode; muted?: boolean }) {
   return (
     <span className="grid min-w-0 flex-1">
-      <span className={cn("truncate", muted ? "text-muted-foreground" : "")}>{title}</span>
+      <span className={cn("truncate max-roomy:whitespace-normal", muted ? "text-muted-foreground" : "")}><span className="max-roomy:line-clamp-2 max-roomy:[overflow-wrap:anywhere]">{title}</span></span>
       {detail ? <small className="truncate text-13 text-muted-foreground">{detail}</small> : null}
     </span>
   )
@@ -54,7 +54,7 @@ export function ArchivedScopeToggle({ pressed, onToggle }: { pressed: boolean; o
       className="flex h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] px-[10px] text-13 text-muted-foreground max-md:-my-[5px] max-md:h-11 transition-colors duration-150 hover:bg-hover hover:text-foreground aria-pressed:bg-selected aria-pressed:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
     >
       <Archive aria-hidden className="size-4 shrink-0" />
-      Archived
+      <span className="max-roomy:sr-only">Archived</span>
     </button>
   )
 }

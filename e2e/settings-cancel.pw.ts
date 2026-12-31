@@ -98,7 +98,7 @@ test("an MCP server whose command exits at once shows Failed with its reason, re
   await test.click()
   const failed = row.getByText("Failed", { exact: true })
   await expect(failed).toBeVisible({ timeout: 30_000 })
-  await failed.focus()
+  await row.getByRole("checkbox", { name: "Enabled" }).press("Shift+Tab")
   await expect(failed).toBeFocused()
   await expect(page.getByRole("tooltip")).toContainText(/\S/)
   await expect(test).toBeEnabled()

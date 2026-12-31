@@ -8,6 +8,133 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.158.2](https://github.com/cuongtranba/kanna/compare/v1.158.1...v1.158.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **inspector:** review a cloud session's file from the transcript copy ([#1969](https://github.com/cuongtranba/kanna/issues/1969)) ([0d3ec75](https://github.com/cuongtranba/kanna/commit/0d3ec7592f43f7059905b59dbec14e236d4fd146))
+
+## [1.158.1](https://github.com/cuongtranba/kanna/compare/v1.158.0...v1.158.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **composer:** keep Dictate's phone hit area off its neighbours ([#1964](https://github.com/cuongtranba/kanna/issues/1964)) ([e13ad56](https://github.com/cuongtranba/kanna/commit/e13ad568e364aff83f9affa34c1ad4cf7e895e62))
+
+## [1.158.0](https://github.com/cuongtranba/kanna/compare/v1.157.1...v1.158.0) (2026-12-31)
+
+
+### Features
+
+* **antigravity:** offer Gemini Helium and Gemini 4 Neon in the model picker ([245a8a0](https://github.com/cuongtranba/kanna/commit/245a8a07ca35d9cd38d0b2183123346a8d87a468)), refs [#1950](https://github.com/cuongtranba/kanna/issues/1950)
+
+
+### Bug Fixes
+
+* **client:** make every view readable on a phone ([#1957](https://github.com/cuongtranba/kanna/issues/1957)) ([772be52](https://github.com/cuongtranba/kanna/commit/772be528188d33f31e8f32e905ce4ede01822681))
+* **cloud:** answer the permission prompts of a cloud session from Kanna ([#1966](https://github.com/cuongtranba/kanna/issues/1966)) ([e29ecc2](https://github.com/cuongtranba/kanna/commit/e29ecc2daab881a6f076e0ce51fcda6dffdfd3c3))
+
+## [1.157.1](https://github.com/cuongtranba/kanna/compare/v1.157.0...v1.157.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **cloud:** show cloud answers and questions in chats with very large transcripts ([#1959](https://github.com/cuongtranba/kanna/issues/1959)) ([f7b598b](https://github.com/cuongtranba/kanna/commit/f7b598be7d4cac9f6b01eac6da9a605975f230da))
+
+## [1.157.0](https://github.com/cuongtranba/kanna/compare/v1.156.0...v1.157.0) (2026-12-30)
+
+
+### Features
+
+* **client:** make the file preview a full-size viewer ([#1953](https://github.com/cuongtranba/kanna/issues/1953)) ([42befb4](https://github.com/cuongtranba/kanna/commit/42befb459e4261e9cc7ee7ab20034b80fdf33cc1))
+* **composer:** ask which language will be spoken before the first dictation ([e50ba38](https://github.com/cuongtranba/kanna/commit/e50ba38aca2e43efe6ced9d2b9f30c4194c93227))
+* **composer:** dictate a prompt by voice with an on-device speech model ([bc7a30d](https://github.com/cuongtranba/kanna/commit/bc7a30db908f6571608fe1273924323d296956fc))
+* **cron:** choose a job's run environment in the edit dialog, as in the composer ([#1954](https://github.com/cuongtranba/kanna/issues/1954)) ([2614c2c](https://github.com/cuongtranba/kanna/commit/2614c2c35ef392cbfc230200cdde93d4d9101ebe))
+
+## [1.156.0](https://github.com/cuongtranba/kanna/compare/v1.155.0...v1.156.0) (2026-12-30)
+
+
+### Features
+
+* **server:** send attached files to Claude cloud runs ([#1948](https://github.com/cuongtranba/kanna/issues/1948)) ([7891da7](https://github.com/cuongtranba/kanna/commit/7891da725f4e0fb0be5b3df1e386ef640fd8384f))
+
+
+### Bug Fixes
+
+* **file-preview:** show PDFs in the preview sheet instead of a blocked page ([#1951](https://github.com/cuongtranba/kanna/issues/1951)) ([d0e7d5b](https://github.com/cuongtranba/kanna/commit/d0e7d5bd77f262da6c0f42c5145b897b1d4ffbde))
+
+## [1.155.0](https://github.com/cuongtranba/kanna/compare/v1.154.0...v1.155.0) (2026-12-30)
+
+
+### Features
+
+* **client:** unify notifications into one notice surface ([#1946](https://github.com/cuongtranba/kanna/issues/1946)) ([6552b62](https://github.com/cuongtranba/kanna/commit/6552b622ca9c716501e7f54f8d44cef01b5c67e5))
+* **cloud:** show a cloud session's messages and tool calls in the chat while it works ([#1943](https://github.com/cuongtranba/kanna/issues/1943)) ([8872772](https://github.com/cuongtranba/kanna/commit/88727726fd09e6b91690b1a3b0c4101da4626dc2))
+* **ksep:** let research read Reddit through the owner's mcp-reddit session ([#1947](https://github.com/cuongtranba/kanna/issues/1947)) ([7034eb6](https://github.com/cuongtranba/kanna/commit/7034eb60d6040331e57abb0f4b1dec1eee92ac61))
+
+
+### Bug Fixes
+
+* **home:** keep the Sessions title and filters pinned while sessions scroll ([#1942](https://github.com/cuongtranba/kanna/issues/1942)) ([6b505bc](https://github.com/cuongtranba/kanna/commit/6b505bc95dccd5cccc0ce93a9fb90cd256912312))
+
+## [1.154.0](https://github.com/cuongtranba/kanna/compare/v1.153.0...v1.154.0) (2026-12-30)
+
+
+### Features
+
+* **client:** link tool rows to an in-panel file review and add an Inspector overview ([01e1239](https://github.com/cuongtranba/kanna/commit/01e1239c834cc6b7a7fe148c0eaea2376acff105))
+* **sessions:** resume turns that a restart cut off ([#1941](https://github.com/cuongtranba/kanna/issues/1941)) ([4edcfbb](https://github.com/cuongtranba/kanna/commit/4edcfbb168d3f35c565cb8e3ce12961ef39ad9b0))
+
+
+### Bug Fixes
+
+* **home:** keep focused sessions visible and refresh reviewed Visual baselines ([#1940](https://github.com/cuongtranba/kanna/issues/1940)) ([811ff60](https://github.com/cuongtranba/kanna/commit/811ff60055c662843cf3283f54b998d161703083))
+* **memory:** make agents look up memory tool parameters and keep cron prompts out of notes ([#1939](https://github.com/cuongtranba/kanna/issues/1939)) ([c139c6e](https://github.com/cuongtranba/kanna/commit/c139c6e4383f313829e1981fc0ce942c4e3741e8))
+
+## [1.153.0](https://github.com/cuongtranba/kanna/compare/v1.152.3...v1.153.0) (2026-12-30)
+
+
+### Features
+
+* **client:** open the Automations page from the rail instead of a dialog ([#1935](https://github.com/cuongtranba/kanna/issues/1935)) ([58e76b3](https://github.com/cuongtranba/kanna/commit/58e76b3fa1d0878408be057a2f1c963180d40acd))
+* **home:** keep the greeting and composer pinned while sessions scroll ([93f3126](https://github.com/cuongtranba/kanna/commit/93f31266db3dd22056a2a6f9a62c2969e9193d9e))
+* **runs:** turn a run environment off and choose the default one ([af462fa](https://github.com/cuongtranba/kanna/commit/af462fadff0f7e736c00246d779961c476e77c92))
+
+
+### Bug Fixes
+
+* **projects:** re-push local-projects after project commands so a restored folder clears its missing mark ([#1931](https://github.com/cuongtranba/kanna/issues/1931)) ([e194d17](https://github.com/cuongtranba/kanna/commit/e194d1719a0ea2b6fd7107ab226477735e7ae5d3)), refs [#1930](https://github.com/cuongtranba/kanna/issues/1930)
+
+## [1.152.3](https://github.com/cuongtranba/kanna/compare/v1.152.2...v1.152.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* **chat:** keep the row being read in place across the phone breakpoint ([#1927](https://github.com/cuongtranba/kanna/issues/1927)) ([b469007](https://github.com/cuongtranba/kanna/commit/b469007a288c9982e77a77e4bb8d70c34ba7f12b))
+
+## [1.152.2](https://github.com/cuongtranba/kanna/compare/v1.152.1...v1.152.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **cloud:** accept the Claude CLI trust prompt when a cloud run starts ([#1925](https://github.com/cuongtranba/kanna/issues/1925)) ([b93a688](https://github.com/cuongtranba/kanna/commit/b93a688d8c0b319bd5589cf97e675b51b6e9ac8f))
+
+## [1.152.1](https://github.com/cuongtranba/kanna/compare/v1.152.0...v1.152.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ksep:** let research reach the Antigravity changelog ([#1921](https://github.com/cuongtranba/kanna/issues/1921)) ([62f97c3](https://github.com/cuongtranba/kanna/commit/62f97c32ec17c45c203490955c88afae4b1777e3)), refs [#1918](https://github.com/cuongtranba/kanna/issues/1918)
+
+## [1.152.0](https://github.com/cuongtranba/kanna/compare/v1.151.1...v1.152.0) (2026-12-29)
+
+
+### Features
+
+* **chat:** give the transcript more of the pane ([#1914](https://github.com/cuongtranba/kanna/issues/1914)) ([59aa8dc](https://github.com/cuongtranba/kanna/commit/59aa8dc91f24fb8b11fa8f48cddca1945c98691c))
+* **rail:** quiet the primary navigation ([#1917](https://github.com/cuongtranba/kanna/issues/1917)) ([58eaee7](https://github.com/cuongtranba/kanna/commit/58eaee72fa35cad7030aa68e6220c92e8c073f47))
+
 ## [1.151.1](https://github.com/cuongtranba/kanna/compare/v1.151.0...v1.151.1) (2026-12-29)
 
 

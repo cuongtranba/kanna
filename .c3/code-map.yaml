@@ -32,6 +32,14 @@ c3-110:
   - src/client/app/chatFocusPolicy.ts
   - src/client/app/forgetDeletedLocally.ts
   - src/client/app/chatNotifications.ts
+  - src/client/app/notices.ts
+  - src/client/app/notices.test.ts
+  - src/client/app/useAppNotices.ts
+  - src/client/app/useNoticeToasts.ts
+  - src/client/app/useNoticeToasts.test.tsx
+  - src/client/stores/noticeToastStore.ts
+  - src/client/stores/noticeToastStore.test.ts
+  - src/client/stores/notificationCenterStore.ts
   - src/client/app/useWaitingChatTabs.ts
   - src/client/app/derived.ts
   - src/client/app/sidebarSwipeGesture.ts
@@ -151,7 +159,8 @@ c3-116:
   - src/client/app/ChangelogSection.test.tsx
   - src/client/app/ChangelogSettingsBranch.tsx
   - src/client/app/GeneralAppearanceRows.tsx
-  - src/client/app/GeneralAppearanceRows.test.tsx
+  - src/client/app/NotificationSettingsBranch.tsx
+  - src/client/app/NotificationSettingsBranch.test.tsx
   - src/client/app/GeneralPrivacyRows.tsx
   - src/client/app/GeneralRenderingRows.tsx
   - src/client/app/GeneralSettingsBranch.tsx
@@ -439,6 +448,7 @@ c3-210:
   - src/server/claude-usage-math.ts
   - src/server/pending-tool-slot.ts
   - src/server/queued-message-recovery.ts
+  - src/server/restart-resume.ts
   - src/server/model-escalation.ts
   - src/server/mermaid-guard.ts
   - src/server/mermaid-parse.adapter.ts
@@ -1078,14 +1088,12 @@ c3-126:
   - src/client/app/InboxAutonomyControls.tsx
   - src/client/app/InboxProposalCard.tsx
   - src/client/app/InboxProblemRetry.tsx
-  - src/client/app/useInboxToasts.ts
   - src/client/stores/inboxStore.ts
   - src/client/lib/inboxFilter.ts
   - src/client/lib/inboxPresentation.ts
   - src/client/lib/inboxAutonomy.ts
   - src/client/lib/inboxKeyboard.ts
   - src/client/lib/inboxActions.ts
-  - src/client/lib/inboxToast.ts
   - src/client/app/InboxBulkBar.tsx
   - src/client/app/InboxSnoozeMenu.tsx
   - src/client/app/InboxSnoozedNotice.tsx
@@ -1160,6 +1168,7 @@ c3-251:
   - src/server/cloud-runs/cloud-runs.test.ts
   - src/server/cloud-runs/cloud-branch.ts
   - src/server/cloud-runs/cloud-report.ts
+  - src/server/cloud-runs/cloud-prompts.ts
   - src/server/cloud-runs/cloud-cli.ts
   - src/server/cloud-runs/cloud-cli.adapter.ts
   - src/server/cloud-runs/cloud-run-refused.ts
@@ -1192,8 +1201,10 @@ c3-252:
   - src/shared/memory/prompt.ts
   - src/shared/memory/vocabulary.ts
   - src/client/app/MemoryNoteEditor.tsx
+  - src/client/app/MemoryNoteView.tsx
   - src/client/app/MemoryNotesSection.test.tsx
   - src/client/app/MemoryNotesSection.tsx
+  - src/client/app/MemorySettingsBranch.test.tsx
   - src/client/app/MemorySettingsBranch.tsx
   - src/client/app/MemorySettingsRows.test.tsx
   - src/client/app/MemorySettingsRows.tsx

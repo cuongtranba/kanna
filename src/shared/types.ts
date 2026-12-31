@@ -295,7 +295,7 @@ export interface ChatRuntime {
   policyOverride: ChatPermissionPolicyOverride | null
   sessionState: ClaudeSessionLifecycleStatus
   backgroundTasks: ChatBackgroundTask[]
-  environmentId: string
+  environmentId: string | null
   cloudRun: CloudRunView | null
 }
 

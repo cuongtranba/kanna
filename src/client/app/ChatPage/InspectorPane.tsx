@@ -1,8 +1,11 @@
-import { useMemo, type ComponentProps } from "react"
+import { useCallback, useMemo, type ComponentProps } from "react"
 import { subagentRunEntriesLoader } from "#client/components/messages/subagent-run-entries-context.tsx"
 import { ChangesWithoutSession } from "#client/components/chat-ui/CheckoutIdentityViews.tsx"
 import { RightSidebar } from "#client/components/chat-ui/RightSidebar.tsx"
-import { ActivityPanel, ArtifactsPanel, ContextPanel, Inspector, TerminalPanel, type InspectorOwner, type InspectorSection } from "#client/components/inspector/Inspector.tsx"
+import { ActivityPanel, ArtifactsPanel, Inspector, SECTION_LABELS, TerminalPanel, type InspectorOwner, type InspectorSection } from "#client/components/inspector/Inspector.tsx"
+import { OverviewPanel } from "#client/components/inspector/OverviewPanel.tsx"
+import { ReviewPanel } from "#client/components/inspector/ReviewPanel.tsx"
+import { InspectorReviewProvider, type InspectorReviewHandler } from "#client/components/inspector/reviewTarget.tsx"
 import { INSPECTOR_EMPTY } from "#client/components/inspector/inspectorStyle.ts"
 import { checkoutPlace } from "#client/lib/checkoutOwner.ts"
 import { cn } from "#client/lib/utils.ts"
@@ -11,8 +14,12 @@ import { usePaneLayoutStore } from "#client/stores/paneLayoutStore.ts"
 import type { TranscriptViewer } from "#client/stores/transcriptJumpStore.ts"
 import { buildTabId, findPaneContainingTab } from "#client/lib/paneTree/index.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
+import { useCloudRunInUse } from "#client/app/run-environments/useCloudRunInUse.ts"
+import type { ResolvedProjectBinding, TranscriptEntry } from "#shared/types.ts"
 
 const EMPTY_RUNS = {}
+const NO_ENTRIES: readonly TranscriptEntry[] = []
+const NO_BINDINGS: readonly ResolvedProjectBinding[] = []
 
 interface InspectorPaneProps {
   shown: boolean
@@ -33,6 +40,9 @@ export function InspectorPane({ shown, state, rightSidebarProps, terminals, onSh
   const setSection = useInspectorStore((store) => store.setSection)
   const focusRequest = useInspectorStore((store) => store.focusRequest)
   const consumeFocus = useInspectorStore((store) => store.consumeFocus)
+  const review = useInspectorStore((store) => store.review)
+  const openReview = useInspectorStore((store) => store.openReview)
+  const closeReview = useInspectorStore((store) => store.closeReview)
   const layout = usePaneLayoutStore((store) => store.layout)
   const chatId = state.activeChatId
   const checkout = rightSidebarProps?.checkout ?? null
@@ -49,17 +59,34 @@ export function InspectorPane({ shown, state, rightSidebarProps, terminals, onSh
 
   const snapshot = state.chatSnapshot
   const runtime = state.runtime
+  const inCloud = useCloudRunInUse(runtime) !== null
   const panels = useMemo<Record<InspectorSection, React.ReactNode>>(() => {
     if (chatId === null || runtime === null) {
       return {
+        overview: <NoSessionPanel />,
         changes: rightSidebarProps ? <RightSidebar {...rightSidebarProps} /> : <ChangesWithoutSession />,
         terminal: <NoSessionPanel />,
         activity: <NoSessionPanel />,
         artifacts: <NoSessionPanel />,
-        context: <NoSessionPanel />,
       }
     }
     return {
+      overview: viewer === null ? <NoSessionPanel /> : (
+        <OverviewPanel
+          chatId={chatId}
+          viewer={viewer}
+          runtime={runtime}
+          entries={snapshot?.messages ?? NO_ENTRIES}
+          resolvedBindings={snapshot?.resolvedBindings ?? NO_BINDINGS}
+          messages={state.messages}
+          diffs={state.chatDiffSnapshot}
+          queuedMessages={state.queuedMessages}
+          backgroundTasks={runtime.backgroundTasks}
+          subagentRuns={snapshot?.subagentRuns ?? EMPTY_RUNS}
+          loadRunEntries={loadRunEntries}
+          onOpenSection={setSection}
+        />
+      ),
       changes: rightSidebarProps ? <RightSidebar {...rightSidebarProps} /> : <ChangesWithoutSession />,
       terminal: <TerminalPanel terminals={terminals} onShow={onShowTerminal} onNew={onNewTerminal} />,
       activity: (
@@ -72,9 +99,31 @@ export function InspectorPane({ shown, state, rightSidebarProps, terminals, onSh
         />
       ),
       artifacts: viewer === null ? <NoSessionPanel /> : <ArtifactsPanel viewer={viewer} localPath={runtime.localPath} messages={state.messages} />,
-      context: <ContextPanel runtime={runtime} entries={snapshot?.messages ?? []} resolvedBindings={snapshot?.resolvedBindings ?? []} />,
     }
-  }, [chatId, loadRunEntries, onNewTerminal, onShowTerminal, rightSidebarProps, runtime, snapshot, state.messages, state.queuedMessages, terminals, viewer])
+  }, [chatId, loadRunEntries, onNewTerminal, onShowTerminal, rightSidebarProps, runtime, setSection, snapshot, state.chatDiffSnapshot, state.messages, state.queuedMessages, terminals, viewer])
 
-  return <Inspector shown={shown} owner={owner} section={section} onSectionChange={setSection} onClose={onClose} panels={panels} focusRequest={focusRequest} onFocusRequestHandled={consumeFocus} />
+  const handleOpenLocalLink = state.handleOpenLocalLink
+  const handleReview = useCallback<InspectorReviewHandler>((target) => {
+    if (chatId !== null) openReview(chatId, target)
+  }, [chatId, openReview])
+  const handleOpenInEditor = useCallback((path: string) => handleOpenLocalLink({ path }, "open_editor"), [handleOpenLocalLink])
+  const reviewed = review !== null && review.chatId === chatId ? review.target : null
+  const reviewPanel = reviewed === null ? null : (
+    <ReviewPanel
+      key={reviewed.source.id}
+      review={reviewed}
+      viewer={viewer}
+      inCloud={inCloud}
+      backLabel={`Back to ${SECTION_LABELS[section]}`}
+      onBack={closeReview}
+      onOpenInEditor={handleOpenInEditor}
+      onCopyPath={state.handleCopyPath}
+    />
+  )
+
+  return (
+    <InspectorReviewProvider onReview={chatId === null ? null : handleReview}>
+      <Inspector shown={shown} owner={owner} section={section} onSectionChange={setSection} onClose={onClose} panels={panels} focusRequest={focusRequest} onFocusRequestHandled={consumeFocus} review={reviewPanel} />
+    </InspectorReviewProvider>
+  )
 }

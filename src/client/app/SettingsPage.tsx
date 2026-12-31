@@ -11,7 +11,6 @@ import {
   Command,
   Code,
   Cpu,
-  Info,
   Loader2,
   MessageSquareQuote,
   Plug,
@@ -22,6 +21,7 @@ import {
   LogOut,
   Type,
   Antenna,
+  Bell,
   type LucideIcon,
 } from "lucide-react"
 import { useNavigate, useOutletContext } from "react-router-dom"
@@ -36,7 +36,9 @@ import { useAuthStatusStore } from "#client/stores/authStatusStore.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { BeaconsSettingsBranch } from "#client/app/BeaconsSection.tsx"
 import { ChangelogSettingsBranch } from "#client/app/ChangelogSettingsBranch.tsx"
+import { Notice } from "#client/components/ui/notice.tsx"
 import { GeneralSettingsBranch } from "#client/app/GeneralSettingsBranch.tsx"
+import { NotificationSettingsBranch } from "#client/app/NotificationSettingsBranch.tsx"
 import { GlobalInstructionsSection } from "#client/app/GlobalInstructionsSection.tsx"
 import { KannaPluginsSettingsBranch } from "#client/app/KannaPluginsSettingsBranch.tsx"
 import { KeybindingsSection } from "#client/app/KeybindingsSection.tsx"
@@ -66,6 +68,7 @@ function settingsNavTone(active: boolean): string {
 
 const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
   general: Settings2,
+  notifications: Bell,
   skills: BookText,
   plugins: Plug,
   [KANNA_PLUGINS_SECTION]: Blocks,
@@ -86,6 +89,7 @@ const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
 
 const SETTINGS_PAGES: Record<SettingsSectionId, ComponentType<{ state: KannaState }>> = {
   general: GeneralSettingsBranch,
+  notifications: NotificationSettingsBranch,
   skills: SkillsSection,
   plugins: CliPluginPackagesSection,
   [KANNA_PLUGINS_SECTION]: KannaPluginsSettingsBranch,
@@ -307,41 +311,53 @@ export function SettingsPage({ sectionId }: { sectionId?: string } = {}) {
             )}
 
             {state.commandError ? (
-              <div className="mx-auto mt-4 flex max-w-4xl items-start gap-3 rounded-[9px] border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive-text">
-                <Info className="mt-0.5 h-4 w-4 flex-shrink-0" />
-                <span>{state.commandError}</span>
-              </div>
+              <Notice tone="destructive" placement="inline" role="alert" title={state.commandError} className="mx-auto mt-4 max-w-4xl" />
             ) : null}
           </div>
 
+          {showFooter ? (
+            <SettingsFooter machineName={machineName} connectionStatus={state.connectionStatus} projectCount={projectCount} appVersion={appVersion} className="mt-6 md:hidden" />
+          ) : null}
         </div>
       </div>
 
 
       {showFooter ? (
-        <div className="shrink-0 border-t border-border bg-background">
-          <div className="px-[22px] py-[14.25px] max-roomy:px-3">
-            <div className="grid gap-3 text-xs text-muted-foreground grid-cols-2 lg:grid-cols-4">
-              <div>
-                <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">Machine</div>
-                <div className="text-foreground/80">{machineName}</div>
-              </div>
-              <div className="hidden md:block">
-                <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">Connection</div>
-                <div className="text-foreground/80">{state.connectionStatus}</div>
-              </div>
-              <div className="hidden md:block">
-                <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">Projects indexed</div>
-                <div className="text-foreground/80">{projectCount}</div>
-              </div>
-              <div>
-                <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">App version</div>
-                <div className="text-foreground/80">{appVersion}</div>
-              </div>
-            </div>
+        <SettingsFooter machineName={machineName} connectionStatus={state.connectionStatus} projectCount={projectCount} appVersion={appVersion} className="shrink-0 max-md:hidden" />
+      ) : null}
+    </div>
+  )
+}
+
+function SettingsFooter({ machineName, connectionStatus, projectCount, appVersion, className }: {
+  machineName: string
+  connectionStatus: string
+  projectCount: number
+  appVersion: string
+  className: string
+}) {
+  return (
+    <div data-settings-footer className={cn("border-t border-border bg-background", className)}>
+      <div className="px-[22px] py-[14.25px] max-roomy:px-3">
+        <div className="grid gap-3 text-xs text-muted-foreground grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0">
+            <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">Machine</div>
+            <div className="break-words text-foreground/80">{machineName}</div>
+          </div>
+          <div className="hidden md:block">
+            <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">Connection</div>
+            <div className="text-foreground/80">{connectionStatus}</div>
+          </div>
+          <div className="hidden md:block">
+            <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">Projects indexed</div>
+            <div className="text-foreground/80">{projectCount}</div>
+          </div>
+          <div className="min-w-0">
+            <div className="mb-1 tracking-wide text-xs text-muted-foreground/80">App version</div>
+            <div className="break-words text-foreground/80">{appVersion}</div>
           </div>
         </div>
-      ) : null}
+      </div>
     </div>
   )
 }

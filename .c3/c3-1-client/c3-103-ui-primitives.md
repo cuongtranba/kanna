@@ -1,7 +1,7 @@
 ---
 id: c3-103
 c3-version: 4
-c3-seal: 9f54f47c2cf6aa9a7d7280cd9443bcb122c678f1e9b7e4c9087567f284a1bd6f
+c3-seal: fece735c0aef5bb9d0744e41c4ffab086d8c28201317bece7fc2e5716e8314ba
 title: ui-primitives
 type: component
 category: foundation
@@ -64,6 +64,7 @@ Hosts every shared UI primitive consumed by feature components: buttons, dialogs
 | <Button> and friends | OUT | Typed forwardRef components with shadcn variants | c3-110 | src/client/components/ui |
 | cn(...classes) helper | OUT | Tailwind class merger | c3-110 | src/client/lib/utils.ts |
 | Variant props | OUT | Discriminated variant + size unions | c3-115 | src/client/components/ui |
+| <Notice> and <Toaster> | OUT | Notice is the one way to tell the user something: a state mark, a title, a meta line and actions, placed as a row, a toast or an inline block, with the tone taken from StatusTone. Toaster draws noticeToastStore: the newest three, a count of the rest, six seconds for a calm toast, and no timeout for one that needs you or failed | c3-110 | src/client/components/ui/notice.tsx |
 
 ## Change Safety
 

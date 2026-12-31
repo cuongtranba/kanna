@@ -76,6 +76,7 @@ code:
   - src/server/claude-usage-math.ts
   - src/server/pending-tool-slot.ts
   - src/server/queued-message-recovery.ts
+  - src/server/restart-resume.ts
   - src/server/model-escalation.ts
   - src/server/mermaid-guard.ts
   - src/server/mermaid-parse.adapter.ts

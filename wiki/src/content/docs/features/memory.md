@@ -89,6 +89,12 @@ Settings → Memory lists the notes of the global store or of a project. You can
 add, edit and delete a note there, also while memory is off. The four rows
 below the main switch appear once memory is on.
 
+Each row shows the start of the note and its size. **Open** shows the whole
+note in place of the list: **Formatted** renders its markdown and **Source**
+shows the text exactly as it is stored. The arrows beside "1 of 5" move to the
+previous and the next note of the same store, so you can review a store note by
+note, and **Edit** and **Delete** act on the note you are reading.
+
 ## Settings
 
 | Setting | Default | Meaning |

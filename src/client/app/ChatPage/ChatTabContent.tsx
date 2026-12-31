@@ -23,6 +23,8 @@ import { useChatShares } from "#client/components/share/useChatShares.ts"
 import { COMPOSE_CHAT_KEY } from "#client/app/useAppGlobalState.ts"
 import { ChatRunNotice } from "#client/app/ChatPage/ChatRunNotice.tsx"
 import { ChatTranscriptViewport } from "#client/app/ChatPage/ChatTranscriptViewport.tsx"
+import { InspectorReviewProvider } from "#client/components/inspector/reviewTarget.tsx"
+import { useOpenInspectorReview } from "#client/app/ChatPage/detail/useOpenInspectorSection.ts"
 import { SessionDetailHeader } from "#client/app/ChatPage/detail/SessionDetailHeader.tsx"
 import { SessionActivity } from "#client/app/ChatPage/detail/SessionActivity.tsx"
 import { SessionChanges } from "#client/app/ChatPage/detail/SessionChanges.tsx"
@@ -365,6 +367,7 @@ export function ChatTabContent({
 
   const handleGetSubagentRunEntries = useMemo(() => subagentRunEntriesLoader(socket), [socket])
 
+  const openInspectorReview = useOpenInspectorReview()
   const transcriptActionsValue = useMemo<TranscriptActionsContextValue>(() => ({
     onAskUserQuestionSubmit: state.handleAskUserQuestion,
     onExitPlanModeConfirm: state.handleExitPlanMode,
@@ -608,6 +611,7 @@ export function ChatTabContent({
         <TranscriptActionsProvider value={transcriptActionsValue}>
           <div className={cn("flex min-h-0 flex-col", showEmptyState || isPageFileDragActive ? "flex-1" : "flex-initial", showingDetail && "relative")}>
           <div className={showingDetail ? "invisible absolute inset-0 flex flex-col" : "contents"} inert={showingDetail} aria-hidden={showingDetail || undefined}>
+          <InspectorReviewProvider onReview={openInspectorReview}>
           <ChatTranscriptViewport
             activeChatId={state.activeChatId}
             isShown={isShown}
@@ -626,6 +630,7 @@ export function ChatTabContent({
             detailHeader={headerPinned ? null : detailHeader}
             assistant={assistant}
           />
+          </InspectorReviewProvider>
           </div>
           {showingDetail ? (
             <div className={`min-h-0 flex-initial overflow-y-auto ${TRANSCRIPT_SCROLLER_GUTTER_CLASS}`}>

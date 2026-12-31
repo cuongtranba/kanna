@@ -93,7 +93,7 @@ function BackgroundTasksSectionContent({ chatId, tasks }: Props) {
                   {taskOutput?.truncated && (
                     <p className="px-4 pt-2 text-xs text-muted-foreground">Earlier output was truncated.</p>
                   )}
-                  <pre className="px-4 py-3 font-mono text-xs text-foreground whitespace-pre-wrap break-all max-h-64 overflow-y-auto">
+                  <pre className="px-4 py-3 font-mono text-xs text-foreground whitespace-pre-wrap wrap-anywhere max-h-64 overflow-y-auto">
                     {taskOutput?.content || "Waiting for output…"}
                   </pre>
                 </div>

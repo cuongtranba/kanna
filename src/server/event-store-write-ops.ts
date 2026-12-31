@@ -7,7 +7,6 @@ import { GLOBAL_PROMPT_APPEND_MAX_CHARS } from "#shared/app-settings-types.ts"
 import type { ChatPermissionPolicyOverride, ToolRequest, ToolRequestDecision, ToolRequestStatus } from "#shared/permission-policy.ts"
 import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
 import type { CloudRun } from "#shared/run-environments/cloud-run.ts"
-import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import type { HarnessProblemReport, HarnessProblemRetryRoute } from "#shared/harness-problem.ts"
 import { harnessOf, type HarnessProfile } from "#shared/harness-profile.ts"
 import type {
@@ -295,7 +294,7 @@ export function buildChatEnvironmentEvent(
   environmentId: string,
 ): ChatEvent | null {
   const chat = requireLiveChat(chatsById, chatId)
-  if ((chat.environmentId ?? LOCAL_ENVIRONMENT_ID) === environmentId) return null
+  if (chat.environmentId === environmentId) return null
   return { v: STORE_VERSION, type: "chat_environment_set", timestamp: Date.now(), chatId, environmentId }
 }
 

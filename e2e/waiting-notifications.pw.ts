@@ -53,10 +53,10 @@ test("a session that starts waiting while another is being typed in opens one ba
   await expect(page).toHaveURL(new RegExp("/chat/" + chatOf(TYPING_TITLE) + "$"))
   expect(await composerValue(page)).toEqual({ focused: true, value: DRAFT })
 
-  const queue = page.getByRole("button", { name: "Attention queue" }).filter({ visible: true }).first()
+  const queue = page.getByRole("button", { name: "Notifications", exact: true }).filter({ visible: true }).first()
   await queue.focus()
   await page.keyboard.press("Enter")
-  const dialog = page.getByRole("dialog", { name: "Needs you" })
+  const dialog = page.getByRole("dialog", { name: "Notifications" })
   await expect(dialog).toBeVisible()
   const row = dialog.getByRole("button", { name: new RegExp(WAITING_TITLE) })
   await expect(row).toHaveCount(1)
@@ -71,4 +71,24 @@ test("a session that starts waiting while another is being typed in opens one ba
   await page.getByRole("tab", { name: new RegExp(TYPING_TITLE) }).click()
   await expect(page).toHaveURL(new RegExp("/chat/" + chatOf(TYPING_TITLE) + "$"))
   await expect(page.getByRole("textbox", { name: "Chat input" }).first()).toHaveText(DRAFT)
+})
+
+test("regression: on a session page the header bell keeps its count but drops its Needs you label until the header is wide, so the project name and branch keep their room", async ({ page }) => {
+  if (!boot) throw new Error("boot failed")
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const waiting = chatOf("Review sidebar spacing on mobile")
+  await page.goto(boot.baseUrl + "/chat/" + waiting)
+  await wsCommand(page, "wait-again", { type: "chat.send", chatId: waiting, content: "[plan] waiting for the bell", provider: "claude" })
+  const bell = page.getByRole("button", { name: "Notifications", exact: true }).filter({ visible: true }).first()
+  await expect(bell).toContainText("need you")
+  const label = bell.getByText("Needs you", { exact: true })
+  for (const width of [651, 768, 800, 801, 1001]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(label, "label at " + String(width)).toBeHidden()
+    const box = await bell.boundingBox()
+    if (!box) throw new Error("the bell has no box at " + String(width))
+    expect(box.x + box.width, "right edge at " + String(width)).toBeLessThanOrEqual(width)
+  }
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await expect(label).toBeVisible()
 })

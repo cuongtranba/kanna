@@ -1,6 +1,7 @@
 import { APP_NAME } from "#shared/branding.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
-import type { SidebarData } from "#shared/types.ts"
+import type { PushPreferences, SidebarData } from "#shared/types.ts"
+import { isNoticeMuted } from "#client/app/notices.ts"
 
 const WAITING_TITLE_MAX_LENGTH = 40
 
@@ -17,12 +18,13 @@ interface ChatNotificationSnapshot {
   waitingChatIds: Set<string>
 }
 
-export function getChatNotificationSnapshot(sidebarData: SidebarData): ChatNotificationSnapshot {
+export function getChatNotificationSnapshot(sidebarData: SidebarData, preferences: PushPreferences | null = null): ChatNotificationSnapshot {
   let unreadCount = 0
   const waitingChatIds = new Set<string>()
 
   for (const group of allProjectGroups(sidebarData)) {
     for (const chat of group.chats) {
+      if (isNoticeMuted({ chatId: chat.chatId, projectPath: group.localPath }, preferences)) continue
       if (chat.unread) unreadCount += 1
       if (chat.status === "waiting_for_user") {
         waitingChatIds.add(chat.chatId)
@@ -33,21 +35,21 @@ export function getChatNotificationSnapshot(sidebarData: SidebarData): ChatNotif
   return { unreadCount, waitingChatIds }
 }
 
-export function getChatsNewlyWaiting(previous: SidebarData | null, next: SidebarData): string[] {
+export function getChatsNewlyWaiting(previous: SidebarData | null, next: SidebarData, preferences: PushPreferences | null = null): string[] {
   if (!previous) return []
 
-  const previousWaiting = getChatNotificationSnapshot(previous).waitingChatIds
-  return [...getChatNotificationSnapshot(next).waitingChatIds].filter((chatId) => !previousWaiting.has(chatId))
+  const previousWaiting = getChatNotificationSnapshot(previous, preferences).waitingChatIds
+  return [...getChatNotificationSnapshot(next, preferences).waitingChatIds].filter((chatId) => !previousWaiting.has(chatId))
 }
 
-export function getChatSoundBurstCount(previous: SidebarData | null, next: SidebarData): number {
+export function getChatSoundBurstCount(previous: SidebarData | null, next: SidebarData, preferences: PushPreferences | null = null): number {
   if (!previous) return 0
 
   const unreadIncrease = Math.max(
     0,
-    getChatNotificationSnapshot(next).unreadCount - getChatNotificationSnapshot(previous).unreadCount,
+    getChatNotificationSnapshot(next, preferences).unreadCount - getChatNotificationSnapshot(previous, preferences).unreadCount,
   )
-  return unreadIncrease + getChatsNewlyWaiting(previous, next).length
+  return unreadIncrease + getChatsNewlyWaiting(previous, next, preferences).length
 }
 
 function truncateTitle(title: string): string {

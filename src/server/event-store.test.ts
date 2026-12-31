@@ -8,6 +8,7 @@ import type { TranscriptEntry } from "#shared/types.ts"
 import { createEmptyState, type SnapshotFile, type StoreEvent, type StoreState } from "#server/events.ts"
 import type { ChatAutomationEvent } from "#server/auto-continue/events.ts"
 import { EventStore } from "#server/event-store.ts"
+import { OversizedTranscriptsStorage } from "#server/test-helpers/oversized-transcripts-storage.ts"
 import { deriveChatSnapshot } from "#server/read-models.ts"
 import { applyStoreEvent } from "#server/event-store-apply.ts"
 import { getLatestContextWindowUsage } from "#server/proactive-compact.ts"
@@ -806,6 +807,23 @@ describe("EventStore", () => {
     expect(forked.lastTurnOutcome).toBeNull()
     expect(forked.lastMessageAt).toBeUndefined()
     expect(store.getMessages(forked.id)).toEqual(store.getMessages(source.id))
+  })
+
+  test("a chat whose transcript is too large to read whole can be forked with its history", async () => {
+    const storage = new OversizedTranscriptsStorage()
+    const store = new EventStore("/virtual-fork", storage)
+    await store.initialize()
+    const project = await store.openProject("/tmp/project")
+    const source = await store.createChat(project.id)
+    await store.setChatProvider(source.id, "claude")
+    await store.setSessionTokenForProvider(source.id, "claude", "session-1")
+    await store.appendMessage(source.id, entry("user_prompt", source.createdAt + 1, { content: "analyze this" }))
+    storage.oversized = true
+
+    const forked = await store.forkChat(source.id)
+
+    expect(forked.hasMessages).toBe(true)
+    expect(store.getRecentRawEntries(forked.id, 10)).toEqual(store.getRecentRawEntries(source.id, 10))
   })
 
   test("forking a chat bound to several projects keeps its bindings", async () => {

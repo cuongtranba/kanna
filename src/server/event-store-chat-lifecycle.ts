@@ -333,6 +333,8 @@ export function applyChatLifecycleEvent(
       if (!chat) break
       chat.updatedAt = event.timestamp
       updateChatTiming(state.chatTimingsByChatId, event.chatId, event.timestamp, "running", true, false)
+      const timing = state.chatTimingsByChatId.get(event.chatId)
+      if (timing && event.runConfig?.runOrigin) timing.runningTurnOrigin = event.runConfig.runOrigin
       break
     }
     case "turn_finished": {

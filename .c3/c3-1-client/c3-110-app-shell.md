@@ -1,7 +1,7 @@
 ---
 id: c3-110
 c3-version: 4
-c3-seal: 56b8cf3029f6117bbd5cf5bdcca1730dac3d61a0fc2e27232bc6a0b6fadb2271
+c3-seal: 36e0c1af97732354c0c33a29732e8073127eacfea07fcf2696015a99ce68bbee
 title: app-shell
 type: component
 category: feature
@@ -73,6 +73,7 @@ Composes the React tree at boot: react-router, the central `useKannaState` hook,
 | Viewport measurement | OUT | Mounts the single window-resize subscription and owns the responsive widths: BREAKPOINT_MD (768), RAIL_DRAWER_MAX_WIDTH (800), COMPACT_RAIL_MAX_WIDTH (1000), ROOMY_MAX_WIDTH (580) | c3-102, c3-111, c3-112 | src/client/lib/viewport.ts |
 | Sidebar swipe gesture | OUT | Window-level swipes open and close the sidebar at RAIL_DRAWER_MAX_WIDTH (800 px) and below, except when the gesture starts inside a surface marked data-swipe-scroll-x — that surface owns its own horizontal scroll, and it advertises the attribute only while it overflows | c3-104 | src/client/app/sidebarSwipeGesture.ts |
 | Command feedback | OUT | withCommandFeedback and surfaceCommandError settle an async call and clear or set kannaStateStore commandError, and sendCommandWithFeedback does so for a socket command (failing with a not-connected error when the socket is null); surfaceErrorIn does the same for a component-local error state | c3-102 | src/client/lib/commandFeedback.ts |
+| Notifications | OUT | deriveNotices is the one list of what the user should know: a waiting session, a failed session, an unread finished session, an inbox thread that raises a notification, an unread attention item no session already covers, and an available update, with what needs you first. The header bell opens that list as the notification center, a titled modal popover with an All and a Needs you filter; useNoticeToasts raises one toast for each notice that arrives after the first full snapshot, except on the page that already shows it and for a session or project muted in the push preferences, and the chat sound follows the same mute | c3-102, c3-126 | src/client/app/notices.ts |
 
 ## Change Safety
 

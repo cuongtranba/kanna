@@ -72,6 +72,7 @@ export const CLAUDE_TASK_CREATE_TOOL_NAME = "TaskCreate"
 export const CLAUDE_TASK_UPDATE_TOOL_NAME = "TaskUpdate"
 export const CLAUDE_TASK_GET_TOOL_NAME = "TaskGet"
 export const CLAUDE_TASK_LIST_TOOL_NAME = "TaskList"
+export const CLAUDE_TOOL_SEARCH_TOOL_NAME = "ToolSearch"
 export const CLAUDE_TASK_TOOL_NAMES: readonly string[] = [
   CLAUDE_TASK_CREATE_TOOL_NAME,
   CLAUDE_TASK_UPDATE_TOOL_NAME,

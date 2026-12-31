@@ -37,7 +37,7 @@ async function expectReadableStatusWhileHovered(page: Page, rowSelector: string,
   if (unproven.length === 0) expect(passes.flatMap((result) => result.nodes).length).toBeGreaterThan(0)
 }
 
-test("regression: the status of a waiting, running or idle session stays readable at WCAG AA in light mode while its row or count is hovered, on the project page, in search and in the attention queue", async ({ page }) => {
+test("regression: the status of a waiting, running or idle session stays readable at WCAG AA in light mode while its row or count is hovered, on the project page, in search and in the notification center", async ({ page }) => {
   boot = await bootKanna({ agent: "fixture", seed: async (home) => { await seedWorkspace(home, 0) } })
   await page.emulateMedia({ colorScheme: "light" })
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -58,10 +58,10 @@ test("regression: the status of a waiting, running or idle session stays readabl
     await expectReadableStatusWhileHovered(page, `[data-session-row="${chatId}"]`, status ?? "", "row on the project page")
   }
 
-  await page.getByRole("button", { name: "Attention queue" }).filter({ visible: true }).first().click()
-  await expectReadableStatusWhileHovered(page, `[data-attention-chat="${waiting}"]`, "Needs you", "attention queue")
+  await page.getByRole("button", { name: "Notifications", exact: true }).filter({ visible: true }).first().click()
+  await expectReadableStatusWhileHovered(page, `[data-notice-id="chat:${waiting}:needs-you"]`, "Needs you", "notification center")
   await page.keyboard.press("Escape")
-  await expect(page.getByRole("dialog", { name: "Needs you" })).toBeHidden()
+  await expect(page.getByRole("dialog", { name: "Notifications" })).toBeHidden()
 
   await page.keyboard.press("ControlOrMeta+k")
   await page.getByRole("combobox").fill("Investigate reconnect")

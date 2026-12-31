@@ -23,7 +23,7 @@ import { useProjectFileChanges } from "#client/app/project/useProjectFileChanges
 import { PROJECT_PLAIN_BUTTON, ProjectHeading, ProjectSessionLinks } from "#client/app/project/ProjectSessionLinks.tsx"
 import { SessionStatus } from "#client/app/project/SessionStatus.tsx"
 import { EMPTY_NOTE } from "#client/app/projects/directoryRows.tsx"
-import { SessionList } from "#client/app/SessionList.tsx"
+import { SessionFilters, SessionRows } from "#client/app/SessionList.tsx"
 import { SessionStartComposer } from "#client/app/SessionStartComposer.tsx"
 import { toggleProjectStar } from "#client/app/useSidebarActions.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
@@ -174,7 +174,10 @@ export function ProjectView({ project, section, sessions, nowMs, onNavigate, onO
         ) : null}
 
         {section === "sessions" ? (
-          <SessionList scope={scope} sessions={sessions} nowMs={nowMs} onOpenChat={onOpenChat} />
+          <>
+            <SessionFilters scope={scope} sessions={sessions} />
+            <SessionRows scope={scope} sessions={sessions} nowMs={nowMs} onOpenChat={onOpenChat} />
+          </>
         ) : null}
 
         {section === "changes" ? (

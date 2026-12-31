@@ -4,6 +4,7 @@ import { seedWorkspace } from "#e2e/workspace-fixture.ts"
 
 const SECTIONS: ReadonlyArray<[group: string, id: string, label: string]> = [
   ["Workspace", "general", "General"],
+  ["Workspace", "notifications", "Notifications"],
   ["Workspace", "keybindings", "Keybindings"],
   ["Agents", "providers", "Providers"],
   ["Agents", "models", "Models"],

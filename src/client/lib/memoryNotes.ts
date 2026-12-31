@@ -53,3 +53,10 @@ export function checkMemoryDraft(draft: MemoryDraft): MemoryDraftCheck {
 export function formatDreamOutcome(outcome: { saved: number; forgotten: number }): string {
   return `${outcome.saved} saved, ${outcome.forgotten} removed`
 }
+
+const NOTE_SIZE_FORMAT = new Intl.NumberFormat("en-US")
+
+export function formatNoteSize(content: string): string {
+  const count = content.length
+  return `${NOTE_SIZE_FORMAT.format(count)} ${count === 1 ? "character" : "characters"}`
+}

@@ -26,6 +26,7 @@ import { runDetached } from "#client/lib/runDetached.ts"
 import type { ProjectRequest } from "#client/lib/projectRequest.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { CREATE_PROJECT_KEY, openProjectKey } from "#client/components/chat-ui/sidebar/sidebarPendingActions.ts"
+import { Notice } from "#client/components/ui/notice.tsx"
 
 interface LocalDevProps {
   connectionStatus: SocketStatus
@@ -297,9 +298,7 @@ export function LocalDev({
               </InfoCard>
             )}
             {commandError ? (
-              <div className="text-sm text-destructive border border-destructive/20 bg-destructive/5 rounded-xl px-4 py-3 mt-4">
-                {commandError}
-              </div>
+              <Notice tone="destructive" placement="inline" role="alert" title={commandError} className="mt-4" />
             ) : null}
           </div>
         </>

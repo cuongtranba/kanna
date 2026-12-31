@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { Cloud, Monitor } from "lucide-react"
 import type { AgentProvider } from "#shared/core-types.ts"
 import { PROVIDER_RUN_TRAITS } from "#shared/run-environments/provider-traits.ts"
-import type { RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
+import { runEnvironmentFor, type RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
 import { InputPopover, PopoverMenuItem } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
 import type { CommandPort } from "#client/ports/commandPort.ts"
 import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
@@ -10,7 +10,7 @@ import { selectRunEnvironments, useAppSettingsStore } from "#client/stores/appSe
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 
 export interface EnvironmentChoice {
-  readonly environmentId: string
+  readonly environmentId: string | null
   readonly pending: boolean
   readonly choose: (environmentId: string) => void
 }
@@ -19,7 +19,7 @@ export function useChatEnvironmentChoice(commands: CommandPort | null, chatId: s
   const key = pendingActionKey("chat.setEnvironment", chatId ?? "")
   const pending = usePendingAction(key)
   return useMemo(() => {
-    if (chatId === null || environmentId === null) return null
+    if (chatId === null) return null
     return {
       environmentId,
       pending,
@@ -28,12 +28,31 @@ export function useChatEnvironmentChoice(commands: CommandPort | null, chatId: s
   }, [chatId, commands, environmentId, key, pending])
 }
 
-const ENVIRONMENT_ICONS: Readonly<Record<RunEnvironmentPublic["kind"], typeof Cloud>> = { local: Monitor, cloud: Cloud }
+export const ENVIRONMENT_ICONS: Readonly<Record<RunEnvironmentPublic["kind"], typeof Cloud>> = { local: Monitor, cloud: Cloud }
+
+export interface RunEnvironmentOffer {
+  readonly environments: readonly RunEnvironmentPublic[]
+  readonly current: RunEnvironmentPublic
+}
+
+export function useRunEnvironmentOffer(environmentId: string | null | undefined): RunEnvironmentOffer | null {
+  const all = useAppSettingsStore(selectRunEnvironments)
+  return useMemo(() => {
+    const environments = all.filter((environment) => environment.enabled)
+    const current = runEnvironmentFor(environments, environmentId)
+    return current && environments.length > 1 ? { environments, current } : null
+  }, [all, environmentId])
+}
+
+function environmentChoiceDescription({ kind, isDefault }: Pick<RunEnvironmentPublic, "kind" | "isDefault">): string {
+  const place = kind === "cloud" ? "On Anthropic's servers. Claude Code only" : "Local process"
+  return isDefault ? `${place}. Default` : place
+}
 
 export function EnvironmentPicker({ choice, provider }: { readonly choice: EnvironmentChoice; readonly provider: AgentProvider }) {
-  const environments = useAppSettingsStore(selectRunEnvironments)
-  const current = environments.find((environment) => environment.id === choice.environmentId) ?? environments[0]
-  if (!current || environments.length < 2) return null
+  const offer = useRunEnvironmentOffer(choice.environmentId)
+  if (!offer) return null
+  const { environments, current } = offer
   const CurrentIcon = ENVIRONMENT_ICONS[current.kind]
   return (
     <InputPopover
@@ -59,7 +78,7 @@ export function EnvironmentPicker({ choice, provider }: { readonly choice: Envir
             disabled={!supported}
             icon={<Icon className="size-4 shrink-0 text-muted-foreground" />}
             label={environment.name}
-            description={environment.kind === "cloud" ? "On Anthropic's servers. Claude Code only" : "Local process"}
+            description={environmentChoiceDescription(environment)}
           />
         )
       })}

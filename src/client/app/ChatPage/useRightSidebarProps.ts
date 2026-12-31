@@ -14,6 +14,7 @@ import type {
   GitSyncAction,
 } from "#shared/types.ts"
 import { useAppDialog } from "#client/components/ui/app-dialog.tsx"
+import { toastFailure } from "#client/stores/noticeToastStore.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
 import { RightSidebar, type DiffFileActions } from "#client/components/chat-ui/RightSidebar.tsx"
 import { getIgnoreFolderEntryFromDiffPath, resolveDiffFilePath, serializeBranchSelection } from "#client/app/ChatPage/gitSidebarPaths.ts"
@@ -132,10 +133,10 @@ export function useRightSidebarProps({
     try {
       return await run()
     } catch (error) {
-      await dialog.alert({ title: failureTitle, description: errorMessage(error), closeLabel: "OK" })
+      toastFailure(failureTitle, errorMessage(error))
       return null
     }
-  }, [dialog])
+  }, [])
 
   const runGitAction = useCallback(<R extends GitActionResult>(
     failureTitle: string,
@@ -151,16 +152,16 @@ export function useRightSidebarProps({
         const result = await send()
         if (result.snapshotChanged) refresh()
         if (!result.ok && !result.cancelled) {
-          await dialog.alert({ title: titleFor(result.title), description: describeGitFailure(result), closeLabel: "OK" })
+          toastFailure(titleFor(result.title), describeGitFailure(result))
         }
         return result
       } catch (error) {
-        await dialog.alert({ title: titleFor(failureTitle), description: errorMessage(error), closeLabel: "OK" })
+        toastFailure(titleFor(failureTitle), errorMessage(error))
         return null
       }
     }
     return settle()
-  }, [dialog])
+  }, [])
 
   const handleOpenDiffFile = useCallback((filePath: string) => {
     const projectPath = projectPathRef.current

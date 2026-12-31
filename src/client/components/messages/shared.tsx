@@ -134,6 +134,50 @@ export function ExpandableRow({ children, expandedContent, defaultExpanded = fal
   )
 }
 
+export const TOOL_ROW_LINK_CLASS = "pointer-events-auto min-w-0 cursor-pointer truncate rounded-[4px] font-[550] text-foreground underline decoration-chevron underline-offset-[3px] transition-colors duration-150 hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transition-none"
+
+interface DisclosureRowProps {
+  label: string
+  children: ReactNode
+  expandedContent: ReactNode
+}
+
+function DisclosureRowInner({ label, children, expandedContent }: DisclosureRowProps) {
+  const expanded = ExpandableRowStore.useScopedStore((s) => s.value)
+  const setExpanded = ExpandableRowStore.useScopedStore((s) => s.set)
+
+  return (
+    <div className="flex w-full min-w-0 flex-col">
+      <div className={cn("group/disclosure relative flex min-w-0 items-center gap-1.5 text-sm text-footer-text transition-colors duration-150 hover:text-foreground motion-reduce:transition-none", expanded && "text-foreground")}>
+        <button
+          type="button"
+          aria-label={label}
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+          className="peer absolute inset-0 cursor-pointer rounded-[7px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+        />
+        <div className="pointer-events-none relative flex min-w-0 flex-1 items-center gap-1.5 break-words">
+          {children}
+        </div>
+        <ChevronRight
+          aria-hidden
+          strokeWidth={1.7}
+          className={cn("pointer-events-none relative size-4 shrink-0 text-chevron opacity-0 transition-[transform,opacity] duration-200 group-hover/disclosure:opacity-100 peer-focus-visible:opacity-100 motion-reduce:transition-none", expanded && "rotate-90 opacity-100")}
+        />
+      </div>
+      {expanded && expandedContent}
+    </div>
+  )
+}
+
+export function DisclosureRow({ label, children, expandedContent }: DisclosureRowProps) {
+  return (
+    <ExpandableRowStore.Provider init={false}>
+      <DisclosureRowInner label={label} expandedContent={expandedContent}>{children}</DisclosureRowInner>
+    </ExpandableRowStore.Provider>
+  )
+}
+
 export function MetaCodeBlock({
   label,
   children,
@@ -153,7 +197,7 @@ export function MetaCodeBlock({
     <div>
       <span className="text-13 text-muted-foreground">{label}</span>
       <div className="relative group/codeblock">
-        <pre className={cn(TRANSCRIPT_CODE_CLASS, "my-1.5 max-h-64 w-full overflow-auto whitespace-pre-wrap break-all")}>
+        <pre className={cn(TRANSCRIPT_CODE_CLASS, "my-1.5 max-h-64 w-full overflow-auto whitespace-pre-wrap wrap-anywhere")}>
           {children}
         </pre>
         <Button

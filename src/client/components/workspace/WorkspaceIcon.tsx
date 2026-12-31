@@ -12,6 +12,7 @@ const WORKSPACE_ICON_PATHS = {
   bell: "M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 2 4 0",
   folder: "M2 6V4h7l2 3h11v13H2z",
   send: "M3 4l18 8-18 8 3-8zM6 12h14",
+  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
   close: "M6 6l12 12M6 18L18 6",
   gear: "M12 8a4 4 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M12 4a8 8 0 1 0 .01 0",
   wait: "M12 3a9 9 0 1 0 .01 0M12 8v5m0 3v.1",

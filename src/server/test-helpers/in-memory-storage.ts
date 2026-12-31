@@ -37,6 +37,10 @@ export class InMemoryStorageBackend implements StorageBackend {
   }
 
   readTextSync(p: string): string {
+    return this.contentOf(p)
+  }
+
+  private contentOf(p: string): string {
     const content = this.files.get(normalize(p))
     if (content === undefined) {
       throw Object.assign(new Error(`ENOENT: no such file or directory, open '${p}'`), {
@@ -69,6 +73,10 @@ export class InMemoryStorageBackend implements StorageBackend {
     const prev = this.files.get(norm) ?? ""
     this.files.set(norm, prev + content)
     void this.mkdir(path.dirname(norm))
+  }
+
+  async copy(from: string, to: string): Promise<void> {
+    await this.writeText(to, this.contentOf(from))
   }
 
   async rename(from: string, to: string): Promise<void> {

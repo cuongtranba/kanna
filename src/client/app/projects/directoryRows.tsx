@@ -31,8 +31,8 @@ function FolderTile() {
 
 export function DirectorySectionHeading({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
   return (
-    <div className="mt-[43px] mb-3.5 flex items-center gap-[9px] max-roomy:mt-[30px]">
-      <h2 id={id} tabIndex={-1} className={cn(PAGE_SECTION_TITLE_CLASS, "truncate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand")}>{title}</h2>
+    <div className="mt-[43px] mb-3.5 flex items-center gap-[9px] max-roomy:mt-[30px] max-roomy:flex-wrap max-roomy:gap-y-1">
+      <h2 id={id} tabIndex={-1} className={cn(PAGE_SECTION_TITLE_CLASS, "truncate max-roomy:whitespace-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand")}>{title}</h2>
       {children ? <span className="ml-auto flex shrink-0 items-center gap-1">{children}</span> : null}
     </div>
   )

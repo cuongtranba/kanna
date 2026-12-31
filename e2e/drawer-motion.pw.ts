@@ -76,7 +76,7 @@ async function untilMovingAndUnder(page: Page, point: { x: number; y: number }, 
   }, { x: point.x, y: point.y, label: name }, { polling: "raf" })
 }
 
-test("on a phone, Automations tapped while the drawer is still opening turns the drawer back at once; the drawer takes no tap or focus, the dialog gets focus, and Escape returns focus to the visible opener", async ({ page }) => {
+test("on a phone, Automations tapped while the drawer is still opening turns the drawer back at once; the drawer takes no further tap or focus and the Automations page opens", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.goto(boot.baseUrl)
   const target = await restingCenter(page, "Automations")
@@ -86,8 +86,8 @@ test("on a phone, Automations tapped while the drawer is still opening turns the
   const recorder = await recordDrawer(page)
   await page.touchscreen.tap(target.x, target.y)
 
-  const dialog = page.getByRole("dialog", { name: "Automations" })
-  await expect(dialog).toBeVisible()
+  await expect(page).toHaveURL(/\/automations$/)
+  await expect(page.getByRole("heading", { name: "Automations", level: 1 })).toBeVisible()
   await drawerAtRest(page)
   await expect(workspaceNav(page)).toBeHidden()
   const run = await recorder.evaluate((r) => { r.stop = true; return { frames: r.frames, tapAt: r.tapAt, tapWhileMoving: r.tapWhileMoving } })
@@ -97,11 +97,6 @@ test("on a phone, Automations tapped while the drawer is still opening turns the
   expect(Math.max(...after.map((frame) => frame.left))).toBeLessThan(-1)
   expect(after.at(-1)?.left ?? 0).toBeLessThan(-200)
   expect(after.slice(2).every((frame) => frame.inert)).toBe(true)
-  expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true)
-
-  await page.keyboard.press("Escape")
-  await expect(dialog).toBeHidden()
-  await expect(opener(page)).toBeFocused()
 })
 
 test("on a phone, Escape while the drawer opens turns it back, and the opener tapped while it closes opens it again, ending open and usable", async ({ page }) => {
@@ -130,7 +125,7 @@ test("on a phone, Escape while the drawer opens turns it back, and the opener ta
   expect(await shell.evaluate((node) => Math.round(node.getBoundingClientRect().left))).toBe(0)
   expect(await shell.evaluate((node) => node instanceof HTMLElement && node.inert)).toBe(false)
   await workspaceNav(page).getByRole("button", { name: "Automations" }).tap()
-  await expect(page.getByRole("dialog", { name: "Automations" })).toBeVisible()
+  await expect(page).toHaveURL(/\/automations$/)
 })
 
 test("on a phone, a finger that catches the drawer while it opens moves it, and a swipe left closes it", async ({ page }) => {
@@ -160,7 +155,7 @@ test("on a phone, a finger that catches the drawer while it opens moves it, and 
   await expect(workspaceNav(page)).toBeVisible()
 })
 
-test("on a phone with reduced motion, the drawer opens and gives way to Automations without any motion, and focus returns to the opener", async ({ page }) => {
+test("on a phone with reduced motion, the drawer opens and gives way to the Automations page without any motion", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto(boot.baseUrl)
@@ -169,14 +164,8 @@ test("on a phone with reduced motion, the drawer opens and gives way to Automati
   await opener(page).tap()
   await expect(workspaceNav(page)).toBeVisible()
   await workspaceNav(page).getByRole("button", { name: "Automations" }).tap()
-  const dialog = page.getByRole("dialog", { name: "Automations" })
-  await expect(dialog).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Automations", level: 1 })).toBeVisible()
   await expect(workspaceNav(page)).toBeHidden()
-  expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true)
   const frames = await recorder.evaluate((r) => { r.stop = true; return r.frames })
   expect(frames.some((frame) => frame.moving)).toBe(false)
-
-  await page.keyboard.press("Escape")
-  await expect(dialog).toBeHidden()
-  await expect(opener(page)).toBeFocused()
 })

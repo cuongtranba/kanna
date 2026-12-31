@@ -252,8 +252,10 @@ Content is flat. Inside a surface, depth comes from spacing, a 1px border and a 
 | `shadow-card`, `shadow-card-hover` | project cards, at rest and hovered |
 | `shadow-dialog` | dialogs, popovers, context menus |
 
-- **Dialog backdrop**: the dimming layer (`--backdrop`). The five dialogs the reference draws (Search, Needs you, Display options, Automations, New project) pass `backdropBlur="dim-layer"` to `DialogContent`; in light mode their dim layer carries `backdrop-filter: blur(4px)`, exactly the reference `dialog::backdrop`. Every other dialog, and every dialog in dark mode, which has no reference, blurs the app shell behind the modal 4px with `filter` instead (`.kanna-dialog-overlay` and `.kanna-behind-modal` in `src/index.css`). Stacked dialogs blur the page once: the bottom dim layer or the shell filter, never both.
-- **Toaster**: sonner's own shadow, bottom right at every width.
+- **Dialog backdrop**: the dimming layer (`--backdrop`). The three reference dialogs Kanna draws (Search, Display options, New project) pass `backdropBlur="dim-layer"` to `DialogContent`; in light mode their dim layer carries `backdrop-filter: blur(4px)`, exactly the reference `dialog::backdrop`. Every other dialog, and every dialog in dark mode, which has no reference, blurs the app shell behind the modal 4px with `filter` instead (`.kanna-dialog-overlay` and `.kanna-behind-modal` in `src/index.css`). Stacked dialogs blur the page once: the bottom dim layer or the shell filter, never both.
+- **Notice**: the one way Kanna tells the user something (`Notice` in `components/ui/notice.tsx`). A state mark, a title, a meta line and actions, in three placements: a `row` in the notification center, a `toast`, and an `inline` block on `--field` for the page it concerns. The tone is a `StatusTone`, so shape and a word carry the state. Never draw a tinted error box, a banner or an alert dialog for a message.
+- **Toaster**: top right at every width, under the header beside the notification center, newest first, `--popover` with `shadow-dialog`. The newest three show and the rest are counted; a calm toast leaves after six seconds and one that needs you or failed stays until dismissed. A toast arrives by moving, never by fading.
+- **Notification center**: the header bell opens a titled modal popover that lists every notice, what needs you first, with an All and a Needs you filter. The count sits beside the bell in a pill, never over the icon, and the bell is only a bell when nothing is waiting.
 - Selects, the typeahead menu, the tab switcher and a few small previews still carry Tailwind's stock `shadow-sm/md/lg`. Do not add more.
 
 ### Named Rules
@@ -306,7 +308,7 @@ Content is flat. Inside a surface, depth comes from spacing, a 1px border and a 
 ### Dialogs / Popovers / Sheets
 
 - **Surface:** a dialog is `--card` with 18px corners, 18px padding and `shadow-dialog`; a popover is `--popover` with 14px corners and 12px padding.
-- **Width:** `size` is `sm` 384px, `md` 520px (default) or `lg` 600px, always at least 17px clear of each window edge.
+- **Width:** `size` is `sm` 384px, `md` 520px (default) or `lg` 600px, always at least 17px clear of each window edge. The file preview (`FilePreviewSheet`) is the one viewer: from `md` it is up to 1100px wide and 92dvh tall, with the same 17px clearance, and its body fills the space between the title and the actions.
 - **Title:** 21px, sentence case, no icon prefix.
 - **Backdrop:** see **Elevation**.
 - **Open animation:** none. A dialog and its dim layer appear at rest in one frame, as the reference prototype's `<dialog>` does. Closing keeps a short exit (scale to 0.98 with a fade, backdrop fade), disabled under `prefers-reduced-motion`.
@@ -318,6 +320,9 @@ Content is flat. Inside a surface, depth comes from spacing, a 1px border and a 
 
 - **Rail** (`KannaSidebar`): `--shell` background, 13px headings, 9px-cornered rows at least 37px tall (`rail/railButton.ts`). A session row is one line: a 16px state icon (pinned, running, waiting, done), the title, then badges. The icon changes shape with the state; the elapsed time is in its tooltip.
 - **Active state:** the row fills with `--selected`, weight steps to 550. No left-border stripe.
+- **New session** is the rail's one outlined row (`--card` fill, 1px `--card-border`, weight 550), set apart from the rows under it by a wider gap. It is never a `--primary` fill: on the shell a filled slab outweighs every destination below it.
+- **Every destination is a labelled row.** Home, Inbox, Projects and Automations share one shape; a count (Inbox unread) trails the label as a small `--primary` pill and never floats over an icon.
+- **List controls share one toolbar** above Settings (`RailToolbar`): the Sessions and By project switch, then Collapse all (By project only) and Select as 28px icon buttons. No control floats above the list.
 - **Tab strip** (`PaneTabStrip`): on the shell, one 1px bottom border, `SHELL_TOP_BAND_CLASS` tall.
 - **Header** (`WorkspaceHeader`): 58px, no border. A breadcrumb on the left; the page's own controls and the **Needs you** bell on the right, which shows the count of waiting sessions. Tooltips use the project `Tooltip` component, **never** native `title`.
 - **Chat header** (`ChatNavbar`): three groups. Where you are: the breadcrumb, then the branch as a quiet mono button (or "Set up Git"). This chat: its state, one outlined **Open** button, the terminal and Inspector toggles, and **More actions**. Everywhere: **New chat** and the bell, behind a 1px divider. A resting chat draws no state at all, neither mark nor word; a state appears only when there is one to report, and the same holds for the **Silenced** note. Rare actions (Public link, Silence notifications, Session activity) live in More actions. Below `@2xl` of header width every tool folds into More actions in one step.
@@ -335,7 +340,8 @@ Content is flat. Inside a surface, depth comes from spacing, a 1px border and a 
 One centered column, at most 750px wide (`TRANSCRIPT_COLUMN_CLASS`), whose edges line up with the composer's. It is sized from the chat pane (`TRANSCRIPT_COLUMN_CONTAINER_CLASS`), and its scroller reserves an equal gutter on both sides, so a visible scrollbar never shifts it. Space separates entries; only an entry the reader has to act on, or a failure, gets a box.
 
 - **The user's prompt is a bubble**, right-aligned, at most 92% of the column, `--bubble` fill, 17px corners. Its author is announced to screen readers and not drawn.
-- **The agent's answer is plain text** under the Kanna mark and the agent's name, with no box. Tool rows and tool groups are disclosures with no box.
+- **The agent's answer is plain text** under the Kanna mark and the agent's name, with no box. A tool row and a collapsed tool group are disclosures with no box: the group is one sentence of what the agent did ("Searched code, read 3 files, ran 1 command", from `toolActionsSummary`). Opened, a group is the one transcript list that is boxed, a 14px hairline frame with a hairline between rows, so many rows read as one activity. A row is a muted verb, the target in the foreground weight, then a muted hint (`toolRowParts`). A target that can be opened is underlined in the chevron colour, not Coral: a file opens for review in the Inspector, a web address opens in a new tab. The rest of the row opens the row.
+- **The Inspector starts on Overview**, one scroll of what the session runs with (the former Context section), its MCP servers, its changed files, its running work and its latest output; each heading's **Open** goes to the full section. Reviewing a file replaces the sections with that file under the Inspector's own header, with **Back** to the section it came from, so a review never covers the transcript.
 - **The task list is one line until opened** (`TaskListCard`, for Claude's Tasks card and a Codex plan alike): the current step, failures and the done count. Opened, it is at most 16rem tall and scrolls inside itself, starting at the current step, so a long plan never pushes the conversation away.
 - **There is no numbered per-entry caption.** A row's own header (a tool row already states its file or command) carries it. `SectionCaption` (`ui/plate.tsx`) is for panel headers; its `fact` is optional because inventing a number would be worse than omitting it.
 - **`src/client/app/transcriptSpacing.ts` owns the rhythm.** Each gap is padding under the row above, chosen from the tones of the two rows, from 0 to 28px; the widest is the one before a user prompt. Never add a margin inside a row to space it.
@@ -362,7 +368,7 @@ State is carried by the **shape of a drawn mark**, not by hue. A dot that change
 - **Geometry is data, not drawing.** The strokes live in `stateMarkStrokes` so the four silhouettes cannot drift apart across components. A component that hand-rolls its own path is a mark that will diverge.
 - **A mark never ships without its word.** `StateMarkLabel` pairs shape with a label; colour is allowed to agree and never to decide.
 - **These marks are static; no pulse, no glow.** They also stand for resting facts such as Online and Enabled, so motion would claim work that is not happening. A session's own status is the exception below.
-- **A session's status icon moves while the session is live** (`SessionStatus`, the sidebar row and the attention queue, through `statusMotionClass`). Starting and running turn the ring; "Needs you" beats; idle and failed are still. The word stays beside the icon, or in the row's hint and accessible name in the sidebar, so nothing is lost when motion is off. A count of zero is not live: pass `live={false}`.
+- **A session's status icon moves while the session is live** (`SessionStatus`, the sidebar row, through `statusMotionClass`). Starting and running turn the ring; "Needs you" beats; idle and failed are still. The word stays beside the icon, or in the row's hint and accessible name in the sidebar, so nothing is lost when motion is off. A count of zero is not live: pass `live={false}`.
 - **A session row and tab badge** (`ui/session-mark.tsx`) shows the Claude process, not the turn: filled (active), half (warming), ring (idle), dashed (cooling down). Its tooltip carries the word.
 - **A session's recent turns reduce to one sigil** (`ui/reduction.tsx`, in the chat header while a turn runs, and in Session activity): one tick per turn for the last eight, height from that turn's duration, the running turn doubled and coral. Deterministic and drawn from real turn data — never ornament, and never drawn from anything but measured durations.
 
@@ -382,7 +388,14 @@ A second surface in the same world: one 460×700 window and a tray icon, built f
 
 ### Responsive and performance contracts
 
-- **Mobile navigation:** at 800px and narrower the rail is a 250px modal drawer (`RAIL_DRAWER_MAX_WIDTH`). It traps focus, isolates the application outlet with `inert`, closes on Escape, and restores focus to the control that opened it.
+- **Mobile navigation:** at 800px and narrower the rail is a modal drawer that takes the viewport width less a 56px strip of the page, never under 250px or over 320px (`railDrawerWidth`). It traps focus, isolates the application outlet with `inert`, closes on Escape, and restores focus to the control that opened it.
+- **Phone layout (580px and narrower):** six rules, pinned at 360px by `e2e/phone-layout.pw.ts`.
+  1. *Name the place once, in full.* The header shows the active destination whole on one line; parent crumbs fold to their icon or drop out first, and the session status folds to its state mark.
+  2. *Stack, don't squeeze.* A title wraps to two lines before it truncates. Status, badges and row actions move to a second line or the row's far edge instead of narrowing the title.
+  3. *Break at words, scroll what cannot break.* An identifier moves whole to the next line (`wrap-anywhere` or `break-words`, never `break-all`). A table keeps columns at least 160px wide and scrolls sideways; a code block scrolls and reserves room for its copy button.
+  4. *The screen is the page.* Nothing is pinned to the viewport except navigation and the composer; the settings machine footer scrolls with the content.
+  5. *Floors.* Text is at least 12px, inputs 16px, touch targets 44px.
+  6. *Nothing ends silently.* Cut text carries an ellipsis and the full value is one tap away; a label inside a control never wraps.
 - **Mobile settings:** below `md`, settings use a sticky labeled section selector. When the composer itself is narrow, its preference controls fold behind one trigger that shows the provider's icon and the model and opens the **Chat settings** dialog; closing it restores focus to that trigger.
 - **Interaction targets:** coarse-pointer controls are at least 44×44 px. Dense desktop icon controls are at least 32×32 px, except the 28 px rail icon buttons and inline text controls. `TOUCH_HIT_AREA` extends a small control to 44 px on a phone without changing its look.
 - **Overflow:** scrollable navigation and content expose a native scrollbar or replace overflow with a selector or sheet. Hidden-scrollbar utilities are prohibited.

@@ -246,7 +246,7 @@ export function QuickSwitcher({
   }, [setQuery])
 
   const searchLabel = scope === "archived" ? "Search archived sessions" : "Search sessions, projects and commands"
-  const placeholder = scope === "archived" ? "Search archived sessions" : "Search by session, project or command"
+  const placeholder = scope === "archived" ? "Search archived sessions" : "Session, project or command"
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -258,7 +258,7 @@ export function QuickSwitcher({
         onCloseAutoFocus={handleCloseAutoFocus}
       >
         <DialogTitleRow className="pr-[47px]">
-          <DialogTitle className="mr-auto max-w-full truncate">
+          <DialogTitle className="mr-auto max-w-full truncate max-roomy:whitespace-normal max-roomy:[overflow-wrap:anywhere]">
             {step === "projects" ? "Search sessions" : `Sessions in ${projectName}`}
           </DialogTitle>
           {step === "projects" ? (
