@@ -8,6 +8,19 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.158.0](https://github.com/cuongtranba/kanna/compare/v1.157.1...v1.158.0) (2026-12-31)
+
+
+### Features
+
+* **antigravity:** offer Gemini Helium and Gemini 4 Neon in the model picker ([245a8a0](https://github.com/cuongtranba/kanna/commit/245a8a07ca35d9cd38d0b2183123346a8d87a468)), refs [#1950](https://github.com/cuongtranba/kanna/issues/1950)
+
+
+### Bug Fixes
+
+* **client:** make every view readable on a phone ([#1957](https://github.com/cuongtranba/kanna/issues/1957)) ([772be52](https://github.com/cuongtranba/kanna/commit/772be528188d33f31e8f32e905ce4ede01822681))
+* **cloud:** answer the permission prompts of a cloud session from Kanna ([#1966](https://github.com/cuongtranba/kanna/issues/1966)) ([e29ecc2](https://github.com/cuongtranba/kanna/commit/e29ecc2daab881a6f076e0ce51fcda6dffdfd3c3))
+
 ## [1.157.1](https://github.com/cuongtranba/kanna/compare/v1.157.0...v1.157.1) (2026-12-30)
 
 
