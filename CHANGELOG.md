@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.160.0](https://github.com/cuongtranba/kanna/compare/v1.159.0...v1.160.0) (2026-12-31)
+
+
+### Features
+
+* **client:** group the chat header and drop the resting status ([#1971](https://github.com/cuongtranba/kanna/issues/1971)) ([ca55581](https://github.com/cuongtranba/kanna/commit/ca555819914d5eb73763f93fd6eb7fefa704a51c))
+* **inspector:** review a file as its rendered preview or its source ([#1974](https://github.com/cuongtranba/kanna/issues/1974)) ([10cade6](https://github.com/cuongtranba/kanna/commit/10cade6a2bb219afd9889b976b109f83146094a5))
+
 ## [1.159.0](https://github.com/cuongtranba/kanna/compare/v1.158.2...v1.159.0) (2026-12-31)
 
 
