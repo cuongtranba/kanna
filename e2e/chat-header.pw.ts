@@ -34,55 +34,43 @@ async function openChat(page: Page, title: string) {
 }
 
 
-async function expectReadable(page: Page, text: string, viewportWidth: number) {
-  const label = page.getByText(text, { exact: true }).filter({ visible: true }).first()
-  await expect(label).toBeVisible()
-  const fit = await label.evaluate((element) => {
-    const box = element.getBoundingClientRect()
-    let clipped = false
-    for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
-      const style = getComputedStyle(ancestor)
-      if (style.overflow === "visible" && style.overflowX === "visible") continue
-      const clip = ancestor.getBoundingClientRect()
-      if (box.left < clip.left - 1 || box.right > clip.right + 1) clipped = true
-    }
-    return { overflows: element.scrollWidth > element.clientWidth + 1, clipped, right: box.right }
-  })
-  expect(fit.overflows).toBe(false)
-  expect(fit.clipped).toBe(false)
-  expect(fit.right).toBeLessThanOrEqual(viewportWidth)
-}
-
-async function toggleSilence(page: Page, name: string) {
+async function setSilenced(page: Page, silenced: boolean) {
   const navbar = page.locator("[data-chat-navbar]").filter({ visible: true })
-  const next = name === "Silence notifications" ? "Unsilence notifications" : "Silence notifications"
-  const direct = navbar.getByRole("button", { name }).filter({ visible: true })
-  if ((await direct.count()) === 1) {
-    await direct.click()
-    await expect(navbar.getByRole("button", { name: next }).filter({ visible: true })).toHaveCount(1)
+  const note = navbar.getByRole("button", { name: "Unsilence notifications" }).filter({ visible: true })
+  if (!silenced) {
+    await note.click()
+    await expect(note).toHaveCount(0)
     return
   }
   await navbar.getByRole("button", { name: "More actions" }).filter({ visible: true }).click()
-  await page.getByRole("menuitem", { name }).click()
-  await navbar.getByRole("button", { name: "More actions" }).filter({ visible: true }).click()
-  await expect(page.getByRole("menuitem", { name: next })).toBeVisible()
-  await page.keyboard.press("Escape")
+  await page.getByRole("menuitem", { name: "Silence notifications" }).click()
+  await expect(note).toHaveCount(1)
+}
+
+async function expectNoRestingStatus(page: Page) {
+  const navbar = page.locator("[data-chat-navbar]").filter({ visible: true })
+  await expect(navbar.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible()
+  await expect(navbar.locator("[data-session-status]")).toHaveCount(0)
+  await expect(navbar.getByText("Idle", { exact: true })).toHaveCount(0)
 }
 
 for (const width of [390, 767, 768, 1440]) {
   for (const title of [SHORT_TITLE, LONG_TITLE]) {
-    test(`at ${width} px the chat header shows the whole session status for "${title.slice(0, 24)}…" with silencing still reachable`, async ({ page }) => {
+    test(`at ${width} px the chat header shows no status for the resting chat "${title.slice(0, 24)}…", and silencing from More actions shows a Silenced note that unsilences`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       await openChat(page, title)
-      await expectReadable(page, "Idle", width)
+      await expectNoRestingStatus(page)
       const navbar = page.locator("[data-chat-navbar]").filter({ visible: true })
       for (const button of await navbar.getByRole("button").filter({ visible: true }).all()) {
         const box = await button.boundingBox()
         expect(box && box.x + box.width).toBeLessThanOrEqual(width)
       }
-      await toggleSilence(page, "Silence notifications")
-      await expect(navbar.getByText("Idle", { exact: true }).filter({ visible: true })).toHaveCount(1)
-      await toggleSilence(page, "Unsilence notifications")
+      await setSilenced(page, true)
+      for (const button of await navbar.getByRole("button").filter({ visible: true }).all()) {
+        const box = await button.boundingBox()
+        expect(box && box.x + box.width).toBeLessThanOrEqual(width)
+      }
+      await setSilenced(page, false)
     })
   }
 }
@@ -99,7 +87,7 @@ for (const width of [651, 680, 720, 768, 800]) {
   test(`at ${width} px the chat header keeps the project name readable with 9px between its items, shows the Home crumb's label at the prototype's 34px height while it still takes a 44 px tap, and every control is reachable`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
     await openChat(page, SHORT_TITLE)
-    await expectReadable(page, "Idle", width)
+    await expectNoRestingStatus(page)
     const header = page.locator("[data-chat-navbar] header").filter({ visible: true })
     const layout = await header.evaluate((element) => {
       const project = element.querySelector("nav [aria-current=page] [data-active-destination]")
@@ -126,7 +114,7 @@ for (const width of [651, 680, 720, 768, 800]) {
   })
 }
 
-test("at 390 px the chat header shows the Home crumb's label beside a readable project name and the whole session status, and Public link and Inspector move into More actions: Public link opens the share popover under the menu button with focus inside, and Escape hands focus back to it", async ({ page }) => {
+test("at 390 px the chat header shows the Home crumb's label beside a readable project name and no resting status, and Public link and Inspector move into More actions: Public link opens the share popover under the menu button with focus inside, and Escape hands focus back to it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await openChat(page, SHORT_TITLE)
   const header = page.locator("[data-chat-navbar] header").filter({ visible: true })
@@ -137,7 +125,7 @@ test("at 390 px the chat header shows the Home crumb's label beside a readable p
   await takesTapsAtEdges(home)
   const project = crumbs.locator("[data-active-destination]")
   expect(await project.evaluate((label) => label.getBoundingClientRect().width)).toBeGreaterThanOrEqual(64)
-  await expectReadable(page, "Idle", 390)
+  await expectNoRestingStatus(page)
   await expect(header.getByRole("button", { name: "Public link" })).toHaveCount(0)
   await expect(header.getByRole("button", { name: /^Inspector/ })).toHaveCount(0)
 

@@ -19,9 +19,18 @@ export function branchLabel({
   branchName,
   homeDir,
 }: BranchLabelInput): string | null {
-  if (!hasGitRepo) return "Setup Git"
-  if (gitStatus === "unknown") return null
+  const branch = checkoutLabel({ hasGitRepo, gitStatus, branchName })
+  if (branch === null || !hasGitRepo) return branch
   const path = localPath ? displayPath(localPath, homeDir) : ""
-  const branch = branchName ?? "Detached HEAD"
   return path ? `${path} · ${branch}` : branch
+}
+
+export function checkoutLabel({
+  hasGitRepo = true,
+  gitStatus = "unknown",
+  branchName,
+}: Pick<BranchLabelInput, "hasGitRepo" | "gitStatus" | "branchName">): string | null {
+  if (!hasGitRepo) return "Set up Git"
+  if (gitStatus === "unknown") return null
+  return branchName ?? "Detached HEAD"
 }

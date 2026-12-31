@@ -114,11 +114,24 @@ The tab strip becomes one header: the menu button that opens the sidebar,
 the name of the tab you are on, and a switcher that lists every open tab
 by its full name, where you can switch to or close any of them.
 
-The chat header keeps the session status readable at any width. When the
-header is narrow, the share and notification controls fold into **More actions**
-and the timing details drop out before the status word ever shortens. The
-session's total time shows beside the status only when it differs from the
-time in the current status, so the same duration never appears twice.
+The chat header reads in three groups. On the left is where you are: the
+project and, beside it, the branch of its checkout, or **Set up Git** when the
+folder has no repository. In the middle are this chat's own controls: **Open**,
+the terminal and Inspector toggles, and **More actions**, which holds
+**Public link**, **Silence notifications** and **Session activity**. On the
+right, behind a divider, are **New chat** and the **Needs you** bell, which
+shows how many sessions are waiting.
+
+A resting chat shows no status in the header; the sidebar already marks every
+session's state. While a chat is starting, running or waiting for you, the
+header shows the state and the time in it, and a failed chat shows **Failed**.
+Select the state to open **Session activity**, which lists the turn chart, the
+last turn, and the totals for running, waiting and idle time. A silenced chat
+shows a **Silenced** note beside the state; select it to turn notifications
+back on.
+
+When the header is narrow, every tool folds into **More actions** in one step,
+so no control moves to a different place as the window resizes.
 
 Below it, the session's project, title and **Conversation**, **Changes** and
 **Activity** tabs stay in place while you scroll, so you can switch view or pin

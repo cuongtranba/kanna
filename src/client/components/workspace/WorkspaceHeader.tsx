@@ -16,6 +16,7 @@ export interface WorkspaceCrumb {
 
 export interface WorkspaceHeaderProps {
   readonly crumbs: readonly WorkspaceCrumb[]
+  readonly context?: ReactNode
   readonly trailing?: ReactNode
   readonly className?: string
 }
@@ -98,7 +99,7 @@ function CrumbItem({ crumb, current, iconOnlyWhenNarrow, besideMenu, besideSepar
   )
 }
 
-export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeaderProps) {
+export function WorkspaceHeader({ crumbs, context, trailing, className }: WorkspaceHeaderProps) {
   const accessory = useContext(WorkspaceHeaderAccessory)
   const roomy = useViewportStore(selectRoomyViewport)
   const foldParents = roomy ? "" : "@max-lg:hidden"
@@ -121,6 +122,7 @@ export function WorkspaceHeader({ crumbs, trailing, className }: WorkspaceHeader
           )
         })}
       </nav>
+      {context}
       <div className="ml-auto flex basis-0 grow items-center justify-end gap-[9px] max-gallery:gap-1">
         {trailing}
         {accessory}

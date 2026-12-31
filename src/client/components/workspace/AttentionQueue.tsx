@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import type { SidebarData } from "#shared/types.ts"
 import { sessionIndexOf, sessionsInFilter, type SessionEntry } from "#client/lib/sessionIndex.ts"
 import { statusLabel, statusMotionClass } from "#client/lib/statusLabel.ts"
 import { cn } from "#client/lib/utils.ts"
@@ -51,12 +52,18 @@ function AttentionList({ onOpenChat }: { onOpenChat: (chatId: string) => void })
   )
 }
 
+function selectWaitingCount(state: { sidebarData: SidebarData }): number {
+  return sessionsInFilter(sessionIndexOf(state.sidebarData).sessions, "needs_you").length
+}
+
 export function AttentionBell({ className, onOpenChat }: AttentionBellProps) {
+  const waitingCount = useKannaStateStore(selectWaitingCount)
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <button type="button" aria-label="Attention queue" className={className}>
+        <button type="button" aria-label={waitingCount > 0 ? `Attention queue, ${String(waitingCount)} waiting` : "Attention queue"} className={className}>
           <WorkspaceIcon name="bell" />
+          {waitingCount > 0 ? <span aria-hidden className="shrink-0 text-xs font-[550] tabular-nums text-foreground">{waitingCount}</span> : null}
         </button>
       </DialogTrigger>
       <DialogContent backdropBlur="dim-layer" aria-describedby={undefined} focusCloseOnOpen className={QUEUE_DIALOG_CLASS}>

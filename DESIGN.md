@@ -319,7 +319,8 @@ Content is flat. Inside a surface, depth comes from spacing, a 1px border and a 
 - **Rail** (`KannaSidebar`): `--shell` background, 13px headings, 9px-cornered rows at least 37px tall (`rail/railButton.ts`). A session row is one line: a 16px state icon (pinned, running, waiting, done), the title, then badges. The icon changes shape with the state; the elapsed time is in its tooltip.
 - **Active state:** the row fills with `--selected`, weight steps to 550. No left-border stripe.
 - **Tab strip** (`PaneTabStrip`): on the shell, one 1px bottom border, `SHELL_TOP_BAND_CLASS` tall.
-- **Header** (`WorkspaceHeader`): 58px, no border. A breadcrumb on the left; the page's own controls and the **Needs you** bell on the right. Tooltips use the project `Tooltip` component, **never** native `title`.
+- **Header** (`WorkspaceHeader`): 58px, no border. A breadcrumb on the left; the page's own controls and the **Needs you** bell on the right, which shows the count of waiting sessions. Tooltips use the project `Tooltip` component, **never** native `title`.
+- **Chat header** (`ChatNavbar`): three groups. Where you are: the breadcrumb, then the branch as a quiet mono button (or "Set up Git"). This chat: its state, one outlined **Open** button, the terminal and Inspector toggles, and **More actions**. Everywhere: **New chat** and the bell, behind a 1px divider. A resting chat draws no state at all, neither mark nor word; a state appears only when there is one to report, and the same holds for the **Silenced** note. Rare actions (Public link, Silence notifications, Session activity) live in More actions. Below `@2xl` of header width every tool folds into More actions in one step.
 
 ### Lists (chat transcripts, sidebar, background tasks)
 
@@ -363,7 +364,7 @@ State is carried by the **shape of a drawn mark**, not by hue. A dot that change
 - **These marks are static; no pulse, no glow.** They also stand for resting facts such as Online and Enabled, so motion would claim work that is not happening. A session's own status is the exception below.
 - **A session's status icon moves while the session is live** (`SessionStatus`, the sidebar row and the attention queue, through `statusMotionClass`). Starting and running turn the ring; "Needs you" beats; idle and failed are still. The word stays beside the icon, or in the row's hint and accessible name in the sidebar, so nothing is lost when motion is off. A count of zero is not live: pass `live={false}`.
 - **A session row and tab badge** (`ui/session-mark.tsx`) shows the Claude process, not the turn: filled (active), half (warming), ring (idle), dashed (cooling down). Its tooltip carries the word.
-- **A session's recent turns reduce to one sigil** (`ui/reduction.tsx`, in the chat header): one tick per turn for the last eight, height from that turn's duration, the running turn doubled and coral. Deterministic and drawn from real turn data — never ornament, and never drawn from anything but measured durations.
+- **A session's recent turns reduce to one sigil** (`ui/reduction.tsx`, in the chat header while a turn runs, and in Session activity): one tick per turn for the last eight, height from that turn's duration, the running turn doubled and coral. Deterministic and drawn from real turn data — never ornament, and never drawn from anything but measured durations.
 
 ### Terminal pane (signature component)
 
