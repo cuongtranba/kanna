@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.158.1](https://github.com/cuongtranba/kanna/compare/v1.158.0...v1.158.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **composer:** keep Dictate's phone hit area off its neighbours ([#1964](https://github.com/cuongtranba/kanna/issues/1964)) ([e13ad56](https://github.com/cuongtranba/kanna/commit/e13ad568e364aff83f9affa34c1ad4cf7e895e62))
+
 ## [1.158.0](https://github.com/cuongtranba/kanna/compare/v1.157.1...v1.158.0) (2026-12-31)
 
 
