@@ -60,10 +60,10 @@ back**. Once you answer, it goes first in line.
 
 - Every slot it may use is taken.
 - Its provider is at its limit, or is not allowed in that environment.
-- Another run works in the same folder. Two runs never work in one folder at the
-  same time, even when slots are free.
 - Its provider reached its quota, or the percentage where you pause automatic
   runs. Kanna shows the start time when the provider reports it.
+
+A run never waits because another run works in its folder.
 
 The line survives a restart of Kanna.
 
@@ -76,7 +76,13 @@ from the last commit: uncommitted files and ignored folders such as
 and webhook chats stay in the project folder, and so does a project in a
 subfolder that is not committed yet.
 
-With **The project folder**, chats share the folder and take turns.
+With **The project folder**, chats share the folder and work at the same time.
+
+Chats that share a folder can overwrite each other's files or switch each
+other's branch. While another chat works in the same folder, a warning above the
+composer of both chats names it. The warning goes away when the other chat stops.
+Kanna does not prevent the conflict: use a worktree per chat for work that edits
+the same files.
 
 ## Environment variables
 

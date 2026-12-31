@@ -126,12 +126,13 @@ calling these tools.
 - **Slot model:** there is no subagent pool. Each active turn (`spawnRun` turn 1,
   and each `sendToLiveRun`) is an ordinary automatic run: it takes a slot of its
   run environment from `RunScheduler.acquire` and releases it after. A parent
-  waiting on a subagent gives up its own slot and folder (`whileRunBlocked`) and
+  waiting on a subagent gives up its own slot (`whileRunBlocked`) and
   is first in line when the last one ends, so one slot is enough at any depth. An
   idle live session holds no slot; `KANNA_SUBAGENT_MAX_LIVE` bounds processes.
-- **One folder, one run:** two runs never work in the same folder. Subagents that
-  should work at the same time each need `delegate_subagent({ worktree })`, a
-  worktree of the same repository; without it they take turns.
+- **Shared folders:** runs in one folder work at the same time, and
+  `runsSnapshot()` names the other chats there in `sharesFolderWith`. Subagents
+  that edit files in parallel each need `delegate_subagent({ worktree })`, a
+  worktree of the same repository; without it they can overwrite each other.
 - **Lifecycle bounds:** idle sessions are auto-closed after
   `KANNA_SUBAGENT_IDLE_TIMEOUT_MS` (default 300000), reset on each turn. Live
   process count is capped per chat by `KANNA_SUBAGENT_MAX_LIVE` (default 5) —

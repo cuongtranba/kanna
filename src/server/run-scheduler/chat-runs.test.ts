@@ -122,6 +122,31 @@ describe("chat runs", () => {
     }
   })
 
+  test("chats in one folder work at the same time and each names the other until it stops", async () => {
+    const store = await openStore(new InMemoryStorageBackend())
+    const project = await store.openProject("/tmp/runs-shared")
+    const first = (await store.createChat(project.id)).id
+    const second = (await store.createChat(project.id)).id
+    const [elsewhere] = await openChats(store, "elsewhere")
+    const { coordinator, send } = startKanna(store, {
+      getAppSettingsSnapshot: () => ({ runEnvironments: [{ ...ONE_SLOT, slots: 3 }] }),
+    })
+    const sharing = () =>
+      Object.fromEntries(coordinator.placement.runsSnapshot().running.map((run) => [run.chatId, run.sharesFolderWith]))
+    try {
+      await send(first, "work")
+      await send(second, "work beside it")
+      await send(elsewhere, "work in another folder")
+      expect(sharing()).toEqual({ [first]: [second], [second]: [first], [elsewhere]: [] })
+
+      await coordinator.cancel(first)
+      await waitFor(() => !coordinator.hasActiveTurn(first))
+      expect(sharing()).toEqual({ [second]: [], [elsewhere]: [] })
+    } finally {
+      await coordinator.dispose()
+    }
+  })
+
   test("a chat that asks a question lets another chat work until it is answered", async () => {
     const store = await openStore(new InMemoryStorageBackend())
     const [asking, other] = await openChats(store, "asking", "other")

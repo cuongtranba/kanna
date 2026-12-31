@@ -18,7 +18,7 @@ const InputSchema = z.object({
     "Launch the subagent without blocking your turn. Returns immediately with {status:'async_launched', run_id}; the subagent's final reply is delivered back to you as a new turn when it finishes. Use for long jobs you don't need to wait on. Mutually exclusive with keep_alive.",
   ),
   worktree: z.string().min(1).optional().describe(
-    "Absolute path of a git worktree of this project for the run to work in. Two runs never work in one folder at the same time, so subagents that should work in parallel each need their own; without it a run uses this chat's folder and waits until that folder is free.",
+    "Absolute path of a git worktree of this project for the run to work in. Without it a run works in this chat's folder, at the same time as any other run there, so subagents that edit files in parallel each need their own or they overwrite each other's changes.",
   ),
 })
 

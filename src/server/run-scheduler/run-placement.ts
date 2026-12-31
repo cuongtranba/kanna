@@ -11,7 +11,7 @@ import type { CloudRuns } from "#server/cloud-runs/cloud-runs.ts"
 import type { EventStore } from "#server/event-store.ts"
 import { askInChat, type PendingToolSlots } from "#server/pending-tool-slot.ts"
 import { chatEnvironment, chatRun } from "#server/run-scheduler/chat-runs.ts"
-import type { LiveRun, RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
+import type { LiveRun, OccupiedSlot, RunScheduler } from "#server/run-scheduler/run-scheduler.ts"
 import type { RunQuotas } from "#server/run-quotas/run-quotas.ts"
 import type { RunQuotasSnapshot, RunsSnapshot } from "#shared/run-environments/runs-snapshot.ts"
 
@@ -132,6 +132,12 @@ async function followCloudSessions(placed: () => PlacedChats, signal: AbortSigna
   }
 }
 
+function chatsInFolderOf(run: OccupiedSlot, running: readonly OccupiedSlot[]): string[] {
+  if (run.folder === null) return []
+  const beside = running.filter((other) => other.folder === run.folder && other.chatId !== run.chatId)
+  return [...new Set(beside.map((other) => other.chatId))]
+}
+
 export interface ChatPlacement {
   beginShutdown(): string[]
   runsSnapshot(): RunsSnapshot
@@ -160,7 +166,7 @@ export function createChatPlacement(chats: () => PlacedChats): ChatPlacement {
       const running = runs.runningRuns()
       const started = new Set(running.map((run) => run.runId))
       return {
-        running: running.map((run) => ({ ...row(run), slot: run.slot, startedAt: run.startedAt })),
+        running: running.map((run) => ({ ...row(run), slot: run.slot, startedAt: run.startedAt, sharesFolderWith: chatsInFolderOf(run, running) })),
         waiting: [
           ...runs.blockedRuns().map((run) => ({ ...row(run), resuming: true, reason: run.reason, startsAt: null })),
           ...runs.waitingRuns().filter((run) => !started.has(run.runId)).map((run) => ({ ...row({ ...run, folder: null }), resuming: run.resuming, reason: run.reason, startsAt: run.startsAt })),

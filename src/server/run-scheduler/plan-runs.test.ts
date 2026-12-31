@@ -98,12 +98,12 @@ describe("planRuns", () => {
     expect(result.admitted).toEqual([{ runId: "mine", slot: "kept" }])
   })
 
-  test("two runs never share a working folder even with free slots", () => {
+  test("a run does not wait for another run in the same folder while a slot is free", () => {
     const result = plan({
-      waiting: [waiting("a", { folder: "/repo" }), waiting("b", { folder: "/repo", origin: "user", since: 1 })],
+      running: [running("busy", { folder: "/repo" })],
+      waiting: [waiting("cron", { folder: "/repo", origin: "cron" })],
     })
-    expect(result.admitted.map((run) => run.runId)).toEqual(["b"])
-    expect(result.waiting).toEqual([{ runId: "a", reason: { kind: "folder_busy", heldByChatId: "chat-b" }, startsAt: null }])
+    expect(result).toEqual({ admitted: [{ runId: "cron", slot: "shared" }], waiting: [] })
   })
 
   test("a quota over its threshold holds automatic runs until the reset and lets typed chats through", () => {
