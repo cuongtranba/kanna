@@ -38,7 +38,7 @@ test("a server restart and reconnect replay no chat sound for replies already un
     const first = String((await command(page, "first", { type: "chat.create", projectId })).chatId ?? "")
     const second = String((await command(page, "second", { type: "chat.create", projectId })).chatId ?? "")
     await page.goto(`${boot.baseUrl}/chat/${viewing}`)
-    await expect(page.getByRole("textbox", { name: "Chat input" })).toBeVisible()
+    await expect(page.getByRole("textbox", { name: "Session input" })).toBeVisible()
     expect(await soundsPlayed(page)).toBe(0)
 
     await command(page, "send-first", { type: "chat.send", chatId: first, content: "Summarize the release notes" })
@@ -50,7 +50,7 @@ test("a server restart and reconnect replay no chat sound for replies already un
       boot = await boot.restart({ agent: "fixture" })
       await expect.poll(() => socketsOpened).toBeGreaterThan(socketsBefore)
       await expect(page.getByRole("status").filter({ hasText: "Reconnecting to Kanna" })).toHaveCount(0, { timeout: 30_000 })
-      await expect(page.getByRole("textbox", { name: "Chat input" })).toBeVisible()
+      await expect(page.getByRole("textbox", { name: "Session input" })).toBeVisible()
       const probeTitle = `Reconnect probe ${String(restart + 1)}`
       await command(page, `probe-${String(restart)}`, { type: "chat.rename", chatId: viewing, title: probeTitle })
       await expect(page.locator("[data-sidebar]").getByText(probeTitle)).toBeVisible()

@@ -218,7 +218,7 @@ test("importing a live Claude session again keeps it followed, and a session tak
 
     await page.goto(`${boot.baseUrl}/chat/${chatIds[1]}`)
     await expect(following).toHaveCount(1)
-    await page.getByRole("textbox", { name: "Chat input" }).click()
+    await page.getByRole("textbox", { name: "Session input" }).click()
     await page.keyboard.type("Take over this session")
     await page.keyboard.press("Enter")
     await expect(page.getByText("Fixture agent reply: Take over this session")).toBeVisible()

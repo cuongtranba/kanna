@@ -12,7 +12,7 @@ export function SubagentScopeFields(props: {
     <>
       <FormRow
         label="Working directory"
-        hint="Optional. Relative to the parent chat cwd. Restricts the subagent's filesystem access to this subtree."
+        hint="Optional. Relative to the parent session's working directory. Restricts the subagent's filesystem access to this subtree."
       >
         <Input
           data-testid="subagent-form-working-dir"
@@ -27,7 +27,7 @@ export function SubagentScopeFields(props: {
 
       <FormRow
         label="Allowed paths"
-        hint="Optional. Newline-separated, relative to the parent chat cwd. When set, file tools can only read/write inside these roots."
+        hint="Optional. Newline-separated, relative to the parent session's working directory. When set, file tools can only read/write inside these roots."
       >
         <Textarea
           data-testid="subagent-form-allowed-paths"

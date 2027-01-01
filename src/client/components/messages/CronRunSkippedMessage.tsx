@@ -23,11 +23,11 @@ export function CronRunSkippedMessage({ message }: Props) {
 function describeSkip(reason: TranscriptMessageOf<"cron_run_skipped">["reason"]): string {
   switch (reason) {
     case "chat_busy":
-      return "chat was busy"
+      return "session was busy"
     case "previous_run_active":
       return "previous run still running"
     case "background_work_pending":
-      return "chat was waiting on background work"
+      return "session was waiting on background work"
     case "server_offline":
       return "missed while the server was offline"
   }

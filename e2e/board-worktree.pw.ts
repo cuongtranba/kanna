@@ -97,18 +97,18 @@ test("Start work makes each card's worktree beside its own checkout, even when t
   expect(alphaWorktree.startsWith(join(home, "work/alpha/.kanna-worktrees/kanna-app/"))).toBe(true)
   expect(worktrees(betaRepo)).toEqual([betaRepo])
   const recent = page.getByRole("region", { name: "Recent sessions" })
-  await expect(recent.getByRole("button", { name: /^(?!(Fork|Archive) chat: ).*Work on this card: Rename the rail .*kanna-app · alpha/ })).toHaveCount(1)
+  await expect(recent.getByRole("button", { name: /^(?!(Fork|Archive) session: ).*Work on this card: Rename the rail .*kanna-app · alpha/ })).toHaveCount(1)
 
   await startWork(page, `${boot.baseUrl}/boards/${betaId}/${betaBoard}`, BETA_CARD)
   await expect.poll(() => worktrees(betaRepo).length).toBe(2)
   const betaWorktree = worktrees(betaRepo).find((path) => path !== betaRepo) ?? ""
   expect(betaWorktree.startsWith(join(home, "work/beta/.kanna-worktrees/kanna-app/"))).toBe(true)
   expect(worktrees(alphaRepo)).toHaveLength(2)
-  await expect(recent.getByRole("button", { name: /^(?!(Fork|Archive) chat: ).*Work on this card: Ship the rail .*kanna-app · beta/ })).toHaveCount(1)
+  await expect(recent.getByRole("button", { name: /^(?!(Fork|Archive) session: ).*Work on this card: Ship the rail .*kanna-app · beta/ })).toHaveCount(1)
 
   await page.goto(`${boot.baseUrl}/boards/${alphaId}/${alphaBoard}`)
   await page.getByRole("button", { name: new RegExp(ALPHA_CARD) }).first().click()
-  await expect(page.locator('[aria-label="Card detail"]').getByRole("button", { name: "Open chat" })).toBeVisible()
+  await expect(page.locator('[aria-label="Card detail"]').getByRole("button", { name: "Open session" })).toBeVisible()
   expect(worktrees(alphaRepo)).toHaveLength(2)
 })
 

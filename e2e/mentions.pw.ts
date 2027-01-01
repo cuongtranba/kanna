@@ -36,7 +36,7 @@ test("an @ mention picked from the project's files is sent to the agent as that 
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto(`${boot.baseUrl}/chat/${chatId}`)
-  const input = page.getByRole("textbox", { name: "Chat input" })
+  const input = page.getByRole("textbox", { name: "Session input" })
   await input.click()
   await page.keyboard.type("Check @rail-wid")
   const option = page.getByRole("listbox", { name: "Mentions" }).getByRole("option", { name: "src/rail/rail-width.ts" })

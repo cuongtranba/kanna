@@ -118,7 +118,7 @@ describe("ShareViewPage", () => {
       entries: [{ kind: "assistant_text", _id: "v1", createdAt: 1, text: reportText("sales") }],
       datasets: {},
     })
-    await waitForText(container, "not captured when the chat was shared")
+    await waitForText(container, "not captured when the session was shared")
   })
 
   test("composer is absent (no textarea, no input)", async () => {

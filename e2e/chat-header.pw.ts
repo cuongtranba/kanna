@@ -110,7 +110,7 @@ for (const width of [651, 680, 720, 768, 800]) {
       const box = await button.boundingBox()
       expect(box && box.x + box.width).toBeLessThanOrEqual(width)
     }
-    for (const name of ["Silence notifications", "Toggle terminal", "New chat"]) await expectReachable(page, name)
+    for (const name of ["Silence notifications", "Toggle terminal", "New session"]) await expectReachable(page, name)
   })
 }
 

@@ -68,7 +68,7 @@ function SessionActivityDetails({ timings, status, durationsMs }: { timings: Cha
         <ActivityRow label="Running in total">{formatCompactDuration(timings.cumulativeMs.running)}</ActivityRow>
         <ActivityRow label="Waiting for you in total">{formatCompactDuration(timings.cumulativeMs.waiting_for_user)}</ActivityRow>
         <ActivityRow label="Idle in total">{formatCompactDuration(timings.cumulativeMs.idle)}</ActivityRow>
-        <ActivityRow label="Chat created">{formatCompactDuration(timings.derivedAtMs - timings.chatCreatedAt)} ago</ActivityRow>
+        <ActivityRow label="Session created">{formatCompactDuration(timings.derivedAtMs - timings.chatCreatedAt)} ago</ActivityRow>
       </dl>
     </div>
   )

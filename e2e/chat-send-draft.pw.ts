@@ -83,7 +83,7 @@ async function routeSends(page: Page): Promise<SendLog> {
 }
 
 function composerOf(page: Page): Locator {
-  return page.getByRole("textbox", { name: "Chat input" })
+  return page.getByRole("textbox", { name: "Session input" })
 }
 
 function notSent(page: Page): Locator {

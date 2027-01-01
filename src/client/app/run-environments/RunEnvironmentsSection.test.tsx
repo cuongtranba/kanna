@@ -100,7 +100,7 @@ test("run slots accept any whole number from 1, with no upper limit", async () =
 
 test("keeping as many slots as there are is refused next to the field and nothing is saved", async () => {
   const { container, written, enter } = await open([LOCAL], LOCAL_ENVIRONMENT_ID)
-  await enter("Slots kept for your chats", "3")
+  await enter("Slots kept for your sessions", "3")
   expect(container.querySelector('[role="alert"]')?.textContent).toBe("Enter a number from 0 to 2.")
   expect(written).toEqual([])
 })

@@ -76,7 +76,7 @@ function SlotMarks({ slots, keptSlots }: Pick<RunEnvironmentPublic, "slots" | "k
         </span>
       ))}
       <span className="ml-1.5 text-13 tabular-nums text-muted-foreground">
-        {keptSlots === 0 ? `${shared} shared` : `${shared} shared, ${keptSlots} kept for your chats`}
+        {keptSlots === 0 ? `${shared} shared` : `${shared} shared, ${keptSlots} kept for your sessions`}
       </span>
     </div>
   )
@@ -142,7 +142,7 @@ function AvailabilityBlocks({ environment, update }: EnvironmentProps) {
         title="Use this environment"
         description={isDefault
           ? "The default environment is always on. Make another environment the default to turn this one off."
-          : "While it is off, no chat starts here. A chat that chose it runs in the default environment instead."}
+          : "While it is off, no session starts here. A session that chose it runs in the default environment instead."}
         action={(
           <div role="group" aria-label={`Use ${name}`}>
             <PendingSegmentedControl
@@ -157,7 +157,7 @@ function AvailabilityBlocks({ environment, update }: EnvironmentProps) {
       />
       <EnvironmentBlock
         title="Default environment"
-        description="A chat runs in the default environment unless you choose another one for it in the composer."
+        description="A session runs in the default environment unless you choose another one for it in the composer."
         action={isDefault ? (
           <span className="shrink-0 text-13 text-muted-foreground">This is the default</span>
         ) : (
@@ -176,7 +176,7 @@ function WorkingFolderBlock({ environment, update }: EnvironmentProps) {
   return (
     <EnvironmentBlock
       title="Working folder"
-      description="Chats that share a folder work at the same time and can overwrite each other's files. Kanna warns you in both chats."
+      description="Sessions that share a folder work at the same time and can overwrite each other's files. Kanna warns you in both sessions."
       action={(
         <Select
           value={environment.folderPolicy}
@@ -201,7 +201,7 @@ function RemoveEnvironmentBlock({ environment, onDelete }: { readonly environmen
   const remove = () => runPendingAction(key, async () => {
     const confirmed = await dialog.confirm({
       title: `Remove ${environment.name}?`,
-      description: "Its slots and limits are deleted. The next run of a chat that works there runs in the default environment instead.",
+      description: "Its slots and limits are deleted. The next run of a session that works there runs in the default environment instead.",
       confirmLabel: "Remove",
       confirmVariant: "destructive",
     })
@@ -214,7 +214,7 @@ function RemoveEnvironmentBlock({ environment, onDelete }: { readonly environmen
       title="Remove environment"
       description={environment.isDefault
         ? "The default environment cannot be removed. Make another environment the default first."
-        : "Chats that work here go back to the default environment."}
+        : "Sessions that work here go back to the default environment."}
       action={<Button variant="outline" size="sm" pending={pending} disabled={environment.isDefault} onClick={remove}>Remove</Button>}
     />
   )
@@ -250,11 +250,11 @@ export function RunEnvironmentPage({ environment, state }: { environment: RunEnv
       </EnvironmentBlock>
 
       <EnvironmentBlock
-        title="Slots kept for your chats"
+        title="Slots kept for your sessions"
         description="Only a message you type can use these, so it starts even when loops, scheduled runs and subagents fill the rest. Provider limits below do not apply to them."
         action={(
           <NumberField
-            label="Slots kept for your chats"
+            label="Slots kept for your sessions"
             value={keptSlots}
             range={kept}
             pendingKey={fieldKey(environment, "keptSlots")}

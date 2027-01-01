@@ -247,7 +247,7 @@ describe("CronRunSkippedMessage", () => {
     const busy = renderToStaticMarkup(
       <CronRunSkippedMessage message={{ ...base, kind: "cron_run_skipped", jobId: "cron-abc", reason: "chat_busy" }} />,
     )
-    expect(busy).toContain("chat was busy")
+    expect(busy).toContain("session was busy")
 
     const offline = renderToStaticMarkup(
       <CronRunSkippedMessage
@@ -265,7 +265,7 @@ describe("CronRunSkippedMessage", () => {
       />,
     )
     expect(burst).toContain("Cron runs skipped 9×")
-    expect(burst).toContain("chat was busy")
+    expect(burst).toContain("session was busy")
   })
 })
 

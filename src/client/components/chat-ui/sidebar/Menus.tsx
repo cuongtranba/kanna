@@ -118,7 +118,7 @@ export function ChatRowMenu({
     ...(onTogglePeerInbound
       ? [{
           id: "peer-inbound",
-          label: acceptsPeerMessages ? "Stop accepting chat messages" : "Accept messages from other chats",
+          label: acceptsPeerMessages ? "Stop accepting messages from other sessions" : "Accept messages from other sessions",
           icon: acceptsPeerMessages ? MessageSquareOff : MessageSquare,
           run: onTogglePeerInbound,
           keepsMenuOpen: true,

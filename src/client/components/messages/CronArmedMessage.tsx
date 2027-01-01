@@ -34,7 +34,7 @@ export function CronArmedMessage({ message, chatId, onRemove }: Props) {
             <span className="text-sm font-medium text-foreground">Cron job armed</span>
             <span className="font-mono text-13 text-muted-foreground">{message.jobId}</span>
             <span className="rounded-full bg-chip px-2 py-0.5 text-xs text-muted-foreground">
-              {message.mode === "inline" ? "inline · runs in this chat" : "spawn · new chat per run"}
+              {message.mode === "inline" ? "inline · runs in this session" : "spawn · new session per run"}
             </span>
           </div>
         </div>
@@ -75,7 +75,7 @@ export function CronArmedMessage({ message, chatId, onRemove }: Props) {
 
       {message.mode === "inline" ? (
         <p className="mt-2 text-13 text-muted-foreground">
-          Context is cleared before every run — this chat becomes a monitoring view.
+          Context is cleared before every run — this session becomes a monitoring view.
         </p>
       ) : null}
 

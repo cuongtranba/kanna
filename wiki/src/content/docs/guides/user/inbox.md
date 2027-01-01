@@ -13,8 +13,8 @@ needs you.
 1. The message becomes a **thread**. Messages from the same source and the same
    conversation (a Zalo `threadId`, or whatever the source's thread key names)
    stack into one thread, so a chatty contact is one row, not twenty.
-2. If the source's handler mode is **New chat** or **Run in chat**, an agent
-   reads the message first in that thread's own chat. For **New chat** the chat
+2. If the source's handler mode is **New session** or **Run in session**, an agent
+   reads the message first in that thread's own chat. For **New session** the chat
    is created on the first message, titled `<source> · <sender>`, and reused for
    every later message in the thread, so the agent keeps the conversation
    context.
@@ -137,10 +137,10 @@ the thread between the messages that arrived, ordered by time.
   conversation brings it back as unread. A toast says **Archived** (or
   **Archived N threads**) with **Undo**, which puts each thread back in the
   state and read status it had before: needs you, FYI, handled, replied or new.
-- **Open chat** jumps to the thread's chat to read the full transcript or talk
+- **Open session** jumps to the thread's chat to read the full transcript or talk
   to the agent directly.
 
-Ask agent needs a handler chat (**Run in chat** or **New chat**), so it and the
+Ask agent needs a handler chat (**Run in session** or **New session**), so it and the
 quick prompts are unavailable in **Notify** mode and on an archived thread. Send is
 unavailable only when the source has neither a reply tool nor a handler chat; the
 thread still shows what arrived.

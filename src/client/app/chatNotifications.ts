@@ -68,7 +68,7 @@ export function getNotificationTitle(sidebarData: SidebarData, inboxUnread = 0):
     return `[${count}] ${notificationHeadline("waiting_for_user", truncateTitle(waitingTitles[0]))} · ${APP_NAME}`
   }
   if (waitingTitles.length > 1) {
-    return `[${count}] ${waitingTitles.length} chats need you · ${APP_NAME}`
+    return `[${count}] ${waitingTitles.length} sessions need you · ${APP_NAME}`
   }
   return `[${count}] ${APP_NAME}`
 }

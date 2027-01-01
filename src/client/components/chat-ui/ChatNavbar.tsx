@@ -115,7 +115,7 @@ function NavbarMoreMenu({
           <>
             <ContextMenuItem disabled={newChatPending} aria-busy={newChatPending || undefined} onSelect={onNewChat}>
               {newChatPending ? <Spinner className="size-3.5" /> : <WorkspaceIcon name="plus" className="size-3.5" />}
-              <span className="text-xs font-medium">New chat</span>
+              <span className="text-xs font-medium">New session</span>
             </ContextMenuItem>
             {onToggleEmbeddedTerminal ? (
               <ContextMenuItem onSelect={onToggleEmbeddedTerminal}>
@@ -421,13 +421,13 @@ export function ChatNavbar({
             size="none"
             onClick={onNewChat}
             pending={newChatPending}
-            aria-label="New chat"
+            aria-label="New session"
             className={cn(NAV_ICON_BUTTON_CLASS, NAV_WIDE_ONLY_CLASS)}
           >
             {newChatPending ? null : <WorkspaceIcon name="plus" />}
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="bottom">New chat</TooltipContent>
+        <TooltipContent side="bottom">New session</TooltipContent>
       </Tooltip>
     </>
   )

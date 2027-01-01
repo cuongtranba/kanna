@@ -270,7 +270,7 @@ test("an MCP-backed view asks before calling a tool that is not read-only, then 
     elements: { kpi: { type: "FinancialMetric", props: { dataset: "deals", metric: "total" } } },
   })), host)
 
-  await click(await waitFor(() => buttonNamed(container, "Allow for this chat"), "the approval prompt"))
+  await click(await waitFor(() => buttonNamed(container, "Allow for this session"), "the approval prompt"))
   await waitFor(() => (container.textContent?.includes("42") ? true : null), "the approved data")
   expect(log.approved).toEqual(["books/report"])
 })

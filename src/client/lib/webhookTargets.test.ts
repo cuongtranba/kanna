@@ -32,8 +32,8 @@ test("a target is described by its project and chat names, and a vanished one sa
   const targets = listInboundTargets(SIDEBAR)
   const base = { id: "h", name: "n", enabled: true, kind: "generic" as const, template: "t", createdAt: 1, updatedAt: 1 }
   expect(describeWebhookTarget({ ...base, mode: "inline", chatId: "chat-1" }, targets)).toBe("kanna / Fix CI")
-  expect(describeWebhookTarget({ ...base, mode: "spawn", projectId: "project-1" }, targets)).toBe("New chat in kanna")
-  expect(describeWebhookTarget({ ...base, mode: "notify", chatId: "gone" }, targets)).toBe("Chat no longer available")
+  expect(describeWebhookTarget({ ...base, mode: "spawn", projectId: "project-1" }, targets)).toBe("New session in kanna")
+  expect(describeWebhookTarget({ ...base, mode: "notify", chatId: "gone" }, targets)).toBe("Session no longer available")
 })
 
 test("projects and chats carry the project path as a searchable hint", () => {

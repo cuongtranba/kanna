@@ -120,7 +120,7 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
     await command(page, "rename-" + refineTitle, { type: "chat.rename", chatId: refineId, title: refineTitle })
     chats[refineTitle] = refineId
     await page.goto(baseUrl + "/chat/" + refineId)
-    await page.getByRole("textbox", { name: "Chat input" }).click()
+    await page.getByRole("textbox", { name: "Session input" }).click()
     await page.keyboard.type(refineQ)
     await page.keyboard.press("Enter")
     await page.getByText(refineScenario.reply ?? "", { exact: true }).first().waitFor({ state: "attached", timeout: 30_000 })
@@ -140,7 +140,7 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
     }
     const cronChat = chats[LIVE[1]?.[0] ?? ""] ?? ""
     await page.goto(baseUrl + "/chat/" + cronChat)
-    await page.getByRole("textbox", { name: "Chat input" }).waitFor({ state: "visible" })
+    await page.getByRole("textbox", { name: "Session input" }).waitFor({ state: "visible" })
     for (const [instruction, schedule] of CRON_JOBS) await command(page, "arm-" + instruction, { type: "chat.send", chatId: cronChat, content: "/cron " + instruction + " inline " + schedule, provider: "claude" })
     await until(async () => (await page.getByText("Fixture agent reply:").count()) >= CRON_JOBS.length, 30_000, "cron replies").catch(() => undefined)
     await page.goto(baseUrl + "/cron")
@@ -160,7 +160,7 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
     await command(page, "rename-" + REVIEW[0], { type: "chat.rename", chatId: reviewId, title: REVIEW[0] })
     chats[REVIEW[0]] = reviewId
     await page.goto(baseUrl + "/chat/" + reviewId)
-    await page.getByRole("textbox", { name: "Chat input" }).click()
+    await page.getByRole("textbox", { name: "Session input" }).click()
     await page.keyboard.type(REVIEW[1])
     await page.keyboard.press("Enter")
     const outcome = page.locator("[data-turn-outcome='completed']").last()
@@ -171,7 +171,7 @@ async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: 
       await page.goto(baseUrl + "/chat/" + (chats[title] ?? ""))
       if (CODEX_TITLES.has(title)) await command(page, "send-" + title, { type: "chat.send", chatId: chats[title], content: q, provider: "codex" })
       else {
-        await page.getByRole("textbox", { name: "Chat input" }).click()
+        await page.getByRole("textbox", { name: "Session input" }).click()
         await page.keyboard.type(q)
         await page.keyboard.press("Enter")
       }

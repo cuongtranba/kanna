@@ -26,6 +26,17 @@ function silenceButton(label: string): HTMLButtonElement | null {
   return document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
 }
 
+describe("ChatNavbar new session", () => {
+  test("names the button the way the rail does", async () => {
+    const r = await mounted(<ChatNavbar {...baseProps()} />)
+    try {
+      expect(document.querySelector('[aria-label="New session"]')).not.toBeNull()
+    } finally {
+      await r.cleanup()
+    }
+  })
+})
+
 describe("ChatNavbar silence", () => {
   test("a chat that is not silenced shows no bell in the bar, because silencing lives in More actions", async () => {
     const r = await mounted(<ChatNavbar {...baseProps()} silent={false} onToggleSilent={() => {}} />)

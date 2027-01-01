@@ -23,7 +23,7 @@ test.beforeAll(async ({ browser }) => {
   chatId = imported.result?.results?.[0]?.chatId ?? ""
   if (!chatId) throw new Error(`import failed: ${JSON.stringify(imported)}`)
   await page.goto(`${boot.baseUrl}/chat/${chatId}`)
-  const input = page.getByRole("textbox", { name: "Chat input" })
+  const input = page.getByRole("textbox", { name: "Session input" })
   await input.click()
   await page.keyboard.type(`${PLAN_MARK} Plan the sidebar change`)
   await page.getByRole("button", { name: "Send message" }).click()
@@ -79,7 +79,7 @@ for (const [width, height] of [[390, 740], [320, 568]]) {
     await page.locator(SCROLLER).evaluate((el) => { el.scrollTop = 0 })
     await expect(page.getByRole("button", { name: JUMP })).toBeVisible()
 
-    const composer = await page.getByRole("textbox", { name: "Chat input" }).evaluate((el) => {
+    const composer = await page.getByRole("textbox", { name: "Session input" }).evaluate((el) => {
       const r = el.closest("form")?.getBoundingClientRect() ?? el.getBoundingClientRect()
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }
     })

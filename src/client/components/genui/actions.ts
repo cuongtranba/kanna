@@ -90,7 +90,7 @@ async function dispatch(runtime: GenUIActionRuntime, name: GenUIActionName, raw:
       const params = GENUI_ACTIONS["file.open"].params.safeParse(raw)
       if (!params.success) return notice(runtime, "That file link is malformed")
       const absolute = resolveWorkspacePath(host.workspaceRoot, params.data.path)
-      if (!absolute) return notice(runtime, `"${params.data.path}" is outside this chat's workspace`)
+      if (!absolute) return notice(runtime, `"${params.data.path}" is outside this session's workspace`)
       runtime.view.getState().openPreview(absolute)
       return
     }

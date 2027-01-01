@@ -45,7 +45,7 @@ async function expectReachableWithin(buttons: Locator, bounds: { left: number; r
 }
 
 function chatButtons(page: Page): Locator {
-  const composer = page.locator("form").filter({ has: page.getByRole("textbox", { name: "Chat input" }) })
+  const composer = page.locator("form").filter({ has: page.getByRole("textbox", { name: "Session input" }) })
   return page.locator("[data-chat-navbar]").getByRole("button").or(composer.getByRole("button"))
 }
 
@@ -61,7 +61,7 @@ test("on a phone every field a user types into is at least 16 px, so iOS never z
   const page = await openPage(browser, { width: 390, height: 844 }, true, `/chat/${chatId}`)
   const small: string[] = []
   const pages: Array<[string, Locator]> = [
-    [`/chat/${chatId}`, page.getByRole("textbox", { name: "Chat input" })],
+    [`/chat/${chatId}`, page.getByRole("textbox", { name: "Session input" })],
     ["/inbox", page.getByRole("group", { name: "Quick filter" })],
     ["/projects", page.getByRole("heading", { name: "Projects" }).first()],
   ]
@@ -81,8 +81,8 @@ for (const shape of [
 ]) {
   test(`at ${shape.name} every chat header and composer action is on screen and clickable`, async ({ browser }) => {
     const page = await openPage(browser, shape.viewport, shape.touch, `/chat/${chatId}`, shape.scale)
-    await expect(page.getByRole("textbox", { name: "Chat input" })).toBeVisible()
-    await page.getByRole("textbox", { name: "Chat input" }).click()
+    await expect(page.getByRole("textbox", { name: "Session input" })).toBeVisible()
+    await page.getByRole("textbox", { name: "Session input" }).click()
     await page.keyboard.insertText("Draft about the rail")
     await expectReachableWithin(chatButtons(page), { left: 0, right: shape.viewport.width })
     await page.context().close()
@@ -91,15 +91,15 @@ for (const shape of [
 
 test("in a narrow split beside the Inspector every chat header and composer action stays inside its pane and clickable", async ({ browser }) => {
   const page = await openPage(browser, { width: 1024, height: 768 }, false, `/chat/${chatId}`)
-  await page.getByRole("textbox", { name: "Chat input" }).click()
+  await page.getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.insertText("Draft about the rail")
   await page.keyboard.press("ControlOrMeta+b")
   await expect(page.getByRole("region", { name: "Inspector" })).toBeVisible()
-  const chatPane = page.locator("[data-pane-id]").filter({ has: page.getByRole("textbox", { name: "Chat input" }) })
+  const chatPane = page.locator("[data-pane-id]").filter({ has: page.getByRole("textbox", { name: "Session input" }) })
   const box = await chatPane.boundingBox()
   if (!box) throw new Error("no chat pane")
   expect(box.width).toBeLessThan(700)
-  const composerArea = page.locator("div").filter({ has: page.getByRole("textbox", { name: "Chat input" }) }).filter({ has: page.getByRole("button", { name: "Add attachment" }) }).last()
+  const composerArea = page.locator("div").filter({ has: page.getByRole("textbox", { name: "Session input" }) }).filter({ has: page.getByRole("button", { name: "Add attachment" }) }).last()
   await expectReachableWithin(chatButtons(page).or(composerArea.getByRole("button")), { left: box.x, right: box.x + box.width })
   await page.context().close()
 })
@@ -125,7 +125,7 @@ function opacityAlongAncestors(control: Locator): Promise<number> {
 
 test("at a 640 x 400 CSS viewport at pixel ratio 2, the 200% zoom reflow, tabbing to the last session in the rail shows the whole row and its Fork and Archive actions", async ({ browser }) => {
   const page = await openPage(browser, { width: 640, height: 400 }, false, `/chat/${chatId}`, 2)
-  await expect(page.getByRole("textbox", { name: "Chat input" })).toBeVisible()
+  await expect(page.getByRole("textbox", { name: "Session input" })).toBeVisible()
   await page.getByRole("button", { name: "Open sidebar" }).filter({ visible: true }).first().click()
   const rail = page.locator("[data-sidebar]").filter({ visible: true })
   await expect.poll(async () => (await rail.boundingBox())?.x ?? -1).toBeGreaterThanOrEqual(0)
@@ -138,7 +138,7 @@ test("at a 640 x 400 CSS viewport at pixel ratio 2, the 200% zoom reflow, tabbin
   expect(await lastRow.evaluate((row) => row.contains(document.activeElement))).toBe(true)
   await expectFullyShownInItsList(lastRow)
 
-  for (const name of [/^Fork chat:/, /^Archive chat:/]) {
+  for (const name of [/^Fork session:/, /^Archive session:/]) {
     await page.keyboard.press("Tab")
     const action = lastRow.getByRole("button", { name })
     await expect(action).toBeFocused()

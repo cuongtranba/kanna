@@ -30,7 +30,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "providers",
     label: "Providers",
-    subtitle: "Manage the default chat provider and saved model defaults for Claude Code and Codex.",
+    subtitle: "Manage the default provider and saved model defaults for Claude Code and Codex.",
   },
   {
     id: "models",
@@ -40,7 +40,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "subagents",
     label: "Subagents",
-    subtitle: "Define reusable agent personas. Mention them in chat with @agent/<name>.",
+    subtitle: "Define reusable agent personas. Mention them in a session with @agent/<name>.",
   },
   {
     id: RUN_ENVIRONMENTS_SECTION,
@@ -50,7 +50,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "memory",
     label: "Memory",
-    subtitle: "Notes Kanna keeps about you and your projects and gives to every chat, whichever provider runs it.",
+    subtitle: "Notes Kanna keeps about you and your projects and gives to every session, whichever provider runs it.",
   },
   {
     id: "mcp-servers",
@@ -65,7 +65,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "remote-mcp",
     label: "Remote MCP",
-    subtitle: "Let other agents and apps drive Kanna over the Model Context Protocol: Claude Code, Codex, Claude Desktop and ChatGPT can list projects, run chats, move board cards and more.",
+    subtitle: "Let other agents and apps drive Kanna over the Model Context Protocol: Claude Code, Codex, Claude Desktop and ChatGPT can list projects, run sessions, move board cards and more.",
   },
   {
     id: "beacons",
@@ -75,7 +75,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "snippets",
     label: "Text snippets",
-    subtitle: "Type a shortcut in the chat composer and press Tab to expand it into the full text. Handy for prompts you send often.",
+    subtitle: "Type a shortcut in the composer and press Tab to expand it into the full text. Handy for prompts you send often.",
   },
   {
     id: "instructions",

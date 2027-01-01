@@ -152,7 +152,7 @@ describe("UserMessage origin", () => {
 
   test("labels a message from another chat and links to the chat that sent it", () => {
     const html = renderOrigin({ kind: "peer_chat", fromChatId: "chat-9", fromTitle: "Backend", fromProjectId: "project-1", fromProjectTitle: "API", messageId: "msg-1" })
-    expect(html).toContain("from chat · Backend")
+    expect(html).toContain("from session · Backend")
     expect(html).toContain('href="/chat/chat-9"')
     expect(html).toContain(">Backend</span>")
     expect(html).not.toContain(">You</span>")

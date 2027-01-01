@@ -53,7 +53,7 @@ test("a bulk archive or delete acts only on the selected sessions still shown, s
 
   await page.getByRole("button", { name: "Delete", exact: true }).click()
   const confirm = page.getByRole("alertdialog").or(page.getByRole("dialog"))
-  await expect(confirm).toContainText(`Delete ${RECENT_LIMIT} chats?`)
+  await expect(confirm).toContainText(`Delete ${RECENT_LIMIT} sessions?`)
   await confirm.getByRole("button", { name: "Cancel" }).click()
   await expect(confirm).toHaveCount(0)
   await expect(page.getByText(`${RECENT_LIMIT} selected`)).toBeVisible()

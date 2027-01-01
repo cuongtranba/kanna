@@ -108,7 +108,7 @@ for (const width of [390, 1440] as const) {
   for (const view of ["Changes", "Activity"] as const) {
     test(`at ${width}px the waiting row in ${view} is one row, and Open request shows the plan request in the conversation with focus on it`, async ({ browser }) => {
       const page = await openAt(browser, width)
-      const composer = page.getByRole("textbox", { name: "Chat input" })
+      const composer = page.getByRole("textbox", { name: "Session input" })
       await composer.fill(DRAFT)
       await views(page).getByRole("button", { name: view }).click()
       const row = waitingRow(page)
@@ -304,7 +304,7 @@ test("a running turn sits in a status box above the composer that offers View ch
     } else {
       await expect(viewChanges).toBeVisible({ timeout: 30_000 })
     }
-    const composer = page.getByRole("textbox", { name: "Chat input" })
+    const composer = page.getByRole("textbox", { name: "Session input" })
     const [boxRect, composerRect] = await Promise.all([box.boundingBox(), composer.boundingBox()])
     if (!boxRect || !composerRect) throw new Error("running box or composer is not laid out")
     expect(composerRect.y).toBeGreaterThan(boxRect.y + boxRect.height)

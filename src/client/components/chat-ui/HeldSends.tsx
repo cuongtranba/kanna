@@ -45,7 +45,7 @@ function OtherDraftNotice({ owner, draft, composerHolds }: { owner: string; draf
   const label = draft.text || files.join(", ")
   return (
     <div role="group" aria-label="Draft from another tab" className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1 rounded-[12px] bg-secondary px-3 py-2 text-sm">
-      <p className="min-w-0 basis-full break-words text-foreground">Another tab or an earlier visit saved a different draft for this chat.</p>
+      <p className="min-w-0 basis-full break-words text-foreground">Another tab or an earlier visit saved a different draft for this session.</p>
       {draft.text ? <p className="min-w-0 basis-full line-clamp-2 break-words text-muted-foreground">“{draft.text}”</p> : null}
       {files.length > 0 ? <p className="min-w-0 basis-full truncate text-muted-foreground">{files.join(", ")}</p> : null}
       {composerHolds ? <p id={hintId} className="min-w-0 basis-full break-words text-muted-foreground">Send or clear the current message to open this one.</p> : null}

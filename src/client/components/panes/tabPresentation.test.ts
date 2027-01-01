@@ -14,9 +14,9 @@ describe("describeTab", () => {
     )
   })
 
-  test("falls back to a generic chat label", () => {
-    expect(describeTab({ kind: "chat", chatId: "c1" }, {}).label).toBe("Chat")
-    expect(describeTab({ kind: "chat", chatId: "c1" }, { chatTitles: {} }).label).toBe("Chat")
+  test("falls back to a generic session label", () => {
+    expect(describeTab({ kind: "chat", chatId: "c1" }, {}).label).toBe("Session")
+    expect(describeTab({ kind: "chat", chatId: "c1" }, { chatTitles: {} }).label).toBe("Session")
   })
 
   test("titles each chat tab independently", () => {

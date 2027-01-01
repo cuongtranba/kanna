@@ -48,7 +48,7 @@ import { domAdapter } from "#client/adapters/dom.adapter.ts"
 export type CustomProvidersHandlers = AppSettingsCrudHandlers<CustomProviderInput, CustomProviderPatch>
 
 const SECTION_DESCRIPTION =
-  "Anthropic-compatible endpoints such as GLM, Qwen, Kimi, DeepSeek or MiniMax. They run through the Claude agent, so tools, skills and MCP work as usual. Pick them in the chat composer under Custom endpoints."
+  "Anthropic-compatible endpoints such as GLM, Qwen, Kimi, DeepSeek or MiniMax. They run through the Claude agent, so tools, skills and MCP work as usual. Pick them in the composer under Custom endpoints."
 
 function modelCountLabel(count: number): string {
   return `${count} ${count === 1 ? "model" : "models"}`

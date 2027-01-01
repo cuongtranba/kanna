@@ -117,7 +117,7 @@ test("with a page and one session open, the session header holds the tab switche
   await page.keyboard.press("Enter")
   await expect(panes(page).getByRole("heading", { level: 2, name: first.title })).toBeVisible()
   await expect(open).toBeHidden()
-  await expect(panes(page).getByRole("textbox", { name: "Chat input" }).filter({ visible: true })).toBeFocused()
+  await expect(panes(page).getByRole("textbox", { name: "Session input" }).filter({ visible: true })).toBeFocused()
   await switcher.focus()
   await page.keyboard.press("Enter")
   await expect(open).toBeVisible()
@@ -155,7 +155,7 @@ test("with Home and Projects open beside one session in an unsplit desktop pane,
   const tabs = page.getByRole("tab")
   await expect(tabs).toHaveCount(3)
   const draft = "draft kept while the tabs move"
-  const composer = page.getByRole("textbox", { name: "Chat input" })
+  const composer = page.getByRole("textbox", { name: "Session input" })
   await composer.click()
   await page.keyboard.insertText(draft)
   const start = await tabOrder(tabs)
@@ -183,8 +183,8 @@ test("with Home and Projects open beside one session in an unsplit desktop pane,
   await expect(composer).toHaveText(draft)
   await page.keyboard.press("Meta+Control+d")
   await expect(panes(page)).toHaveCount(2)
-  await expect(panes(page).getByRole("textbox", { name: "Chat input" })).toHaveText(draft)
-  await panes(page).getByRole("textbox", { name: "Chat input" }).fill("")
+  await expect(panes(page).getByRole("textbox", { name: "Session input" })).toHaveText(draft)
+  await panes(page).getByRole("textbox", { name: "Session input" }).fill("")
 })
 
 test("with one page tab and one session folded into the session header, the tab switcher moves the open tab by mouse and by keyboard, keeping the URL, focus and draft", async ({ page }) => {
@@ -196,7 +196,7 @@ test("with one page tab and one session folded into the session header, the tab 
   await expect(panes(page).getByRole("heading", { level: 2, name: first.title })).toBeVisible()
   await expect(page.locator("[data-pane-tab-strip]")).toHaveCount(0)
   const draft = "draft kept while the switcher moves tabs"
-  const composer = page.getByRole("textbox", { name: "Chat input" })
+  const composer = page.getByRole("textbox", { name: "Session input" })
   await composer.click()
   await page.keyboard.insertText(draft)
   const switcher = page.getByRole("button", { name: "Switch tab, 2 open" }).filter({ visible: true })
@@ -237,7 +237,7 @@ test("closing the open session by keyboard after moving it first in a tab row wi
   const tabs = page.getByRole("tab")
   await expect(tabs).toHaveCount(3)
   const draft = "draft kept after its tab closes"
-  const composer = page.getByRole("textbox", { name: "Chat input" })
+  const composer = page.getByRole("textbox", { name: "Session input" })
   await composer.click()
   await page.keyboard.insertText(draft)
   const [projects, home, sessionId] = await tabOrder(tabs)

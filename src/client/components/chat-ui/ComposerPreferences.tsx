@@ -84,7 +84,7 @@ export function ComposerPreferencesRow({ composerId, preferences, foldsEarly }: 
           aria-haspopup="dialog"
         >
           <ProviderModelLabel provider={provider?.id ?? state.provider} label={modelLabelOf(provider, state.model)} chevron />
-          <span className="sr-only">, {provider?.label ?? state.provider}, chat settings</span>
+          <span className="sr-only">, {provider?.label ?? state.provider}, session settings</span>
         </Button>
         <DialogContent
           size="sm"
@@ -94,8 +94,8 @@ export function ComposerPreferencesRow({ composerId, preferences, foldsEarly }: 
           }}
         >
           <DialogHeader>
-            <DialogTitle>Chat settings</DialogTitle>
-            <DialogDescription>Choose the provider, model, reasoning, context, permission mode, and run environment for this chat.</DialogDescription>
+            <DialogTitle>Session settings</DialogTitle>
+            <DialogDescription>Choose the provider, model, reasoning, context, permission mode, and run environment for this session.</DialogDescription>
           </DialogHeader>
           <DialogBody>{renderControls("flex-col items-stretch gap-2 *:min-h-11 *:bg-secondary")}</DialogBody>
         </DialogContent>
