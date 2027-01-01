@@ -7,7 +7,8 @@ import { buttonNamed, clickOn, mountView, type MountedView } from "#client/lib/t
 import { waitFor } from "#client/lib/testing/waitFor.ts"
 import { ToolCallMessage } from "#client/components/messages/ToolCallMessage.tsx"
 import { ReviewPanel } from "#client/components/inspector/ReviewPanel.tsx"
-import { editReviewsOfFile, InspectorReviewProvider, reviewOfLocalFile, type InspectorReview } from "#client/components/inspector/reviewTarget.tsx"
+import { editReviewsOfFile, InspectorReviewProvider, reviewOfArtifact, reviewOfLocalFile, type InspectorReview } from "#client/components/inspector/reviewTarget.tsx"
+import { indexArtifacts } from "#client/lib/inspectorArtifacts.ts"
 import { __seedTextBodyCacheForTests } from "#client/components/messages/file-preview/bodies/textLoader.ts"
 
 const CLOUD_PATH = "/home/user/ops/design/characters.jpg"
@@ -32,7 +33,7 @@ afterEach(() => {
   views = []
 })
 
-async function reviewFromTranscript(message: HydratedToolCall): Promise<InspectorReview> {
+async function reviewFromTranscript(message: HydratedToolCall, fileName = "characters.jpg"): Promise<InspectorReview> {
   const reviewed: InspectorReview[] = []
   const transcript = await mountView(
     <InspectorReviewProvider onReview={(review) => reviewed.push(review)}>
@@ -40,7 +41,7 @@ async function reviewFromTranscript(message: HydratedToolCall): Promise<Inspecto
     </InspectorReviewProvider>,
   )
   views.push(transcript)
-  await clickOn(buttonNamed(transcript.container, "Review characters.jpg"))
+  await clickOn(buttonNamed(transcript.container, `Review ${fileName}`))
   const [review] = reviewed
   if (review === undefined) throw new Error("the file name opened no review")
   return review
@@ -87,6 +88,41 @@ test("a cloud file the transcript holds no copy of says where it lives and offer
   const panel = await openMissingFile(review, true)
   expect(panel.querySelector('[role="status"]')?.textContent).toBe("This file is in the Claude cloud session, not on this machine.")
   expect(buttonLabels(panel)).toEqual(["Back to Overview", "Copy path"])
+})
+
+const REMOVED_WORKTREE_PATH = "/repo-wt/debt-insurance/docs/refactoring-debt.md"
+const WRITTEN_TRACKER: HydratedToolCall = {
+  kind: "tool",
+  toolKind: "write_file",
+  toolName: "Write",
+  toolId: "t-write-tracker",
+  input: { filePath: REMOVED_WORKTREE_PATH, content: "# Refactoring debt\n\nBatch 380 is recorded.\n" },
+  id: "msg-write-tracker",
+  timestamp: "2026-01-01T00:00:00.000Z",
+}
+
+async function previewText(panel: HTMLElement): Promise<string> {
+  const preview = panel.querySelector('[aria-label="File preview"]')
+  await act(async () => {
+    await waitFor(() => preview?.textContent?.includes("Batch 380") === true, 2000, "the written content to show")
+  })
+  return preview?.textContent ?? ""
+}
+
+test("a written file whose worktree was removed opens from the Artifacts list with the content the transcript holds", async () => {
+  const [artifact] = indexArtifacts([WRITTEN_TRACKER], "/repo")
+  const review = artifact === undefined ? null : reviewOfArtifact(artifact)
+  if (review === null) throw new Error("the written file is not listed as an artifact")
+  const panel = await openMissingFile(review, false)
+  expect(await previewText(panel)).toContain("Batch 380 is recorded.")
+  expect(panel.querySelector('[role="status"]')?.textContent).toBe("Showing the copy saved in the transcript. This file is no longer on disk.")
+  expect(buttonLabels(panel)).toEqual(["Back to Overview", "Copy path", "Download"])
+})
+
+test("a written file that is gone from disk opens from its transcript row with the content the transcript holds", async () => {
+  const review = await reviewFromTranscript(WRITTEN_TRACKER, "refactoring-debt.md")
+  const panel = await openMissingFile(review, false)
+  expect(await previewText(panel)).toContain("Batch 380 is recorded.")
 })
 
 async function openFileOnDisk(path: string, mimeType: string, content: string): Promise<HTMLElement> {
