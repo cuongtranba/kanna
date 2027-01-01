@@ -22,6 +22,7 @@ import { usePluginContributions } from "#client/plugins/usePluginContributions.t
 import { playChatNotificationSound, shouldPlayChatSound } from "#client/lib/chatSounds.ts"
 import { useAppNotices } from "#client/app/useAppNotices.ts"
 import { useNoticeToasts } from "#client/app/useNoticeToasts.ts"
+import { usePushPresence } from "#client/app/usePushPresence.ts"
 import { useWaitingChatTabs } from "#client/app/useWaitingChatTabs.ts"
 import { getChatSoundBurstCount, getNotificationTitle } from "#client/app/chatNotifications.ts"
 import { cn } from "#client/lib/utils.ts"
@@ -461,6 +462,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const notices = useAppNotices()
   const inboxReady = useInboxStore(selectSnapshotAt) !== 0
   const pushPreferences = state.pushConfig?.preferences ?? null
+  usePushPresence(state.socket, location.pathname)
   useNoticeToasts(notices, state.sidebarReady && inboxReady, pushPreferences)
 
   useEffect(() => {

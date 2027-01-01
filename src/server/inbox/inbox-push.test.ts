@@ -93,7 +93,7 @@ test("a needs_you push carries the message preview only when the source opted in
   await on.report(false)
 
   expect(off.pushed).toHaveLength(1)
-  expect(off.pushed[0]?.body).toBeUndefined()
+  expect(off.pushed[0]?.body).toBe("Needs you: An")
   expect(on.pushed).toHaveLength(1)
   expect(on.pushed[0]?.body).toContain("when is the invoice due?")
 })
@@ -105,7 +105,7 @@ test("an open approval card pushes with a Send action only when the source opted
   await sendable.report(true)
 
   const proposalPush = (pushed: PushPayload[]) => pushed.find((payload) => payload.kind === "inbox_proposal")
-  expect(proposalPush(plain.pushed)).toMatchObject({ proposalId: "proposal-1", body: "Agent wants to reply" })
+  expect(proposalPush(plain.pushed)).toMatchObject({ proposalId: "proposal-1", body: "Agent wants to reply: An" })
   expect(proposalPush(plain.pushed)?.actions).toBeUndefined()
   expect(proposalPush(sendable.pushed)).toMatchObject({
     threadId: sendable.thread.id,
@@ -124,7 +124,7 @@ test("the proposal text reaches the push only with the preview opt-in, and nothi
   expect(JSON.stringify(proposal(hidden.pushed))).not.toContain(PROPOSAL_TEXT)
   expect(proposal(shown.pushed)?.body).toBe(PROPOSAL_TEXT)
   expect(Object.keys(proposal(shown.pushed) ?? {}).sort()).toEqual(
-    ["actions", "body", "chatId", "chatTitle", "chatUrl", "kind", "projectLocalPath", "projectTitle", "proposalId", "threadId", "ts", "v"],
+    ["actions", "body", "chatId", "chatTitle", "chatUrl", "kind", "projectLocalPath", "projectTitle", "proposalId", "tag", "threadId", "title", "ts", "v"],
   )
 })
 

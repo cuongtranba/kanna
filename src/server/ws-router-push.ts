@@ -1,15 +1,16 @@
-import type { PushManager } from "#server/push/push-manager.ts"
+import type { PushConnection, PushManager } from "#server/push/push-manager.ts"
 import type { ServerEnvelope } from "#shared/protocol.ts"
 import { ackResult, commandHandler } from "#server/ws-router-ack.ts"
 
 
 export type PushManagerDep = Pick<
   PushManager,
-  "recordDeviceSeen" | "addSubscription" | "removeSubscription" | "sendTest" | "setProjectMute" | "setChatMute" | "setFocusedChat"
+  "recordDeviceSeen" | "addSubscription" | "removeSubscription" | "sendTest" | "setProjectMute" | "setChatMute" | "setPresence" | "registrationOf"
 >
 
 export interface PushCommandDeps {
   pushManager: PushManagerDep
+  connection: PushConnection
   getPushDeviceId: () => string | null | undefined
   setPushDeviceId: (id: string | null) => void
   send: (envelope: ServerEnvelope) => void
@@ -24,7 +25,7 @@ export const handlePushCommand = commandHandler<PushCommandDeps>({
       await pushManager.recordDeviceSeen(command.pushDeviceId)
       await broadcastPushConfig()
     }
-    send(ackResult(id, command))
+    send(ackResult(id, command, pushManager.registrationOf(command.pushDeviceId)))
   },
   "push.subscribe": async ({ pushManager, setPushDeviceId, send, broadcastPushConfig }, command, id) => {
     const result = await pushManager.addSubscription({
@@ -61,11 +62,8 @@ export const handlePushCommand = commandHandler<PushCommandDeps>({
     await broadcastPushConfig()
     send(ackResult(id, command))
   },
-  "push.setFocusedChat": ({ pushManager, getPushDeviceId, send }, command, id) => {
-    const deviceId = getPushDeviceId()
-    if (deviceId) {
-      pushManager.setFocusedChat(deviceId, command.chatId)
-    }
+  "push.setPresence": ({ pushManager, connection, send }, command, id) => {
+    pushManager.setPresence(connection, command.inFront)
     send(ackResult(id, command))
   },
 })

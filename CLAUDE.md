@@ -50,6 +50,9 @@ wiki/            docs site, its own package; root lint skips it, root test runs 
 - Conventional Commits. release-please silently DROPS a commit whose body line starts with
   `word(` followed by a nested `(`. Check with `bun run check:commits --range origin/main..HEAD`.
 
+- Use the words in `wiki/src/content/docs/reference/glossary.md`. A **notification** has two
+  parts, in-app and device; a change to one states what happens in both.
+
 # Design (A Philosophy of Software Design)
 
 Read the `kanna-design` skill before adding a module, command, setting, store or protocol

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
+import { INBOX_PATH, isSilenced, notificationHeadline } from "#shared/notifications.ts"
 import type { PushPreferences } from "#shared/types.ts"
-import { arrivingNotices, INBOX_PATH, isNoticeMuted, type AppNotice } from "#client/app/notices.ts"
+import { arrivingNotices, type AppNotice } from "#client/app/notices.ts"
 import { noticeToasts, type NoticeToastPort } from "#client/stores/noticeToastStore.ts"
 
 function isOnScreen(notice: Pick<AppNotice, "path">, pathname: string): boolean {
@@ -25,10 +26,10 @@ export function useNoticeToasts(
     knownRef.current = new Set(notices.map((notice) => notice.id))
     if (previous === null) return
     for (const notice of arrivingNotices(previous, notices)) {
-      if (isNoticeMuted(notice, preferences) || isOnScreen(notice, pathname)) continue
+      if (isSilenced(notice, preferences) || isOnScreen(notice, pathname)) continue
       port.show({
         tone: notice.tone,
-        title: `${notice.label}: ${notice.title}`,
+        title: notificationHeadline(notice.kind, notice.title),
         description: notice.source,
         action: {
           label: "Open",

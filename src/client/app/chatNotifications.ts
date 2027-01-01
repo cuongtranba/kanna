@@ -1,7 +1,8 @@
 import { APP_NAME } from "#shared/branding.ts"
+import { chatHasPendingWork } from "#shared/chat-activity.ts"
+import { isSilenced, notificationHeadline } from "#shared/notifications.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 import type { PushPreferences, SidebarData } from "#shared/types.ts"
-import { isNoticeMuted } from "#client/app/notices.ts"
 
 const WAITING_TITLE_MAX_LENGTH = 40
 
@@ -24,8 +25,8 @@ export function getChatNotificationSnapshot(sidebarData: SidebarData, preference
 
   for (const group of allProjectGroups(sidebarData)) {
     for (const chat of group.chats) {
-      if (isNoticeMuted({ chatId: chat.chatId, projectPath: group.localPath }, preferences)) continue
-      if (chat.unread) unreadCount += 1
+      if (isSilenced({ chatId: chat.chatId, projectPath: group.localPath }, preferences)) continue
+      if (chat.unread && !(chat.status === "idle" && chatHasPendingWork(chat.activity))) unreadCount += 1
       if (chat.status === "waiting_for_user") {
         waitingChatIds.add(chat.chatId)
       }
@@ -64,10 +65,10 @@ export function getNotificationTitle(sidebarData: SidebarData, inboxUnread = 0):
     group.chats.filter((chat) => chat.status === "waiting_for_user").map((chat) => chat.title))
 
   if (waitingTitles.length === 1) {
-    return `[${count}] Needs input: ${truncateTitle(waitingTitles[0])} · ${APP_NAME}`
+    return `[${count}] ${notificationHeadline("waiting_for_user", truncateTitle(waitingTitles[0]))} · ${APP_NAME}`
   }
   if (waitingTitles.length > 1) {
-    return `[${count}] ${waitingTitles.length} chats need input · ${APP_NAME}`
+    return `[${count}] ${waitingTitles.length} chats need you · ${APP_NAME}`
   }
   return `[${count}] ${APP_NAME}`
 }

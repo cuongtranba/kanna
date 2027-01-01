@@ -25,8 +25,8 @@ needs you.
    [Autonomy](#autonomy-what-the-agent-may-do)).
 4. Only a **needs you** thread interrupts you: a toast (unless you are already on
    the Inbox), a row in the notification center behind the header bell, the
-   sidebar badge, the window title count, and a push notification if you have
-   those enabled. **FYI** threads sit in the Inbox
+   sidebar badge, the window title count, and a device notification if you have
+   those turned on. **FYI** threads sit in the Inbox
    quietly; **handled** threads appear in Activity only.
 
 If the agent's turn ends without a report, the thread is shown as **needs you**
@@ -251,7 +251,7 @@ The thread becomes **Replied** only after a message reaches **Sent**.
 
 ## Notifications
 
-A thread that needs you, and a proposal waiting for your approval, can send a push
+A thread that needs you, and a proposal waiting for your approval, can send a device
 notification. [Inbox notifications](/guides/user/push-notifications/#inbox-notifications)
 covers when one is sent, the message preview and the **Send** button.
 
@@ -291,5 +291,5 @@ in a share link.
 - [Inbound webhooks](/guides/user/webhooks/) — HTTP deliveries that land here.
 - [MCP sources](/guides/user/mcp-sources/) — conversations from an MCP server,
   such as Zalo, that land here.
-- [Push notifications](/guides/user/push-notifications/) — get a **needs you**
+- [Notifications](/guides/user/push-notifications/) — get a **needs you**
   thread on your phone.

@@ -49,6 +49,7 @@ export const sidebar = [
   {
     label: 'Reference',
     items: [
+      { label: 'Glossary', slug: 'reference/glossary' },
       { label: 'Env Vars', slug: 'reference/env-vars' },
       { label: 'Keybindings', slug: 'reference/keybindings' },
       { label: 'Performance Alerts', slug: 'reference/performance-alerts' },

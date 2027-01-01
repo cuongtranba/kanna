@@ -410,6 +410,7 @@ export function createWsRouter({
       () => handlePushCommand(
         {
           pushManager,
+          connection: ws.data,
           getPushDeviceId: () => ws.data.pushDeviceId,
           setPushDeviceId: (did) => { ws.data.pushDeviceId = did },
           send: sendToClient,
@@ -510,9 +511,7 @@ export function createWsRouter({
       broadcast.addSocket(ws)
     },
     handleClose(ws: ServerWebSocket<ClientState>) {
-      if (ws.data.pushDeviceId) {
-        pushManager.clearFocus(ws.data.pushDeviceId)
-      }
+      pushManager.clearPresence(ws.data)
       for (const dispose of ws.data.backgroundTaskWatchers?.values() ?? []) {
         dispose()
       }

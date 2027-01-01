@@ -40,5 +40,6 @@ export function makeFakePushPort(options: FakePushPortOptions = {}): PushPort {
     getUserAgent: () => userAgent,
     registerServiceWorker: async () => registration,
     getReadyServiceWorkerRegistration: async () => registration,
+    closeNotifications: async () => {},
   }
 }

@@ -1,7 +1,8 @@
 import { expect, test } from "vite-plus/test"
 import type { InboxActivityItem, InboxThread, InboxThreadState } from "#shared/inbox/types.ts"
+import { isSilenced } from "#shared/notifications.ts"
 import type { SidebarChatRow, UpdateSnapshot } from "#shared/types.ts"
-import { arrivingNotices, deriveNotices, isNoticeMuted, needsYou, type NoticeSources } from "#client/app/notices.ts"
+import { arrivingNotices, deriveNotices, needsYou, type NoticeSources } from "#client/app/notices.ts"
 import { buildSessionIndex } from "#client/lib/sessionIndex.ts"
 import { fixtureChat } from "#client/lib/testing/workspaceFixture.ts"
 
@@ -82,6 +83,22 @@ test("what needs you leads the list, newest first, whatever arrived later", () =
   expect(notices.map((notice) => notice.chatId)).toEqual(["new", "old", "f"])
 })
 
+test("regression: a session is not finished while its background work still runs", () => {
+  const resting = { ...fixtureChat("d", "Docs pass", "idle", PROJECT, 700), unread: true }
+  const working = { ...resting, activity: { ...resting.activity, backgroundTasks: 1 } }
+  expect(deriveNotices(sources({ sessions: sessionsOf([working]) }))).toEqual([])
+  expect(deriveNotices(sources({ sessions: sessionsOf([resting]) }))).toMatchObject([{ id: "chat:d:finished" }])
+})
+
+test("a background failure is silenced with the project of its session", () => {
+  const [notice] = deriveNotices(sources({
+    sessions: sessionsOf([fixtureChat("i", "Nightly", "idle", PROJECT, 600)]),
+    items: [activity("cron", { chatId: "i" })],
+  }))
+  if (notice === undefined) throw new Error("expected a notice")
+  expect(isSilenced(notice, { mutedChatIds: [], mutedProjectPaths: [PROJECT] })).toBe(true)
+})
+
 test("an inbox thread is a notice only while it needs you and is not muted", () => {
   const notices = deriveNotices(sources({
     threads: [thread("a", "needs_you"), thread("b", "fyi"), thread("c", "needs_you", { muted: true })],
@@ -129,8 +146,8 @@ test("a session that moves from waiting to failed arrives again as a different n
 test("a silenced session and a muted project both mute their notices", () => {
   const [notice] = deriveNotices(sources({ sessions: sessionsOf([fixtureChat("w", "Review", "waiting_for_user", PROJECT, 900)]) }))
   if (notice === undefined) throw new Error("expected a notice")
-  expect(isNoticeMuted(notice, null)).toBe(false)
-  expect(isNoticeMuted(notice, { mutedChatIds: [], mutedProjectPaths: [] })).toBe(false)
-  expect(isNoticeMuted(notice, { mutedChatIds: ["w"], mutedProjectPaths: [] })).toBe(true)
-  expect(isNoticeMuted(notice, { mutedChatIds: [], mutedProjectPaths: [PROJECT] })).toBe(true)
+  expect(isSilenced(notice, null)).toBe(false)
+  expect(isSilenced(notice, { mutedChatIds: [], mutedProjectPaths: [] })).toBe(false)
+  expect(isSilenced(notice, { mutedChatIds: ["w"], mutedProjectPaths: [] })).toBe(true)
+  expect(isSilenced(notice, { mutedChatIds: [], mutedProjectPaths: [PROJECT] })).toBe(true)
 })

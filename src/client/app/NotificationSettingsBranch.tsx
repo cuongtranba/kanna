@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect } from "react"
+import { useEffect, useId, useLayoutEffect, type ReactNode } from "react"
 import { isChatSoundId, isChatSoundPreference } from "#shared/types.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
-import { PushNotificationsSection } from "#client/components/settings/PushNotificationsSection.tsx"
+import { AllDevicesNotifications, ThisDeviceNotifications } from "#client/components/settings/PushNotificationsSection.tsx"
 import { Notice } from "#client/components/ui/notice.tsx"
 import { SettingsRow } from "#client/components/settings/SettingsList.tsx"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
@@ -72,7 +72,8 @@ function ChatSoundRows({ state }: { state: Pick<KannaState, "handleWriteAppSetti
     <>
       <SettingsRow
         title="Chat sounds"
-        description="Play a pop when a chat starts waiting on you or the unread chat count increases"
+        description="Play a sound when a chat needs you, finishes or fails"
+        bordered={false}
       >
         <Select
           disabled={chatSoundPreferenceSaving}
@@ -121,9 +122,19 @@ function ChatSoundRows({ state }: { state: Pick<KannaState, "handleWriteAppSetti
   )
 }
 
-type PushRowState = Pick<KannaState, "handleWriteAppSettings" | "pushConfig" | "localProjects" | "socket">
+type PushGroupState = Pick<KannaState, "handleWriteAppSettings" | "pushConfig" | "localProjects" | "socket">
 
-function PushRow({ state, dom }: { state: PushRowState; dom: DomPort }) {
+function NotificationGroup({ title, children }: { title: string; children: ReactNode }) {
+  const titleId = useId()
+  return (
+    <section aria-labelledby={titleId} className="border-b border-border pt-6 first:pt-0">
+      <h2 id={titleId} className="text-15 font-semibold text-foreground">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function DeviceNotificationGroups({ state, dom }: { state: PushGroupState; dom: DomPort }) {
   const appSettings = useAppSettingsStore((s) => s.settings)
   const permissionState = usePushSettingsStore((s) => s.permissionState)
   const deviceId = usePushSettingsStore((s) => s.deviceId)
@@ -151,34 +162,35 @@ function PushRow({ state, dom }: { state: PushRowState; dom: DomPort }) {
 
   if (!pushConfig) return null
   return (
-    <SettingsRow
-      title="Push notifications"
-      description="Get notified when a chat is waiting for you, finishes, or fails. Works on iPhone (after Add to Home Screen), Android, and desktop browsers."
-      bordered={false}
-      alignStart
-    >
-      <PushNotificationsSection
-        permissionState={permissionState}
-        config={pushConfig}
-        projects={state.localProjects?.projects ?? []}
-        currentDeviceId={deviceId}
-        contactSubject={contactSubject ?? ""}
-        contactSubjectDraft={contactSubjectDraft}
-        onContactSubjectDraftChange={setContactSubjectDraft}
-        onContactSubjectSave={(value) => state.handleWriteAppSettings({ push: { contactSubject: value } })}
-        onEnable={handleEnablePush}
-        onDisable={handleDisablePush}
-        onTest={async () => {
-          await socket.command({ type: "push.test" })
-        }}
-        onMuteToggle={async (localPath, muted) => {
-          await socket.command({ type: "push.setProjectMute", localPath, muted })
-        }}
-        onRemoveDevice={async (id) => {
-          await socket.command({ type: "push.unsubscribe", pushDeviceId: id })
-        }}
-      />
-    </SettingsRow>
+    <>
+      <NotificationGroup title="On this device">
+        <ThisDeviceNotifications
+          permissionState={permissionState}
+          isSubscribed={permissionState === "granted" && pushConfig.devices.some((device) => device.id === deviceId)}
+          onEnable={handleEnablePush}
+          onDisable={handleDisablePush}
+          onTest={async () => {
+            await socket.command({ type: "push.test" })
+          }}
+        />
+      </NotificationGroup>
+      <NotificationGroup title="All devices">
+        <AllDevicesNotifications
+          config={pushConfig}
+          projects={state.localProjects?.projects ?? []}
+          contactSubject={contactSubject ?? ""}
+          contactSubjectDraft={contactSubjectDraft}
+          onContactSubjectDraftChange={setContactSubjectDraft}
+          onContactSubjectSave={(value) => state.handleWriteAppSettings({ push: { contactSubject: value } })}
+          onMuteToggle={async (localPath, muted) => {
+            await socket.command({ type: "push.setProjectMute", localPath, muted })
+          }}
+          onRemoveDevice={async (id) => {
+            await socket.command({ type: "push.unsubscribe", pushDeviceId: id })
+          }}
+        />
+      </NotificationGroup>
+    </>
   )
 }
 
@@ -189,9 +201,11 @@ export function NotificationSettingsBranch({ state, dom = domAdapter }: { state:
       {appSettingsError ? (
         <Notice tone="destructive" placement="inline" role="alert" title={appSettingsError} className="mb-4" />
       ) : null}
-      <div className="border-b border-border">
-        <ChatSoundRows state={state} />
-        <PushRow state={state} dom={dom} />
+      <div>
+        <NotificationGroup title="In Kanna">
+          <ChatSoundRows state={state} />
+        </NotificationGroup>
+        <DeviceNotificationGroups state={state} dom={dom} />
       </div>
     </>
   )

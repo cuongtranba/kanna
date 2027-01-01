@@ -12,7 +12,6 @@ import { getResolvedKeybindings } from "#client/lib/keybindings.ts"
 import { useProjectPanelVisibility } from "#client/stores/projectPanelVisibility.ts"
 import { selectEditorCommandTemplate, selectEditorPreset, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useStickyChatFocus } from "#client/app/useStickyChatFocus.ts"
-import { usePushFocus } from "#client/app/usePushFocus.ts"
 import { useComposerFocusRequest } from "#client/app/ChatPage/useComposerFocusRequest.ts"
 import { useChatTabPaneId, useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
 import { pendingDecisionMessageId } from "#client/app/derived.ts"
@@ -509,7 +508,6 @@ export function ChatTabContent({
     canCancel: state.canCancel,
   })
 
-  usePushFocus({ socket: state.socket, activeChatId: state.activeChatId })
   useComposerFocusRequest({ chatId: state.activeChatId, isFocused, chatInputRef, timer })
 
   const enqueueDroppedFiles = useCallback((files: File[]) => {

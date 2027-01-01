@@ -8,7 +8,7 @@ import { mountElement, type MountedView } from "#client/lib/testing/mountView.ts
 import type { NoticeToastPort, NoticeToastRequest } from "#client/stores/noticeToastStore.ts"
 
 function notice(id: string, overrides: Partial<AppNotice> = {}): AppNotice {
-  return { id, tone: "attention", label: "Needs you", title: `title-${id}`, source: "alpha", at: 100, unread: true, path: `/chat/${id}`, chatId: id, projectPath: "/work/alpha", ...overrides }
+  return { id, kind: "waiting_for_user", tone: "attention", label: "Needs you", title: `title-${id}`, source: "alpha", at: 100, unread: true, path: `/chat/${id}`, chatId: id, projectPath: "/work/alpha", ...overrides }
 }
 
 interface ProbeProps {
@@ -76,6 +76,6 @@ test("a silenced session and a muted project stay out of the toasts", async () =
 
 test("a failure arrives as a destructive toast", async () => {
   const { shown, receive } = await mount("/", { notices: [] })
-  await receive({ notices: [notice("f", { tone: "destructive", label: "Failed" })] })
+  await receive({ notices: [notice("f", { kind: "failed", tone: "destructive", label: "Failed" })] })
   expect(shown).toMatchObject([{ tone: "destructive", title: "Failed: title-f" }])
 })

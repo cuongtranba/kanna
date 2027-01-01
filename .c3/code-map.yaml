@@ -73,7 +73,9 @@ c3-110:
   - src/client/app/useSidebarActions.ts
   - src/client/lib/testing/TestThemeProvider.tsx
   - src/client/lib/testing/renderThemed.tsx
-  - src/client/app/usePushFocus.ts
+  - src/client/app/usePushPresence.ts
+  - src/client/app/usePushPresence.test.tsx
+  - src/client/app/pushDeviceListener.ts
 c3-111:
   - src/client/app/RailPrimaryNav.tsx
   - src/client/app/rail/**/*.ts
@@ -694,6 +696,7 @@ c3-232:
 c3-301:
   - src/shared/analytics.ts
   - src/shared/chat-activity.ts
+  - src/shared/status-tone.ts
   - src/shared/dynamic-module.ts
   - src/shared/json.ts
   - src/shared/json.test.ts
@@ -1052,6 +1055,7 @@ c3-244:
   - src/server/ws-router-push.ts
   - src/shared/vapid-subject.ts
   - src/shared/settings/push.ts
+  - src/shared/notifications.ts
 c3-104:
   - src/client/components/panes/**/*.ts
   - src/client/components/panes/**/*.tsx

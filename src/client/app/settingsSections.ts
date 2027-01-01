@@ -10,7 +10,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "notifications",
     label: "Notifications",
-    subtitle: "Choose how Kanna tells you a session needs you, finished or failed: the sound it plays and the push it sends to this device.",
+    subtitle: "Choose how Kanna tells you that a session needs you, finished or failed: here with a sound, and on your phone or computer.",
   },
   {
     id: "skills",

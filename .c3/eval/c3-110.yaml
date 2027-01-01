@@ -39,8 +39,9 @@ code:
   - src/client/app/useKannaState.scrollback.test.tsx
   - src/client/app/useKannaState.test.ts
   - src/client/app/useKannaState.ts
-  - src/client/app/usePushFocus.ts
-  - src/client/app/usePushFocus.test.ts
+  - src/client/app/usePushPresence.ts
+  - src/client/app/usePushPresence.test.tsx
+  - src/client/app/pushDeviceListener.ts
   - src/client/components/LocalDev.tsx
   - src/client/hooks/**/*.ts
   - src/client/hooks/**/*.tsx

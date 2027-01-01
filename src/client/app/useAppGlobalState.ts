@@ -42,7 +42,8 @@ import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
 import { postAuthLogout, fetchAuthStatus } from "#client/api/auth.ts"
-import { bindNotificationNavigation, bindPushDeviceIdentity } from "#client/app/pushClient.ts"
+import { bindNotificationNavigation, bindPushDevice } from "#client/app/pushClient.ts"
+import { pushDeviceListener } from "#client/app/pushDeviceListener.ts"
 import type { KannaSocket, SocketStatus } from "#client/app/socket.ts"
 import { useWorkspaceTopics } from "#client/app/useWorkspaceTopics.ts"
 import { deriveUpdateRestartActivity, UpdateRestartRuntime } from "#client/app/appRuntime.ts"
@@ -357,7 +358,7 @@ export function useAppGlobalState(
 
 
   useEffect(() => socket.onStatus((status) => useKannaStateStore.getState().setConnectionStatus(status)), [socket])
-  useEffect(() => bindPushDeviceIdentity(socket, { storage: localStore }), [socket, localStore])
+  useEffect(() => bindPushDevice(socket, pushDeviceListener(), { storage: localStore }), [socket, localStore])
   useEffect(() => bindNotificationNavigation(dom), [dom])
 
   useEffect(() => subscribeAppTopics(socket), [socket])

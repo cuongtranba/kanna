@@ -107,6 +107,7 @@ export class InboxRegistry {
   private readonly writes = createSerialQueue()
   private readonly listeners = new Set<() => void>()
   private readonly needsYouListeners = new Set<(thread: InboxThread) => void>()
+  private readonly attentionListeners = new Set<(item: InboxActivityItem) => void>()
   private readonly proposalOpenedListeners = new Set<(thread: InboxThread, proposal: InboxProposal) => void>()
   private readonly proposalListeners = new Set<(threadId: string, proposal: InboxProposeSend) => Promise<void>>()
   private unsubscribe: (() => void) | null = null
@@ -146,6 +147,13 @@ export class InboxRegistry {
     this.needsYouListeners.add(listener)
     return () => {
       this.needsYouListeners.delete(listener)
+    }
+  }
+
+  onAttention(listener: (item: InboxActivityItem) => void): () => void {
+    this.attentionListeners.add(listener)
+    return () => {
+      this.attentionListeners.delete(listener)
     }
   }
 
@@ -559,7 +567,9 @@ export class InboxRegistry {
   private onEnvelope(envelope: BusEnvelope): void {
     if (envelope.direction !== "internal") return
     if (isInboxSubject(envelope.subject)) return
-    this.record({ v: 1, ts: this.now(), kind: "inbox_activity_added", item: this.itemOf(envelope) })
+    const item = this.itemOf(envelope)
+    this.record({ v: 1, ts: this.now(), kind: "inbox_activity_added", item })
+    if (item.attention) for (const listener of this.attentionListeners) listener(item)
     if (TURN_END_SUBJECTS.includes(envelope.subject)) this.escalatePendingThreads(envelope)
   }
 
