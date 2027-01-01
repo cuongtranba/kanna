@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.163.3](https://github.com/cuongtranba/kanna/compare/v1.163.2...v1.163.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **process-utils:** find commands on PATH when the login profile is broken ([#1997](https://github.com/cuongtranba/kanna/issues/1997)) ([1f0ce32](https://github.com/cuongtranba/kanna/commit/1f0ce329fdf3d7f319782fd5a8a376260aaea0cb)), refs [#1993](https://github.com/cuongtranba/kanna/issues/1993)
+* **ui:** apply a Don't Make Me Think pass to the interface ([#1994](https://github.com/cuongtranba/kanna/issues/1994)) ([aecfeeb](https://github.com/cuongtranba/kanna/commit/aecfeebfff0b8ceb8f49f036e8a25cc3bb54af93))
+
 ## [1.163.2](https://github.com/cuongtranba/kanna/compare/v1.163.1...v1.163.2) (2027-01-01)
 
 
