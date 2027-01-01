@@ -30,15 +30,17 @@ afterAll(async () => {
 })
 
 describe("resolveOfferDownload", () => {
-  test("returns content URL + metadata for a valid project file", async () => {
+  test("bug: a file offered from the chat's own worktree downloads instead of showing File no longer available", async () => {
     const result = await resolveOfferDownload(
-      { projectId: "p1", localPath: tempRoot },
+      { localPath: tempRoot },
       { path: "dist/build.zip", label: "Latest build" },
     )
 
     expect(result.ok).toBe(true)
     if (!result.ok) throw new Error("expected ok")
-    expect(result.payload.contentUrl).toBe("/api/projects/p1/files/dist/build.zip/content")
+    const url = new URL(result.payload.contentUrl, "http://kanna.test")
+    const response = await handleLocalFileContent(new Request(url), url)
+    expect(await response?.text()).toBe("binary contents")
     expect(result.payload.fileName).toBe("build.zip")
     expect(result.payload.displayName).toBe("Latest build")
     expect(result.payload.relativePath).toBe("dist/build.zip")
@@ -48,7 +50,7 @@ describe("resolveOfferDownload", () => {
 
   test("falls back to file name when label missing", async () => {
     const result = await resolveOfferDownload(
-      { projectId: "p1", localPath: tempRoot },
+      { localPath: tempRoot },
       { path: "report.pdf" },
     )
 
@@ -60,7 +62,7 @@ describe("resolveOfferDownload", () => {
 
   test("rejects directories", async () => {
     const result = await resolveOfferDownload(
-      { projectId: "p1", localPath: tempRoot },
+      { localPath: tempRoot },
       { path: "dist" },
     )
     expect(result.ok).toBe(false)
@@ -68,20 +70,10 @@ describe("resolveOfferDownload", () => {
 
   test("rejects missing files", async () => {
     const result = await resolveOfferDownload(
-      { projectId: "p1", localPath: tempRoot },
+      { localPath: tempRoot },
       { path: "missing.txt" },
     )
     expect(result.ok).toBe(false)
-  })
-
-  test("URL-encodes project ID with special characters", async () => {
-    const result = await resolveOfferDownload(
-      { projectId: "proj 1/extra", localPath: tempRoot },
-      { path: "report.pdf" },
-    )
-    expect(result.ok).toBe(true)
-    if (!result.ok) throw new Error("expected ok")
-    expect(result.payload.contentUrl.startsWith("/api/projects/proj%201%2Fextra/files/")).toBe(true)
   })
 })
 

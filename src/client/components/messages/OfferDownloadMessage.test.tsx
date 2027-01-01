@@ -44,6 +44,23 @@ describe("OfferDownloadMessage", () => {
     expect(html).toContain('aria-label="Download, Latest build, ZIP archive, 2 KB"')
   })
 
+  test("bug: an offer recorded with a project URL for a file in the chat's worktree links to the file's own path", () => {
+    const worktreeFile = "/worktrees/chat-1/out/cut.mp4"
+    const message = buildMessage({
+      input: { path: worktreeFile },
+      result: {
+        contentUrl: "/api/projects/p1/files/out/cut.mp4/content",
+        relativePath: "out/cut.mp4",
+        fileName: "cut.mp4",
+        displayName: "Cut",
+        size: 2048,
+        mimeType: "application/zip",
+      },
+    })
+    const html = renderToStaticMarkup(<OfferDownloadMessage message={message} />)
+    expect(html).toContain(`href="/api/local-file?path=${encodeURIComponent(worktreeFile)}"`)
+  })
+
   test("renders nothing when result is missing", () => {
     const message = buildMessage({ result: undefined })
     const html = renderToStaticMarkup(<OfferDownloadMessage message={message} />)
