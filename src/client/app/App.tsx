@@ -259,7 +259,7 @@ function useAppAuthState(ports: AppPorts = {}) {
 }
 
 export function shouldRedirectToChangelog(pathname: string, currentVersion: string, seenVersion: string | null) {
-  return pathname === "/" && Boolean(currentVersion) && seenVersion !== currentVersion
+  return pathname === "/" && Boolean(currentVersion) && seenVersion !== null && seenVersion !== currentVersion
 }
 
 export function shouldPlayChatNotificationSound(
