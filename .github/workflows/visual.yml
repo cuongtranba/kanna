@@ -10,10 +10,10 @@ permissions:
   contents: read
 
 jobs:
-  # The baselines are pixel-exact and were rendered on macOS 26, so the runner
-  # is pinned to that release instead of macos-latest.
+  # The suite renders in its own pinned Chromium container, so the baselines
+  # do not depend on the runner; it only needs Docker.
   visual:
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -26,8 +26,6 @@ jobs:
           package-manager-cache: false
 
       - run: bun install --frozen-lockfile
-
-      - run: bunx playwright install chromium
 
       - name: Compare with the reviewed baselines
         run: bun run test:visual

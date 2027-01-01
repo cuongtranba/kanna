@@ -104,11 +104,12 @@ bunx playwright test -c e2e/playwright.config.ts --reporter=line <spec> <spec>
 
 ## Visual baselines
 
-The `Visual` workflow runs `bun run test:visual` on every pull request, on a macOS 26 runner,
-and fails on one changed pixel in Home, session detail, the drawer, the Inspector, the project
-pages or a dialog. An intended change needs new baselines in the same pull request: run
-`bun run test:visual:update` on macOS 26 (about 9 minutes, so in the background), look at every
-rewritten PNG, and commit them. An unintended diff is a bug: the `visual-diffs` artifact of the
+The `Visual` workflow runs `bun run test:visual` on every pull request and fails on one changed
+pixel in Home, session detail, the drawer, the Inspector, the project pages or a dialog. The
+suite renders in a pinned Chromium container (`e2e/visual/pinned-browser.ts`), so it gives the
+same pixels on macOS, Linux and CI; the host needs a running Docker engine and no browser. An
+intended change needs new baselines in the same pull request: run `bun run test:visual:update`
+on any host (about 6 minutes, so in the background), look at every rewritten PNG, and commit them. An unintended diff is a bug: the `visual-diffs` artifact of the
 failed run holds the actual and diff images.
 
 ## Verification workflow

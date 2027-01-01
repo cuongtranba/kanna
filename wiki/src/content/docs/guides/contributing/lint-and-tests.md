@@ -192,8 +192,12 @@ and headless Chromium. Its files end in `.vrt.test.ts`, which the unit run in
 `vite.config.ts` excludes, so `bun run test` never starts a browser. The
 `Visual` workflow runs `test:visual` on every pull request.
 
+The suite runs on any operating system that has Docker: the test runner and the fixture server
+run on the host, and every page is rendered by the Chromium of one pinned container, so the
+host's fonts, text rasteriser and scrollbars never reach a screenshot. The first run pulls the
+image (about 1 GB).
+
 ```bash
-bunx playwright install chromium     # once per machine
 bun run test:visual                  # build, run the layout probe tests, then compare against the reviewed baselines
 bun run test:visual:update           # build, then rewrite every baseline; review each PNG before committing
 KANNA_REFERENCE_HTML=/path/to/reference.html bun run test:visual:parity
@@ -223,20 +227,25 @@ KANNA_REFERENCE_HTML=/path/to/reference.html bun run test:visual:parity
   accepts content that is only scrolled out of a scroll container's range. The `layout`
   project (`e2e/visual/layout/`) mounts real DOM for each of these rules, so a probe that
   stops seeing a defect fails there before it lets a screenshot through.
-- **Overlay scrollbars are a precondition.** With classic scrollbars, `scrollbar-gutter: stable`
-  reserves the scrollbar width and shifts the Inspector, even though headless Chromium hides
-  the bar. On macOS the suite starts the headless shell through `overlay-scrollbars.sh`, which
-  asks for overlay scrollbars for that process only and leaves the system setting alone. Each
-  capture still measures the scrollbar and the stable gutter first, and stops with an error
-  instead of reporting a pixel diff when either is wider than zero.
+- **One browser renders for every host.** `run.ts` starts
+  `mcr.microsoft.com/playwright:v<version>-noble` as `linux/amd64`, where the version is the
+  installed `playwright-core`, runs that package's `run-server` in it on a free loopback port,
+  runs the suite against it and removes the container. `pinned-browser.ts` owns the image, the
+  platform and the connection; the seeding browser and the test browser both connect through
+  it, and the browser reaches the host's servers through Playwright's loopback tunnel, so the
+  host needs no browser of its own. The platform is pinned because an `arm64` Chromium rasterises
+  differently from an `amd64` one; an ARM host runs the image under emulation (Rosetta or QEMU).
+  Upgrading Playwright changes the image and the Chromium, so it needs new baselines.
+- **Scrollbars are the container's.** Headless Chromium on Linux hides classic scrollbars but
+  `scrollbar-gutter: stable` still reserves their width, so the baselines show that gutter
+  beside the Inspector. macOS overlay scrollbars reserve nothing there.
 - **Baselines are reviewed, never implied.** `test:visual` passes `--update=none`, so a
   missing baseline fails and nothing is written. Only `test:visual:update` writes baselines.
-  Baselines are named per platform (`*-chromium-darwin.png`); another OS needs its own,
-  reviewed set. They are rendered on macOS 26, and CI pins its runner to the same release.
+  There is one set of baselines, named by case (`home-390x844.png`), for every host.
 - **Parity is separate from regression.** The `parity` project captures the reference
   prototype (its SHA-256 is checked against `REFERENCE_SHA256`) in the same iframe, then
   compares the app against that capture. It measures how far the app is from the design. A
   passing regression run only says nothing changed since the baselines were reviewed.
 - **Debugging.** Actual and diff PNGs go to `e2e/.output/visual/<test file>/`; the failure
-  message names both. In CI they are the `visual-diffs` artifact of the failed run. To run one case, add `-t "detail at 800x800"` to the `vp test run`
-  command that the script runs.
+  message names both. In CI they are the `visual-diffs` artifact of the failed run. To run one case, add `-t "detail at 800x800"` to the
+  `run.ts` command that the script runs.
