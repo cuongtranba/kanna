@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.163.0](https://github.com/cuongtranba/kanna/compare/v1.162.0...v1.163.0) (2027-01-01)
+
+
+### Features
+
+* **notifications:** one notification with an in-app part and a device part ([#1987](https://github.com/cuongtranba/kanna/issues/1987)) ([9ca32dc](https://github.com/cuongtranba/kanna/commit/9ca32dc49f219482eb5a857a203a44e4a05c79c2))
+
 ## [1.162.0](https://github.com/cuongtranba/kanna/compare/v1.161.1...v1.162.0) (2026-12-31)
 
 
