@@ -52,7 +52,7 @@ export function WebhooksPage() {
                 New webhook
               </Button>
             }
-            subtitle="An outside system POSTs to a webhook url with its secret. Kanna leaves a card in a chat, queues a prompt in a chat, or starts a new chat. Webhook urls are reachable wherever Kanna is reachable."
+            subtitle="An outside system POSTs to a webhook url with its secret. Kanna leaves a card in a session, queues a prompt in a session, or starts a new session. Webhook urls are reachable wherever Kanna is reachable."
           />
           {hooks.length === 0 ? (
             <p className={EMPTY_NOTE}>No webhooks yet. Create one to get a url.</p>

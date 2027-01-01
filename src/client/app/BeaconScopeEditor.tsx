@@ -115,7 +115,7 @@ export function BeaconScopeEditor({
         checked={scope.autoRunScripts}
         disabled={pending}
         onChange={onAutoRun}
-        title="Run commands and scripts from this chat without asking each time"
+        title="Run commands and scripts from this session without asking each time"
         explanation={AUTO_RUN_EXPLANATION}
       />
       <ScopeList

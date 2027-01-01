@@ -38,7 +38,7 @@ export function WebhookGenericFields() {
         <div className="space-y-1.5">
           <label htmlFor="webhook-thread-key" className="text-sm font-medium text-foreground">Thread key path</label>
           <Input id="webhook-thread-key" className="font-mono" value={threadKeyPath} onChange={(event) => patchDraft({ threadKeyPath: event.target.value })} />
-          <p className="text-xs text-muted-foreground">Deliveries with the same value share one Inbox thread, and in spawn mode one chat.</p>
+          <p className="text-xs text-muted-foreground">Deliveries with the same value share one Inbox thread, and in spawn mode one session.</p>
         </div>
         <div className="space-y-1.5">
           <label htmlFor="webhook-sender" className="text-sm font-medium text-foreground">Sender path</label>

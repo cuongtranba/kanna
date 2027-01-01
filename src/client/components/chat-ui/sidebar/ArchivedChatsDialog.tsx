@@ -51,7 +51,7 @@ export function ArchivedChatsDialog({
     <Dialog open={Boolean(project)} onOpenChange={onOpenChange}>
       <DialogContent size="md">
         <DialogHeader>
-          <DialogTitle>Archived chats</DialogTitle>
+          <DialogTitle>Archived sessions</DialogTitle>
           <DialogDescription className="truncate font-mono text-13">
             {project?.localPath ?? ""}
           </DialogDescription>
@@ -62,7 +62,7 @@ export function ArchivedChatsDialog({
               <ArchivedChatButton key={chat.chatId} chat={chat} nowMs={nowMs} onOpenChat={onOpenChat} />
             ))
           ) : (
-            <p className="px-2.5 py-2 text-sm text-muted-foreground">No archived chats</p>
+            <p className="px-2.5 py-2 text-sm text-muted-foreground">No archived sessions</p>
           )}
         </DialogBody>
       </DialogContent>

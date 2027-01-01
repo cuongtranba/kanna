@@ -33,14 +33,14 @@ function chatOf(title: string): string {
 }
 
 async function composerValue(page: Page): Promise<{ focused: boolean; value: string }> {
-  return await page.getByRole("textbox", { name: "Chat input" }).first().evaluate((el) => ({ focused: el === document.activeElement, value: el instanceof HTMLElement ? el.innerText.trim() : "" }))
+  return await page.getByRole("textbox", { name: "Session input" }).first().evaluate((el) => ({ focused: el === document.activeElement, value: el instanceof HTMLElement ? el.innerText.trim() : "" }))
 }
 
 test("a session that starts waiting while another is being typed in opens one background tab, keeps the draft and focus where they were, and Needs you opens that session", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(boot.baseUrl + "/chat/" + chatOf(TYPING_TITLE))
-  const composer = page.getByRole("textbox", { name: "Chat input" }).first()
+  const composer = page.getByRole("textbox", { name: "Session input" }).first()
   await composer.click()
   await composer.pressSequentially(DRAFT)
 
@@ -70,7 +70,7 @@ test("a session that starts waiting while another is being typed in opens one ba
 
   await page.getByRole("tab", { name: new RegExp(TYPING_TITLE) }).click()
   await expect(page).toHaveURL(new RegExp("/chat/" + chatOf(TYPING_TITLE) + "$"))
-  await expect(page.getByRole("textbox", { name: "Chat input" }).first()).toHaveText(DRAFT)
+  await expect(page.getByRole("textbox", { name: "Session input" }).first()).toHaveText(DRAFT)
 })
 
 test("regression: on a session page the header bell keeps its count but drops its Needs you label until the header is wide, so the project name and branch keep their room", async ({ page }) => {
@@ -97,7 +97,7 @@ test("opening a session closes the device notification of that session and leave
   if (!boot) throw new Error("boot failed")
   await context.grantPermissions(["notifications"], { origin: boot.baseUrl })
   await page.goto(boot.baseUrl + "/chat/" + chatOf(TYPING_TITLE))
-  await expect(page.getByRole("textbox", { name: "Chat input" }).first()).toBeVisible()
+  await expect(page.getByRole("textbox", { name: "Session input" }).first()).toBeVisible()
   const opened = "/chat/" + chatOf(WAITING_TITLE)
   await page.evaluate(async (paths) => {
     await navigator.serviceWorker.register("/sw.js")

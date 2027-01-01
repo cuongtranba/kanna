@@ -173,7 +173,7 @@ export function ThisDeviceNotifications(props: ThisDeviceNotificationsProps) {
   return (
     <SettingsRow
       title="Device notifications"
-      description="Your phone or computer shows them when Kanna is not in front: a chat needs you, finishes or fails, a background run fails, or an update is ready."
+      description="Your phone or computer shows them when Kanna is not in front: a session needs you, finishes or fails, a background run fails, or an update is ready."
       bordered={false}
       alignStart
     >

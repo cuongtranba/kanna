@@ -71,7 +71,7 @@ async function mount(
 
 function startWorkButton(container: HTMLElement): HTMLButtonElement {
   const button = [...container.querySelectorAll("button")].find((candidate) =>
-    /Start work|Resume|Open chat|Starting/u.test(candidate.textContent ?? ""),
+    /Start work|Resume|Open session|Starting/u.test(candidate.textContent ?? ""),
   )
   if (!button) throw new Error(`no start-work button in: ${container.textContent ?? ""}`)
   return button
@@ -102,7 +102,7 @@ describe("CardDrawer start work", () => {
     const open = await mount(detailWith({ kind: "chat", chatId: "chat-9", worktreePath: "/wt/a" }), () =>
       Promise.resolve(RESULT),
     )
-    expect(startWorkButton(open.container).textContent).toBe("Open chat")
+    expect(startWorkButton(open.container).textContent).toBe("Open session")
   })
 
   test("opens the card's chat as a tab", async () => {
@@ -235,7 +235,7 @@ describe("CardDrawer linked chats", () => {
 
   test("a card with no chat links shows no section", async () => {
     const harness = await mount(linkedDetail([]), () => Promise.resolve(RESULT))
-    expect(harness.container.textContent).not.toContain("Linked chat")
+    expect(harness.container.textContent).not.toContain("Linked session")
   })
 })
 

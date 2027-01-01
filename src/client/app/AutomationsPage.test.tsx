@@ -44,3 +44,14 @@ test("the Cron jobs row says how many jobs are armed and paused, and says nothin
   expect(buttonNamed(without.container, "Cron jobs").textContent).toBe("Cron jobsSchedules and loops, each owned by a session")
   without.unmount()
 })
+
+test("a session with a workflow running is listed first and says what is running, even when nine sessions are more recent", async () => {
+  const recent = Array.from({ length: 9 }, (_, index) => ({ _id: `r${String(index)}`, _creationTime: 0, chatId: `r${String(index)}`, title: `Recent ${String(index)}`, status: "idle" as const, unread: false, localPath: "/work/kanna", provider: "claude" as const, lastMessageAt: 1_000 + index, activity: EMPTY_CHAT_ACTIVITY }))
+  const running = { _id: "w1", _creationTime: 0, chatId: "w1", title: "Migrate the store", status: "running" as const, unread: false, localPath: "/work/kanna", provider: "claude" as const, lastMessageAt: 1, activity: { ...EMPTY_CHAT_ACTIVITY, workflow: { name: "migrate", agentCount: 3 } } }
+  const data: SidebarData = { starredProjectGroups: [], projectGroups: [{ groupKey: "p1", localPath: "/work/kanna", chats: [...recent, running], previewChats: [], olderChats: [], defaultCollapsed: false }] }
+  const { container } = await mountElement(createElement(AutomationsView, { sessions: buildSessionIndex(data).sessions, cronJobs: [], nowMs: 2_000, onNavigate: () => undefined }))
+  const rows = [...container.querySelectorAll("#automations-workflows-list button")].map((row) => row.textContent ?? "")
+  expect(rows[0]).toContain("Migrate the store")
+  expect(rows[0]).toContain("Running migrate with 3 agents")
+  expect(rows).toHaveLength(8)
+})

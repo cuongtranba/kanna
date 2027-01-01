@@ -33,7 +33,7 @@ test("formatCronArmSummary inline — byte-identical to old preview.ts prose", (
   const expected = [
     `VALID — ${INLINE_SUMMARY.scheduleHuman}`,
     `instruction: ${INLINE_SUMMARY.instruction}`,
-    `mode: inline (runs in this chat, context cleared each cycle)`,
+    `mode: inline (runs in this session, context cleared each cycle)`,
     `next ${String(fires.length)} runs: ${fires.map((at) => new Date(at).toISOString()).join(", ")}`,
   ].join("\n")
   expect(formatCronArmSummary(INLINE_SUMMARY)).toBe(expected)
@@ -44,7 +44,7 @@ test("formatCronArmSummary spawn — byte-identical to old preview.ts prose", ()
   const expected = [
     `VALID — ${SPAWN_SUMMARY.scheduleHuman}`,
     `instruction: ${SPAWN_SUMMARY.instruction}`,
-    `mode: spawn (a new chat per run)`,
+    `mode: spawn (a new session per run)`,
     `next ${String(fires.length)} runs: ${fires.map((at) => new Date(at).toISOString()).join(", ")}`,
   ].join("\n")
   expect(formatCronArmSummary(SPAWN_SUMMARY)).toBe(expected)

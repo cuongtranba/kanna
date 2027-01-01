@@ -47,7 +47,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   test(`regression: at ${viewport.width} x ${viewport.height} scrolling on past the latest message does not push the top menu out of the pane or move the composer`, async ({ page }) => {
     await openLongChat(page, viewport)
     const navbar = page.locator("[data-chat-navbar]").filter({ visible: true })
-    const composer = page.getByRole("textbox", { name: "Chat input" })
+    const composer = page.getByRole("textbox", { name: "Session input" })
     const scroller = page.locator(SCROLLER)
     await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight })
     await expect.poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1)
@@ -108,7 +108,7 @@ test("in a pane too short to hold both, the session header scrolls away with the
   const header = sessionHeader(page)
   await header.getByRole("button", { name: "Activity" }).click()
   await header.getByRole("button", { name: "Conversation" }).click()
-  const composer = page.getByRole("textbox", { name: "Chat input" })
+  const composer = page.getByRole("textbox", { name: "Session input" })
   await composer.click()
 
   await page.setViewportSize({ width: 640, height: 400 })

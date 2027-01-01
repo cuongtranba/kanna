@@ -27,7 +27,7 @@ test("regression: a visible transcript scrollbar does not shift the session head
   const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: [LONG_SESSION_ID] }))
   await page.goto(`${boot.baseUrl}/chat/${imported.result?.results?.[0]?.chatId}`)
   await page.addStyleTag({ content: SPACE_TAKING_SCROLLBARS })
-  await page.getByRole("textbox", { name: "Chat input" }).click()
+  await page.getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.insertText(`${HOLD_MARK} keep running`)
   await page.keyboard.press("Enter")
   const running = page.locator("[data-turn-outcome=running]")

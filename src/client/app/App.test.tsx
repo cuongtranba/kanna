@@ -19,8 +19,11 @@ function createProjectGroup(chats: SidebarChatRow[]) {
 }
 
 describe("shouldRedirectToChangelog", () => {
-  test("redirects only from the root route when the version is unseen", () => {
-    expect(shouldRedirectToChangelog("/", "0.12.0", null)).toBe(true)
+  test("a browser that has never opened Kanna lands on Home, not on the changelog", () => {
+    expect(shouldRedirectToChangelog("/", "0.12.0", null)).toBe(false)
+  })
+
+  test("redirects only from the root route when the version changed since the last visit", () => {
     expect(shouldRedirectToChangelog("/", "0.12.0", "0.11.0")).toBe(true)
     expect(shouldRedirectToChangelog("/settings/general", "0.12.0", "0.11.0")).toBe(false)
     expect(shouldRedirectToChangelog("/chat/1", "0.12.0", "0.11.0")).toBe(false)
@@ -91,7 +94,7 @@ describe("getNotificationTitle", () => {
       createChatRow("a", { status: "waiting_for_user" }),
       createChatRow("b", { status: "waiting_for_user", unread: true }),
     ])
-    expect(getNotificationTitle(data)).toBe("[3] 2 chats need you · Kanna")
+    expect(getNotificationTitle(data)).toBe("[3] 2 sessions need you · Kanna")
   })
 
   test("keeps the unread count when nothing is waiting", () => {

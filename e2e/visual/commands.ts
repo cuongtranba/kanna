@@ -87,7 +87,7 @@ async function goHome(frame: Frame, baseUrl: string): Promise<void> {
 async function openChat(frame: Frame, fixture: VisualFixture, title: string): Promise<void> {
   await goHome(frame, fixture.baseUrl)
   await frame.goto(fixture.baseUrl + "/chat/" + (fixture.chats[title] ?? ""))
-  await frame.getByRole("textbox", { name: "Chat input" }).waitFor({ state: "visible" })
+  await frame.getByRole("textbox", { name: "Session input" }).waitFor({ state: "visible" })
 }
 
 async function openDetail(frame: Frame, fixture: VisualFixture): Promise<void> {

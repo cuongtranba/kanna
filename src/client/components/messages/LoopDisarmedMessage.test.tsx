@@ -35,7 +35,7 @@ describe("LoopDisarmedMessage", () => {
   test("chat_deleted stays minimal", () => {
     const html = render({ reason: "chat_deleted", resumable: false })
     expect(html).toContain("Loop disarmed")
-    expect(html).toContain("The chat was deleted.")
+    expect(html).toContain("The session was deleted.")
   })
 
   test("shows the tracking file and the worktree it ran in", () => {

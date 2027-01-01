@@ -205,7 +205,7 @@ function TokenRow({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <HoverHint label="Maximum concurrent chats sharing this token. Higher = risks Anthropic rate limits.">
+        <HoverHint label="Maximum concurrent sessions sharing this token. Higher = risks Anthropic rate limits.">
         <label className="inline-flex items-center gap-1 text-xs text-muted-foreground">
           <span>Concurrent</span>
           {concurrencySaving ? <Spinner className="size-3" /> : null}
@@ -216,7 +216,7 @@ function TokenRow({
             aria-busy={concurrencySaving || undefined}
             onChange={(e) => runPendingAction(concurrencyKey, () => onChangeMaxConcurrent(entry.id, clampTokenConcurrency(Number(e.target.value))))}
             min={OAUTH_TOKEN_MAX_CONCURRENT_MIN}
-            aria-label="Max concurrent chats"
+            aria-label="Max concurrent sessions"
             className="h-7 w-16 text-xs tabular-nums"
             disabled={isDisabled}
           />
@@ -449,7 +449,7 @@ export function OAuthTokenPoolCard({
   return (
     <div>
       <div className="flex items-center justify-between gap-3 pb-3">
-        <HoverHint label="Default concurrent-chat cap applied to any token whose row does not override it. Sharing across N chats burns Anthropic quota and risks 429s.">
+        <HoverHint label="Default concurrent-session cap applied to any token whose row does not override it. Sharing across N sessions burns Anthropic quota and risks 429s.">
         <label className="flex flex-col gap-0.5 text-sm">
           <span className="font-medium text-foreground">Default concurrency per token</span>
           <span className="text-xs text-muted-foreground">Cap for tokens without an explicit per-row override. Minimum {OAUTH_TOKEN_MAX_CONCURRENT_MIN}, no upper limit.</span>

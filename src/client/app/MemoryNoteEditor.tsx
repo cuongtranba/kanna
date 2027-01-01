@@ -92,7 +92,7 @@ export function MemoryNoteEditor({ storeKey, isEdit, takenNames, onSave }: Props
         <Input
           value={description}
           onChange={(event) => patchEditorForm({ description: event.target.value })}
-          placeholder="One line a future chat reads before it opens the note"
+          placeholder="One line a future session reads before it opens the note"
           maxLength={MEMORY_DESCRIPTION_MAX_CHARS}
         />
       </label>

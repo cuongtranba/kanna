@@ -337,7 +337,7 @@ function CardDrawerBody({
 
         {chatLinks.length > 0 ? (
           <section>
-            <h3 className="mb-2 text-xs font-medium text-muted-foreground">Linked chat</h3>
+            <h3 className="mb-2 text-xs font-medium text-muted-foreground">Linked session</h3>
             <ul className="space-y-0.5">
               {chatLinks.map((chatLink) => (
                 <LinkedChat
@@ -666,7 +666,7 @@ function LinkedChat({ chatId, chat }: { chatId: string; chat: BoardChatFacts | u
   }, [chatId])
 
   if (!chat) {
-    return <li className="px-1.5 py-1 text-13 text-muted-foreground">This chat no longer exists.</li>
+    return <li className="px-1.5 py-1 text-13 text-muted-foreground">This session no longer exists.</li>
   }
 
   const indicator = chatStatusIndicator(chat)

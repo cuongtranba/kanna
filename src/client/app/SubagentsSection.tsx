@@ -120,7 +120,7 @@ export function SubagentsSection(props: SubagentsSectionProps) {
 
 function SubagentEmptyState(props: { onStartCreate: () => void }) {
   return (
-    <SettingsEmptyState message="No subagents yet. Create one, then mention it in chat with @agent/<name>.">
+    <SettingsEmptyState message="No subagents yet. Create one, then mention it in a session with @agent/<name>.">
       <Button variant="default" size="sm" onClick={props.onStartCreate}>
         <Plus className="mr-1.5 size-4" /> Create subagent
       </Button>
@@ -342,7 +342,7 @@ function SubagentForm(props: SubagentFormProps) {
           {props.mode === "create" ? "New subagent" : draft.name || "Subagent"}
         </h3>
         <p className="text-sm text-muted-foreground">
-          Mention with <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">@agent/{draft.name || "<name>"}</code> in chat.
+          Mention with <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">@agent/{draft.name || "<name>"}</code> in a session.
         </p>
       </header>
 

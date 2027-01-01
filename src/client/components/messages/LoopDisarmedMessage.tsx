@@ -47,7 +47,7 @@ const DISARM_COPY: Record<TranscriptMessageOf<"loop_disarmed">["reason"], Disarm
     Icon: CircleSlash,
     iconClass: "text-muted-foreground",
     title: "Loop disarmed",
-    detail: "The chat was deleted.",
+    detail: "The session was deleted.",
   },
 }
 

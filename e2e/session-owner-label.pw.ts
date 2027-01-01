@@ -54,7 +54,7 @@ function rowButton(row: Locator) {
 }
 
 function composer(page: Page) {
-  return page.getByRole("textbox", { name: "Chat input" })
+  return page.getByRole("textbox", { name: "Session input" })
 }
 
 function breadcrumbs(page: Page) {
@@ -188,6 +188,7 @@ test("Search opened from one of two same-titled session rows returns focus to th
   const workRow = sessionRow(page, WORK_LABEL)
   const personalRow = sessionRow(page, PERSONAL_LABEL)
   const search = page.getByRole("dialog", { name: "Search sessions" })
+  await expect(page.getByRole("region", { name: "Start a session" }).getByRole("textbox", { name: "What should the session do?" })).toBeFocused()
   await focusByKeyboard(page, rowButton(workRow), rowButton(personalRow))
   await page.keyboard.press("Control+k")
   await expect(search).toBeVisible()

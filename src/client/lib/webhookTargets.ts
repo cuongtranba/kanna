@@ -24,7 +24,7 @@ export function listInboundTargets(sidebar: SidebarData): InboundTargets {
     const projectName = fileNameOfPath(group.localPath)
     projects.push({ value: group.groupKey, label: projectName, hint: group.localPath })
     for (const chat of group.chats) {
-      chats.push({ value: chat.chatId, label: `${projectName} / ${chat.title || "Untitled chat"}`, hint: group.localPath })
+      chats.push({ value: chat.chatId, label: `${projectName} / ${chat.title || "Untitled session"}`, hint: group.localPath })
     }
   }
   return { chats, projects }
@@ -33,10 +33,10 @@ export function listInboundTargets(sidebar: SidebarData): InboundTargets {
 export function describeWebhookTarget(hook: WebhookConfig, targets: InboundTargets): string {
   if (hook.mode === "spawn") {
     const project = targets.projects.find((option) => option.value === hook.projectId)
-    return project ? `New chat in ${project.label}` : "Project no longer available"
+    return project ? `New session in ${project.label}` : "Project no longer available"
   }
   const chat = targets.chats.find((option) => option.value === hook.chatId)
-  return chat ? chat.label : "Chat no longer available"
+  return chat ? chat.label : "Session no longer available"
 }
 
 export function listInboundModelOptions(catalog: readonly ProviderCatalogEntry[]): SearchableOption[] {
@@ -44,7 +44,7 @@ export function listInboundModelOptions(catalog: readonly ProviderCatalogEntry[]
     {
       value: "",
       label: "Default model",
-      hint: "The chat's own model, or the provider default for a new chat",
+      hint: "The session's own model, or the provider default for a new session",
     },
   ]
   for (const entry of catalog) {

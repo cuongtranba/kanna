@@ -42,9 +42,25 @@ function DestinationRow({ icon: Icon, title, detail, count, onClick }: { icon: L
   )
 }
 
+function workflowPickerSessions(sessions: readonly SessionEntry[]): readonly SessionEntry[] {
+  const running = sessions.filter((entry) => entry.row.activity.workflow !== null)
+  const idle = sessions.filter((entry) => entry.row.activity.workflow === null)
+  return [...running, ...idle].slice(0, Math.max(WORKFLOW_PICKER_LIMIT, running.length))
+}
+
+function workflowRowDetail(entry: SessionEntry, nowMs: number): string {
+  const workflow = entry.row.activity.workflow
+  const running = workflow ? `Running ${workflow.name ?? "a workflow"} with ${countLabel(workflow.agentCount, "agent")}` : null
+  return [running, entry.owner.label, formatSidebarAgeLabel(entry.activityAt, nowMs)].filter(Boolean).join(" · ")
+}
+
+function countLabel(count: number, noun: string): string {
+  return `${String(count)} ${noun}${count === 1 ? "" : "s"}`
+}
+
 export function AutomationsView({ sessions, cronJobs, nowMs, onNavigate }: AutomationsViewProps) {
   const cronCount = cronJobs.length > 0 ? cronJobCountLabel(cronJobs.map((row) => row.job)) : undefined
-  const recent = sessions.slice(0, WORKFLOW_PICKER_LIMIT)
+  const recent = workflowPickerSessions(sessions)
   return (
     <WorkspacePageFrame crumbs={AUTOMATIONS_CRUMBS}>
         <PageTitleRow title="Automations" subtitle="Work that runs without you typing: schedules, inbound hooks and multi-agent workflows." />
@@ -54,17 +70,17 @@ export function AutomationsView({ sessions, cronJobs, nowMs, onNavigate }: Autom
         </ul>
         <section aria-labelledby="automations-workflows-heading">
           <DirectorySectionHeading id="automations-workflows-heading" title="Workflows" />
-          <p className={cn(PAGE_NOTE_CLASS, "-mt-1.5 mb-2.5")}>Workflow runs belong to a session. Pick the session whose runs you want to see.</p>
+          <p className={cn(PAGE_NOTE_CLASS, "-mt-1.5 mb-2.5")}>Workflow runs belong to a session. Sessions running a workflow now come first; open any other session to see its earlier runs.</p>
           {recent.length === 0 ? (
             <p className={EMPTY_NOTE}>No sessions yet, so there are no workflow runs to show.</p>
           ) : (
-            <ul className="flex flex-col gap-0.5">
+            <ul id="automations-workflows-list" className="flex flex-col gap-0.5">
               {recent.map((entry) => (
                 <li key={entry.chatId} className="flex min-w-0">
                   <DestinationRow
                     icon={Workflow}
                     title={entry.title}
-                    detail={[entry.owner.label, formatSidebarAgeLabel(entry.activityAt, nowMs)].filter(Boolean).join(" · ")}
+                    detail={workflowRowDetail(entry, nowMs)}
                     onClick={() => onNavigate(`/workflows/${encodeURIComponent(entry.chatId)}`)}
                   />
                 </li>

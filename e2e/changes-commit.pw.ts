@@ -67,7 +67,7 @@ function fileHeader(page: Page, path: string) {
 async function openChanges(page: Page, title: string) {
   if (!boot) throw new Error("boot failed")
   await page.goto(`${boot.baseUrl}/chat/${chatIds.get(title)}`)
-  await page.getByRole("textbox", { name: "Chat input" }).click()
+  await page.getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.press("ControlOrMeta+b")
   const inspector = page.getByRole("region", { name: "Inspector" })
   await inspector.getByRole("tab", { name: "Changes" }).click()
@@ -111,7 +111,7 @@ test("a file left out of the commit in one session's checkout is still included 
   await expect(page.getByRole("tab", { name: ALPHA_TITLE })).toHaveAttribute("aria-selected", "true")
   const inspector = page.getByRole("region", { name: "Inspector" })
   if (!(await inspector.isVisible())) {
-    await page.getByRole("textbox", { name: "Chat input" }).filter({ visible: true }).first().click()
+    await page.getByRole("textbox", { name: "Session input" }).filter({ visible: true }).first().click()
     await page.keyboard.press("ControlOrMeta+b")
   }
   await expect(inspector.locator("header")).toContainText("kanna-app · alpha")

@@ -24,7 +24,7 @@ type Outcome =
   | { ok: true; command: CronCommand }
   | { ok: false; error: Omit<CronParseError, "input"> }
 
-const MODE_HINT = "`inline` (runs in this chat, cleared each cycle) or `spawn` (a new chat per run)"
+const MODE_HINT = "`inline` (runs in this session, cleared each cycle) or `spawn` (a new session per run)"
 const UPDATE_FIELDS_HINT = `${CRON_UPDATE_FIELDS.slice(0, -1).map((field) => `\`${field}\``).join(", ")}, or \`${CRON_UPDATE_FIELDS.at(-1)}\``
 const ARM_SHAPE = "`/cron <instruction> <inline|spawn> <schedule>`"
 
@@ -37,6 +37,8 @@ export const CRON_USAGE_LINES: readonly string[] = [
 export function formatCronCommand(command: { instruction: string; mode: CronMode; scheduleText: string }): string {
   return `/cron ${command.instruction} ${command.mode} ${command.scheduleText}`
 }
+
+export const CRON_EXAMPLE_COMMAND = formatCronCommand({ instruction: "check CI and report failures", mode: "inline", scheduleText: "every 5m" })
 
 export function parseCronCommand(content: string): CronParseResult | null {
   const line = content.trim()

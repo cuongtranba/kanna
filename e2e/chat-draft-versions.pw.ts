@@ -24,7 +24,7 @@ test.afterAll(async () => {
 })
 
 function composerOf(page: Page): Locator {
-  return page.getByRole("textbox", { name: "Chat input" })
+  return page.getByRole("textbox", { name: "Session input" })
 }
 
 function otherDraft(page: Page): Locator {

@@ -243,7 +243,7 @@ test("in a chat the plugin's footer panel and its /hello:greet command only fill
     await expect(pluginsHeading).toBeVisible({ timeout: 30_000 })
     await expect(page.getByText("hello-plugin-surface", { exact: true })).toBeVisible()
 
-    const input = page.getByRole("textbox", { name: "Chat input" })
+    const input = page.getByRole("textbox", { name: "Session input" })
     await input.click()
     await page.keyboard.type("/hello")
     const greet = page.getByRole("option").filter({ hasText: "/hello:greet" })

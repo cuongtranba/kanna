@@ -163,11 +163,11 @@ describe("WorkflowsPageView", () => {
   test("renders a Back-to-chat button only when onBackToChat is provided, and clicking it fires the callback", async () => {
     const getRunDetail = vi.fn(async (): Promise<WorkflowRun | null> => null)
     const { container: bare } = await mount({ runs: [summary()], getRunDetail })
-    expect(bare.querySelector("[aria-label='Back to chat']")).toBeNull()
+    expect(bare.querySelector("[aria-label='Back to session']")).toBeNull()
 
     const onBackToChat = vi.fn(() => undefined)
     const { container } = await mount({ runs: [summary()], getRunDetail, onBackToChat })
-    const btn = container.querySelector<HTMLButtonElement>("[aria-label='Back to chat']")
+    const btn = container.querySelector<HTMLButtonElement>("[aria-label='Back to session']")
     expect(btn).not.toBeNull()
     await clickOn(btn!)
     expect(onBackToChat).toHaveBeenCalled()

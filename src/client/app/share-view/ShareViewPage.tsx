@@ -70,7 +70,7 @@ function ShareViewPageInner({ snapshot }: ShareViewPageProps) {
               ))}
               {rows.length === 0 ? (
                 <p className="pt-8 text-center text-sm text-muted-foreground">
-                  This shared chat has no messages.
+                  This shared session has no messages.
                 </p>
               ) : null}
             </div>

@@ -262,7 +262,7 @@ function useAppAuthState(ports: AppPorts = {}) {
 }
 
 export function shouldRedirectToChangelog(pathname: string, currentVersion: string, seenVersion: string | null) {
-  return pathname === "/" && Boolean(currentVersion) && seenVersion !== currentVersion
+  return pathname === "/" && Boolean(currentVersion) && seenVersion !== null && seenVersion !== currentVersion
 }
 
 export function shouldPlayChatNotificationSound(
@@ -351,7 +351,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     })
   }, [permissionsChatId, policyApplyKey, setPermissionsChatId, socket])
 
-  const permissionsChatTitle = state.chatSnapshot?.runtime.title ?? "Chat"
+  const permissionsChatTitle = state.chatSnapshot?.runtime.title ?? "Session"
   const permissionsCurrentOverride = state.chatSnapshot?.runtime.policyOverride ?? null
 
   useQuickSwitcherHotkey(state.keybindings, dom)

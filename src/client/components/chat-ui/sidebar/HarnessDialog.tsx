@@ -33,7 +33,7 @@ const BOUNDARY_OPTIONS: SegmentedOption<HarnessBoundary>[] = [
 ]
 
 const BOUNDARY_EXPLANATION: Record<HarnessBoundary, string> = {
-  workspace: "Agents write only inside this project, its worktrees and the other projects bound to the chat, and shell commands run in a sandbox. Codex asks you before it steps outside.",
+  workspace: "Agents write only inside this project, its worktrees and the other projects bound to the session, and shell commands run in a sandbox. Codex asks you before it steps outside.",
   full: "Agents can write anywhere on this machine and run any command, with no sandbox and no questions asked.",
 }
 
@@ -203,7 +203,7 @@ function HarnessDialogInner({ open, onOpenChange, title, profile, onSave }: Harn
               ))}
             </div>
           </Section>
-          <Section title="Defaults for new chats" hint="Model and effort a chat starts with. A chat can still pick its own.">
+          <Section title="Defaults for new sessions" hint="Model and effort a session starts with. A session can still pick its own.">
             <div className="space-y-2">
               {HARNESS_DEFAULT_PROVIDERS.map((provider) => <ProviderDefaultsRow key={provider} provider={provider} />)}
             </div>

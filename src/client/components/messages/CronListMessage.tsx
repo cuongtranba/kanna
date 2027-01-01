@@ -21,7 +21,7 @@ export function CronListMessage({ message, cronJobs }: Props) {
         <span className="ml-auto shrink-0 text-13 text-muted-foreground tabular-nums">{jobs.length} armed</span>
       </div>
       {jobs.length === 0 ? (
-        <p className="mt-1.5 text-sm text-muted-foreground">No cron jobs armed in this chat.</p>
+        <p className="mt-1.5 text-sm text-muted-foreground">No cron jobs armed in this session.</p>
       ) : (
         <div className="mt-2 space-y-2">
           {jobs.map((job) => (

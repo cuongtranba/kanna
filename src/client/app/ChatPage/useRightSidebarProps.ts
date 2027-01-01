@@ -344,7 +344,7 @@ export function useRightSidebarProps({
     if (!chatId) {
       return {
         available: false,
-        message: "No active chat.",
+        message: "No active session.",
       } satisfies GitHubRepoAvailabilityResult
     }
 

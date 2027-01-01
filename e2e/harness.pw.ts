@@ -52,8 +52,8 @@ test("a project's boundary is saved from the sidebar menu and survives a reload"
   await expect(page.locator("[data-sidebar]")).toBeVisible({ timeout: 30_000 })
 
   await openHarnessDialog(page)
-  await expect(page.getByRole("button", { name: "Workspace", exact: true })).toHaveAttribute("aria-pressed", "true")
-  await page.getByRole("button", { name: "Full access", exact: true }).click()
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Workspace", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await page.getByRole("dialog").getByRole("button", { name: "Full access", exact: true }).click()
   await expect(page.getByRole("dialog")).toContainText("write anywhere on this machine, including files outside the project")
   await page.getByRole("button", { name: "Save", exact: true }).click()
   await expect(page.getByRole("dialog")).toBeHidden()
@@ -61,5 +61,5 @@ test("a project's boundary is saved from the sidebar menu and survives a reload"
   await page.reload()
   await expect(page.locator("[data-sidebar]")).toBeVisible({ timeout: 30_000 })
   await openHarnessDialog(page)
-  await expect(page.getByRole("button", { name: "Full access", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Full access", exact: true })).toHaveAttribute("aria-pressed", "true")
 })

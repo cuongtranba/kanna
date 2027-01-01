@@ -208,7 +208,7 @@ function ProviderDefaultRows({ state }: { state: Pick<KannaState, "handleWriteAp
     <>
       <SettingsRow
         title="Default provider"
-        description="The default harness used for new chats before a provider is locked by an existing session."
+        description="The default harness used for new sessions before a provider is locked by an existing session."
       >
         <Select
           value={defaultProvider}

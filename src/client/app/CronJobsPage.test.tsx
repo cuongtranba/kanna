@@ -6,6 +6,7 @@ import type { CronJobsGlobalRow } from "#shared/cron/types.ts"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { useCronJobsStore } from "#client/stores/cronJobsStore.ts"
 import { CronJobsPage } from "#client/app/CronJobsPage.tsx"
+import { CRON_EXAMPLE_COMMAND } from "#shared/cron/parse-command.ts"
 import { KannaSocketProvider } from "#client/app/KannaSocketProvider.tsx"
 import type { KannaSocket } from "#client/app/socket.ts"
 
@@ -81,6 +82,18 @@ describe("CronJobsPage scroll container (#772)", () => {
         expect(container.textContent ?? "").toContain(entry.job.instruction)
       }
       expect(container.firstElementChild?.className ?? "").toContain("overflow-y-auto")
+    } finally {
+      await cleanup()
+    }
+  })
+})
+
+describe("CronJobsPage empty state", () => {
+  test("shows a complete command to type, not only the grammar", async () => {
+    const { container, cleanup } = await mountPage([])
+    try {
+      expect(container.querySelector("[data-cron-example]")?.textContent).toBe(CRON_EXAMPLE_COMMAND)
+      expect(container.textContent).not.toContain("<instruction>")
     } finally {
       await cleanup()
     }
