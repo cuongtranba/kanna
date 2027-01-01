@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { parseCronCommand } from "#shared/cron/parse-command.ts"
+import { CRON_EXAMPLE_COMMAND, parseCronCommand } from "#shared/cron/parse-command.ts"
 import type { CronCommand, CronParseError } from "#shared/cron/types.ts"
 
 function commandOf(line: string): CronCommand {
@@ -296,5 +296,11 @@ describe("update subcommand", () => {
 
   test("an effort outside the Claude vocabulary is refused", () => {
     expect(errorOf("/cron update cron-a1 effort bogus").part).toBe("subcommand")
+  })
+})
+
+describe("CRON_EXAMPLE_COMMAND", () => {
+  test("the example shown to people arms a job when typed as written", () => {
+    expect(commandOf(CRON_EXAMPLE_COMMAND).sub).toBe("arm")
   })
 })

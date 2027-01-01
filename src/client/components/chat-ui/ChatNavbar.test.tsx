@@ -12,6 +12,24 @@ function baseProps() {
   }
 }
 
+describe("ChatNavbar new session", () => {
+  test("names the button the way the rail does", async () => {
+    const r = await renderForLoopCheck(
+      <ChatTabScopedStore.Provider init={undefined}>
+        <TooltipProvider>
+          <ChatNavbar {...baseProps()} />
+        </TooltipProvider>
+      </ChatTabScopedStore.Provider>,
+    )
+    try {
+      expect(document.querySelector('[aria-label="New session"]')).not.toBeNull()
+      expect(document.querySelector('[aria-label="New chat"]')).toBeNull()
+    } finally {
+      await r.cleanup()
+    }
+  })
+})
+
 describe("ChatNavbar silent toggle", () => {
   test("renders Bell button when onToggleSilent is provided (silent=false)", async () => {
     const r = await renderForLoopCheck(
