@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.163.1](https://github.com/cuongtranba/kanna/compare/v1.163.0...v1.163.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **files:** keep download cards reachable in a worktree chat ([#1989](https://github.com/cuongtranba/kanna/issues/1989)) ([092abe4](https://github.com/cuongtranba/kanna/commit/092abe4800db0dcb34448478b097b5d8bf51abaf))
+
 ## [1.163.0](https://github.com/cuongtranba/kanna/compare/v1.162.0...v1.163.0) (2027-01-01)
 
 
