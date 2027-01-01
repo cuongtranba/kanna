@@ -48,8 +48,23 @@ export function reviewOfLocalFile(path: string, messageId: string | null = null)
   }
 }
 
+const LONE_SURROGATE = /[\uD800-\uDFFF]/gu
+
+function withWrittenContent(review: InspectorReview, messageId: string, content: string): InspectorReview {
+  return {
+    ...review,
+    transcriptCopy: {
+      ...review.source,
+      id: `transcript-copy-${messageId}`,
+      contentUrl: `data:text/plain;charset=utf-8,${encodeURIComponent(content.replace(LONE_SURROGATE, "\uFFFD"))}`,
+      mimeType: "text/plain",
+    },
+  }
+}
+
 export function reviewOfToolFile(tool: HydratedToolCall, path: string): InspectorReview {
   const located = reviewOfLocalFile(path, tool.id)
+  if (tool.toolKind === "write_file") return withWrittenContent(located, tool.id, tool.input.content)
   const review = tool.toolKind === "edit_file" ? { ...located, edit: { oldString: tool.input.oldString, newString: tool.input.newString } } : located
   const [image] = readResultImages(tool)
   if (image === undefined) return review
@@ -65,7 +80,10 @@ export function reviewOfToolFile(tool: HydratedToolCall, path: string): Inspecto
 }
 
 export function reviewOfArtifact(artifact: InspectorArtifact): InspectorReview | null {
-  if (artifact.filePath !== null) return reviewOfLocalFile(artifact.filePath, artifact.messageId)
+  if (artifact.filePath !== null) {
+    const located = reviewOfLocalFile(artifact.filePath, artifact.messageId)
+    return artifact.writtenContent === null ? located : withWrittenContent(located, artifact.messageId, artifact.writtenContent)
+  }
   if (artifact.attachment === null) return null
   return {
     source: toPreviewSourceFromAttachment(artifact.attachment, "user_attachment"),

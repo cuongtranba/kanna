@@ -116,7 +116,7 @@ test("a written file whose worktree was removed opens from the Artifacts list wi
   const panel = await openMissingFile(review, false)
   expect(await previewText(panel)).toContain("Batch 380 is recorded.")
   expect(panel.querySelector('[role="status"]')?.textContent).toBe("Showing the copy saved in the transcript. This file is no longer on disk.")
-  expect(buttonLabels(panel)).toEqual(["Back to Overview", "Copy path", "Download"])
+  expect(buttonLabels(panel)).toEqual(["Back to Overview", "Preview", "Source", "Copy path", "Download"])
 })
 
 test("a written file that is gone from disk opens from its transcript row with the content the transcript holds", async () => {
