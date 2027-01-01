@@ -32,12 +32,13 @@ export function spawnDetached(command: string, args: string[]) {
   })
 }
 
-export function hasCommand(command: string) {
+export function hasCommand(command: string, env: NodeJS.ProcessEnv = process.env) {
   if (process.platform === "win32") {
     const result = spawnSync("where", [command], { stdio: "ignore" })
     return result.status === 0
   }
-  const result = spawnSync("sh", ["-lc", `command -v ${command}`], { stdio: "ignore" })
+  if (Bun.which(command, { PATH: env.PATH }) !== null) return true
+  const result = spawnSync("sh", ["-lc", `command -v ${command}`], { stdio: "ignore", env })
   return result.status === 0
 }
 
