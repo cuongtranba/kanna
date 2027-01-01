@@ -11,6 +11,7 @@ import { HotkeyTooltip, HotkeyTooltipContent, HotkeyTooltipTrigger, Tooltip, Too
 import { cn } from "#client/lib/utils.ts"
 import { formatCompactDuration, formatLiveDuration } from "#client/lib/formatDuration.ts"
 import { statusLabel, statusTone, statusToneClass } from "#client/lib/statusLabel.ts"
+import { sessionTimingReadout, sessionTotalAddsTime } from "#client/lib/sessionTimingReadout.ts"
 import { StateMark } from "#client/components/ui/state-mark.tsx"
 import { Reduction } from "#client/components/ui/reduction.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
@@ -126,7 +127,7 @@ function NavbarOverflowMenu({
       >
         <ContextMenuItem disabled={newChatPending} aria-busy={newChatPending || undefined} onSelect={onNewChat}>
           {newChatPending ? <Spinner className="size-3.5" /> : <WorkspaceIcon name="plus" className="size-3.5" />}
-          <span className="text-xs font-medium">New chat</span>
+          <span className="text-xs font-medium">New session</span>
         </ContextMenuItem>
         {onShare ? (
           <ContextMenuItem onSelect={() => { shareChosen.current = true }}>
@@ -243,10 +244,13 @@ function SessionStatus({ timings, status, turnDurationsMs }: {
         </TooltipTrigger>
         <TooltipContent side="bottom" className="text-left">
           <div className="space-y-0.5 text-xs">
-            <div>Chat created {formatCompactDuration(timings.derivedAtMs - timings.chatCreatedAt)} ago</div>
-            <div>Idle {formatCompactDuration(timings.cumulativeMs.idle)}</div>
-            <div>Running {formatCompactDuration(timings.cumulativeMs.running)}</div>
-            <div>Waiting {formatCompactDuration(timings.cumulativeMs.waiting_for_user)}</div>
+            {sessionTimingReadout(status, timings).map((line) => <div key={line}>{line}</div>)}
+          </div>
+          <div className="mt-1.5 space-y-0.5 border-t border-border pt-1.5 text-xs">
+            <div>Session created {formatCompactDuration(timings.derivedAtMs - timings.chatCreatedAt)} ago</div>
+            <div>Idle {formatCompactDuration(timings.cumulativeMs.idle)} in total</div>
+            <div>Running {formatCompactDuration(timings.cumulativeMs.running)} in total</div>
+            <div>Waiting {formatCompactDuration(timings.cumulativeMs.waiting_for_user)} in total</div>
           </div>
         </TooltipContent>
       </Tooltip>
@@ -285,12 +289,6 @@ interface Props {
   onToggleSilent?: () => void
   dom?: DomPort
   turnDurationsMs?: readonly number[]
-}
-
-const SESSION_TOTAL_MIN_LEAD_MS = 1_000
-
-function sessionTotalAddsTime(timings: ChatStateTimings): boolean {
-  return timings.stateEnteredAt - timings.activeSessionStartedAt >= SESSION_TOTAL_MIN_LEAD_MS
 }
 
 export function ChatNavbar({
@@ -468,13 +466,13 @@ export function ChatNavbar({
               size="none"
               onClick={onNewChat}
               pending={newChatPending}
-              aria-label="New chat"
+              aria-label="New session"
               className={cn(NAV_ICON_BUTTON_CLASS, silenceInOverflow ? "hidden rail:@2xl:flex @3xl:flex" : "flex")}
             >
               {newChatPending ? null : <WorkspaceIcon name="plus" />}
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="bottom">New chat</TooltipContent>
+          <TooltipContent side="bottom">New session</TooltipContent>
         </Tooltip>
       </div>
     </>

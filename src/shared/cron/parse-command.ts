@@ -38,6 +38,8 @@ export function formatCronCommand(command: { instruction: string; mode: CronMode
   return `/cron ${command.instruction} ${command.mode} ${command.scheduleText}`
 }
 
+export const CRON_EXAMPLE_COMMAND = formatCronCommand({ instruction: "check CI and report failures", mode: "inline", scheduleText: "every 5m" })
+
 export function parseCronCommand(content: string): CronParseResult | null {
   const line = content.trim()
   const firstToken = /^\S+/.exec(line)?.[0]

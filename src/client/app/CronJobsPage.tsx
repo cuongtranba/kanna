@@ -6,6 +6,7 @@ import type { CronJobsGlobalRow } from "#shared/cron/types.ts"
 import { WorkspaceNavigation, type WorkspaceNavigate, type WorkspaceCrumb } from "#client/components/workspace/WorkspaceHeader.tsx"
 import { fileNameOfPath } from "#client/lib/pathUtils.ts"
 import { cronJobCountLabel } from "#client/lib/statusLabel.ts"
+import { CRON_EXAMPLE_COMMAND } from "#shared/cron/parse-command.ts"
 import { CronJobRow } from "#client/app/CronJobRow.tsx"
 import { chatPath } from "#client/lib/paneTree/index.ts"
 import { PAGE_BOX_CLASS, PageTitleRow, automationsCrumb } from "#client/app/PageHeader.tsx"
@@ -37,10 +38,16 @@ export function CronJobsPage() {
         <WorkspacePageFrame crumbs={cronCrumbs(navigate)}>
           <PageTitleRow title="Cron jobs" meta={countLabel} />
           {rows.length === 0 ? (
-            <p className={EMPTY_NOTE}>
-              No cron jobs armed anywhere. Arm one from any chat with{" "}
-              <code className="font-mono text-13">/cron &lt;instruction&gt; inline|spawn &lt;schedule&gt;</code>.
-            </p>
+            <div className={EMPTY_NOTE}>
+              <p>No scheduled jobs yet. To add one, type a line like this in any session:</p>
+              <p className="my-2.5 min-w-0">
+                <code data-cron-example className="inline-block max-w-full break-words rounded-[7px] bg-muted px-2.5 py-1.5 font-mono text-13 text-foreground">{CRON_EXAMPLE_COMMAND}</code>
+              </p>
+              <p>
+                <code className="font-mono text-13">inline</code> runs the job in that session each time.{" "}
+                <code className="font-mono text-13">spawn</code> starts a new session for every run.
+              </p>
+            </div>
           ) : (
             <div className="flex flex-col gap-[18px]">
               {groups.map((group) => (
