@@ -147,7 +147,7 @@ export function SessionDetailHeader() {
               onClick={() => navigate(projectPath(projectId, "sessions"))}
               className={cn(TAB_CLASS, "ml-auto", TAB_IDLE)}
             >
-              Back to list
+              All sessions
             </button>
           )}
         </WorkspaceNavigation>

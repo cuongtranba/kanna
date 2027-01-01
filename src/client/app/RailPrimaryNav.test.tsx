@@ -281,7 +281,7 @@ describe("RailPrimaryNav Automations dialog", () => {
     try {
       await act(async () => automationsTrigger(view.container).click())
       const dialog = openDialog()
-      expect(dialog?.textContent).toContain("No cron jobs armed")
+      expect(dialog?.textContent).toContain("No scheduled jobs yet")
       expect(dialog?.querySelector('[role="dialog"] ul')).toBeNull()
       expect(document.querySelector('nav[aria-label="Automation pages"]')).toBeNull()
       const manage = dialog?.querySelector('button[aria-label="Manage automation pages"]')

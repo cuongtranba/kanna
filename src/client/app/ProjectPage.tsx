@@ -155,7 +155,7 @@ export function ProjectView({ project, section, sessions, nowMs, onNavigate, onO
             {overview.waiting.length > 0 ? (
               <section aria-labelledby="project-waiting-heading">
                 <ProjectHeading id="project-waiting-heading" title="Waiting for you" />
-                <ProjectSessionLinks entries={overview.waiting} onOpen={onOpenChat} />
+                <ProjectSessionLinks entries={overview.waiting} nowMs={nowMs} onOpen={onOpenChat} />
               </section>
             ) : null}
             <section aria-labelledby="project-recent-heading">
@@ -168,7 +168,7 @@ export function ProjectView({ project, section, sessions, nowMs, onNavigate, onO
               />
               {sessions.length === 0 ? <p className={EMPTY_NOTE}>No sessions in this project yet.</p> : null}
               {sessions.length > 0 && overview.recent.length === 0 ? <p className={EMPTY_NOTE}>Every session in this project is waiting for you.</p> : null}
-              {overview.recent.length > 0 ? <ProjectSessionLinks entries={overview.recent} onOpen={onOpenChat} /> : null}
+              {overview.recent.length > 0 ? <ProjectSessionLinks entries={overview.recent} nowMs={nowMs} onOpen={onOpenChat} /> : null}
             </section>
           </div>
         ) : null}

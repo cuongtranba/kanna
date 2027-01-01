@@ -1,6 +1,7 @@
 import { cn } from "#client/lib/utils.ts"
 import { type ContextWindowSnapshot, formatContextWindowTokens, formatPercentage } from "#client/lib/contextWindow.ts"
 import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "#client/components/ui/tooltip.tsx"
 
 export function ContextWindowMeter({ usage }: { usage: ContextWindowSnapshot }) {
   const usedPercentage = usage.usedPercentage !== null && Number.isFinite(usage.usedPercentage)
@@ -17,7 +18,10 @@ export function ContextWindowMeter({ usage }: { usage: ContextWindowSnapshot }) 
   const dashOffset = circumference - (normalizedPercentage / 100) * circumference
 
   return (
+    <TooltipProvider>
+    <Tooltip>
     <Popover>
+      <TooltipTrigger asChild>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -63,6 +67,8 @@ export function ContextWindowMeter({ usage }: { usage: ContextWindowSnapshot }) 
           </span>
         </button>
       </PopoverTrigger>
+      </TooltipTrigger>
+      <TooltipContent side="top">{accessibleName}</TooltipContent>
       <PopoverContent side="top" align="center" className="w-max max-w-none px-3 py-2">
         <div className="space-y-1.5 leading-tight">
           {usage.limitTokens !== null && usedPercentage ? (
@@ -88,5 +94,7 @@ export function ContextWindowMeter({ usage }: { usage: ContextWindowSnapshot }) 
         </div>
       </PopoverContent>
     </Popover>
+    </Tooltip>
+    </TooltipProvider>
   )
 }

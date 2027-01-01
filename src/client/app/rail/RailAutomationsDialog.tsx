@@ -2,6 +2,7 @@ import { useId, useMemo } from "react"
 import { ChevronDown } from "lucide-react"
 import { Link, matchPath, useLocation } from "react-router-dom"
 import { humanizeSchedule } from "#shared/cron/humanize.ts"
+import { CRON_EXAMPLE_COMMAND } from "#shared/cron/parse-command.ts"
 import type { CronJobsGlobalRow } from "#shared/cron/types.ts"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTitleRow } from "#client/components/ui/dialog.tsx"
 import { Popover, PopoverContent, PopoverTrigger } from "#client/components/ui/popover.tsx"
@@ -198,7 +199,7 @@ export function AutomationsDialog({ dom }: { dom: DomPort }) {
         </DialogTitleRow>
         <DialogDescription className="my-3.5 leading-[1.65]">
           {rows.length === 0
-            ? "No cron jobs armed. Arm one from any session with /cron."
+            ? `No scheduled jobs yet. To add one, type a line like this in any session: ${CRON_EXAMPLE_COMMAND}`
             : "Cron jobs armed across your sessions."}
         </DialogDescription>
         {note !== null && rows.length > 0 ? (
