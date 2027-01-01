@@ -25,7 +25,7 @@ import { isRecord } from "#shared/errors.ts"
 import { resolveExistingBoundFile } from "#server/project-file-path.ts"
 import { KANNA_MCP_SERVER_NAME } from "#shared/tools.ts"
 import { VERIFY_TOOL_TIMEOUT_MS } from "#shared/settings/bounds.ts"
-import { buildProjectFileContentUrl, buildLocalFileContentUrl } from "#shared/projectFileUrl.ts"
+import { buildLocalFileContentUrl } from "#shared/projectFileUrl.ts"
 import { inferAttachmentContentType } from "#server/uploads.ts"
 import type { TranscriptEntry } from "#shared/types.ts"
 import type { TunnelGateway } from "#server/cloudflare-tunnel/gateway.ts"
@@ -55,12 +55,11 @@ import type { ToolCallbackService } from "#server/tool-callback.ts"
 import { POLICY_DEFAULT, type ChatPermissionPolicy } from "#shared/permission-policy.ts"
 
 export interface OfferDownloadArgs {
-  projectId: string
   localPath: string
   additionalRoots?: readonly string[]
 }
 
-function boundRoots(args: Pick<OfferDownloadArgs, "localPath" | "additionalRoots">): string[] {
+function boundRoots(args: OfferDownloadArgs): string[] {
   return [args.localPath, ...(args.additionalRoots ?? [])]
 }
 
@@ -75,6 +74,7 @@ export interface KannaMcpDelegationContext {
 }
 
 export interface KannaMcpArgs extends OfferDownloadArgs {
+  projectId: string
   chatId?: string
   boardRegistry?: BoardRegistry
   inboxRegistry?: InboxRegistry
@@ -138,14 +138,10 @@ export async function resolveOfferDownload(
   const file = await resolveExistingBoundFile(boundRoots(args), input.path ?? "")
   if (!file.ok) return file
   const fileName = path.posix.basename(file.relativePath)
-  const contentUrl = file.root === path.resolve(args.localPath)
-    ? buildProjectFileContentUrl(args.projectId, file.relativePath)
-    : buildLocalFileContentUrl(file.absolutePath)
-  if (!contentUrl) return { ok: false, error: "Failed to build project file URL" }
   return {
     ok: true,
     payload: {
-      contentUrl,
+      contentUrl: buildLocalFileContentUrl(file.absolutePath),
       relativePath: file.relativePath,
       fileName,
       displayName: input.label?.trim() || fileName,
@@ -167,30 +163,19 @@ function isPreviewableMime(mimeType: string): boolean {
 }
 
 export async function resolveWorkspaceFile(
-  args: Pick<OfferDownloadArgs, "localPath" | "additionalRoots">,
+  args: OfferDownloadArgs,
   input: { path: string; label?: string },
 ): Promise<WorkspaceFileResolution> {
-  const file = await resolveExistingBoundFile(boundRoots(args), input.path ?? "")
+  const file = await resolveOfferDownload(args, input)
   if (!file.ok) return file
-  const fileName = path.posix.basename(file.relativePath)
-  const mimeType = inferAttachmentContentType(fileName)
+  const { relativePath, mimeType } = file.payload
   if (!isPreviewableMime(mimeType)) {
     return {
       ok: false,
-      error: `"${file.relativePath}" is not a previewable kind (${mimeType}) — use offer_download to let the user download it instead.`,
+      error: `"${relativePath}" is not a previewable kind (${mimeType}) — use offer_download to let the user download it instead.`,
     }
   }
-  return {
-    ok: true,
-    payload: {
-      contentUrl: buildLocalFileContentUrl(file.absolutePath),
-      relativePath: file.relativePath,
-      fileName,
-      displayName: input.label?.trim() || fileName,
-      size: file.size,
-      mimeType,
-    },
-  }
+  return file
 }
 
 const OFFER_DOWNLOAD_DESCRIPTION = `Offer a file from the user's project workspace as an inline downloadable link in the Kanna chat UI.
