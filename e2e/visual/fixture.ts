@@ -5,6 +5,7 @@ import { basename, delimiter, dirname, join } from "node:path"
 import { chromium, type Page } from "playwright"
 import { kannaCliInvocation, readyPort, serverUrl } from "#e2e/boot.ts"
 import { type FixtureScenario, writeFixtureScenarios } from "#e2e/fixture-agent/index.ts"
+import { pinnedBrowserConnection } from "#e2e/visual/pinned-browser.ts"
 import { FIXTURE_CLOCK, VISUAL_LOCALE, type VisualFixture } from "#e2e/visual/matrix.ts"
 
 const HOME_PREFIX = "kanna-visual-home-"
@@ -103,7 +104,8 @@ async function seedFiles(home: string): Promise<void> {
 }
 
 async function seedThroughApp(baseUrl: string, home: string, freezeServerClock: (at: number) => Promise<void>): Promise<VisualFixture> {
-  const browser = await chromium.launch({ headless: true })
+  const { wsEndpoint, ...connection } = pinnedBrowserConnection()
+  const browser = await chromium.connect(wsEndpoint, connection)
   const chats: Record<string, string> = {}
   const projects: Record<string, string> = {}
   try {

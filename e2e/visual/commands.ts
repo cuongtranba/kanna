@@ -1,5 +1,5 @@
 import { open } from "node:fs/promises"
-import { join } from "node:path"
+import { basename, dirname, join } from "node:path"
 import type { BrowserCommand } from "vite-plus/test/node"
 import type { Frame, Locator, Page } from "playwright"
 import { inspectLayout } from "#e2e/visual/layout-probe.ts"
@@ -216,18 +216,6 @@ async function showState(context: PlaywrightCommandContext, frame: Frame, fixtur
   await settled(frame)
 }
 
-async function requireOverlayScrollbars(frame: Frame): Promise<void> {
-  const [scrollbar, gutter] = await frame.evaluate(() => ["overflow:scroll", "overflow:auto;scrollbar-gutter:stable"].map((style) => {
-    const probe = document.createElement("div")
-    probe.style.cssText = "position:absolute;left:-200px;top:0;width:100px;height:100px;" + style
-    document.body.append(probe)
-    const width = probe.offsetWidth - probe.clientWidth
-    probe.remove()
-    return width
-  }))
-  if (scrollbar !== 0 || gutter !== 0) throw new Error("the browser lays out classic scrollbars, " + String(scrollbar) + "px wide with a " + String(gutter) + "px stable gutter; the baselines are rendered with overlay scrollbars, which overlay-scrollbars.sh asks of the macOS headless shell")
-}
-
 async function layoutOf(frame: Frame): Promise<LayoutReport> {
   return await frame.evaluate(inspectLayout)
 }
@@ -237,7 +225,6 @@ const kannaShow: BrowserCommand<[VisualFixture, VisualCase], LayoutReport> = asy
   await context.page.clock.setFixedTime(FIXTURE_CLOCK)
   const frame = await visualFrame(context)
   await showState(context, frame, fixture, visualCase)
-  await requireOverlayScrollbars(frame)
   return await layoutOf(frame)
 }
 
@@ -252,15 +239,17 @@ const referenceShow: BrowserCommand<[string, VisualCase], Viewport> = async (raw
   if (visualCase.state !== "home" && visualCase.state !== "detail" && visualCase.state !== "drawer" && visualCase.state !== "inspector") await REFERENCE_SURFACES[visualCase.state](frame)
   await context.page.mouse.move(0, 0)
   await settled(frame)
-  await requireOverlayScrollbars(frame)
   return await frame.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+}
+
+export function baselinePath(testPath: string, name: string): string {
+  return join(dirname(testPath), "__screenshots__", basename(testPath), name + ".png")
 }
 
 const baselineSize: BrowserCommand<[string], Viewport | null> = async (raw, name) => {
   const testPath = raw.testPath
   if (!testPath) return null
-  const file = join(testPath, "..", "__screenshots__", testPath.split("/").at(-1) ?? "", name + "-chromium-" + process.platform + ".png")
-  const handle = await open(file).catch(() => null)
+  const handle = await open(baselinePath(testPath, name)).catch(() => null)
   if (!handle) return null
   try {
     const header = Buffer.alloc(24)
