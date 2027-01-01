@@ -11,6 +11,7 @@ export interface InspectorArtifact {
   readonly kind: InspectorArtifactKind
   readonly label: string
   readonly filePath: string | null
+  readonly writtenContent: string | null
   readonly attachment: ChatAttachment | null
 }
 
@@ -25,7 +26,7 @@ function viewLabel(body: string): string {
 }
 
 function rendered(kind: InspectorArtifactKind, label: string): FoundArtifact {
-  return { kind, label, filePath: null, attachment: null }
+  return { kind, label, filePath: null, writtenContent: null, attachment: null }
 }
 
 function fencedArtifacts(text: string): FoundArtifact[] {
@@ -41,9 +42,9 @@ function fencedArtifacts(text: string): FoundArtifact[] {
 }
 
 function artifactsOf(message: HydratedTranscriptMessage, localPath: string | null): FoundArtifact[] {
-  if (message.kind === "user_prompt") return (message.attachments ?? []).map((attachment) => ({ kind: "attachment", label: attachment.displayName, filePath: null, attachment }))
+  if (message.kind === "user_prompt") return (message.attachments ?? []).map((attachment) => ({ kind: "attachment", label: attachment.displayName, filePath: null, writtenContent: null, attachment }))
   if (message.kind === "assistant_text") return fencedArtifacts(message.text)
-  if (message.kind === "tool" && message.toolKind === "write_file") return [{ kind: "file", label: stripWorkspacePath(message.input.filePath, localPath), filePath: message.input.filePath, attachment: null }]
+  if (message.kind === "tool" && message.toolKind === "write_file") return [{ kind: "file", label: stripWorkspacePath(message.input.filePath, localPath), filePath: message.input.filePath, writtenContent: message.input.content, attachment: null }]
   return []
 }
 
