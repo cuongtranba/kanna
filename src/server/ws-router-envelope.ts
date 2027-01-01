@@ -6,7 +6,7 @@ import type { ServerEnvelope, ServerSnapshot, SubscriptionTopic } from "#shared/
 import type { ServerWebSocket } from "bun"
 import { catalogSourcesOf, deriveChatSnapshot, deriveLocalProjectsSnapshot, deriveSidebarData, type ChatRuntimeView } from "#server/read-models.ts"
 import { deriveCronJobs } from "#server/cron/read-model.ts"
-import { cronJobRunProvider } from "#shared/cron/types.ts"
+import { cronJobAsRunIn } from "#shared/cron/types.ts"
 import type { CronJobsGlobalRow } from "#shared/cron/types.ts"
 import { localCommandsForCwd } from "#server/claude-slash-commands.ts"
 import { resolveChatCwd } from "#server/claude-session-config.ts"
@@ -21,6 +21,7 @@ import type { BoardRegistry } from "#server/board-registry.ts"
 import type { BeaconRegistry } from "#server/beacon-registry.ts"
 import { buildBeaconStatusRows } from "#shared/beacon-status.ts"
 import { chatHasPendingWork } from "#shared/chat-activity.ts"
+import { allProjectGroups } from "#shared/sidebar-data.ts"
 import type { FollowedSessionRegistry } from "#server/followed-session-registry.ts"
 import type { InboxRegistry } from "#server/inbox/inbox-registry.ts"
 import type { McpSourcesTopic } from "#server/mcp-sources/mcp-sources-boot.ts"
@@ -109,7 +110,7 @@ function buildSidebarSnapshotCacheEntry(
     workflowRegistry,
     problemChatIds: deps.inbox?.unreadProblemChatIds(),
   })
-  const observed = data.projectGroups.flatMap((group) =>
+  const observed = allProjectGroups(data).flatMap((group) =>
     group.chats.map((chat) => ({
       chatId: chat.chatId,
       projectLocalPath: group.localPath,
@@ -325,7 +326,7 @@ function buildCronJobsGlobalRows(store: EventStore): CronJobsGlobalRow[] {
         projectPath: project.localPath,
         chatId,
         chatTitle: chat.title,
-        job: { ...job, provider: cronJobRunProvider(job, chat.provider) },
+        job: cronJobAsRunIn(job, chat),
       })
     }
   }

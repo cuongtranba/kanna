@@ -9,6 +9,7 @@ import { Input } from "#client/components/ui/input.tsx"
 import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
 import { Textarea } from "#client/components/ui/textarea.tsx"
 import { ChatPreferenceControls } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
+import { EnvironmentPicker, type EnvironmentChoice } from "#client/components/chat-ui/EnvironmentPicker.tsx"
 import { selectCustomModels, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useChatPreferencesStore } from "#client/stores/chatPreferencesStore.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
@@ -42,6 +43,12 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
   const initialModelDraft = CronJobEditStore.useScopedStore((state) => state.initialModelDraft)
   const setModel = CronJobEditStore.useScopedStore((state) => state.setModel)
   const applyModelOptionChange = CronJobEditStore.useScopedStore((state) => state.applyModelOptionChange)
+  const environmentId = CronJobEditStore.useScopedStore((state) => state.environmentId)
+  const setEnvironmentId = CronJobEditStore.useScopedStore((state) => state.setEnvironmentId)
+  const environment = useMemo<EnvironmentChoice>(
+    () => ({ environmentId, pending: false, choose: setEnvironmentId }),
+    [environmentId, setEnvironmentId],
+  )
   const availableProviders = useProviderCatalog()
 
   const parsed = useMemo(() => parseSchedule(scheduleText.trim()), [scheduleText])
@@ -58,8 +65,9 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
       next.scheduleText = trimmedSchedule
     }
     if (timeBudget.ok && timeBudget.minutes !== (job.timeBudgetMinutes ?? null)) next.timeBudgetMinutes = timeBudget.minutes
+    if (environmentId !== null && environmentId !== job.environmentId) next.environmentId = environmentId
     return { ...next, ...cronModelPatch(modelDraft, initialModelDraft) }
-  }, [initialModelDraft, instruction, job.instruction, job.mode, job.scheduleText, job.timeBudgetMinutes, mode, modelDraft, parsed, scheduleText, timeBudget])
+  }, [environmentId, initialModelDraft, instruction, job.environmentId, job.instruction, job.mode, job.scheduleText, job.timeBudgetMinutes, mode, modelDraft, parsed, scheduleText, timeBudget])
 
   const instructionEmpty = instruction.trim().length === 0
   const canSave = !instructionEmpty && parsed.ok && timeBudget.ok && Object.keys(patch).length > 0
@@ -164,8 +172,10 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
               onModelChange={(_, model) => setModel(model)}
               onModelOptionChange={applyModelOptionChange}
               includePlanMode={false}
-              className="justify-start flex-wrap"
-            />
+              className="flex-wrap justify-start md:justify-start"
+            >
+              <EnvironmentPicker choice={environment} provider={modelDraft.provider} />
+            </ChatPreferenceControls>
             <p className="text-xs text-muted-foreground">
               {job.model === undefined
                 ? "Follows the session's model until you choose one."

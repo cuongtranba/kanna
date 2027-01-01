@@ -1,4 +1,6 @@
+import { act, type ReactNode } from "react"
 import { describe, expect, test } from "vite-plus/test"
+import type { ChatStateTimings, KannaStatus } from "#shared/types.ts"
 import { renderForLoopCheck } from "#client/lib/testing/renderForLoopCheck.tsx"
 import { ChatNavbar } from "#client/components/chat-ui/ChatNavbar.tsx"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
@@ -12,155 +14,162 @@ function baseProps() {
   }
 }
 
+function mounted(ui: ReactNode) {
+  return renderForLoopCheck(
+    <ChatTabScopedStore.Provider init={undefined}>
+      <TooltipProvider>{ui}</TooltipProvider>
+    </ChatTabScopedStore.Provider>,
+  )
+}
+
+function silenceButton(label: string): HTMLButtonElement | null {
+  return document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+}
+
 describe("ChatNavbar new session", () => {
   test("names the button the way the rail does", async () => {
-    const r = await renderForLoopCheck(
-      <ChatTabScopedStore.Provider init={undefined}>
-        <TooltipProvider>
-          <ChatNavbar {...baseProps()} />
-        </TooltipProvider>
-      </ChatTabScopedStore.Provider>,
-    )
+    const r = await mounted(<ChatNavbar {...baseProps()} />)
     try {
       expect(document.querySelector('[aria-label="New session"]')).not.toBeNull()
-      expect(document.querySelector('[aria-label="New chat"]')).toBeNull()
     } finally {
       await r.cleanup()
     }
   })
 })
 
-describe("ChatNavbar silent toggle", () => {
-  test("renders Bell button when onToggleSilent is provided (silent=false)", async () => {
-    const r = await renderForLoopCheck(
-      <ChatTabScopedStore.Provider init={undefined}>
-        <TooltipProvider>
-          <ChatNavbar {...baseProps()} silent={false} onToggleSilent={() => {}} />
-        </TooltipProvider>
-      </ChatTabScopedStore.Provider>,
-    )
+describe("ChatNavbar silence", () => {
+  test("a chat that is not silenced shows no bell in the bar, because silencing lives in More actions", async () => {
+    const r = await mounted(<ChatNavbar {...baseProps()} silent={false} onToggleSilent={() => {}} />)
     try {
       expect(r.loopWarnings).toEqual([])
-      const btn = document.querySelector('[aria-label="Silence notifications"]') as HTMLButtonElement | null
-      expect(btn).not.toBeNull()
-      expect(btn?.getAttribute("aria-pressed")).toBe("false")
+      expect(silenceButton("Silence notifications")).toBeNull()
+      expect(silenceButton("Unsilence notifications")).toBeNull()
+      expect(document.querySelectorAll('button[aria-label="More actions"]').length).toBe(2)
     } finally {
       await r.cleanup()
     }
   })
 
-  test("renders BellOff button when silent=true", async () => {
-    const r = await renderForLoopCheck(
-      <ChatTabScopedStore.Provider init={undefined}>
-        <TooltipProvider>
-          <ChatNavbar {...baseProps()} silent={true} onToggleSilent={() => {}} />
-        </TooltipProvider>
-      </ChatTabScopedStore.Provider>,
-    )
+  test("a silenced chat shows the Silenced note as a pressed button", async () => {
+    const r = await mounted(<ChatNavbar {...baseProps()} silent={true} onToggleSilent={() => {}} />)
     try {
       expect(r.loopWarnings).toEqual([])
-      const btn = document.querySelector('[aria-label="Unsilence notifications"]') as HTMLButtonElement | null
-      expect(btn).not.toBeNull()
-      expect(btn?.querySelector("svg.lucide-bell-off")).not.toBeNull()
-      expect(btn?.getAttribute("aria-pressed")).toBe("true")
+      const note = silenceButton("Unsilence notifications")
+      expect(note?.textContent).toBe("Silenced")
+      expect(note?.querySelector("svg.lucide-bell-off")).not.toBeNull()
+      expect(note?.getAttribute("aria-pressed")).toBe("true")
     } finally {
       await r.cleanup()
     }
   })
 
-  test("calls onToggleSilent when button is clicked", async () => {
+  test("pressing the Silenced note toggles silence", async () => {
     let called = 0
-    const r = await renderForLoopCheck(
-      <ChatTabScopedStore.Provider init={undefined}>
-        <TooltipProvider>
-          <ChatNavbar {...baseProps()} silent={false} onToggleSilent={() => { called++ }} />
-        </TooltipProvider>
-      </ChatTabScopedStore.Provider>,
-    )
+    const r = await mounted(<ChatNavbar {...baseProps()} silent={true} onToggleSilent={() => { called++ }} />)
     try {
-      const btn = document.querySelector('[aria-label="Silence notifications"]') as HTMLButtonElement | null
-      btn?.click()
+      silenceButton("Unsilence notifications")?.click()
       expect(called).toBe(1)
     } finally {
       await r.cleanup()
     }
   })
 
-  test("no bell button when onToggleSilent is not provided", async () => {
-    const r = await renderForLoopCheck(
-      <ChatTabScopedStore.Provider init={undefined}>
-        <TooltipProvider>
-          <ChatNavbar {...baseProps()} />
-        </TooltipProvider>
-      </ChatTabScopedStore.Provider>,
-    )
+  test("a silence request in flight shows a busy note before the chat reads as silenced", async () => {
+    const r = await mounted(<ChatNavbar {...baseProps()} silent={false} silentPending onToggleSilent={() => {}} />)
     try {
-      expect(document.querySelector('[aria-label="Silence notifications"]')).toBeNull()
-      expect(document.querySelector('[aria-label="Unsilence notifications"]')).toBeNull()
+      const note = silenceButton("Silence notifications")
+      expect(note?.getAttribute("aria-busy")).toBe("true")
+      expect(note?.disabled).toBe(true)
+    } finally {
+      await r.cleanup()
+    }
+  })
+
+  test("no Silenced note when the chat cannot be silenced", async () => {
+    const r = await mounted(<ChatNavbar {...baseProps()} silent={true} />)
+    try {
+      expect(silenceButton("Unsilence notifications")).toBeNull()
     } finally {
       await r.cleanup()
     }
   })
 })
 
-describe("ChatNavbar layout – status row overflow", () => {
-  test("live status inner row has min-w-0 to allow shrinking below intrinsic width", async () => {
-    const timings = {
-      derivedAtMs: 12_000,
+describe("ChatNavbar session status", () => {
+  function timingsAt(derivedAtMs: number): ChatStateTimings {
+    return {
+      derivedAtMs,
       stateEnteredAt: 0,
       activeSessionStartedAt: 0,
       chatCreatedAt: 0,
-      cumulativeMs: { idle: 0, starting: 0, running: 12_000, waiting_for_user: 0, failed: 0 },
+      cumulativeMs: { idle: 0, starting: 0, running: derivedAtMs, waiting_for_user: 0, failed: 0 },
       lastTurnDurationMs: null,
     }
-    const r = await renderForLoopCheck(
-      <ChatTabScopedStore.Provider init={undefined}>
-        <TooltipProvider>
-          <ChatNavbar {...baseProps()} timings={timings} status="running" />
-        </TooltipProvider>
-      </ChatTabScopedStore.Provider>,
-    )
+  }
+
+  async function statusText(status: KannaStatus): Promise<string | null> {
+    const r = await mounted(<ChatNavbar {...baseProps()} timings={timingsAt(22_000)} status={status} />)
     try {
       expect(r.loopWarnings).toEqual([])
-      const el = document.querySelector('[class*="cursor-default"]') as HTMLElement | null
-      expect(el).not.toBeNull()
-      expect(el?.className ?? "").toContain("min-w-0")
-    } finally {
-      await r.cleanup()
-    }
-  })
-})
-
-describe("ChatNavbar session status time", () => {
-  async function statusText(stateEnteredAt: number): Promise<string> {
-    const timings = {
-      derivedAtMs: 22_000,
-      stateEnteredAt,
-      activeSessionStartedAt: 0,
-      chatCreatedAt: 0,
-      cumulativeMs: { idle: 22_000 - stateEnteredAt, starting: 0, running: stateEnteredAt, waiting_for_user: 0, failed: 0 },
-      lastTurnDurationMs: null,
-    }
-    const r = await renderForLoopCheck(
-      <ChatTabScopedStore.Provider init={undefined}>
-        <TooltipProvider>
-          <ChatNavbar {...baseProps()} timings={timings} status="idle" />
-        </TooltipProvider>
-      </ChatTabScopedStore.Provider>,
-    )
-    try {
-      return document.querySelector('[class*="cursor-default"]')?.textContent ?? ""
+      return document.querySelector("[data-session-status]")?.textContent ?? null
     } finally {
       await r.cleanup()
     }
   }
 
-  test("a state that began with the session shows its time once, not again as the session total", async () => {
-    expect(await statusText(0)).toBe("Idle0:22")
+  test("a resting chat shows no status", async () => {
+    expect(await statusText("idle")).toBeNull()
   })
 
-  test("a state that began after the session started shows both its own time and the session total", async () => {
-    expect(await statusText(10_000)).toBe("Idle0:1222s")
+  test("a running chat shows its state and the time in it", async () => {
+    expect(await statusText("running")).toBe("Running0:22")
+  })
+
+  test("a chat that needs you shows its state and the wait", async () => {
+    expect(await statusText("waiting_for_user")).toBe("Needs you0:22")
+  })
+
+  test("a failed chat shows its state without a timer", async () => {
+    expect(await statusText("failed")).toBe("Failed")
+  })
+
+  test("the status opens Session activity with the time in the state and the totals", async () => {
+    const r = await mounted(<ChatNavbar {...baseProps()} timings={timingsAt(22_000)} status="running" turnDurationsMs={[4_000]} />)
+    try {
+      const status = document.querySelector<HTMLButtonElement>("[data-session-status]")
+      expect(status?.getAttribute("aria-expanded")).toBe("false")
+      await act(async () => { status?.click() })
+      const activity = document.querySelector('[role="dialog"][aria-label="Session activity"]')
+      expect(activity?.textContent).toContain("Running for 22s")
+      expect(activity?.textContent).toContain("2 turns")
+      expect(activity?.textContent).toContain("Running in total22s")
+      expect(status?.getAttribute("aria-expanded")).toBe("true")
+    } finally {
+      await r.cleanup()
+    }
+  })
+})
+
+describe("ChatNavbar checkout", () => {
+  const project = { localPath: "/Users/x/repo/kanna", onToggleRightSidebar: () => {} }
+
+  test("the branch sits in the bar as the way into its changes", async () => {
+    const r = await mounted(<ChatNavbar {...baseProps()} {...project} gitStatus="ready" branchName="feat/header" />)
+    try {
+      expect(document.querySelector('button[aria-label="Changes on feat/header"]')?.textContent).toBe("feat/header")
+    } finally {
+      await r.cleanup()
+    }
+  })
+
+  test("a folder without a repository offers the Git setup by name", async () => {
+    const r = await mounted(<ChatNavbar {...baseProps()} {...project} hasGitRepo={false} />)
+    try {
+      const buttons = [...document.querySelectorAll("header button")].map((button) => button.textContent)
+      expect(buttons).toContain("Set up Git")
+    } finally {
+      await r.cleanup()
+    }
   })
 })
 

@@ -50,6 +50,9 @@ wiki/            docs site, its own package; root lint skips it, root test runs 
 - Conventional Commits. release-please silently DROPS a commit whose body line starts with
   `word(` followed by a nested `(`. Check with `bun run check:commits --range origin/main..HEAD`.
 
+- Use the words in `wiki/src/content/docs/reference/glossary.md`. A **notification** has two
+  parts, in-app and device; a change to one states what happens in both.
+
 # Design (A Philosophy of Software Design)
 
 Read the `kanna-design` skill before adding a module, command, setting, store or protocol
@@ -125,7 +128,9 @@ string. The rules every change follows:
 # Docs
 
 `wiki/src/content/docs` is the only place docs are written; the site and the GitHub Wiki
-are generated from it, so never edit the GitHub Wiki. A new MDX construct needs a rule in
+are generated from it, so never edit the GitHub Wiki. `bun run docs:screenshots` retakes the README and
+wiki screenshots from a seeded demo instance (`scripts/capture-doc-screenshots.ts`); rerun it
+after a visible UI change. A new MDX construct needs a rule in
 `wiki/scripts/github-wiki/convert.ts`.
 
 # Skill map: touching X, read Y first

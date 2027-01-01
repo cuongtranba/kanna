@@ -64,9 +64,9 @@ tokens.
 
 ## Chat with it
 
-In the chat composer, open the provider menu and choose **Custom endpoints**.
-The model picker lists every model of every endpoint you added, labelled with
-the endpoint, for example **GLM (Z.AI) · glm-5.3**. The entry only appears once
+In the chat composer, open the model picker and choose **Custom endpoints**
+under **Provider**. The **Model** list then shows every model of every endpoint
+you added, labelled with the endpoint, for example **GLM (Z.AI) · GLM-5.3**. The entry only appears once
 at least one endpoint is configured.
 
 Switching to a model on a different endpoint restarts the agent session on the

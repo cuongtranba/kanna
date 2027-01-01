@@ -18,6 +18,7 @@ import {
   type SubagentRunEvent,
   type ToolRequestEvent,
   type TurnRunConfig,
+  type UnfinishedTurn,
   createEmptyState,
   isChatAutomationEvent,
 } from "#server/events.ts"
@@ -461,6 +462,8 @@ export class EventStore implements PushEventStore {
 
   getMessages(chatId: string) { return MessageRead.getMessages(this.msgReadDeps, chatId) }
 
+  getEntriesSince(chatId: string, since: number) { return MessageRead.getEntriesSince(this.msgReadDeps, chatId, since) }
+
   readOpeningPrompt(chatId: string) { return MessageRead.readOpeningPrompt(this.msgReadDeps, chatId) }
 
   getLastUserMessageId(chatId: string): string | null {
@@ -549,6 +552,14 @@ export class EventStore implements PushEventStore {
     return [...this.state.queuedMessagesByChatId.entries()]
       .filter(([, entries]) => entries.length > 0)
       .map(([chatId]) => chatId)
+  }
+
+  listUnfinishedTurns(): UnfinishedTurn[] {
+    return [...this.state.chatTimingsByChatId.entries()].flatMap(([chatId, timing]) => {
+      const chat = this.getChat(chatId)
+      if (timing.status !== "running" || !chat) return []
+      return [{ chatId, runOrigin: timing.runningTurnOrigin ?? "agent", lastActivityAt: chat.updatedAt }]
+    })
   }
 
   async appendTunnelEvent(event: CloudflareTunnelEvent): Promise<void> { return PeripheralEvents.appendTunnelEvent(this.peripheralDeps, event) }

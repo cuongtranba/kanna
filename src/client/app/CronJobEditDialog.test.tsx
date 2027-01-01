@@ -4,6 +4,21 @@ import { buttonNamed, clickOn, mountElement, typeInto } from "#client/lib/testin
 import type { CronJobPatch, CronJobSnapshot } from "#shared/cron/types.ts"
 import { CronJobEditDialog } from "#client/app/CronJobEditDialog.tsx"
 import { useLiveModelsStore } from "#client/stores/liveModelsStore.ts"
+import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
+import { defaultAppSettingsSnapshot } from "#server/app-settings.ts"
+import { CLOUD_ENVIRONMENT_ID, defaultRunEnvironment } from "#shared/run-environments/settings.ts"
+
+async function withCloudEnvironment(run: () => Promise<void>): Promise<void> {
+  useAppSettingsStore.getState().setFromServer({
+    ...defaultAppSettingsSnapshot(),
+    runEnvironments: [defaultRunEnvironment("local"), defaultRunEnvironment("cloud")],
+  })
+  try {
+    await run()
+  } finally {
+    useAppSettingsStore.setState(useAppSettingsStore.getInitialState())
+  }
+}
 
 function job(overrides: Partial<CronJobSnapshot> = {}): CronJobSnapshot {
   return {
@@ -105,6 +120,44 @@ describe("CronJobEditDialog", () => {
       harness.unmount()
       useLiveModelsStore.setState(useLiveModelsStore.getInitialState())
     }
+  })
+
+  test("the run environment sits beside the model, as in the composer, and choosing one sends it", async () => {
+    await withCloudEnvironment(async () => {
+      const harness = await mount(job({ provider: "claude", model: "claude-opus-4-7" }))
+      try {
+        await clickOn(buttonNamed(document.body, "This machine"))
+        await clickOn(buttonNamed(document.body, "Claude cloud"))
+        await clickOn(buttonNamed(document.body, "Save"))
+        expect(harness.saved).toEqual([{ environmentId: CLOUD_ENVIRONMENT_ID }])
+      } finally {
+        harness.unmount()
+      }
+    })
+  })
+
+  test("the dialog opens on the environment the job already runs in", async () => {
+    await withCloudEnvironment(async () => {
+      const harness = await mount(job({ provider: "claude", environmentId: CLOUD_ENVIRONMENT_ID }))
+      try {
+        expect(buttonNamed(document.body, "Claude cloud")).toBeDefined()
+        expect(buttonNamed(document.body, "Save").disabled).toBe(true)
+      } finally {
+        harness.unmount()
+      }
+    })
+  })
+
+  test("a Codex job cannot be sent to the cloud, which only runs Claude Code", async () => {
+    await withCloudEnvironment(async () => {
+      const harness = await mount(job({ provider: "codex" }))
+      try {
+        await clickOn(buttonNamed(document.body, "This machine"))
+        expect(buttonNamed(document.body, "Claude cloud").disabled).toBe(true)
+      } finally {
+        harness.unmount()
+      }
+    })
   })
 
   test("a schedule change always travels with its scheduleText", async () => {

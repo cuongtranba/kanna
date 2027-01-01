@@ -133,11 +133,6 @@ export function planRuns(input: RunPlanInput): RunPlan {
       hold(quota.reason, quota.startsAt)
       continue
     }
-    const folderHolder = run.folder === null ? undefined : running.find((other) => other.folder === run.folder)
-    if (folderHolder) {
-      hold({ kind: "folder_busy", heldByChatId: folderHolder.chatId })
-      continue
-    }
     const slot = takeSlot(run, environment, running)
     if (typeof slot !== "string") {
       hold(slot)

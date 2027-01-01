@@ -65,6 +65,7 @@ import {
   extractDelegateCalls,
   matchRunsToDelegateCalls,
 } from "#client/app/subagent-run-placement.ts"
+import { Notice } from "#client/components/ui/notice.tsx"
 
 export interface ChatTranscriptViewportPorts {
   dom?: DomPort
@@ -474,9 +475,7 @@ export const ChatTranscriptViewport = memo(({
         <DrainingIndicator chatId={activeChatId} onStop={onStopDraining} />
       ) : null}
       {commandError ? (
-        <div className="rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive whitespace-pre-wrap">
-          {renderChatLinks(commandError)}
-        </div>
+        <Notice tone="destructive" placement="inline" role="alert" title={renderChatLinks(commandError)} />
       ) : null}
       {pendingMainQuestion ? (
         <div className="mb-3" data-testid={`main-pending-footer:${pendingMainQuestion.toolId}`}>

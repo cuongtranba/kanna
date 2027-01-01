@@ -1,26 +1,48 @@
 import { useCallback, useMemo } from "react"
 import type { InspectorSection } from "#client/components/inspector/Inspector.tsx"
+import type { InspectorReviewHandler } from "#client/components/inspector/reviewTarget.tsx"
 import { checkoutOwnerKey } from "#client/lib/checkoutOwner.ts"
 import { useInspectorStore } from "#client/stores/inspectorStore.ts"
 import { useRightSidebarStore } from "#client/stores/rightSidebarStore.ts"
 import { useActivateChatTabPane, useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
+
+function useRevealInspector(): ((projectId: string) => void) {
+  const show = useRightSidebarStore((store) => store.show)
+  const requestInspectorFocus = useInspectorStore((store) => store.requestFocus)
+  const activatePane = useActivateChatTabPane()
+  return useCallback((projectId: string) => {
+    activatePane?.()
+    show(projectId)
+    requestInspectorFocus("move")
+  }, [activatePane, requestInspectorFocus, show])
+}
 
 export function useOpenInspectorSection(): (section: InspectorSection) => void {
   const state = useChatTabState()
   const projectId = state.activeProjectId
   const checkoutPath = state.runtime?.localPath ?? null
   const ownerKey = useMemo(() => (projectId && checkoutPath ? checkoutOwnerKey(projectId, checkoutPath) : null), [checkoutPath, projectId])
-  const show = useRightSidebarStore((store) => store.show)
   const setViewMode = useRightSidebarStore((store) => store.setViewMode)
   const setSection = useInspectorStore((store) => store.setSection)
-  const requestInspectorFocus = useInspectorStore((store) => store.requestFocus)
-  const activatePane = useActivateChatTabPane()
+  const reveal = useRevealInspector()
   return useCallback((section: InspectorSection) => {
     if (!projectId) return
-    activatePane?.()
     setSection(section)
     if (section === "changes" && ownerKey) setViewMode(ownerKey, "changes")
-    show(projectId)
-    requestInspectorFocus("move")
-  }, [activatePane, ownerKey, projectId, requestInspectorFocus, setSection, setViewMode, show])
+    reveal(projectId)
+  }, [ownerKey, projectId, reveal, setSection, setViewMode])
+}
+
+export function useOpenInspectorReview(): InspectorReviewHandler | null {
+  const state = useChatTabState()
+  const projectId = state.activeProjectId
+  const chatId = state.activeChatId
+  const openReview = useInspectorStore((store) => store.openReview)
+  const reveal = useRevealInspector()
+  const handler = useCallback<InspectorReviewHandler>((review) => {
+    if (!projectId || !chatId) return
+    openReview(chatId, review)
+    reveal(projectId)
+  }, [chatId, openReview, projectId, reveal])
+  return projectId && chatId ? handler : null
 }

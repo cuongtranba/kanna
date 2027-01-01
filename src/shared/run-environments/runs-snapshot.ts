@@ -17,6 +17,7 @@ interface RunRow {
 export interface RunningRunRow extends RunRow {
   readonly slot: SlotClass
   readonly startedAt: number | null
+  readonly sharesFolderWith: readonly string[]
 }
 
 export interface WaitingRunRow extends RunRow {

@@ -3,7 +3,7 @@ import { makeFakeCommandPort } from "#client/adapters/testing/makeFakePorts.ts"
 import type { CommandPort } from "#client/ports/commandPort.ts"
 import { isPendingAction } from "#client/stores/pendingActionsStore.ts"
 import { archiveActionKey, archiveInboxThreads, snoozeInboxThreads } from "#client/lib/inboxActions.ts"
-import type { InboxToastPort, InboxToastRequest } from "#client/lib/inboxToast.ts"
+import type { NoticeToastPort, NoticeToastRequest } from "#client/stores/noticeToastStore.ts"
 import { waitFor } from "#client/lib/testing/waitFor.ts"
 
 function recordingCommandPort() {
@@ -12,8 +12,8 @@ function recordingCommandPort() {
 }
 
 function recordingToasts() {
-  const shown: InboxToastRequest[] = []
-  const toast: InboxToastPort = { show: (request) => shown.push(request) }
+  const shown: NoticeToastRequest[] = []
+  const toast: NoticeToastPort = { show: (request) => shown.push(request) }
   return { toast, shown }
 }
 
@@ -28,9 +28,9 @@ describe("archiveInboxThreads", () => {
 
     expect(sent).toEqual([{ type: "inbox.archive", threadIds: ["a", "b"] }])
     expect(archived).toBe(1)
-    expect(shown[0]).toMatchObject({ title: "Archived 2 threads", actionLabel: "Undo" })
+    expect(shown[0]).toMatchObject({ title: "Archived 2 threads", action: { label: "Undo" } })
 
-    shown[0]?.onAction()
+    shown[0]?.action?.run()
     await waitFor(() => sent.length === 3, 2000, "the unarchive commands")
     expect(sent.slice(1)).toEqual([
       { type: "inbox.unarchive", threadId: "a" },
@@ -65,10 +65,10 @@ describe("snoozeInboxThreads", () => {
 
     expect(sent).toEqual([{ type: "inbox.snooze", threadIds: ["a", "b"], until }])
     expect(snoozed).toBe(1)
-    expect(shown[0]).toMatchObject({ actionLabel: "Undo" })
+    expect(shown[0]).toMatchObject({ action: { label: "Undo" } })
     expect(shown[0]?.title).toContain("Snoozed 2 threads until tomorrow")
 
-    shown[0]?.onAction()
+    shown[0]?.action?.run()
     await waitFor(() => sent.length === 3, 2000, "the unsnooze commands")
     expect(sent.slice(1)).toEqual([
       { type: "inbox.unsnooze", threadId: "a" },

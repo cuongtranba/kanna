@@ -356,7 +356,8 @@ describe("command results", () => {
       sendTest: async () => {},
       setProjectMute: async () => {},
       setChatMute: async () => {},
-      setFocusedChat: () => {},
+      setPresence: () => {},
+      registrationOf: () => ({ registration: "active", vapidPublicKey: "pub" }),
     }
     const router = createRouterOver(store, {
       webhooks: registry,
@@ -411,7 +412,7 @@ describe("command results", () => {
       { type: "push.test" },
       { type: "push.setProjectMute", localPath: "/tmp/project", muted: true },
       { type: "push.setChatMute", chatId: "chat-1", muted: true },
-      { type: "push.setFocusedChat", chatId: "chat-1" },
+      { type: "push.setPresence", inFront: true },
       { type: "push.unsubscribe", pushDeviceId: "device-1" },
     ])
   }, 30_000)

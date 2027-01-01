@@ -18,13 +18,14 @@ interface EnqueuedRecord {
   options?: SendMessageOptions
 }
 
-function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; now?: number; chatProvider?: AgentProvider | null; projectBudgetMinutes?: number; slotFree?: boolean } = {}) {
+function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; now?: number; chatProvider?: AgentProvider | null; projectBudgetMinutes?: number; slotFree?: boolean; chatEnvironmentId?: string } = {}) {
   const entries: Array<{ chatId: string; entry: TranscriptEntry }> = []
   const events: ChatAutomationEvent[] = []
   const cleared: string[] = []
   const tasksReset: string[] = []
   const enqueued: EnqueuedRecord[] = []
   const drained: string[] = []
+  const environmentChoices: Array<{ chatId: string; environmentId: string }> = []
   const createdChats: string[] = []
   const queuedByChatId = new Map<string, QueuedChatMessage[]>()
   const busy = new Set(opts.busyChatIds ?? [])
@@ -65,7 +66,12 @@ function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; 
     emitStateChange: () => {},
     now: () => clock.now,
     newJobId: () => "cron-abc",
-    getChatRecord: (chatId) => (chatId === CHAT ? { projectId: "proj-1", provider: opts.chatProvider === undefined ? "claude" : opts.chatProvider } : null),
+    getChatRecord: (chatId) => (chatId === CHAT
+      ? { projectId: "proj-1", provider: opts.chatProvider === undefined ? "claude" : opts.chatProvider, ...(opts.chatEnvironmentId === undefined ? {} : { environmentId: opts.chatEnvironmentId }) }
+      : null),
+    setChatEnvironment: async (chatId, environmentId) => {
+      environmentChoices.push({ chatId, environmentId })
+    },
     isChatBusy: (chatId) => busy.has(chatId),
     holdsBackgroundWork: (chatId) => background.has(chatId),
     clearChatContext: async (chatId) => {
@@ -103,7 +109,7 @@ function makeDeps(opts: { busyChatIds?: string[]; backgroundChatIds?: string[]; 
     },
     getQueuedMessages: (chatId) => queuedByChatId.get(chatId) ?? [],
   }
-  return { deps, entries, events, cleared, tasksReset, enqueued, drained, createdChats, busy, background, clock, queuedByChatId, budgetTimers, budgetWatch, cancelledTurns, activeTurns }
+  return { deps, entries, events, cleared, tasksReset, enqueued, drained, environmentChoices, createdChats, busy, background, clock, queuedByChatId, budgetTimers, budgetWatch, cancelledTurns, activeTurns }
 }
 
 async function armJob(deps: CronFireDeps, line: string, model?: string, provider: AgentProvider = "claude") {
@@ -111,6 +117,65 @@ async function armJob(deps: CronFireDeps, line: string, model?: string, provider
   if (!parsed) throw new Error("not a cron line")
   await runCronCommand(deps, CHAT, parsed, model === undefined ? undefined : { provider, model })
 }
+
+describe("fireCronJob — run environment", () => {
+  async function armOn(deps: CronFireDeps, mode: "inline" | "spawn", environmentId?: string) {
+    await armJob(deps, `/cron check ci ${mode} every 5m`)
+    if (environmentId === undefined) return
+    await runCronCommand(deps, CHAT, { ok: true, command: { sub: "update", jobId: "cron-abc", patch: { environmentId } } })
+  }
+
+  test("an inline run moves its chat to the job's environment before the run is queued", async () => {
+    const { deps, environmentChoices, enqueued } = makeDeps()
+    await armOn(deps, "inline", "claude-cloud")
+    deps.enqueueMessage = async () => {
+      throw new Error(`queued after ${environmentChoices.length} environment choices`)
+    }
+
+    await expect(fireCronJob(deps, CHAT, "cron-abc")).rejects.toThrow("queued after 1 environment choices")
+
+    expect(environmentChoices).toEqual([{ chatId: CHAT, environmentId: "claude-cloud" }])
+    expect(enqueued).toEqual([])
+  })
+
+  test("an inline job with no environment of its own leaves its chat where it runs", async () => {
+    const { deps, environmentChoices, enqueued } = makeDeps({ chatEnvironmentId: "claude-cloud" })
+    await armOn(deps, "inline")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(environmentChoices).toEqual([])
+    expect(enqueued).toHaveLength(1)
+  })
+
+  test("a spawn run starts its new chat in the job's environment", async () => {
+    const { deps, environmentChoices } = makeDeps()
+    await armOn(deps, "spawn", "claude-cloud")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(environmentChoices).toEqual([{ chatId: "spawned-1", environmentId: "claude-cloud" }])
+  })
+
+  test("a spawn run with no environment of its own starts where the arming chat runs", async () => {
+    const { deps, environmentChoices } = makeDeps({ chatEnvironmentId: "claude-cloud" })
+    await armOn(deps, "spawn")
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(environmentChoices).toEqual([{ chatId: "spawned-1", environmentId: "claude-cloud" }])
+  })
+
+  test("a later edit of another field keeps the job's environment", async () => {
+    const { deps, environmentChoices } = makeDeps()
+    await armOn(deps, "spawn", "claude-cloud")
+    await runCronCommand(deps, CHAT, { ok: true, command: { sub: "update", jobId: "cron-abc", patch: { instruction: "check ci twice" } } })
+
+    await fireCronJob(deps, CHAT, "cron-abc")
+
+    expect(environmentChoices).toEqual([{ chatId: "spawned-1", environmentId: "claude-cloud" }])
+  })
+})
 
 describe("fireCronJob — inline", () => {
   test("clears context, records the run, and starts the instruction with its tag", async () => {

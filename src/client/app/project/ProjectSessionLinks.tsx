@@ -22,10 +22,10 @@ export function ProjectHeading({ id, title, action }: { readonly id: string; rea
 function ProjectSessionLink({ entry, nowMs, onOpen }: { readonly entry: SessionEntry; readonly nowMs: number; readonly onOpen: (chatId: string) => void }) {
   const age = formatAgoLabel(entry.activityAt, nowMs)
   return (
-    <button type="button" data-session-row={entry.chatId} onClick={() => onOpen(entry.chatId)} className={cn(PROJECT_LINK_ROW, "gap-[18px] hover:status-on-hover")}>
-      <span className="block min-w-0">
+    <button type="button" data-session-row={entry.chatId} onClick={() => onOpen(entry.chatId)} className={cn(PROJECT_LINK_ROW, "gap-[18px] hover:status-on-hover max-roomy:w-full")}>
+      <span className="block min-w-0 max-roomy:flex-1">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className={cn("truncate", entry.unread ? "font-semibold" : "")}>{entry.title}</span>
+          <span className={cn("min-w-0 truncate max-roomy:whitespace-normal", entry.unread ? "font-semibold" : "")}><span className="max-roomy:line-clamp-2 max-roomy:[overflow-wrap:anywhere]">{entry.title}</span></span>
           {entry.duplicateTag ? <span className="shrink-0 font-mono text-xs text-muted-foreground">{entry.duplicateTag}</span> : null}
           {entry.unread ? <span className="sr-only">Unread</span> : null}
           {entry.row.hasPolicyOverride ? <ShieldAlert aria-label="Permission override active" className="size-3 shrink-0 text-warning-text" /> : null}

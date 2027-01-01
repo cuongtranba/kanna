@@ -78,7 +78,7 @@ describe("ShareViewPage", () => {
   test("renders tool calls as the chat's collapsed tool rows, not raw JSON", async () => {
     const container = await mount(snap)
     const text = container.textContent ?? ""
-    expect(text).toContain("3 reads")
+    expect(text).toContain("Read 3 files")
     expect(text).not.toContain("filePath")
     expect(text).not.toContain("tool result")
   })
@@ -97,7 +97,7 @@ describe("ShareViewPage", () => {
       attachmentsManifest: [],
     }
     const text = (await mount(legacy)).textContent ?? ""
-    expect(text).toContain("2 reads")
+    expect(text).toContain("Read 2 files")
     expect(text).not.toContain("file_path")
   })
 

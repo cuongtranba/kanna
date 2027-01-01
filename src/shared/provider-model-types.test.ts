@@ -37,6 +37,17 @@ describe("model requirement hints", () => {
   })
 })
 
+describe("Antigravity catalog", () => {
+  test("offers the Gemini models agy launched after the provider landed, newest first", () => {
+    const ids = getProviderCatalog("antigravity").models.map((model) => model.id)
+    expect(ids.slice(0, 3)).toEqual(["gemini-helium", "gemini-4-neon", "gemini-4-carbon"])
+  })
+
+  test("keeps Gemini 4 Carbon as the default", () => {
+    expect(getProviderCatalog("antigravity").defaultModel).toBe("gemini-4-carbon")
+  })
+})
+
 describe("withCodexModels", () => {
   const live = { models: [{ id: "gpt-6.3-astra", label: "GPT-6.3 Astra" }], defaultModel: "gpt-6.3-astra" }
   const codexOf = (providers: ReturnType<typeof withCodexModels>) => providers.find((entry) => entry.id === "codex")

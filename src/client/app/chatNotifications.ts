@@ -1,6 +1,8 @@
 import { APP_NAME } from "#shared/branding.ts"
+import { chatHasPendingWork } from "#shared/chat-activity.ts"
+import { isSilenced, notificationHeadline } from "#shared/notifications.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
-import type { SidebarData } from "#shared/types.ts"
+import type { PushPreferences, SidebarData } from "#shared/types.ts"
 
 const WAITING_TITLE_MAX_LENGTH = 40
 
@@ -17,13 +19,14 @@ interface ChatNotificationSnapshot {
   waitingChatIds: Set<string>
 }
 
-export function getChatNotificationSnapshot(sidebarData: SidebarData): ChatNotificationSnapshot {
+export function getChatNotificationSnapshot(sidebarData: SidebarData, preferences: PushPreferences | null = null): ChatNotificationSnapshot {
   let unreadCount = 0
   const waitingChatIds = new Set<string>()
 
   for (const group of allProjectGroups(sidebarData)) {
     for (const chat of group.chats) {
-      if (chat.unread) unreadCount += 1
+      if (isSilenced({ chatId: chat.chatId, projectPath: group.localPath }, preferences)) continue
+      if (chat.unread && !(chat.status === "idle" && chatHasPendingWork(chat.activity))) unreadCount += 1
       if (chat.status === "waiting_for_user") {
         waitingChatIds.add(chat.chatId)
       }
@@ -33,21 +36,21 @@ export function getChatNotificationSnapshot(sidebarData: SidebarData): ChatNotif
   return { unreadCount, waitingChatIds }
 }
 
-export function getChatsNewlyWaiting(previous: SidebarData | null, next: SidebarData): string[] {
+export function getChatsNewlyWaiting(previous: SidebarData | null, next: SidebarData, preferences: PushPreferences | null = null): string[] {
   if (!previous) return []
 
-  const previousWaiting = getChatNotificationSnapshot(previous).waitingChatIds
-  return [...getChatNotificationSnapshot(next).waitingChatIds].filter((chatId) => !previousWaiting.has(chatId))
+  const previousWaiting = getChatNotificationSnapshot(previous, preferences).waitingChatIds
+  return [...getChatNotificationSnapshot(next, preferences).waitingChatIds].filter((chatId) => !previousWaiting.has(chatId))
 }
 
-export function getChatSoundBurstCount(previous: SidebarData | null, next: SidebarData): number {
+export function getChatSoundBurstCount(previous: SidebarData | null, next: SidebarData, preferences: PushPreferences | null = null): number {
   if (!previous) return 0
 
   const unreadIncrease = Math.max(
     0,
-    getChatNotificationSnapshot(next).unreadCount - getChatNotificationSnapshot(previous).unreadCount,
+    getChatNotificationSnapshot(next, preferences).unreadCount - getChatNotificationSnapshot(previous, preferences).unreadCount,
   )
-  return unreadIncrease + getChatsNewlyWaiting(previous, next).length
+  return unreadIncrease + getChatsNewlyWaiting(previous, next, preferences).length
 }
 
 function truncateTitle(title: string): string {
@@ -62,10 +65,10 @@ export function getNotificationTitle(sidebarData: SidebarData, inboxUnread = 0):
     group.chats.filter((chat) => chat.status === "waiting_for_user").map((chat) => chat.title))
 
   if (waitingTitles.length === 1) {
-    return `[${count}] Needs input: ${truncateTitle(waitingTitles[0])} · ${APP_NAME}`
+    return `[${count}] ${notificationHeadline("waiting_for_user", truncateTitle(waitingTitles[0]))} · ${APP_NAME}`
   }
   if (waitingTitles.length > 1) {
-    return `[${count}] ${waitingTitles.length} sessions need input · ${APP_NAME}`
+    return `[${count}] ${waitingTitles.length} sessions need you · ${APP_NAME}`
   }
   return `[${count}] ${APP_NAME}`
 }

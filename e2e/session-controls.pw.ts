@@ -91,7 +91,8 @@ test("pin, rename, silence and a permission override show on the session's row, 
   await expect(page.getByRole("heading", { level: 2, name: RENAMED, exact: true })).toBeVisible()
   await expectOtherUntouched(page)
 
-  await page.locator("[data-chat-navbar]").getByRole("button", { name: /^Silence/ }).click()
+  await page.locator("[data-chat-navbar]").getByRole("button", { name: "More actions" }).filter({ visible: true }).click()
+  await page.getByRole("menuitem", { name: "Silence notifications" }).click()
   await expect(row(page).getByLabel("Silenced")).toBeVisible()
   await expect(page.locator("[data-chat-navbar]").getByRole("button", { name: /^Unsilence/ })).toBeVisible()
   await expectOtherUntouched(page)

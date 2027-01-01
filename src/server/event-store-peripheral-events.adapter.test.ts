@@ -31,6 +31,7 @@ function makeStorage(files: Map<string, string> = new Map()): StorageBackend {
     readSliceSync: (p, start, end) => Buffer.from(files.get(p) ?? "").subarray(start, end),
     writeText: async (p, v) => { files.set(p, v) },
     appendText: async (p, v) => { files.set(p, (files.get(p) ?? "") + v) },
+    copy: async () => {},
     rename: async () => {},
     remove: async () => {},
   }

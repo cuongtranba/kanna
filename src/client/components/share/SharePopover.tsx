@@ -139,7 +139,7 @@ function ShareRow({
 
   return (
     <li className="flex flex-col gap-1 rounded border border-border/40 p-2 text-xs">
-      <code className="break-all">{url}</code>
+      <code className="wrap-anywhere">{url}</code>
       <div className="flex items-center gap-2">
         <Button size="sm" variant="ghost" pending={copying} onClick={handleCopy}>
           {copying ? null : <Copy className="h-3.5 w-3.5 mr-1" />}

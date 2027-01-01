@@ -50,11 +50,13 @@ export function parseOpenRouterModels(raw: JsonValue): OpenRouterModel[] {
     const pricing = parsePricing(isJsonObject(rawPricing)
       ? { prompt: rawPricing.prompt, completion: rawPricing.completion, input_cache_read: rawPricing.input_cache_read }
       : undefined)
+    const expiresOn = typeof entry.expiration_date === "string" && entry.expiration_date.length > 0 ? entry.expiration_date : undefined
     out.push({
       id: entry.id,
       label: typeof entry.name === "string" && entry.name.length > 0 ? entry.name : entry.id,
       contextLength: typeof entry.context_length === "number" ? entry.context_length : 0,
       ...(pricing ? { pricing } : {}),
+      ...(expiresOn ? { expiresOn } : {}),
     })
   }
   return out

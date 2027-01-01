@@ -132,12 +132,20 @@ describe("push notifications in the service worker", () => {
     expect(options).not.toHaveProperty("data.approve")
   })
 
-  test("a push without a preview keeps the generic wording", async () => {
+  test("shows the title and text the server wrote, grouped by its tag", async () => {
     const worker = bootServiceWorker("ok")
 
-    const options = await shownOptions(worker, { v: 1, kind: "inbox", projectTitle: "Zalo", chatId: "c", chatTitle: "An", chatUrl: "/inbox/t1", threadId: "t1", ts: 1 })
+    await worker.receive({ v: 1, kind: "background_failure", title: "Kanna • app", body: "Failed: Cron run failed", tag: "background_failure:c", projectTitle: "app", chatId: "c", chatTitle: "Nightly", chatUrl: "/inbox", ts: 1 })
 
-    expect(options).toMatchObject({ body: "An — Zalo" })
+    expect(worker.shown).toMatchObject([{ title: "Kanna • app", options: { body: "Failed: Cron run failed", tag: "background_failure:c" } }])
+  })
+
+  test("a push written before titles were sent still shows its chat and project", async () => {
+    const worker = bootServiceWorker("ok")
+
+    await worker.receive({ v: 1, kind: "completed", projectTitle: "app", chatId: "c", chatTitle: "Nightly", chatUrl: "/chat/c", ts: 1 })
+
+    expect(worker.shown).toMatchObject([{ title: "Kanna • app", options: { body: "Nightly", tag: "c" } }])
   })
 
   test("a chatUrl that leaves the app opens the home page instead", async () => {

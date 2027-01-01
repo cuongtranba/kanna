@@ -74,7 +74,7 @@ function makeTerminals(): ProjectTerminalsDep {
 
 interface TestDeps extends ProjectCommandDeps {
   sent: ServerEnvelope[]
-  sidebarBroadcasts: number
+  projectListBroadcasts: number
 }
 
 function makeDeps(
@@ -86,7 +86,7 @@ function makeDeps(
   } = {},
 ): TestDeps {
   const sent: ServerEnvelope[] = []
-  let sidebarBroadcasts = 0
+  let projectListBroadcasts = 0
   const analytics = makeAnalytics()
 
   return {
@@ -113,9 +113,9 @@ function makeDeps(
     importSessionsByIdsFn: vi.fn(async () => ({ results: [], newProjects: 0 })),
     openExternalFn: options.openExternalFn ?? vi.fn(async () => {}),
     send: (envelope) => { sent.push(envelope) },
-    broadcastSidebar: vi.fn(async () => { sidebarBroadcasts++ }),
+    broadcastProjectLists: vi.fn(async () => { projectListBroadcasts++ }),
     sent,
-    get sidebarBroadcasts() { return sidebarBroadcasts },
+    get projectListBroadcasts() { return projectListBroadcasts },
   }
 }
 
@@ -199,7 +199,7 @@ describe("handleProjectCommand", () => {
     expect(deps.refreshDiscovery as ReturnType<typeof vi.fn>).toHaveBeenCalled()
   })
 
-  test("project.open — existing project — skips analytics", async () => {
+  test("project.open — existing project — skips analytics and still re-pushes the project lists", async () => {
     const deps = makeDeps({
       storeOverrides: {
         state: { projectIdsByPath: new Map([["/tmp/existing", "old-id"]]), chatsById: new Map() },
@@ -212,10 +212,11 @@ describe("handleProjectCommand", () => {
       "r7",
     )
     expect((deps.analytics as ReturnType<typeof makeAnalytics>).events).not.toContain("project_opened")
+    expect(deps.projectListBroadcasts).toBe(1)
   })
 
 
-  test("project.create — new project — tracks both analytics events, acks", async () => {
+  test("project.create — new project — tracks both analytics events, acks, re-pushes the project lists", async () => {
     const deps = makeDeps({
       storeOverrides: {
         state: { projectIdsByPath: new Map(), chatsById: new Map() },
@@ -233,6 +234,7 @@ describe("handleProjectCommand", () => {
     expect(evts).toContain("project_created")
     const ack = deps.sent[0] as { type: string; result: { projectId: string } }
     expect(ack.result.projectId).toBe("created-proj")
+    expect(deps.projectListBroadcasts).toBe(1)
   })
 
 
@@ -260,7 +262,7 @@ describe("handleProjectCommand", () => {
   })
 
 
-  test("project.setStar — sets star, acks, broadcasts sidebar", async () => {
+  test("project.setStar — sets star, acks, re-pushes the project lists", async () => {
     const setProjectStar = vi.fn(async () => {})
     const deps = makeDeps({ storeOverrides: { setProjectStar } })
     const handled = await handleProjectCommand(
@@ -270,7 +272,7 @@ describe("handleProjectCommand", () => {
     )
     expect(handled).toBe(true)
     expect(setProjectStar as ReturnType<typeof vi.fn>).toHaveBeenCalledWith("p2", true)
-    expect(deps.sidebarBroadcasts).toBe(1)
+    expect(deps.projectListBroadcasts).toBe(1)
     expect(deps.sent[0]).toMatchObject({ type: "ack", id: "r10" })
   })
 
@@ -319,13 +321,13 @@ describe("handleProjectCommand", () => {
   })
 
 
-  test("sessions.importClaude — imports sessions, acks, broadcasts sidebar", async () => {
+  test("sessions.importClaude — imports sessions, acks, re-pushes the project lists", async () => {
     const deps = makeDeps({ importResult: { imported: 3, newProjects: 0 } })
     const handled = await handleProjectCommand(deps, { type: "sessions.importClaude" }, "r13")
     expect(handled).toBe(true)
     const ack = deps.sent[0] as { type: string; result: { imported: number } }
     expect(ack.result.imported).toBe(3)
-    expect(deps.sidebarBroadcasts).toBe(1)
+    expect(deps.projectListBroadcasts).toBe(1)
   })
 
   test("sessions.importClaude — newProjects > 0 — calls refreshDiscovery", async () => {

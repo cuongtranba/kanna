@@ -18,6 +18,7 @@ import { claudeSandboxSupported } from "#server/claude-sandbox-support.adapter.t
 import { newProjectHarness } from "#shared/harness-profile.ts"
 import { Lifetime } from "#server/lifetime.ts"
 import { PushManager, realWebPushSender } from "#server/push/push-manager.ts"
+import { startUpdateNotifier } from "#server/push/update-notifier.ts"
 import { loadOrGenerateVapidKeys } from "#server/push/vapid.adapter.ts"
 import { resolveVapidSubject } from "#shared/vapid-subject.ts"
 import { AgentCoordinator } from "#server/agent-coordinator.ts"
@@ -75,6 +76,7 @@ import { TunnelManager } from "#server/cloudflare-tunnel/tunnel-manager.adapter.
 import { TunnelLifecycle } from "#server/cloudflare-tunnel/lifecycle.ts"
 import { initToolCallbackOnBoot, type ToolCallbackService } from "#server/tool-callback.ts"
 import { SessionShareService } from "#server/session-share/index.ts"
+import { stopTurnsForShutdown } from "#server/restart-resume.ts"
 import { rehydrateScheduledWork } from "#server/scheduled-work-rehydrate.ts"
 import { startLeftoverProcessGuard } from "#server/leftover-process-stopper.adapter.ts"
 import { initObservability } from "#server/otel.adapter.ts"
@@ -584,15 +586,14 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   lifetime.defer("teardown", () => router.dispose())
   lifetime.defer("teardown", () => agent.dispose())
   lifetime.defer("settle", async () => {
-    for (const chatId of agent.placement.beginShutdown()) {
-      await agent.cancel(chatId)
-    }
+    await stopTurnsForShutdown({ store }, agent.placement.beginShutdown(), (chatId) => agent.cancel(chatId))
     await agent.drainCronOutcomes()
     await cronDrain
   })
   webhooks.registry.subscribe(() => { router.pushWebhooks() })
   inbox.subscribe(() => { router.pushInbox() })
   wireInboxPush(inbox, pushManager, inboxHandlerResolver(webhooks.registry, mcpSources), mcpAutopilotSourceResolver(mcpSources))
+  if (updateManager !== null) startUpdateNotifier({ updates: updateManager, push: pushManager, lifetime })
   lifetime.defer("quiesce", await startInboxSnooze(inbox))
   broadcastChatState = (chatId: string) => { router.scheduleChatStateBroadcast(chatId) }
   pushFollowedSessions = () => { router.pushFollowedSessions() }

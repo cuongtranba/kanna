@@ -94,10 +94,10 @@ function GenericPending({
     <div className={cn(CARD_BOX, "my-0 bg-background text-sm")}>
       <div className="flex items-baseline gap-2">
         <span className="text-muted-foreground shrink-0">Pending tool:</span>
-        <span className="min-w-0 break-all font-mono text-foreground">{toolName}</span>
+        <span className="min-w-0 wrap-anywhere font-mono text-foreground">{toolName}</span>
       </div>
       {preview ? (
-        <pre className="mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-13 text-muted-foreground">
+        <pre className="mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap wrap-anywhere font-mono text-13 text-muted-foreground">
           {preview}
         </pre>
       ) : null}
@@ -139,7 +139,7 @@ function BeaconPending({
     <div className={cn(CARD_BOX, "my-0 bg-background text-sm")}>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="text-muted-foreground shrink-0">Run on machine:</span>
-        <span className="min-w-0 break-all font-[550] text-foreground">{beacon?.label ?? beaconId}</span>
+        <span className="min-w-0 wrap-anywhere font-[550] text-foreground">{beacon?.label ?? beaconId}</span>
         {beacon ? (
           <span className="flex flex-wrap items-center gap-x-3 text-13 text-muted-foreground">
             <span>{beacon.os}</span>
@@ -149,10 +149,10 @@ function BeaconPending({
       </div>
       <div className="mt-1 flex items-baseline gap-2">
         <span className="text-muted-foreground shrink-0">Action:</span>
-        <span className="min-w-0 break-all font-mono text-foreground">{action}</span>
+        <span className="min-w-0 wrap-anywhere font-mono text-foreground">{action}</span>
       </div>
       {payload ? (
-        <pre className={cn(TRANSCRIPT_CODE_CLASS, "mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap break-all")}>
+        <pre className={cn(TRANSCRIPT_CODE_CLASS, "mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap wrap-anywhere")}>
           {payload}
         </pre>
       ) : null}

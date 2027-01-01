@@ -27,6 +27,7 @@ export interface ClaudeSessionUserRecord extends ClaudeSessionRecordBase {
 export interface ClaudeSessionAssistantRecord extends ClaudeSessionRecordBase {
   type: "assistant"
   messageId?: string
+  stopReason?: string
   content: ClaudeSessionAssistantBlock[]
 }
 

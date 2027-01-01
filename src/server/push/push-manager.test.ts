@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import type { InboxThread } from "#shared/inbox/types.ts"
+import type { InboxActivityItem, InboxThread } from "#shared/inbox/types.ts"
+import { PRESENCE_LEASE_MS } from "#shared/notifications.ts"
+import { namedBusSubject } from "#shared/service-bus/subjects.ts"
 import type { PushPayload } from "#shared/types.ts"
 import type { PushEvent, PushEventStore } from "#server/push/events.ts"
 import {
   PushManager,
+  type PushConnection,
   type WebPushSender,
   type ObservedChat,
   type WebPushSubscriptionShape,
@@ -21,6 +24,7 @@ interface SentPush {
   payload: string
   ttl: number
   urgency: "very-low" | "low" | "normal" | "high"
+  topic: string
 }
 
 class FakeSender implements WebPushSender {
@@ -29,7 +33,7 @@ class FakeSender implements WebPushSender {
   async send(sub: WebPushSubscriptionShape, body: string, opts: WebPushSendOptions) {
     const error = this.errorByEndpoint.get(sub.endpoint)
     if (error) throw error
-    this.sent.push({ endpoint: sub.endpoint, payload: body, ttl: opts.TTL, urgency: opts.urgency })
+    this.sent.push({ endpoint: sub.endpoint, payload: body, ttl: opts.TTL, urgency: opts.urgency, topic: opts.topic })
   }
 }
 
@@ -165,17 +169,39 @@ describe("PushManager.observeStatuses", () => {
     expect(payload.chatTitle.length).toBe(80)
   })
 
-  test("uses high urgency for failed and low urgency for completed", async () => {
+  test("regression: a sleeping phone still gets it, because the push service keeps it for hours instead of 60 seconds", async () => {
     await registerSub(manager, store, "d1", "https://push.example/x")
     await manager.observeStatuses([chat({ status: "running" })])
     await manager.observeStatuses([chat({ status: "failed" })])
-    expect(sender.sent[0].urgency).toBe("high")
-    expect(sender.sent[0].ttl).toBe(60)
-
-    sender.sent = []
     await manager.observeStatuses([chat({ status: "running" })])
     await manager.observeStatuses([chat({ status: "idle" })])
-    expect(sender.sent[0].urgency).toBe("low")
+    expect(sender.sent.map(({ ttl, urgency }) => ({ ttl, urgency }))).toEqual([
+      { ttl: 24 * 60 * 60, urgency: "high" },
+      { ttl: 12 * 60 * 60, urgency: "normal" },
+    ])
+  })
+
+  test("says what happened in the words the notification center uses", async () => {
+    await registerSub(manager, store, "d1", "https://push.example/x")
+    await manager.observeStatuses([chat({ status: "running" })])
+    await manager.observeStatuses([chat({ status: "waiting_for_user" })])
+    await manager.observeStatuses([chat({ status: "running" })])
+    await manager.observeStatuses([chat({ status: "idle" })])
+    expect(sender.sent.map((push) => JSON.parse(push.payload))).toMatchObject([
+      { title: "Kanna • P", body: "Needs you: Hello" },
+      { title: "Kanna • P", body: "Finished: Hello" },
+    ])
+  })
+
+  test("a later push about the same chat replaces the earlier one, and another chat keeps its own", async () => {
+    await registerSub(manager, store, "d1", "https://push.example/x")
+    await manager.observeStatuses([chat({ status: "running" }), chat({ chatId: "c2", status: "running" })])
+    await manager.observeStatuses([chat({ status: "waiting_for_user" }), chat({ chatId: "c2", status: "waiting_for_user" })])
+    await manager.observeStatuses([chat({ status: "failed" }), chat({ chatId: "c2", status: "waiting_for_user" })])
+    const [first, other, latest] = sender.sent.map((push) => push.topic)
+    expect(latest).toBe(first)
+    expect(other).not.toBe(first)
+    expect(first).toMatch(/^[A-Za-z0-9_-]{1,32}$/)
   })
 
   test("dedups same (chatId, kind) within 2s", async () => {
@@ -224,26 +250,130 @@ describe("PushManager.observeStatuses", () => {
     expect(sender.sent).toEqual([])
   })
 
-  test("skips devices focused on the firing chat", async () => {
+  test("skips the device that has Kanna in front and still reaches the other one", async () => {
     await registerSub(manager, store, "d1", "https://push.example/x")
     await registerSub(manager, store, "d2", "https://push.example/y")
-    manager.setFocusedChat("d1", "c1")
+    manager.setPresence({ pushDeviceId: "d1" }, true)
 
     await manager.observeStatuses([chat({ status: "running" })])
     await manager.observeStatuses([chat({ status: "waiting_for_user" })])
 
-    expect(sender.sent).toHaveLength(1)
-    expect(sender.sent[0].endpoint).toBe("https://push.example/y")
+    expect(sender.sent.map((push) => push.endpoint)).toEqual(["https://push.example/y"])
   })
 
-  test("clears focus on disconnect", async () => {
+  test("a device with one window in front is skipped even after its other window closed", async () => {
     await registerSub(manager, store, "d1", "https://push.example/x")
-    manager.setFocusedChat("d1", "c1")
-    manager.clearFocus("d1")
+    const closed = { pushDeviceId: "d1" }
+    manager.setPresence(closed, true)
+    manager.setPresence({ pushDeviceId: "d1" }, true)
+    manager.clearPresence(closed)
 
     await manager.observeStatuses([chat({ status: "running" })])
     await manager.observeStatuses([chat({ status: "waiting_for_user" })])
+    expect(sender.sent).toEqual([])
+  })
+
+  test("a window that loses focus or disconnects gets device notifications again", async () => {
+    await registerSub(manager, store, "d1", "https://push.example/x")
+    await registerSub(manager, store, "d2", "https://push.example/y")
+    const blurred = { pushDeviceId: "d1" }
+    const gone = { pushDeviceId: "d2" }
+    manager.setPresence(blurred, true)
+    manager.setPresence(gone, true)
+    manager.setPresence(blurred, false)
+    manager.clearPresence(gone)
+
+    await manager.observeStatuses([chat({ status: "running" })])
+    await manager.observeStatuses([chat({ status: "waiting_for_user" })])
+    expect(sender.sent).toHaveLength(2)
+  })
+
+  test("regression: a page that reports itself in front before its device is known still counts", async () => {
+    await registerSub(manager, store, "d1", "https://push.example/x")
+    const connection: PushConnection = {}
+    manager.setPresence(connection, true)
+    connection.pushDeviceId = "d1"
+
+    await manager.observeStatuses([chat({ status: "running" })])
+    await manager.observeStatuses([chat({ status: "waiting_for_user" })])
+    expect(sender.sent).toEqual([])
+  })
+
+  test("a phone that locked without saying so stops counting as in front", async () => {
+    let nowMs = 1000
+    manager = new PushManager({ store, sender, vapid: VAPID, now: () => nowMs })
+    await registerSub(manager, store, "d1", "https://push.example/x")
+    manager.setPresence({ pushDeviceId: "d1" }, true)
+
+    nowMs += PRESENCE_LEASE_MS
+    await manager.observeStatuses([chat({ status: "running" })])
+    await manager.observeStatuses([chat({ status: "waiting_for_user" })])
     expect(sender.sent).toHaveLength(1)
+  })
+})
+
+function activity(overrides: Partial<InboxActivityItem> = {}): InboxActivityItem {
+  return {
+    id: "i1",
+    ts: 900,
+    subject: namedBusSubject("cronRunOutcome"),
+    source: { kind: "store", log: "cron" },
+    title: "Cron run failed",
+    preview: "",
+    payload: { ok: false },
+    attention: true,
+    unread: true,
+    chatId: "c1",
+    ...overrides,
+  }
+}
+
+describe("PushManager background failures and updates", () => {
+  let store: FakeStore
+  let sender: FakeSender
+  let manager: PushManager
+
+  beforeEach(async () => {
+    store = new FakeStore()
+    sender = new FakeSender()
+    manager = new PushManager({ store, sender, vapid: VAPID, now: () => 1000 })
+    await registerSub(manager, store, "d1", "https://push.example/x")
+    await manager.observeStatuses([chat({ status: "idle" })])
+  })
+
+  test("a failed cron run reaches the device and opens the Inbox", async () => {
+    await manager.notifyActivity(activity())
+    expect(sender.sent.map((push) => JSON.parse(push.payload))).toMatchObject([
+      { kind: "background_failure", title: "Kanna • P", body: "Failed: Cron run failed · Hello", chatUrl: "/inbox" },
+    ])
+  })
+
+  test("a failure the chat already reports is not sent twice", async () => {
+    await manager.notifyActivity(activity({ subject: namedBusSubject("turnFailed"), title: "Turn failed" }))
+    await manager.notifyActivity(activity({ subject: namedBusSubject("toolRequestPut"), title: "Tool approval needed" }))
+    await manager.observeStatuses([chat({ status: "running" })])
+    await manager.observeStatuses([chat({ status: "failed" })])
+    await manager.notifyActivity(activity())
+    expect(sender.sent.map((push) => JSON.parse(push.payload).kind)).toEqual(["failed"])
+  })
+
+  test("a silenced project keeps its background failures quiet", async () => {
+    await manager.setProjectMute("/tmp/p", true)
+    await manager.notifyActivity(activity())
+    expect(sender.sent).toEqual([])
+  })
+
+  test("an update is announced once per version, also after a restart", async () => {
+    await manager.notifyUpdate("2.0.0")
+    await manager.notifyUpdate("2.0.0")
+    const restarted = new PushManager({ store, sender, vapid: VAPID, now: () => 2000 })
+    await restarted.initialize()
+    await restarted.notifyUpdate("2.0.0")
+    await restarted.notifyUpdate("2.1.0")
+    expect(sender.sent.map((push) => JSON.parse(push.payload).body)).toEqual([
+      "Update: Kanna 2.0.0 is available",
+      "Update: Kanna 2.1.0 is available",
+    ])
   })
 })
 
@@ -305,24 +435,28 @@ describe("PushManager subscriptions", () => {
     void id
   })
 
-  test("404 response purges the subscription as expired", async () => {
+  test("404 response purges the subscription and tells that device it expired, while a device the user removed is told so", async () => {
     await manager.initialize()
-    const { id } = await manager.addSubscription({
-      subscription: { endpoint: "https://push.example/x", keys: { p256dh: "p", auth: "a" } },
-      label: "iPhone",
+    const add = (name: string) => manager.addSubscription({
+      subscription: { endpoint: `https://push.example/${name}`, keys: { p256dh: "p", auth: "a" } },
+      label: name,
       userAgent: "ua",
     })
-    sender.errorByEndpoint.set("https://push.example/x", { statusCode: 404 })
+    const dead = await add("dead")
+    const removed = await add("removed")
+    const live = await add("live")
+    sender.errorByEndpoint.set("https://push.example/dead", { statusCode: 404 })
+    await manager.removeSubscription(removed.id, "user_revoked")
 
     nowMs = 2000
     await manager.observeStatuses([chat({ status: "running" })])
     nowMs = 3000
     await manager.observeStatuses([chat({ status: "waiting_for_user" })])
 
-    expect(manager.listDevices()).toEqual([])
-    const removed = store.events.find(e => e.kind === "subscription_removed")
-    expect(removed && "reason" in removed && removed.reason).toBe("expired")
-    void id
+    const restarted = new PushManager({ store, sender, vapid: VAPID, now: () => nowMs })
+    await restarted.initialize()
+    const states = [dead, removed, live].map(({ id }) => restarted.registrationOf(id).registration)
+    expect(states).toEqual(["expired", "removed", "active"])
   })
 
   test("403 auth rejection leaves the subscription intact (not a dead device)", async () => {
@@ -625,13 +759,15 @@ describe("PushManager.notifyInbox", () => {
     await registerSub(manager, store, "d1", "https://push.example/x")
   })
 
-  test("sends an inbox payload that links to the thread at normal urgency", async () => {
+  test("sends an inbox payload that links to the thread", async () => {
     await manager.notifyInbox(thread)
     expect(sender.sent).toHaveLength(1)
-    expect(sender.sent[0].urgency).toBe("normal")
     expect(JSON.parse(sender.sent[0].payload)).toEqual({
       v: 1,
       kind: "inbox",
+      title: "Kanna • CI",
+      body: "Needs you: ada",
+      tag: "t1",
       projectLocalPath: "",
       projectTitle: "CI",
       chatId: "c9",
@@ -642,10 +778,10 @@ describe("PushManager.notifyInbox", () => {
     })
   })
 
-  test("delivers even when the device is focused on the handler chat", async () => {
-    manager.setFocusedChat("d1", "c9")
+  test("skips a device that has Kanna in front, which shows the thread itself", async () => {
+    manager.setPresence({ pushDeviceId: "d1" }, true)
     await manager.notifyInbox(thread)
-    expect(sender.sent).toHaveLength(1)
+    expect(sender.sent).toEqual([])
   })
 
   test("sends once for the same thread message and again for a newer one", async () => {

@@ -88,6 +88,8 @@ export interface ChatTabScopedState {
 
   sharePopoverOpen: boolean
   setSharePopoverOpen: (open: boolean) => void
+  sessionActivityOpen: boolean
+  setSessionActivityOpen: (open: boolean) => void
   chatSettingsOpen: boolean
   setChatSettingsOpen: (open: boolean) => void
 }
@@ -140,6 +142,8 @@ export const ChatTabScopedStore = createScopedStore<void, ChatTabScopedState>(
 
     sharePopoverOpen: false,
     setSharePopoverOpen: (open) => set({ sharePopoverOpen: open }),
+    sessionActivityOpen: false,
+    setSessionActivityOpen: (open) => set({ sessionActivityOpen: open }),
     chatSettingsOpen: false,
     setChatSettingsOpen: (open) => set({ chatSettingsOpen: open }),
   }),

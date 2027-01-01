@@ -16,13 +16,16 @@ the container volumes.
 | `apps/ksep/kanna/` | Image for `ksep-kanna`: Kanna, `c3x`, `ksep-gh`, `ksep-gh-token`, the bot's git identity |
 | `apps/ksep/kanna/fetch-c3x.sh` | Downloads and checksum-verifies the Linux `c3x` runtime into `kanna/c3x-cache/` (not committed) |
 | `apps/ksep/egress/allow.txt` | The only hosts `ksep-kanna` can reach, one regular expression per line |
+| `apps/ksep/egress/reddit-mcp.conf` | Forwards `/mcp` and `/token` of the owner's `mcp-reddit` server to `ksep-kanna`, and refuses every other path |
 | `apps/ksep/tokens/server.ts` | Mints one-hour installation tokens from the GitHub app keys |
 | `apps/ksep/seed/deny-rules.json` | The deny rules copied to `.claude/settings.local.json` in the clone |
 | `apps/ksep/seed/seed.sh`, `seed.jq` | Put the Claude OAuth token and Claude models into the container's Kanna settings |
+| `apps/ksep/seed/seed-reddit.sh` | Puts the read-only `mcp-reddit` server entry into the container's Kanna settings |
 | `apps/ksep/seed/checks.sh` | The isolation checks, run inside `ksep-kanna` |
 | `apps/ksep/seed/revoke.sh` | Revokes any GitHub installation token found in a file |
 | `apps/ksep/host/manifest-server.ts` | Creates the two GitHub apps through GitHub's manifest flow |
 | `apps/ksep/host/ksep-gh-token` | Mints a bot token on the Mac, from the Keychain key |
+| `apps/ksep/host/reddit-grant.ts` | Asks the owner's `mcp-reddit` server for a read-only grant and prints the Kanna server entry |
 
 Not in git:
 
@@ -30,7 +33,7 @@ Not in git:
 | --- | --- |
 | GitHub app ids and installation ids | `~/.ksep/apps/research.json`, `implement.json` |
 | GitHub app private keys | Keychain items `ksep-github-app-research` and `ksep-github-app-implement`, and the `ksep-secrets` volume |
-| Claude OAuth token, cron jobs, chat history | `ksep-kanna-home` volume |
+| Claude OAuth token, read-only `mcp-reddit` grant, cron jobs, chat history | `ksep-kanna-home` volume |
 | Repository clone, worktrees, live deny rules | `ksep-work` volume |
 
 ## Rebuild from nothing
@@ -70,7 +73,20 @@ Run these on the Mac with OrbStack running, from a checkout of `main`.
    docker start ksep-kanna
    ```
 
-6. Clone the repository inside the container and install the deny rules:
+6. Give the research run read-only Reddit. It needs the owner's `mcp-reddit` server
+   (mcp-anything) running on the Mac at `127.0.0.1:7341` and logged in to Reddit. Run
+   this, open the link it prints, and press Allow; the page must list only `read`:
+
+   ```sh
+   docker stop ksep-kanna
+   bun run apps/ksep/host/reddit-grant.ts \
+     | docker run --rm -i -v ksep-kanna-home:/home/ksep/.kanna -v "$PWD/apps/ksep/seed":/seed:ro --entrypoint sh ksep-kanna:1.119.0 /seed/seed-reddit.sh
+   docker start ksep-kanna
+   ```
+
+   The script refuses any grant that is not exactly `read`. Without this step the
+   research run reports Reddit as unreachable and nothing else changes.
+7. Clone the repository inside the container and install the deny rules:
 
    ```sh
    docker exec ksep-kanna sh -c 'cd ~/work && git clone -q https://github.com/cuongtranba/kanna kanna && cd kanna && bun install --frozen-lockfile && echo .claude/settings.local.json >> .git/info/exclude'
@@ -78,10 +94,11 @@ Run these on the Mac with OrbStack running, from a checkout of `main`.
    docker exec -u 0 ksep-kanna chown ksep:ksep /home/ksep/work/kanna/.claude/settings.local.json
    ```
 
-7. Check isolation: `docker cp apps/ksep/seed/checks.sh ksep-kanna:/tmp/checks.sh && docker exec ksep-kanna bash /tmp/checks.sh`.
-   Every outside host but GitHub, Anthropic and the allowlist must fail, and there must be
+8. Check isolation: `docker cp apps/ksep/seed/checks.sh ksep-kanna:/tmp/checks.sh && docker exec ksep-kanna bash /tmp/checks.sh`.
+   Every outside host but GitHub, Anthropic and the allowlist must fail, the `mcp-reddit`
+   consent and registration pages must answer 403, and there must be
    no `~/.ssh`, no `gh` login and no token-like environment variable.
-8. Open `http://127.0.0.1:3399`, add the project `/home/ksep/work/kanna` (Existing Path),
+9. Open `http://127.0.0.1:3399`, add the project `/home/ksep/work/kanna` (Existing Path),
    and in a chat on `claude-opus-5-5`, effort High, arm the two jobs from the `ksep`
    skill's `references/cron.md`.
 
@@ -93,10 +110,12 @@ Run these on the Mac with OrbStack running, from a checkout of `main`.
 | See what a run did | the run's chat in the UI, or `docker exec ksep-kanna ls ~/.kanna/data/transcripts` |
 | Container logs | `docker logs --since 1h ksep-kanna` (also `ksep-egress`, `ksep-tokens`) |
 | Refresh the clone | `docker exec ksep-kanna sh -c 'cd ~/work/kanna && git fetch -q origin && git merge --ff-only -q origin/main && bun install --frozen-lockfile'` |
-| Change the deny rules | edit `apps/ksep/seed/deny-rules.json` through a pull request, then `docker cp` it as in step 6 |
+| Change the deny rules | edit `apps/ksep/seed/deny-rules.json` through a pull request, then `docker cp` it as in step 7 |
 | Allow a new outside host | add it to `apps/ksep/egress/allow.txt` through a pull request, then rebuild and restart `ksep-egress` |
 | Upgrade Kanna in the container | change the version in `apps/ksep/kanna/Dockerfile` through a pull request, then `KSEP_KANNA_TAG=<version> sh apps/ksep/run.sh` (volumes keep jobs and history) |
 | Replace the Claude token | step 5 with another label |
+| Renew Reddit access | step 6, then revoke the old client |
+| Take Reddit access away | `~/.mcp-anything/bin/mcp-reddit clients`, then `~/.mcp-anything/bin/mcp-reddit clients revoke <client-id>` for `KSEP research (read-only)` |
 | A bot token leaked into a transcript | `docker cp apps/ksep/seed/revoke.sh ksep-kanna:/tmp/revoke.sh && docker exec ksep-kanna sh /tmp/revoke.sh <transcript>`, then `docker restart ksep-tokens` |
 | Rotate an app key | generate a new key on the app's GitHub settings page, store it in the Keychain item, repeat step 4, delete the old key on GitHub |
 

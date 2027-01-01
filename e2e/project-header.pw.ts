@@ -109,21 +109,20 @@ test("with the keyboard, header New session returns to this project's Overview w
   await expect(composer(page)).toHaveText("Alpha keyboard draft")
 })
 
-test("a dialog opened from the keyboard starts on its Close with a visible ring, Tab keeps focus inside the dialog, and Escape hands focus back to the button that opened it", async ({ page }) => {
+test("a dialog opened from the keyboard starts on its first control with a visible ring, Tab keeps focus inside the dialog, and Escape hands focus back to the button that opened it", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${boot.baseUrl}/projects`)
   await openProject(page, "~/work/alpha/kanna-app", "click")
   const openers = [
-    { opener: page.getByRole("button", { name: "Attention queue" }), dialog: page.getByRole("dialog", { name: "Needs you" }) },
-    { opener: page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: /^Automations/ }), dialog: page.getByRole("dialog", { name: "Automations" }) },
+    { opener: page.getByRole("button", { name: "Notifications", exact: true }), dialog: page.getByRole("dialog", { name: "Notifications" }) },
   ]
   for (const { opener, dialog } of openers) {
     for (let i = 0; i < 80 && !(await opener.evaluate((element) => element === document.activeElement)); i += 1) await page.keyboard.press("Tab")
     await expect(opener).toBeFocused()
     await page.keyboard.press("Enter")
-    const close = dialog.getByRole("button", { name: "Close" })
-    await expect(close).toBeFocused()
-    await expectFocusRing(close, true, await dialog.getAttribute("aria-labelledby") ?? "")
+    const first = dialog.getByRole("button").first()
+    await expect(first).toBeFocused()
+    await expectFocusRing(first, true, await dialog.getAttribute("aria-labelledby") ?? "")
     await page.keyboard.press("Tab")
     expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
     await page.keyboard.press("Escape")

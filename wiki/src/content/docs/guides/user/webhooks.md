@@ -4,8 +4,8 @@ description: Let CI, GitHub, monitoring or a curl command tell Kanna that someth
 ---
 
 An **inbound webhook** is a url that an outside system can POST to. Kanna checks
-the caller's secret, then reacts in one of three ways. Open **Webhooks** in the
-sidebar to create and manage them.
+the caller's secret, then reacts in one of three ways. Open **Automations** in the
+sidebar, choose **Manage**, then **Webhooks** to create and manage them.
 
 Kanna has no Slack integration of its own. Slack is handled by an external
 gateway that follows Kanna over remote MCP; see
@@ -44,7 +44,7 @@ request with `git`, is therefore blocked.
 
 ## Create a hook
 
-1. Open **Webhooks** and choose **New webhook**.
+1. Open the **Webhooks** page and choose **New webhook**.
 2. Give it a name, pick a mode, and pick the chat or project it acts on. The
    picker is searchable: type part of a project name or its folder path, or part
    of a chat title.

@@ -67,7 +67,7 @@ function FileChangeCard({ change, onOpenSession }: { readonly change: SessionFil
   return (
     <li data-file-change={file.path} data-session={entry.chatId} className={CARD_BOX}>
       <div className="flex min-w-0 items-center gap-[9px]">
-        <strong className="min-w-0 break-all text-sm leading-[1.45] font-semibold text-foreground">{file.path}</strong>
+        <strong className="min-w-0 wrap-anywhere text-sm leading-[1.45] font-semibold text-foreground">{file.path}</strong>
         <button type="button" className={cn(PROJECT_PLAIN_BUTTON, "ml-auto", TOUCH_HIT_AREA)} aria-label={`Open session ${entry.title}`} onClick={() => onOpenSession(entry.chatId)}>
           Open session
         </button>

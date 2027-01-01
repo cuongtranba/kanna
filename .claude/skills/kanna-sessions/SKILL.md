@@ -531,7 +531,7 @@ visible and `resume_loop` possible, and the un-armed delivery prompt that names
 the plan absolutely or names nothing — is in
 `.claude/skills/kanna-loop/SKILL.md`.
 
-See `adr-20260813-queued-message-dequeue-on-commit`; a peer message pushed into a running turn is released on its echo instead ([references/peer-mid-turn-delivery.md](references/peer-mid-turn-delivery.md)).
+See `adr-20260813-queued-message-dequeue-on-commit`; a peer message pushed into a running turn is released on its echo instead ([references/peer-mid-turn-delivery.md](references/peer-mid-turn-delivery.md)). A turn that was RUNNING when the server stopped (a deploy, an update restart, a crash) is resumed through the same queue: [references/restart-resume.md](references/restart-resume.md).
 
 ## Transcript memory is bounded by bytes, and loaded lazily
 

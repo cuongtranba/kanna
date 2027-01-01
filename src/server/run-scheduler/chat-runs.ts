@@ -4,7 +4,7 @@ import type { RunHarness } from "#shared/run-environments/provider-traits.ts"
 import {
   defaultRunEnvironment,
   LOCAL_ENVIRONMENT_ID,
-  localEnvironmentOf,
+  runEnvironmentFor,
   RUN_QUOTA_PAUSE_BOUND,
   RUN_QUOTA_PAUSE_DEFAULTS,
   type RunEnvironmentPublic,
@@ -26,9 +26,7 @@ export function chatEnvironment(
   chat: Pick<ChatRecord, "environmentId"> | null | undefined,
   environments: readonly RunEnvironmentPublic[] = [],
 ): RunEnvironmentPublic {
-  return environments.find((environment) => environment.id === chat?.environmentId)
-    ?? localEnvironmentOf(environments)
-    ?? THIS_MACHINE
+  return runEnvironmentFor(environments, chat?.environmentId) ?? THIS_MACHINE
 }
 
 interface ChatRunStore extends ChatCwdStore {

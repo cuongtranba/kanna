@@ -376,4 +376,28 @@ describe("KannaSidebar session rail", () => {
     pressView("Sessions")
     expect(container.innerHTML).not.toContain('data-testid="sidebar-section-heading"')
   })
+
+  test("Collapse all is an icon control beside the view switch, only in By project, and folds every project in one press", () => {
+    useKannaSidebarStore.getState().setRailView("sessions")
+    const data: SidebarData = { starredProjectGroups: [], projectGroups: [projectGroup("fold-project", ["fold-chat"], [], false)] }
+    useKannaSidebarStore.getState().reconcileSidebarGroups(data.projectGroups)
+    const { container, show } = mountSidebar(data)
+    show(null)
+    const fold = (label: string) => container.querySelector(`button[aria-label="${label}"]`)
+    expect(fold("Collapse all")).toBeNull()
+    act(() => {
+      useKannaSidebarStore.getState().setRailView("projects")
+    })
+    const collapse = fold("Collapse all")
+    if (!collapse) throw new Error("no Collapse all control")
+    expect(collapse.textContent).toBe("")
+    expect(collapse.parentElement?.querySelector('[aria-label="Sidebar view"]')).not.toBeNull()
+    const folded = () => useKannaSidebarStore.getState().collapsedSections.has("fold-project")
+    expect(folded()).toBe(false)
+    act(() => {
+      collapse.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+    })
+    expect(folded()).toBe(true)
+    expect(fold("Expand all")).not.toBeNull()
+  })
 })

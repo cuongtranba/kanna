@@ -9,4 +9,10 @@ export const SHELL_CONTENT_CARD_CLASS =
 
 export const SHELL_CONTENT_CARD_RAIL_HIDDEN_CLASS = "rail:ml-2"
 
-export const RAIL_DRAWER_WIDTH_PX = 250
+const RAIL_DRAWER_NARROWEST_PX = 250
+const RAIL_DRAWER_WIDEST_PX = 320
+const RAIL_DRAWER_PAGE_STRIP_PX = 56
+
+export function railDrawerWidth(viewportWidth: number): number {
+  return Math.min(RAIL_DRAWER_WIDEST_PX, Math.max(RAIL_DRAWER_NARROWEST_PX, viewportWidth - RAIL_DRAWER_PAGE_STRIP_PX))
+}

@@ -79,6 +79,7 @@ export const openRouterModelSchema = z.object({
     completionPerTok: z.number(),
     cacheReadPerTok: z.number().optional(),
   }).optional(),
+  expiresOn: z.string().optional(),
 })
 
 export const providerModelOptionSchema = z.object({

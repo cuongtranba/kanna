@@ -10,13 +10,13 @@ import { useLocation, useNavigate } from "react-router-dom"
 import { SidebarUtilityNav } from "#client/app/SidebarUtilityNav.tsx"
 import { RailPrimaryNav } from "#client/app/RailPrimaryNav.tsx"
 import { RailBrand } from "#client/app/rail/RailBrand.tsx"
-import { RailCollapseAll, RailToolbar } from "#client/app/rail/RailToolbar.tsx"
+import { RailToolbar } from "#client/app/rail/RailToolbar.tsx"
 import { SessionRailSections, useSessionRail } from "#client/components/chat-ui/sidebar/SessionRailSections.tsx"
 import { projectOwnerLabels, sessionIndexOf } from "#client/lib/sessionIndex.ts"
 import { usePluginContributionsStore, selectPluginSidebarItems } from "#client/stores/pluginContributionsStore.ts"
 import { ImportSessionsDialog } from "#client/components/ImportSessionsDialog.tsx"
 import { cn } from "#client/lib/utils.ts"
-import { RAIL_DRAWER_WIDTH_PX } from "#client/lib/shellChrome.ts"
+import { railDrawerWidth } from "#client/lib/shellChrome.ts"
 import { ChatRow, type SelectionGesture } from "#client/components/chat-ui/sidebar/ChatRow.tsx"
 import { SidebarBulkActionBar } from "#client/components/chat-ui/sidebar/SidebarBulkActionBar.tsx"
 import { LocalProjectsSection } from "#client/components/chat-ui/sidebar/LocalProjectsSection.tsx"
@@ -287,6 +287,11 @@ function KannaSidebarImpl({
     toggleAllSectionsCollapsed(allSidebarGroupKeys)
   }, [allSidebarGroupKeys, toggleAllSectionsCollapsed])
 
+  const railFold = useMemo(
+    () => (railView === "projects" && allSidebarGroupKeys.length > 0 ? { allCollapsed: allSectionsCollapsed, onToggle: toggleAllSections } : null),
+    [allSectionsCollapsed, allSidebarGroupKeys.length, railView, toggleAllSections],
+  )
+
   const shownSelectedChatIds = useMemo(
     () => visibleChats.flatMap((entry) => (selectedChatIds.has(entry.chat.chatId) ? [entry.chat.chatId] : [])),
     [selectedChatIds, visibleChats],
@@ -540,7 +545,7 @@ function KannaSidebarImpl({
           open ? "flex" : "hidden rail:flex",
           collapsed && "rail:hidden"
         )}
-        style={cssVars({ "--sidebar-width": `${sidebarWidth}px`, "--rail-drawer-width": `${RAIL_DRAWER_WIDTH_PX}px` })}
+        style={cssVars({ "--sidebar-width": `${sidebarWidth}px`, "--rail-drawer-width": `${railDrawerWidth(viewportWidth)}px` })}
       >
         <RailBrand showDevBadge={showDevBadge} drawer={drawerViewport} onCollapse={onCollapse} onClose={onClose} />
 
@@ -560,11 +565,6 @@ function KannaSidebarImpl({
         >
             {railView === "sessions" ? (
               <SessionRailSections lists={railLists} archivedCount={archivedCount} onClose={onClose} renderChatRow={renderChatRow} />
-            ) : null}
-            {railView === "projects" && allSidebarGroupKeys.length > 0 ? (
-              <div className="mt-[25px]">
-                <RailCollapseAll allCollapsed={allSectionsCollapsed} onToggle={toggleAllSections} />
-              </div>
             ) : null}
             {railView === "projects" && !hasVisibleChats && allGroups.length === 0 ? (
               <p className="mt-6 p-2 text-center text-13 text-muted-foreground">No conversations yet</p>
@@ -589,6 +589,7 @@ function KannaSidebarImpl({
         </div>
 
         <RailToolbar
+          fold={railFold}
           canSelect={allSidebarGroupKeys.length > 0}
           isSelecting={isSelecting}
           onToggleSelecting={isSelecting ? stopSelecting : startSelecting}

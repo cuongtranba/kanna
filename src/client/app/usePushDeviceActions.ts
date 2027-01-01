@@ -4,8 +4,7 @@ import type { KannaState } from "#client/app/useKannaState.ts"
 import {
   clearStoredPushDeviceId,
   detectPushSupport,
-  setStoredPushDeviceId,
-  subscribePush,
+  enablePushOnDevice,
   unsubscribePush,
 } from "#client/app/pushClient.ts"
 
@@ -18,20 +17,7 @@ export function usePushDeviceActions(state: Pick<KannaState, "pushConfig" | "soc
   const handleEnablePush = useCallback(async () => {
     if (!pushConfig) return
     try {
-      const id = await subscribePush({
-        vapidPublicKey: pushConfig.vapidPublicKey,
-        sendToServer: async (payload) => {
-          const result = await socket.command({
-            type: "push.subscribe",
-            subscription: payload.subscription,
-            label: payload.label,
-            userAgent: payload.userAgent,
-          })
-          setStoredPushDeviceId(result.id)
-          return { id: result.id }
-        },
-      })
-      setPushDeviceId(id)
+      setPushDeviceId(await enablePushOnDevice(socket, pushConfig.vapidPublicKey))
     } finally {
       setPushPermissionState(detectPushSupport().state)
     }

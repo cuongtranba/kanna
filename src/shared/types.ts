@@ -21,6 +21,7 @@ import type { RunOrigin } from "#shared/run-environments/run-origin.ts"
 import type { ChatPermissionPolicyOverride } from "#shared/permission-policy.ts"
 import type { PeerInboundMode } from "#shared/peer-messaging/inbound.ts"
 import type { HarnessProfile } from "#shared/harness-profile.ts"
+import type { NotificationKind } from "#shared/notifications.ts"
 
 export * from "#shared/core-types.ts"
 export * from "#shared/provider-model-types.ts"
@@ -86,8 +87,6 @@ export interface InternalUserAttachmentsData {
   llmHintText: string
 }
 
-export type PushTransitionKind = "waiting_for_user" | "failed" | "completed" | "inbox" | "inbox_proposal"
-
 export interface PushAction {
   action: "send"
   title: string
@@ -105,7 +104,10 @@ export interface PushSubscriptionRecord {
 
 export interface PushPayload {
   v: 1
-  kind: PushTransitionKind
+  kind: NotificationKind
+  title: string
+  body: string
+  tag: string
   projectLocalPath: string
   projectTitle: string
   chatId: string
@@ -113,7 +115,6 @@ export interface PushPayload {
   chatUrl: string
   threadId?: string
   proposalId?: string
-  body?: string
   actions?: PushAction[]
   ts: number
 }
@@ -295,7 +296,7 @@ export interface ChatRuntime {
   policyOverride: ChatPermissionPolicyOverride | null
   sessionState: ClaudeSessionLifecycleStatus
   backgroundTasks: ChatBackgroundTask[]
-  environmentId: string
+  environmentId: string | null
   cloudRun: CloudRunView | null
 }
 

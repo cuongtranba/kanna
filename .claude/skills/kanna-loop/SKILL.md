@@ -177,7 +177,7 @@ and `setup_loop` arms mid-turn.
 **`parallelism`** (default 1, max `MAX_PARALLELISM` = 3) switches the loop to the
 orchestrator-assigned protocol below. Parallel children each need a
 slot of the run environment and a folder of their own, so the loop prompt passes
-`worktree:` on every `delegate_subagent` call; without it they take turns.
+`worktree:` on every `delegate_subagent` call; without it they can overwrite each other's files.
 
 ## Parallel loops — the orchestrator assigns, the native list records
 (adr-20261130-native-claude-task-authority)

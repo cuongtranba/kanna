@@ -70,7 +70,7 @@ function overlaps(a: Box, b: Box): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 }
 
-for (const [width, height] of [[390, 844], [320, 568]]) {
+for (const [width, height] of [[390, 740], [320, 568]]) {
   test(`at ${width}px wide the composer and the jump to latest never cover a plan decision: every action is hit where it is drawn and Tab brings each one fully into view`, async ({ page }) => {
     if (!boot) throw new Error("boot failed")
     await page.setViewportSize({ width, height })

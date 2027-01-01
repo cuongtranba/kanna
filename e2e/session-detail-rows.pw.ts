@@ -176,8 +176,8 @@ for (const width of [390, 1440] as const) {
 
 test("a turn that starts with a tool call shows it as a count on the assistant row, and expanding the count shows the call", async ({ browser }) => {
   const page = await openAt(browser, 1440)
-  const firstTurn = page.locator("[data-transcript-row-id]").filter({ has: page.getByRole("button", { name: "1 edit" }) })
-  const edits = firstTurn.getByRole("button", { name: "1 edit" })
+  const firstTurn = page.locator("[data-transcript-row-id]").filter({ has: page.getByRole("button", { name: "Edited 1 file" }) })
+  const edits = firstTurn.getByRole("button", { name: "Edited 1 file" })
   await expect(edits).toHaveAttribute("aria-expanded", "false")
   await expect(firstTurn.locator("[data-message-id]")).toHaveCount(0)
   await edits.click()
@@ -226,7 +226,7 @@ function overlaps(a: { left: number; right: number; top: number; bottom: number 
 
 test("at 390px the tool count beside the author and the actions on the Activity status row take taps across their whole 44px area, edges included, and no two areas overlap", async ({ browser }) => {
   const page = await openAt(browser, 390)
-  const count = page.getByRole("button", { name: "1 edit" })
+  const count = page.getByRole("button", { name: "Edited 1 file" })
   await count.evaluate((element) => element.scrollIntoView({ block: "center" }))
   await takesTapsAtEdges(count)
   const sessionStarted = page.getByRole("button", { name: /Session started/ }).first()

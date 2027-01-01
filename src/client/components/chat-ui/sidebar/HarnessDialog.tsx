@@ -1,7 +1,6 @@
 import { useCallback, type ReactNode } from "react"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogGhostButton, DialogHeader, DialogPrimaryButton, DialogTitle } from "#client/components/ui/dialog.tsx"
 import { Input } from "#client/components/ui/input.tsx"
-import { NoticeBanner } from "#client/components/ui/notice-banner.tsx"
 import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
 import { Textarea } from "#client/components/ui/textarea.tsx"
@@ -18,6 +17,7 @@ import {
 import { getProviderCatalog } from "#shared/provider-model-types.ts"
 import { harnessFromDraft, HARNESS_EFFORT_OPTIONS, loosensBoundary } from "#client/lib/harnessDraft.ts"
 import { harnessDraftStore } from "#client/components/chat-ui/sidebar/HarnessDialog.store.ts"
+import { Notice } from "#client/components/ui/notice.tsx"
 
 interface HarnessDialogProps {
   open: boolean
@@ -162,9 +162,13 @@ function HarnessDialogInner({ open, onOpenChange, title, profile, onSave }: Harn
             <SegmentedControl value={draft.boundary} onValueChange={handleBoundary} options={BOUNDARY_OPTIONS} size="sm" />
           </Section>
           {loosensBoundary(profile.boundary, draft) ? (
-            <NoticeBanner variant="warning" className="rounded-[14px] border">
-              Agents in this project will be able to write anywhere on this machine, including files outside the project.
-            </NoticeBanner>
+            <Notice
+              tone="attention"
+              placement="inline"
+              role="status"
+              emphasis={false}
+              title="Agents in this project will be able to write anywhere on this machine, including files outside the project."
+            />
           ) : null}
           {draft.boundary === "workspace" ? (
             <Section title="Network" hint={NETWORK_EXPLANATION[draft.network]}>

@@ -161,7 +161,7 @@ function renderTable(node: TableNode, ctx: RenderContext): ReactNode {
                 return (
                   <th
                     key={ctx.nextKey()}
-                    className="text-left text-xs text-muted-foreground tracking-wider p-2 pl-0 first:pl-3 bg-muted dark:bg-card [&_*]:font-semibold"
+                    className="text-left text-xs text-muted-foreground tracking-wider p-2 pl-0 first:pl-3 max-roomy:min-w-[160px] bg-muted dark:bg-card [&_*]:font-semibold"
                   >
                     {walkChildren(cell, ctx)}
                   </th>
@@ -180,7 +180,7 @@ function renderTable(node: TableNode, ctx: RenderContext): ReactNode {
                   return (
                     <td
                       key={ctx.nextKey()}
-                      className="text-left p-2 pl-0 first:pl-3 [&_*]:font-normal"
+                      className="text-left p-2 pl-0 first:pl-3 max-roomy:min-w-[160px] [&_*]:font-normal"
                     >
                       {walkChildren(cell, ctx)}
                     </td>

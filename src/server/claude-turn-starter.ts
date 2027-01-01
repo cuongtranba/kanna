@@ -10,18 +10,18 @@ import {
 import { isClaudeSdkProvider } from "#server/provider-catalog.ts"
 import type { ChatRecord } from "#server/events.ts"
 import type { ActiveTurn, StartingTurn } from "#server/claude-session-state.ts"
-import type { JsonValue } from "#shared/json.ts"
 import {
   interruptWithGrace,
   type HarnessTurn,
-  type HarnessToolRequest,
 } from "#server/harness-types.ts"
 import type {
   StartTurnAfterTurnStartedCtx,
   StartTurnDeps,
   StartTurnForChatArgs,
 } from "#server/claude-turn-starter-types.ts"
+import { attachmentsForCloud } from "#server/cloud-runs/cloud-report.ts"
 import { CloudRunRefused } from "#server/cloud-runs/cloud-run-refused.ts"
+import { askInChat, type AskUser } from "#server/pending-tool-slot.ts"
 import { OAuthPoolUnavailableError } from "#server/oauth-errors.ts"
 import { buildPromptText } from "#server/claude-prompt-helpers.ts"
 import { withBeaconMentions } from "#server/beacon-mention-prompt.ts"
@@ -34,7 +34,7 @@ import { resolveChatHarness, resolveProjectInstructions, resolveSpawnPaths, reso
 import { boundaryRefusal, workspaceBoundary } from "#server/harness-boundary.ts"
 import { buildCodexDeveloperInstructions } from "#shared/kanna-system-prompt.ts"
 import { isPeerChatOrigin } from "#shared/command-origin.ts"
-import { runOriginOf } from "#shared/run-environments/run-origin.ts"
+import { isTypedRun, runOriginOf } from "#shared/run-environments/run-origin.ts"
 import { renderPeerPrompt } from "#shared/peer-messaging/render-prompt.ts"
 import { timestamped } from "#shared/transcript-entry.ts"
 import { appendTurnError } from "#server/claude-turn-outcome.ts"
@@ -198,6 +198,7 @@ async function startTurnForChatInner(
         steered: args.steered,
         autoContinue: args.autoContinue,
         ...(args.origin ? { origin: args.origin } : {}),
+        ...(isTypedRun(starting.runOrigin) ? {} : { runOrigin: starting.runOrigin }),
         ...(args.clientSendId ? { clientSendId: args.clientSendId } : {}),
         ...(subagentMentions.length > 0 ? { subagentMentions } : {}),
         ...(unknownSubagentMentions.length > 0 ? { unknownSubagentMentions } : {}),
@@ -279,20 +280,20 @@ async function startCloudTurn(
   deps: StartTurnDeps,
   { args, starting, loadExistingMessages }: StartTurnAfterTurnStartedCtx,
   text: string,
+  ask: AskUser,
 ): Promise<HarnessTurn> {
   if (!deps.cloudRuns) throw new CloudRunRefused("Claude cloud is not available in this Kanna.")
   if (args.compactionTurn) throw new CloudRunRefused("A cloud session manages its own context, so there is nothing to compact.")
   if (args.planMode) throw new CloudRunRefused("Plan mode needs you to approve the plan while the agent waits, which works only on This machine. Turn plan mode off to run this in Claude cloud.")
-  if (args.attachments.length > 0) {
-    throw new CloudRunRefused("Attached files stay on this machine, so the cloud session could not read them. Commit them to the repository, or run this on This machine.")
-  }
   deps.closeLocalSession(args.chatId)
   return deps.cloudRuns.startTurn({
     chatId: args.chatId,
     text,
+    attachments: args.attachments,
     withHistory: (request) => buildHistoryPrimer(loadExistingMessages(), request) ?? request,
     model: args.model,
     runOrigin: starting.runOrigin,
+    ask,
   })
 }
 
@@ -305,24 +306,7 @@ async function startTurnAfterTurnStarted(
     void deps.generateTitleInBackground(args.chatId, args.content, project.localPath, optimisticTitle ?? DEFAULT_CHAT_TITLE)
   }
 
-  const onToolRequest = async (request: HarnessToolRequest): Promise<JsonValue> => {
-    const active = deps.activeTurns.get(args.chatId)
-    if (active) {
-      active.status = "waiting_for_user"
-      active.waitStartedAt = Date.now()
-    }
-    deps.emitStateChange(args.chatId)
-
-    return deps.runs.whileBlocked(args.chatId, "needs_answer", () => new Promise<JsonValue>((resolve) => {
-      deps.pendingTools.park(args.chatId, {
-        toolUseId: request.tool.toolId,
-        provider: args.provider,
-        tool: request.tool,
-        parkedAt: Date.now(),
-        resolve,
-      })
-    }))
-  }
+  const onToolRequest = askInChat(deps, args.chatId, args.provider)
 
   const targetProvider: AgentProvider = args.provider
   const existingToken = chat.sessionTokensByProvider[targetProvider] ?? null
@@ -330,7 +314,9 @@ async function startTurnAfterTurnStarted(
     ? chat.pendingForkSessionToken.token
     : null
   const promptBody = isPeerChatOrigin(args.origin) ? renderPeerPrompt(args.content, args.origin) : args.content
-  const typedPromptText = buildPromptText(args.promptOverride ?? promptBody, args.attachments)
+  const inCloud = deps.environmentOf(args.chatId).kind === "cloud"
+  const attachmentsWhereTheAgentRuns = inCloud ? attachmentsForCloud(args.attachments).map((sent) => sent.inCloud) : args.attachments
+  const typedPromptText = buildPromptText(args.promptOverride ?? promptBody, attachmentsWhereTheAgentRuns)
   const userPromptText = providerUsesSdkSession(args.provider)
     ? withBeaconMentions(typedPromptText, args.content, deps.getBeacons(), deps.isBeaconOnline)
     : typedPromptText
@@ -364,12 +350,11 @@ async function startTurnAfterTurnStarted(
   const refusal = boundaryRefusal(boundary, args.provider)
   if (refusal !== null) throw new Error(refusal)
 
-  const inCloud = deps.environmentOf(args.chatId).kind === "cloud"
   let turn: HarnessTurn
   let promptContent: string
   if (inCloud) {
     promptContent = userPromptText
-    turn = await startCloudTurn(deps, ctx, userPromptText)
+    turn = await startCloudTurn(deps, ctx, userPromptText, onToolRequest)
   } else if (isClaudeSdkProvider(args.provider)) {
     promptContent = promptFor(pendingForkToken != null)
     logSendToStartingProfile(args.profile, "start_turn.provider_boot.begin", {

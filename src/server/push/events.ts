@@ -6,6 +6,7 @@ export type PushEvent =
   | { kind: "subscription_seen"; ts: number; id: string }
   | { kind: "project_mute_set"; ts: number; localPath: string; muted: boolean }
   | { kind: "chat_mute_set"; ts: number; chatId: string; muted: boolean }
+  | { kind: "update_announced"; ts: number; version: string }
 
 function muteKeyOf(event: PushEvent): { key: string; muted: boolean } | null {
   if (event.kind === "project_mute_set") return { key: `project:${event.localPath}`, muted: event.muted }

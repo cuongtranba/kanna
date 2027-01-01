@@ -58,7 +58,7 @@ function SnippetCard({ snippet }: { snippet: RemoteMcpSetupSnippet }) {
         </Button>
       </div>
       <p className="text-13 text-muted-foreground">{snippet.instructions}</p>
-      <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md border border-border bg-muted p-2 font-mono text-xs text-foreground">
+      <pre className="max-h-64 overflow-auto whitespace-pre-wrap wrap-anywhere rounded-md border border-border bg-muted p-2 font-mono text-xs text-foreground">
         {snippet.snippet}
       </pre>
     </div>
@@ -175,7 +175,7 @@ export function RemoteMcpSection({ state, dom = domAdapter }: { state: Pick<Kann
           bordered
         >
           {origin ? (
-            <code className="break-all rounded-md border border-border bg-muted px-2 py-1 font-mono text-xs">{origin}/mcp</code>
+            <code className="wrap-anywhere rounded-md border border-border bg-muted px-2 py-1 font-mono text-xs">{origin}/mcp</code>
           ) : (
             <span className="text-13 text-muted-foreground">Set a public URL to see the endpoint</span>
           )}

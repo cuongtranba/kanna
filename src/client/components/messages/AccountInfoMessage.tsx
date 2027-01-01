@@ -68,7 +68,7 @@ function AccountInfoMessageInner({ message }: Props) {
           <VerticalLineContainer className="mt-2 mb-1 text-xs">
             <div className="flex flex-col gap-3">
               <MetaCodeBlock label="OAuth key" copyText={primaryKey}>
-                <code className="block text-xs whitespace-pre-wrap break-all">{primaryKey}</code>
+                <code className="block text-xs whitespace-pre-wrap wrap-anywhere">{primaryKey}</code>
               </MetaCodeBlock>
               <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5">
                 {sourceLabel ? (
@@ -86,7 +86,7 @@ function AccountInfoMessageInner({ message }: Props) {
                 {email ? (
                   <>
                     <dt className="text-muted-foreground">Email</dt>
-                    <dd className="font-mono break-all text-foreground/90">{email}</dd>
+                    <dd className="font-mono wrap-anywhere text-foreground/90">{email}</dd>
                   </>
                 ) : null}
                 {organization ? (

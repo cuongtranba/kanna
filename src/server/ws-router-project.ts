@@ -59,7 +59,7 @@ export interface ProjectCommandDeps {
   removeWorktree: (repoRoot: string, worktreePath: string) => Promise<void>
   removeProjectKannaFiles: (localPath: string) => Promise<void>
   send: (envelope: ServerEnvelope) => void
-  broadcastSidebar: () => Promise<void>
+  broadcastProjectLists: () => Promise<void>
 }
 
 
@@ -91,19 +91,17 @@ export const handleProjectCommand = commandHandler<ProjectCommandDeps>({
     const result = await updateManager.forceReload()
     send(ackResult(id, command, result))
   },
-  "project.open": async ({ store, analytics, refreshDiscovery, ensureProjectDirectory, resolveLocalPath, send, broadcastSidebar }, command, id) => {
+  "project.open": async ({ store, analytics, refreshDiscovery, ensureProjectDirectory, resolveLocalPath, send, broadcastProjectLists }, command, id) => {
     await ensureProjectDirectory(command.localPath)
     const normalizedPath = resolveLocalPath(command.localPath)
     const existingProjectId = store.state.projectIdsByPath.get(normalizedPath)
     const project = await store.openProject(command.localPath)
     await refreshDiscovery()
     send(ackResult(id, command, { projectId: project.id }))
-    if (!existingProjectId) {
-      analytics.track("project_opened")
-      await broadcastSidebar()
-    }
+    if (!existingProjectId) analytics.track("project_opened")
+    await broadcastProjectLists()
   },
-  "project.create": async ({ store, analytics, refreshDiscovery, ensureProjectDirectory, resolveLocalPath, send }, command, id) => {
+  "project.create": async ({ store, analytics, refreshDiscovery, ensureProjectDirectory, resolveLocalPath, send, broadcastProjectLists }, command, id) => {
     await ensureProjectDirectory(command.localPath)
     const normalizedPath = resolveLocalPath(command.localPath)
     const existingProjectId = store.state.projectIdsByPath.get(normalizedPath)
@@ -114,8 +112,9 @@ export const handleProjectCommand = commandHandler<ProjectCommandDeps>({
       analytics.track("project_opened")
       analytics.track("project_created")
     }
+    await broadcastProjectLists()
   },
-  "project.remove": async ({ store, analytics, terminals, send, broadcastSidebar }, command, id) => {
+  "project.remove": async ({ store, analytics, terminals, send, broadcastProjectLists }, command, id) => {
     const project = store.getProject(command.projectId)
     await store.removeProject(command.projectId)
     if (project) {
@@ -123,30 +122,30 @@ export const handleProjectCommand = commandHandler<ProjectCommandDeps>({
     }
     send(ackResult(id, command))
     analytics.track("project_removed")
-    await broadcastSidebar()
+    await broadcastProjectLists()
   },
   "project.delete": async (deps, command, id) => {
     const result = await deleteProjectData(deps, command.projectId)
     deps.send(ackResult(id, command, result))
     deps.analytics.track("project_deleted")
-    await deps.broadcastSidebar()
+    await deps.broadcastProjectLists()
   },
-  "project.setStar": async ({ store, send, broadcastSidebar }, command, id) => {
+  "project.setStar": async ({ store, send, broadcastProjectLists }, command, id) => {
     await store.setProjectStar(command.projectId, command.starred)
     send(ackResult(id, command))
-    await broadcastSidebar()
+    await broadcastProjectLists()
   },
-  "project.setInstructions": async ({ store, analytics, send, broadcastSidebar }, command, id) => {
+  "project.setInstructions": async ({ store, analytics, send, broadcastProjectLists }, command, id) => {
     await store.setProjectInstructions(command.projectId, command.instructions)
     send(ackResult(id, command))
     analytics.track("project_instructions_set")
-    await broadcastSidebar()
+    await broadcastProjectLists()
   },
-  "project.setHarness": async ({ store, analytics, send, broadcastSidebar }, command, id) => {
+  "project.setHarness": async ({ store, analytics, send, broadcastProjectLists }, command, id) => {
     await store.setProjectHarness(command.projectId, command.harness)
     send(ackResult(id, command))
     analytics.track("project_harness_set")
-    await broadcastSidebar()
+    await broadcastProjectLists()
   },
   "project.readDiffPatch": async ({ store, diffStore, send }, command, id) => {
     const project = store.getProject(command.projectId)
@@ -160,26 +159,26 @@ export const handleProjectCommand = commandHandler<ProjectCommandDeps>({
     })
     send(ackResult(id, command, result))
   },
-  "sessions.importClaude": async ({ refreshDiscovery, importClaudeSessionsFn, send, broadcastSidebar }, command, id) => {
+  "sessions.importClaude": async ({ refreshDiscovery, importClaudeSessionsFn, send, broadcastProjectLists }, command, id) => {
     const result = await importClaudeSessionsFn()
     if (result.newProjects > 0) {
       await refreshDiscovery()
     }
     send(ackResult(id, command, result))
-    await broadcastSidebar()
+    await broadcastProjectLists()
   },
-  "sessions.importClaudeSession": async ({ refreshDiscovery, importSessionsByIdsFn, send, broadcastSidebar }, command, id) => {
+  "sessions.importClaudeSession": async ({ refreshDiscovery, importSessionsByIdsFn, send, broadcastProjectLists }, command, id) => {
     const result = await importSessionsByIdsFn(command.sessionIds)
     if (result.newProjects > 0) {
       await refreshDiscovery()
     }
     send(ackResult(id, command, result))
-    await broadcastSidebar()
+    await broadcastProjectLists()
   },
-  "sidebar.reorderProjectGroups": async ({ store, send, broadcastSidebar }, command, id) => {
+  "sidebar.reorderProjectGroups": async ({ store, send, broadcastProjectLists }, command, id) => {
     await store.setSidebarProjectOrder(command.projectIds)
     send(ackResult(id, command))
-    await broadcastSidebar()
+    await broadcastProjectLists()
   },
 })
 
