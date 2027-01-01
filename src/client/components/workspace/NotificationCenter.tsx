@@ -1,5 +1,6 @@
 import { useId, useMemo } from "react"
-import { INBOX_PATH, needsYou, type AppNotice } from "#client/app/notices.ts"
+import { INBOX_PATH } from "#shared/notifications.ts"
+import { needsYou, type AppNotice } from "#client/app/notices.ts"
 import { settingsSectionPath } from "#client/app/settingsSections.ts"
 import { useAppNotices } from "#client/app/useAppNotices.ts"
 import { formatAgoLabel } from "#client/lib/formatters.ts"

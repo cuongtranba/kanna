@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:77ec805fd89f60616086f816c4d5ef96667d24cdc87d9b125be3d83c024d5885 -->
+<!-- hash: sha256:2332132bea3cb8a8477892989520977e0469b02fc989cc92a8e2e4f3e1299ba7 -->
 
 ## c3-0 — Kanna (system)
 
@@ -29,7 +29,7 @@ files: src/client/components/panes/**/*.ts, src/client/components/panes/**/*.tsx
 ## c3-110 — app-shell (component)
 container: c3-1 | context: c3-0
 refs: ref-cqrs-read-models, ref-ws-subscription
-files: src/client/adapters/*.ts, src/client/app/App.test.tsx, src/client/app/App.tsx, src/client/app/AppBootstrap.tsx, src/client/app/AppGlobalProvider.tsx, src/client/app/MissingPage.tsx, src/client/app/PageHeader.tsx, src/client/app/WorkspacePageFrame.tsx, src/client/app/appRuntime.test.ts, src/client/app/appRuntime.ts, src/client/app/chatFocusPolicy.test.ts, src/client/app/chatFocusPolicy.ts, src/client/app/chatLifecycle.test.ts, src/client/app/chatLifecycle.ts, src/client/app/chatNotifications.ts, src/client/app/derived.ts, src/client/app/drawerVisual.ts, src/client/app/forgetDeletedLocally.ts, src/client/app/notices.test.ts, src/client/app/notices.ts, src/client/app/share-view/**/*.ts, src/client/app/share-view/**/*.tsx, src/client/app/sidebarSwipeGesture.ts, src/client/app/useAppGlobalState.test.ts, src/client/app/useAppGlobalState.ts, src/client/app/useAppNotices.ts, src/client/app/useKannaState.scrollback.test.tsx, src/client/app/useKannaState.test.ts, src/client/app/useKannaState.ts, src/client/app/useNoticeToasts.test.tsx, src/client/app/useNoticeToasts.ts, src/client/app/usePushFocus.test.ts, src/client/app/usePushFocus.ts, src/client/app/useSidebarActions.ts, src/client/app/useWaitingChatTabs.ts, src/client/app/useWorkspacePages.ts, src/client/app/useWorkspaceTopics.test.tsx, src/client/app/useWorkspaceTopics.ts, src/client/app/workspaceCommands.ts, src/client/components/LocalDev.tsx, src/client/components/quick-switcher/**/*.tsx, src/client/components/workspace/**/*.tsx, src/client/hooks/**/*.ts, src/client/hooks/**/*.tsx, src/client/hooks/useBeaconSuggestions.ts, src/client/hooks/useProjectSuggestions.test.ts, src/client/hooks/useProjectSuggestions.ts, src/client/lib/**/*.ts, src/client/lib/beaconMentionChips.ts, src/client/lib/testing/TestThemeProvider.tsx, src/client/lib/testing/renderThemed.tsx, src/client/ports/**/*.ts, src/client/stores/noticeToastStore.test.ts, src/client/stores/noticeToastStore.ts, src/client/stores/notificationCenterStore.ts, src/main.tsx, src/vite-env.d.ts
+files: src/client/adapters/*.ts, src/client/app/App.test.tsx, src/client/app/App.tsx, src/client/app/AppBootstrap.tsx, src/client/app/AppGlobalProvider.tsx, src/client/app/MissingPage.tsx, src/client/app/PageHeader.tsx, src/client/app/WorkspacePageFrame.tsx, src/client/app/appRuntime.test.ts, src/client/app/appRuntime.ts, src/client/app/chatFocusPolicy.test.ts, src/client/app/chatFocusPolicy.ts, src/client/app/chatLifecycle.test.ts, src/client/app/chatLifecycle.ts, src/client/app/chatNotifications.ts, src/client/app/derived.ts, src/client/app/drawerVisual.ts, src/client/app/forgetDeletedLocally.ts, src/client/app/notices.test.ts, src/client/app/notices.ts, src/client/app/pushDeviceListener.ts, src/client/app/share-view/**/*.ts, src/client/app/share-view/**/*.tsx, src/client/app/sidebarSwipeGesture.ts, src/client/app/useAppGlobalState.test.ts, src/client/app/useAppGlobalState.ts, src/client/app/useAppNotices.ts, src/client/app/useKannaState.scrollback.test.tsx, src/client/app/useKannaState.test.ts, src/client/app/useKannaState.ts, src/client/app/useNoticeToasts.test.tsx, src/client/app/useNoticeToasts.ts, src/client/app/usePushPresence.test.tsx, src/client/app/usePushPresence.ts, src/client/app/useSidebarActions.ts, src/client/app/useWaitingChatTabs.ts, src/client/app/useWorkspacePages.ts, src/client/app/useWorkspaceTopics.test.tsx, src/client/app/useWorkspaceTopics.ts, src/client/app/workspaceCommands.ts, src/client/components/LocalDev.tsx, src/client/components/quick-switcher/**/*.tsx, src/client/components/workspace/**/*.tsx, src/client/hooks/**/*.ts, src/client/hooks/**/*.tsx, src/client/hooks/useBeaconSuggestions.ts, src/client/hooks/useProjectSuggestions.test.ts, src/client/hooks/useProjectSuggestions.ts, src/client/lib/**/*.ts, src/client/lib/beaconMentionChips.ts, src/client/lib/testing/TestThemeProvider.tsx, src/client/lib/testing/renderThemed.tsx, src/client/ports/**/*.ts, src/client/stores/noticeToastStore.test.ts, src/client/stores/noticeToastStore.ts, src/client/stores/notificationCenterStore.ts, src/main.tsx, src/vite-env.d.ts
 
 ## c3-111 — sidebar (component)
 container: c3-1 | context: c3-0
@@ -324,7 +324,7 @@ files: src/server/rate-limiter.ts, src/server/secret-json-store.adapter.ts, src/
 ## c3-244 — push-notifications (component)
 container: c3-2 | context: c3-0
 refs: ref-event-sourcing, ref-local-first-data, ref-side-effect-adapter
-files: src/server/push/**/*.ts, src/server/ws-router-push.ts, src/shared/settings/push.ts, src/shared/vapid-subject.ts
+files: src/server/push/**/*.ts, src/server/ws-router-push.ts, src/shared/notifications.ts, src/shared/settings/push.ts, src/shared/vapid-subject.ts
 
 ## c3-245 — docs-site (component)
 container: c3-2 | context: c3-0
@@ -371,7 +371,7 @@ context: c3-0
 ## c3-301 — types (component)
 container: c3-3 | context: c3-0
 refs: ref-strong-typing, rule-strong-typing
-files: src/shared/analytics.ts, src/shared/app-settings-types.ts, src/shared/builtin-commands.ts, src/shared/chat-activity.ts, src/shared/chat-status.ts, src/shared/chat-tasks/**/*.ts, src/shared/claude-api-error-classification.ts, src/shared/claude-session-id.ts, src/shared/codex-error-classification.ts, src/shared/core-types.ts, src/shared/design/**/*.ts, src/shared/dynamic-module.ts, src/shared/equality.ts, src/shared/errors.ts, src/shared/git-diff-types.ts, src/shared/harness-problem.ts, src/shared/harness-profile.schema.ts, src/shared/harness-profile.ts, src/shared/json.test.ts, src/shared/json.ts, src/shared/kanna-system-prompt.test.ts, src/shared/kanna-system-prompt.ts, src/shared/lazyModule.ts, src/shared/log.ts, src/shared/loop-progress.ts, src/shared/markdown-fences.test.ts, src/shared/markdown-fences.ts, src/shared/mask-oauth-key.test.ts, src/shared/mask-oauth-key.ts, src/shared/mcp-types.ts, src/shared/mention-pattern.ts, src/shared/mermaid*.ts, src/shared/numeric.ts, src/shared/pane-tab-width.ts, src/shared/permission-policy.test.ts, src/shared/permission-policy.ts, src/shared/persisted-output.test.ts, src/shared/persisted-output.ts, src/shared/project-mention.test.ts, src/shared/project-mention.ts, src/shared/projectFileUrl.test.ts, src/shared/projectFileUrl.ts, src/shared/provider-model-types.ts, src/shared/run-environments/settings.schema.ts, src/shared/run-environments/settings.ts, src/shared/run-environments/vocabulary.ts, src/shared/run-time.ts, src/shared/settings/**/*.ts, src/shared/sidebar-data.test.ts, src/shared/sidebar-data.ts, src/shared/skill-agents.ts, src/shared/steered-message.test.ts, src/shared/steered-message.ts, src/shared/subagent-types.ts, src/shared/terminal-column-width.ts, src/shared/terminal-scrollback.ts, src/shared/text-rank.ts, src/shared/tool-call-types.ts, src/shared/transcript-entry.ts, src/shared/transcript-retraction.ts, src/shared/transcript-types.ts, src/shared/turn-model-selection.ts, src/shared/types.test.ts, src/shared/types.ts, src/shared/vocab.ts
+files: src/shared/analytics.ts, src/shared/app-settings-types.ts, src/shared/builtin-commands.ts, src/shared/chat-activity.ts, src/shared/chat-status.ts, src/shared/chat-tasks/**/*.ts, src/shared/claude-api-error-classification.ts, src/shared/claude-session-id.ts, src/shared/codex-error-classification.ts, src/shared/core-types.ts, src/shared/design/**/*.ts, src/shared/dynamic-module.ts, src/shared/equality.ts, src/shared/errors.ts, src/shared/git-diff-types.ts, src/shared/harness-problem.ts, src/shared/harness-profile.schema.ts, src/shared/harness-profile.ts, src/shared/json.test.ts, src/shared/json.ts, src/shared/kanna-system-prompt.test.ts, src/shared/kanna-system-prompt.ts, src/shared/lazyModule.ts, src/shared/log.ts, src/shared/loop-progress.ts, src/shared/markdown-fences.test.ts, src/shared/markdown-fences.ts, src/shared/mask-oauth-key.test.ts, src/shared/mask-oauth-key.ts, src/shared/mcp-types.ts, src/shared/mention-pattern.ts, src/shared/mermaid*.ts, src/shared/numeric.ts, src/shared/pane-tab-width.ts, src/shared/permission-policy.test.ts, src/shared/permission-policy.ts, src/shared/persisted-output.test.ts, src/shared/persisted-output.ts, src/shared/project-mention.test.ts, src/shared/project-mention.ts, src/shared/projectFileUrl.test.ts, src/shared/projectFileUrl.ts, src/shared/provider-model-types.ts, src/shared/run-environments/settings.schema.ts, src/shared/run-environments/settings.ts, src/shared/run-environments/vocabulary.ts, src/shared/run-time.ts, src/shared/settings/**/*.ts, src/shared/sidebar-data.test.ts, src/shared/sidebar-data.ts, src/shared/skill-agents.ts, src/shared/status-tone.ts, src/shared/steered-message.test.ts, src/shared/steered-message.ts, src/shared/subagent-types.ts, src/shared/terminal-column-width.ts, src/shared/terminal-scrollback.ts, src/shared/text-rank.ts, src/shared/tool-call-types.ts, src/shared/transcript-entry.ts, src/shared/transcript-retraction.ts, src/shared/transcript-types.ts, src/shared/turn-model-selection.ts, src/shared/types.test.ts, src/shared/types.ts, src/shared/vocab.ts
 
 ## c3-302 — protocol (component)
 container: c3-3 | context: c3-0
@@ -524,6 +524,7 @@ src/client/app/drawerVisual.ts → c3-110
 src/client/app/forgetDeletedLocally.ts → c3-110
 src/client/app/notices.test.ts → c3-110
 src/client/app/notices.ts → c3-110
+src/client/app/pushDeviceListener.ts → c3-110
 src/client/app/share-view/**/*.ts → c3-110
 src/client/app/share-view/**/*.tsx → c3-110
 src/client/app/sidebarSwipeGesture.ts → c3-110
@@ -535,8 +536,8 @@ src/client/app/useKannaState.test.ts → c3-110
 src/client/app/useKannaState.ts → c3-110
 src/client/app/useNoticeToasts.test.tsx → c3-110
 src/client/app/useNoticeToasts.ts → c3-110
-src/client/app/usePushFocus.test.ts → c3-110
-src/client/app/usePushFocus.ts → c3-110
+src/client/app/usePushPresence.test.tsx → c3-110
+src/client/app/usePushPresence.ts → c3-110
 src/client/app/useSidebarActions.ts → c3-110
 src/client/app/useWaitingChatTabs.ts → c3-110
 src/client/app/useWorkspacePages.ts → c3-110
@@ -1383,6 +1384,7 @@ src/shared/webhooks/validate.test.ts → c3-243
 src/shared/webhooks/validate.ts → c3-243
 src/server/push/**/*.ts → c3-244
 src/server/ws-router-push.ts → c3-244
+src/shared/notifications.ts → c3-244
 src/shared/settings/push.ts → c3-244
 src/shared/vapid-subject.ts → c3-244
 .github/workflows/wiki-deploy.yml → c3-245
@@ -1612,6 +1614,7 @@ src/shared/settings/**/*.ts → c3-301
 src/shared/sidebar-data.test.ts → c3-301
 src/shared/sidebar-data.ts → c3-301
 src/shared/skill-agents.ts → c3-301
+src/shared/status-tone.ts → c3-301
 src/shared/steered-message.test.ts → c3-301
 src/shared/steered-message.ts → c3-301
 src/shared/subagent-types.ts → c3-301

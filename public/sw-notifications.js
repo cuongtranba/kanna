@@ -4,22 +4,8 @@ function kannaSafeUrl(value) {
   return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/"
 }
 
-function kannaNotificationBody(payload) {
-  if (typeof payload.body === "string" && payload.body.length > 0) return payload.body
-  const title = payload.chatTitle || "(untitled)"
-  switch (payload.kind) {
-    case "waiting_for_user":
-      return `${title} — waiting for input`
-    case "failed":
-      return `${title} — failed`
-    case "completed":
-      return `${title} — done`
-    case "inbox":
-    case "inbox_proposal":
-      return `${title} — ${payload.projectTitle || "Inbox"}`
-    default:
-      return title
-  }
+function kannaNotificationTitle(payload) {
+  return payload.title || `Kanna • ${payload.projectTitle || "Project"}`
 }
 
 function kannaNotificationOptions(payload) {
@@ -28,8 +14,8 @@ function kannaNotificationOptions(payload) {
     ? payload.actions.filter((entry) => entry && entry.action === "send").map((entry) => ({ action: "send", title: String(entry.title || "Send") }))
     : []
   return {
-    body: kannaNotificationBody(payload),
-    tag: payload.threadId || payload.chatId,
+    body: payload.body || payload.chatTitle || "(untitled)",
+    tag: payload.tag || payload.threadId || payload.chatId,
     renotify: true,
     ...(actions.length > 0 ? { actions } : {}),
     data: {

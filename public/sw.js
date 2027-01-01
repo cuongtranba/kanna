@@ -1,5 +1,5 @@
 // Kanna service worker. Plain JS — no bundling.
-// Receives Web Push payloads, displays OS notifications grouped by project,
+// Receives Web Push payloads, displays device notifications grouped by tag,
 // and routes notification taps to the right chat. The payload-to-notification
 // and click-to-action decisions live in sw-notifications.js so they stay testable.
 
@@ -14,8 +14,7 @@ self.addEventListener("push", (event) => {
   }
   if (!payload || payload.v !== 1) return
 
-  const title = `Kanna • ${payload.projectTitle || "Project"}`
-  event.waitUntil(self.registration.showNotification(title, kannaNotificationOptions(payload)))
+  event.waitUntil(self.registration.showNotification(kannaNotificationTitle(payload), kannaNotificationOptions(payload)))
 })
 
 async function openOrFocus(url) {
@@ -60,8 +59,8 @@ self.addEventListener("notificationclick", (event) => {
 })
 
 self.addEventListener("pushsubscriptionchange", () => {
-  // The page will detect the missing/changed subscription on its next load
-  // and re-subscribe. The SW cannot reach the Kanna WS directly.
+  // bindPushDevice in src/client/app/pushClient.ts subscribes again on the
+  // next connection. The service worker cannot reach the Kanna socket.
 })
 
 self.addEventListener("install", () => {

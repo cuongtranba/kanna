@@ -92,3 +92,25 @@ test("regression: on a session page the header bell keeps its count but drops it
   await page.setViewportSize({ width: 1920, height: 1080 })
   await expect(label).toBeVisible()
 })
+
+test("opening a session closes the device notification of that session and leaves the others", async ({ context, page }) => {
+  if (!boot) throw new Error("boot failed")
+  await context.grantPermissions(["notifications"], { origin: boot.baseUrl })
+  await page.goto(boot.baseUrl + "/chat/" + chatOf(TYPING_TITLE))
+  await expect(page.getByRole("textbox", { name: "Chat input" }).first()).toBeVisible()
+  const opened = "/chat/" + chatOf(WAITING_TITLE)
+  await page.evaluate(async (paths) => {
+    await navigator.serviceWorker.register("/sw.js")
+    const registration = await navigator.serviceWorker.ready
+    for (const chatUrl of paths) await registration.showNotification("Kanna", { tag: chatUrl, data: { chatUrl } })
+  }, [opened, "/inbox/other"])
+  const shown = async () => await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready
+    return (await registration.getNotifications()).map((notification) => notification.tag).sort()
+  })
+  expect(await shown()).toEqual([opened, "/inbox/other"])
+
+  await page.goto(boot.baseUrl + opened)
+
+  await expect.poll(shown).toEqual(["/inbox/other"])
+})

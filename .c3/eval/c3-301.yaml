@@ -3,6 +3,7 @@ claim: "shared protocol types and system-prompt are at src/shared/types.ts and r
 code:
   - src/shared/analytics.ts
   - src/shared/chat-activity.ts
+  - src/shared/status-tone.ts
   - src/shared/dynamic-module.ts
   - src/shared/json.ts
   - src/shared/json.test.ts

@@ -1,17 +1,16 @@
-import { APP_NAME } from "#shared/branding.ts"
+import { chatHasPendingWork } from "#shared/chat-activity.ts"
 import { raisesNotification } from "#shared/inbox/policy.ts"
 import type { InboxActivityItem, InboxThread } from "#shared/inbox/types.ts"
-import type { PushPreferences, UpdateSnapshot } from "#shared/types.ts"
-import { settingsSectionPath } from "#client/app/settingsSections.ts"
-import { activitySubtitle, activityTitle, isFailedActivity } from "#client/lib/inboxPresentation.ts"
+import { activityNotificationKind, INBOX_PATH, NOTIFICATIONS, UPDATE_PATH, updateTitle, type NotificationKind } from "#shared/notifications.ts"
+import type { StatusTone } from "#shared/status-tone.ts"
+import type { UpdateSnapshot } from "#shared/types.ts"
+import { activitySubtitle, activityTitle } from "#client/lib/inboxPresentation.ts"
 import { chatPath } from "#client/lib/paneTree/index.ts"
 import type { SessionEntry } from "#client/lib/sessionIndex.ts"
-import { statusLabel, type StatusTone } from "#client/lib/statusLabel.ts"
-
-export const INBOX_PATH = "/inbox"
 
 export interface AppNotice {
   id: string
+  kind: NotificationKind
   tone: StatusTone
   label: string
   title: string
@@ -30,8 +29,9 @@ export interface NoticeSources {
   update: UpdateSnapshot | null
 }
 
-const NEEDS_YOU_LABEL = statusLabel("waiting_for_user")
-const FAILED_LABEL = statusLabel("failed")
+function presentation(kind: NotificationKind): Pick<AppNotice, "kind" | "tone" | "label"> {
+  return { kind, tone: NOTIFICATIONS[kind].tone, label: NOTIFICATIONS[kind].label }
+}
 
 function sessionNotice(entry: SessionEntry): AppNotice | null {
   const shared = {
@@ -42,17 +42,16 @@ function sessionNotice(entry: SessionEntry): AppNotice | null {
     chatId: entry.chatId,
     projectPath: entry.owner.localPath,
   }
-  if (entry.status === "waiting_for_user") return { ...shared, id: `chat:${entry.chatId}:needs-you`, tone: "attention", label: NEEDS_YOU_LABEL, unread: true }
-  if (entry.status === "failed") return { ...shared, id: `chat:${entry.chatId}:failed`, tone: "destructive", label: FAILED_LABEL, unread: entry.unread }
-  if (entry.status === "idle" && entry.unread) return { ...shared, id: `chat:${entry.chatId}:finished`, tone: "muted", label: "Finished", unread: true }
+  if (entry.status === "waiting_for_user") return { ...shared, id: `chat:${entry.chatId}:needs-you`, ...presentation("waiting_for_user"), unread: true }
+  if (entry.status === "failed") return { ...shared, id: `chat:${entry.chatId}:failed`, ...presentation("failed"), unread: entry.unread }
+  if (entry.status === "idle" && entry.unread && !chatHasPendingWork(entry.row.activity)) return { ...shared, id: `chat:${entry.chatId}:finished`, ...presentation("completed"), unread: true }
   return null
 }
 
 function threadNotice(thread: InboxThread): AppNotice {
   return {
     id: `thread:${thread.id}`,
-    tone: "attention",
-    label: NEEDS_YOU_LABEL,
+    ...presentation("inbox"),
     title: thread.sender,
     source: `Inbox · ${thread.sourceName}`,
     at: thread.lastMessageAt,
@@ -63,32 +62,29 @@ function threadNotice(thread: InboxThread): AppNotice {
   }
 }
 
-function itemNotice(item: InboxActivityItem): AppNotice {
-  const failed = isFailedActivity(item)
+function itemNotice(item: InboxActivityItem, projectPath: string | null): AppNotice {
   return {
     id: `activity:${item.id}`,
-    tone: failed ? "destructive" : "attention",
-    label: failed ? FAILED_LABEL : NEEDS_YOU_LABEL,
+    ...presentation(activityNotificationKind(item)),
     title: activityTitle(item),
     source: activitySubtitle(item),
     at: item.ts,
     unread: true,
     path: INBOX_PATH,
     chatId: item.chatId ?? null,
-    projectPath: null,
+    projectPath,
   }
 }
 
 function updateNotice(update: UpdateSnapshot): AppNotice {
   return {
     id: `update:${update.latestVersion ?? "latest"}`,
-    tone: "active",
-    label: "Update",
-    title: update.latestVersion === null ? `A new ${APP_NAME} is available` : `${APP_NAME} ${update.latestVersion} is available`,
+    ...presentation("update"),
+    title: updateTitle(update.latestVersion),
     source: "Settings",
     at: update.lastCheckedAt,
     unread: false,
-    path: settingsSectionPath("changelog"),
+    path: UPDATE_PATH,
     chatId: null,
     projectPath: null,
   }
@@ -104,21 +100,16 @@ function newestFirst(left: AppNotice, right: AppNotice): number {
 
 export function deriveNotices({ sessions, threads, items, update }: NoticeSources): AppNotice[] {
   const fromSessions = sessions.flatMap((entry) => sessionNotice(entry) ?? [])
+  const pathByChat = new Map(sessions.map((entry) => [entry.chatId, entry.owner.localPath]))
   const coveredChats = new Set(fromSessions.map((notice) => notice.chatId))
   const fromThreads = threads.filter((thread) => raisesNotification(thread) && !thread.muted).map(threadNotice)
   const fromItems = items
     .filter((item) => item.attention && item.unread && !(item.chatId !== undefined && coveredChats.has(item.chatId)))
-    .map(itemNotice)
+    .map((item) => itemNotice(item, pathByChat.get(item.chatId ?? "") ?? null))
   const all = [...fromSessions, ...fromThreads, ...fromItems, ...(update?.updateAvailable ? [updateNotice(update)] : [])]
   return [...all.filter(needsYou).sort(newestFirst), ...all.filter((notice) => !needsYou(notice)).sort(newestFirst)]
 }
 
-export function isNoticeMuted(notice: Pick<AppNotice, "chatId" | "projectPath">, preferences: Pick<PushPreferences, "mutedChatIds" | "mutedProjectPaths"> | null): boolean {
-  if (preferences === null) return false
-  if (notice.chatId !== null && preferences.mutedChatIds.includes(notice.chatId)) return true
-  return notice.projectPath !== null && preferences.mutedProjectPaths.includes(notice.projectPath)
-}
-
 export function arrivingNotices(known: ReadonlySet<string>, notices: readonly AppNotice[]): AppNotice[] {
-  return notices.filter((notice) => notice.tone !== "active" && !known.has(notice.id))
+  return notices.filter((notice) => NOTIFICATIONS[notice.kind].toast && !known.has(notice.id))
 }

@@ -18,6 +18,7 @@ import { claudeSandboxSupported } from "#server/claude-sandbox-support.adapter.t
 import { newProjectHarness } from "#shared/harness-profile.ts"
 import { Lifetime } from "#server/lifetime.ts"
 import { PushManager, realWebPushSender } from "#server/push/push-manager.ts"
+import { startUpdateNotifier } from "#server/push/update-notifier.ts"
 import { loadOrGenerateVapidKeys } from "#server/push/vapid.adapter.ts"
 import { resolveVapidSubject } from "#shared/vapid-subject.ts"
 import { AgentCoordinator } from "#server/agent-coordinator.ts"
@@ -592,6 +593,7 @@ async function createApplicationServices(options: StartKannaServerOptions): Prom
   webhooks.registry.subscribe(() => { router.pushWebhooks() })
   inbox.subscribe(() => { router.pushInbox() })
   wireInboxPush(inbox, pushManager, inboxHandlerResolver(webhooks.registry, mcpSources), mcpAutopilotSourceResolver(mcpSources))
+  if (updateManager !== null) startUpdateNotifier({ updates: updateManager, push: pushManager, lifetime })
   lifetime.defer("quiesce", await startInboxSnooze(inbox))
   broadcastChatState = (chatId: string) => { router.scheduleChatStateBroadcast(chatId) }
   pushFollowedSessions = () => { router.pushFollowedSessions() }

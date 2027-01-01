@@ -1,18 +1,20 @@
 import { describe, expect, test } from "vite-plus/test"
 import {
   bindNotificationNavigation,
-  bindPushDeviceIdentity,
+  bindPushDevice,
   detectPushSupport,
+  getStoredPushDeviceId,
   setStoredPushDeviceId,
   subscribePush,
   unsubscribePush,
   urlBase64ToUint8Array,
+  type PushSocket,
   type PushSubscribeServerCall,
 } from "#client/app/pushClient.ts"
 import { makeFakePushPort } from "#client/adapters/testing/makeFakePushPort.ts"
-import { makeFakeNotificationPort, makeFakeStoragePort } from "#client/adapters/testing/makeFakePorts.ts"
-import type { ClientCommand } from "#shared/protocol.ts"
-import type { SocketStatus } from "#client/app/socket.ts"
+import { makeFakeCommandPort, makeFakeNotificationPort, makeFakeStoragePort } from "#client/adapters/testing/makeFakePorts.ts"
+import { waitFor } from "#client/lib/testing/waitFor.ts"
+import type { PushRegistration } from "#shared/commands/push.ts"
 import type { ServiceWorkerRegistrationLike } from "#client/ports/pushPort.ts"
 
 const VAPID_KEY = "BPg4MhSNQjK4FjoUf4f9Ye_K2gM4ahK_5BWj9rYjZ8sHbqJj9oKkrFHBwZJh1XJF8AaXh"
@@ -21,15 +23,18 @@ const supportedNotification = makeFakeNotificationPort("default", true)
 const grantedNotification = makeFakeNotificationPort("granted", true)
 const deniedNotification = makeFakeNotificationPort("denied", true)
 
-function makeReg(overrides?: Partial<ServiceWorkerRegistrationLike["pushManager"]>): ServiceWorkerRegistrationLike {
-  const sub = {
+function makeSubscription() {
+  return {
     endpoint: "https://push.example/abc",
     toJSON: () => ({ endpoint: "https://push.example/abc", keys: { p256dh: "p", auth: "a" } }),
     unsubscribe: async () => true,
   }
+}
+
+function makeReg(overrides?: Partial<ServiceWorkerRegistrationLike["pushManager"]>): ServiceWorkerRegistrationLike {
   return {
     pushManager: {
-      subscribe: async () => sub,
+      subscribe: async () => makeSubscription(),
       getSubscription: async () => null,
       ...overrides,
     },
@@ -221,46 +226,68 @@ describe("unsubscribePush", () => {
   })
 })
 
-describe("bindPushDeviceIdentity", () => {
-  function makeStatusSocket() {
-    const sent: ClientCommand[] = []
-    let emit: (status: SocketStatus) => void = () => {}
-    return {
-      sent,
-      emit: (status: SocketStatus) => emit(status),
-      socket: {
-        notify: (command: ClientCommand) => { sent.push(command) },
-        onStatus: (listener: (status: SocketStatus) => void) => {
-          emit = listener
-          return () => { emit = () => {} }
-        },
-      },
-    }
+describe("bindPushDevice", () => {
+  interface Scene {
+    registration: PushRegistration
+    browser?: Partial<ServiceWorkerRegistrationLike["pushManager"]>
   }
 
-  test("identifies the stored device on every connection", () => {
+  function connect({ registration, browser }: Scene) {
     const storage = makeFakeStoragePort()
     setStoredPushDeviceId("device-1", { storage })
-    const harness = makeStatusSocket()
+    const restored: string[] = []
+    const lost: Array<() => Promise<void>> = []
+    const fake = makeFakeCommandPort((command) => command.type === "push.identifyDevice"
+      ? { registration, vapidPublicKey: VAPID_KEY }
+      : { id: "device-2" })
+    const socket: PushSocket = {
+      command: fake.command,
+      onStatus: (listener) => {
+        listener("connected")
+        return () => {}
+      },
+    }
+    bindPushDevice(
+      socket,
+      { restored: (id) => { restored.push(id) }, lost: (turnOnAgain) => { lost.push(turnOnAgain) } },
+      { storage, notification: grantedNotification, push: makeFakePushPort({ registration: makeReg(browser) }) },
+    )
+    return { storage, restored, lost }
+  }
 
-    bindPushDeviceIdentity(harness.socket, { storage })
-    harness.emit("disconnected")
-    harness.emit("connected")
-    harness.emit("connected")
-
-    expect(harness.sent).toEqual([
-      { type: "push.identifyDevice", pushDeviceId: "device-1" },
-      { type: "push.identifyDevice", pushDeviceId: "device-1" },
-    ])
+  test("regression: a device whose subscription expired subscribes again by itself", async () => {
+    const { storage, restored } = connect({ registration: "expired" })
+    await waitFor(() => restored.length > 0)
+    expect(getStoredPushDeviceId({ storage })).toBe("device-2")
   })
 
-  test("sends nothing when no device is stored", () => {
-    const harness = makeStatusSocket()
+  test("a subscription the browser dropped is replaced although the server still lists the device", async () => {
+    const { restored } = connect({ registration: "active" })
+    await waitFor(() => restored.length > 0)
+    expect(restored).toEqual(["device-2"])
+  })
 
-    bindPushDeviceIdentity(harness.socket, { storage: makeFakeStoragePort() })
-    harness.emit("connected")
+  test("a device removed in Settings is forgotten and not added back", async () => {
+    const { storage, restored } = connect({ registration: "removed" })
+    await waitFor(() => getStoredPushDeviceId({ storage }) === null)
+    expect(restored).toEqual([])
+  })
 
-    expect(harness.sent).toEqual([])
+  test("when the browser refuses, the reader can turn notifications on again", async () => {
+    let refuse = true
+    const { restored, lost } = connect({
+      registration: "expired",
+      browser: {
+        subscribe: async () => {
+          if (refuse) throw new Error("needs a tap")
+          return makeSubscription()
+        },
+      },
+    })
+    await waitFor(() => lost.length === 1)
+    refuse = false
+    await lost[0]()
+    expect(restored).toEqual(["device-2"])
   })
 })
 

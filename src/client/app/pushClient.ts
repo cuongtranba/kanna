@@ -1,4 +1,6 @@
 import { errorMessage } from "#shared/errors.ts"
+import { log } from "#shared/log.ts"
+import { runDetached } from "#client/lib/runDetached.ts"
 import { localStorageAdapter } from "#client/adapters/storage.adapter.ts"
 import { pushAdapter } from "#client/adapters/push.adapter.ts"
 import { notificationAdapter } from "#client/adapters/notification.adapter.ts"
@@ -20,20 +22,65 @@ export interface PushClientPorts {
 }
 
 const PUSH_DEVICE_ID_STORAGE_KEY = "pushDeviceId"
+const SERVICE_WORKER_URL = "/sw.js"
 
 export function getStoredPushDeviceId(ports: PushClientPorts = {}): string | null {
   const storage = ports.storage ?? localStorageAdapter
   return storage.getItem(PUSH_DEVICE_ID_STORAGE_KEY)
 }
 
-export function bindPushDeviceIdentity(
-  socket: Pick<KannaSocket, "onStatus" | "notify">,
-  ports: PushClientPorts = {},
-): () => void {
-  return socket.onStatus((status) => {
-    if (status !== "connected") return
+export type PushSocket = Pick<KannaSocket, "onStatus" | "command">
+
+export async function enablePushOnDevice(socket: Pick<PushSocket, "command">, vapidPublicKey: string, ports: PushClientPorts = {}): Promise<string> {
+  const id = await subscribePush({
+    vapidPublicKey,
+    ...ports,
+    sendToServer: (payload) => socket.command({ type: "push.subscribe", ...payload }),
+  })
+  setStoredPushDeviceId(id, ports)
+  return id
+}
+
+async function hasBrowserSubscription(push: PushPort): Promise<boolean> {
+  const registration = await push.registerServiceWorker(SERVICE_WORKER_URL)
+  return await registration.pushManager.getSubscription() !== null
+}
+
+async function needsNewSubscription(socket: Pick<PushSocket, "command">, pushDeviceId: string, ports: PushClientPorts): Promise<{ vapidPublicKey: string } | null> {
+  const { registration, vapidPublicKey } = await socket.command({ type: "push.identifyDevice", pushDeviceId })
+  if (registration === "removed") {
+    clearStoredPushDeviceId(ports)
+    return null
+  }
+  const push = ports.push ?? pushAdapter
+  if (detectPushSupport(ports).state !== "granted") return null
+  if (registration === "active" && await hasBrowserSubscription(push)) return null
+  return { vapidPublicKey }
+}
+
+export interface PushDeviceListener {
+  restored(pushDeviceId: string): void
+  lost(turnOnAgain: () => Promise<void>): void
+}
+
+export function bindPushDevice(socket: PushSocket, listener: PushDeviceListener, ports: PushClientPorts = {}): () => void {
+  let connected = false
+  const restore = async () => {
     const pushDeviceId = getStoredPushDeviceId(ports)
-    if (pushDeviceId) socket.notify({ type: "push.identifyDevice", pushDeviceId })
+    if (pushDeviceId === null) return
+    const wanted = await needsNewSubscription(socket, pushDeviceId, ports)
+    if (wanted === null) return
+    const subscribe = async () => { listener.restored(await enablePushOnDevice(socket, wanted.vapidPublicKey, ports)) }
+    try {
+      await subscribe()
+    } catch (error) {
+      log.warn("[kanna/push] could not subscribe again", errorMessage(error))
+      if (connected) listener.lost(subscribe)
+    }
+  }
+  return socket.onStatus((status) => {
+    connected = status === "connected"
+    if (connected) runDetached("push device check", restore())
   })
 }
 
@@ -110,7 +157,7 @@ function deriveLabel(userAgent: string): string {
 const PERMISSION_DENIED_MESSAGE =
   "Notifications are blocked for Kanna. On iPhone, allow them in Settings → Notifications → Kanna, then try again."
 const PERMISSION_DISMISSED_MESSAGE =
-  "Notification permission was dismissed. Tap Enable again and choose Allow."
+  "Notification permission was dismissed. Tap Turn on again and choose Allow."
 
 async function withStep<T>(label: string, run: () => Promise<T>): Promise<T> {
   try {
@@ -138,12 +185,14 @@ export async function subscribePush(args: {
   if (support.state === "insecure-context") throw new Error("Push requires a secure context (HTTPS)")
   if (support.state === "denied") throw new Error("Notification permission previously denied")
 
-  const result = await notification.requestPermission()
-  if (result === "denied") throw new Error(PERMISSION_DENIED_MESSAGE)
-  if (result !== "granted") throw new Error(PERMISSION_DISMISSED_MESSAGE)
+  if (support.state !== "granted") {
+    const result = await notification.requestPermission()
+    if (result === "denied") throw new Error(PERMISSION_DENIED_MESSAGE)
+    if (result !== "granted") throw new Error(PERMISSION_DISMISSED_MESSAGE)
+  }
 
   const reg = await withStep("Could not register the service worker", async () => {
-    const registration = await push.registerServiceWorker("/sw.js")
+    const registration = await push.registerServiceWorker(SERVICE_WORKER_URL)
     await push.getReadyServiceWorkerRegistration()
     return registration
   })
