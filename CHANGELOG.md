@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.163.2](https://github.com/cuongtranba/kanna/compare/v1.163.1...v1.163.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **inspector:** review a written file from the transcript when it is gone from disk ([#1991](https://github.com/cuongtranba/kanna/issues/1991)) ([b9fd9e0](https://github.com/cuongtranba/kanna/commit/b9fd9e0a78d75d336b334c817b632971fe668bbf))
+
 ## [1.163.1](https://github.com/cuongtranba/kanna/compare/v1.163.0...v1.163.1) (2027-01-01)
 
 
