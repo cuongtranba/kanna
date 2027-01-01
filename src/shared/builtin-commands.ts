@@ -54,7 +54,7 @@ export const BUILTIN_SLASH_COMMANDS: readonly SlashCommand[] = [
   },
   {
     name: "cron",
-    description: "Schedule an instruction — inline (this chat, fresh context per run) or spawn (new chat per run)",
+    description: "Schedule an instruction — inline (this session, fresh context per run) or spawn (new session per run)",
     argumentHint: "<instruction> inline|spawn <schedule> · list · remove <id>",
     kind: "command",
     scope: "builtin",

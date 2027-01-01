@@ -123,7 +123,7 @@ async function openChatWithRail(page: Page, width: number) {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width, height: 900 })
   await page.goto(`${boot.baseUrl}/chat/${chatOf(fixtureSessions(0)[0]?.id)}`)
-  await expect(page.getByRole("textbox", { name: "Chat input" })).toBeVisible()
+  await expect(page.getByRole("textbox", { name: "Session input" })).toBeVisible()
   if (width <= 800) await page.getByRole("button", { name: "Open sidebar" }).first().click()
   const sidebar = page.locator("[data-sidebar]").filter({ visible: true }).filter({ has: page.getByRole("navigation", { name: "Workspace" }) })
   await expect(sidebar.getByText(DUPLICATE_TITLE)).toHaveCount(DUPLICATES.length)
@@ -164,7 +164,7 @@ for (const width of [1440, 900, 390]) {
     const sidebar = await openChatWithRail(page, width)
     const names = await buttonNames(sidebar)
     expect(names.filter((name) => name.trim() === "")).toEqual([])
-    const actions = names.filter((name) => /^(Fork|Archive) chat: /.test(name))
+    const actions = names.filter((name) => /^(Fork|Archive) session: /.test(name))
     expect(actions.length).toBeGreaterThanOrEqual(2 * DUPLICATES.length)
     expect(new Set(actions).size).toBe(actions.length)
     for (const key of ["beta", "rallium"] as const) {
@@ -172,7 +172,7 @@ for (const width of [1440, 900, 390]) {
       const row = sidebar.locator(`[data-chat-id="${chatId}"]`)
       await expect(row.getByText(TAG)).toHaveCount(0)
       for (const action of ["Fork", "Archive"]) {
-        await expect(row.getByRole("button", { name: `${action} chat: ${DUPLICATE_TITLE} (${owner})`, exact: true })).toHaveCount(1)
+        await expect(row.getByRole("button", { name: `${action} session: ${DUPLICATE_TITLE} (${owner})`, exact: true })).toHaveCount(1)
       }
     }
   })
@@ -191,8 +191,8 @@ test("two sessions with one title in the same project show a short id tag on the
     const row = sidebar.locator(`[data-chat-id="${chatId}"]`)
     await expect(row.getByRole("button", { name: new RegExp(`^${DUPLICATE_TITLE} ${escaped(tag)} ${owner}`) })).toHaveCount(1)
     for (const action of ["Fork", "Archive"]) {
-      await expect(sidebar.getByRole("button", { name: `${action} chat: ${DUPLICATE_TITLE} ${tag} (${owner})`, exact: true })).toHaveCount(1)
-      await expect(row.getByRole("button", { name: `${action} chat: ${DUPLICATE_TITLE} ${tag} (${owner})`, exact: true })).toHaveCount(1)
+      await expect(sidebar.getByRole("button", { name: `${action} session: ${DUPLICATE_TITLE} ${tag} (${owner})`, exact: true })).toHaveCount(1)
+      await expect(row.getByRole("button", { name: `${action} session: ${DUPLICATE_TITLE} ${tag} (${owner})`, exact: true })).toHaveCount(1)
     }
   }
   expect(new Set(tags.values()).size).toBe(2)
@@ -212,15 +212,15 @@ test("two sessions with one title in the same project show a short id tag on the
     expect(await row.getByText(owner, { exact: true }).evaluate((element) => element.getBoundingClientRect().width)).toBeLessThanOrEqual(1)
     await expect(row.getByRole("button", { name: new RegExp(`^${DUPLICATE_TITLE} ${escaped(tag)} ${owner}`) })).toHaveCount(1)
     for (const action of ["Fork", "Archive"]) {
-      await expect(sidebar.getByRole("button", { name: `${action} chat: ${DUPLICATE_TITLE} ${tag} (${owner})`, exact: true })).toHaveCount(1)
-      await expect(row.getByRole("button", { name: `${action} chat: ${DUPLICATE_TITLE} ${tag} (${owner})`, exact: true })).toHaveCount(1)
+      await expect(sidebar.getByRole("button", { name: `${action} session: ${DUPLICATE_TITLE} ${tag} (${owner})`, exact: true })).toHaveCount(1)
+      await expect(row.getByRole("button", { name: `${action} session: ${DUPLICATE_TITLE} ${tag} (${owner})`, exact: true })).toHaveCount(1)
     }
   }
   for (const key of ["beta", "rallium"] as const) {
     const { chatId, owner } = duplicate(key)
-    await expect(sidebar.locator(`[data-chat-id="${chatId}"]`).getByRole("button", { name: `Archive chat: ${DUPLICATE_TITLE} (${owner})`, exact: true })).toHaveCount(1)
+    await expect(sidebar.locator(`[data-chat-id="${chatId}"]`).getByRole("button", { name: `Archive session: ${DUPLICATE_TITLE} (${owner})`, exact: true })).toHaveCount(1)
   }
-  const byProjectActions = (await buttonNames(sidebar)).filter((name) => /^(Fork|Archive) chat: /.test(name))
+  const byProjectActions = (await buttonNames(sidebar)).filter((name) => /^(Fork|Archive) session: /.test(name))
   expect(new Set(byProjectActions).size).toBe(byProjectActions.length)
   await sidebar.getByRole("group", { name: "Sidebar view" }).getByRole("button", { name: "Sessions" }).click()
   await expect(sidebar.getByRole("region", { name: "Recent sessions" })).toBeVisible()
@@ -234,7 +234,7 @@ test.describe("on a touch screen", () => {
     const draft = "Draft kept while using the rail"
     const sidebar = await openChatWithRail(page, 1440)
     const workspace = page.getByRole("navigation", { name: "Workspace" })
-    const composer = page.getByRole("textbox", { name: "Chat input" })
+    const composer = page.getByRole("textbox", { name: "Session input" })
     await composer.click()
     await page.keyboard.type(draft)
     const alphaA = duplicate("alphaA")
@@ -252,9 +252,9 @@ test.describe("on a touch screen", () => {
 
     await sidebar.getByRole("button", { name: new RegExp(`^${DUPLICATE_TITLE} ${rallium.owner}`) }).focus()
     await page.keyboard.press("Tab")
-    await expect(page.locator(":focus")).toHaveAccessibleName(`Fork chat: ${DUPLICATE_TITLE} (${rallium.owner})`)
+    await expect(page.locator(":focus")).toHaveAccessibleName(`Fork session: ${DUPLICATE_TITLE} (${rallium.owner})`)
     await page.keyboard.press("Tab")
-    const archiveRallium = sidebar.getByRole("button", { name: `Archive chat: ${DUPLICATE_TITLE} (${rallium.owner})`, exact: true })
+    const archiveRallium = sidebar.getByRole("button", { name: `Archive session: ${DUPLICATE_TITLE} (${rallium.owner})`, exact: true })
     await expect(archiveRallium).toBeFocused()
     await expect.poll(() => archiveRallium.evaluate((button) => getComputedStyle(button.parentElement ?? button).opacity)).toBe("1")
     await page.keyboard.press("Enter")
@@ -275,7 +275,7 @@ test.describe("on a touch screen", () => {
     await expect(workspace).toBeHidden()
 
     await openSidebar.tap()
-    await sidebar.getByRole("button", { name: `Archive chat: ${DUPLICATE_TITLE} ${tagB} (${alphaB.owner})`, exact: true }).tap()
+    await sidebar.getByRole("button", { name: `Archive session: ${DUPLICATE_TITLE} ${tagB} (${alphaB.owner})`, exact: true }).tap()
     await expect(row(alphaB.chatId)).toHaveCount(0)
     await expect(row(alphaA.chatId)).toHaveCount(1)
     await expect(row(alphaA.chatId).getByText(TAG)).toHaveCount(0)
@@ -298,7 +298,7 @@ test("keyboard focus on the chat input and on the open destination menu draws th
     }
     return null
   })
-  const composer = page.getByRole("textbox", { name: "Chat input" })
+  const composer = page.getByRole("textbox", { name: "Session input" })
   await page.keyboard.press("Shift")
   await composer.focus()
   await expect.poll(() => outlineAround(composer)).toBe("rgb(186, 64, 100)")

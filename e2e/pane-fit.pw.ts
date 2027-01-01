@@ -76,7 +76,7 @@ async function threeColumns(page: Page) {
   await expect(panes(page)).toHaveCount(2)
   await page.getByRole("separator", { name: "Resize columns" }).focus()
   for (let step = 0; step < 10; step += 1) await page.keyboard.press("ArrowLeft")
-  await paneShowing(page, RAIL).getByRole("textbox", { name: "Chat input" }).click()
+  await paneShowing(page, RAIL).getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.press("ControlOrMeta+b")
   await expect(page.getByRole("region", { name: "Inspector" })).toBeVisible()
   await expect(panes(page)).toHaveCount(3)
@@ -147,7 +147,7 @@ test("a dragged separator and the keyboard resize shortcut both stop at the usab
   await expect.poll(async () => (await widths(page))[0]).toBeGreaterThanOrEqual(PANE_MIN_WIDTH - 1)
   expect((await widths(page))[0]).toBeLessThan(PANE_MIN_WIDTH + 20)
 
-  await paneShowing(page, PALETTE).getByRole("textbox", { name: "Chat input" }).click()
+  await paneShowing(page, PALETTE).getByRole("textbox", { name: "Session input" }).click()
   const before = await widths(page)
   for (let step = 0; step < 20; step += 1) await page.keyboard.press("Meta+Control+Shift+ArrowRight")
   await expect.poll(async () => (await widths(page))[0]).toBeGreaterThan((before[0] ?? 0) + 100)
@@ -181,7 +181,7 @@ test("a persisted layout narrower than the minimum is restored with every pane a
 
 test("shrinking the window folds columns into tabs keeping every tab, the draft and focus, and widening restores the columns", async ({ page }) => {
   await threeColumns(page)
-  const composer = paneShowing(page, RAIL).getByRole("textbox", { name: "Chat input" })
+  const composer = paneShowing(page, RAIL).getByRole("textbox", { name: "Session input" })
   await composer.click()
   await page.keyboard.insertText(DRAFT)
   const tabsBefore = await page.getByRole("tab").filter({ has: page.locator("[data-flip-title]") }).count()
@@ -191,31 +191,31 @@ test("shrinking the window folds columns into tabs keeping every tab, the draft 
   await expect(page.locator("[data-pane-folded=true]")).toHaveCount(1)
   for (const width of await widths(page)) expect(width).toBeGreaterThanOrEqual(PANE_MIN_WIDTH - 1)
   await expect(page.locator("[data-tab-id]")).toHaveCount(tabsBefore)
-  await expect(paneShowing(page, RAIL).getByRole("textbox", { name: "Chat input" })).toHaveText(DRAFT)
-  await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe("Chat input")
+  await expect(paneShowing(page, RAIL).getByRole("textbox", { name: "Session input" })).toHaveText(DRAFT)
+  await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe("Session input")
 
   await page.setViewportSize({ width: 900, height: 900 })
   await expect(panes(page)).toHaveCount(1)
   await expect(page.locator("[data-tab-id]")).toHaveCount(tabsBefore)
-  await expect(paneShowing(page, RAIL).getByRole("textbox", { name: "Chat input" })).toHaveText(DRAFT)
+  await expect(paneShowing(page, RAIL).getByRole("textbox", { name: "Session input" })).toHaveText(DRAFT)
   await page.getByRole("tab", { name: new RegExp(PALETTE) }).click()
-  await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Chat input" })).toBeVisible()
+  await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Session input" })).toBeVisible()
   await page.getByRole("tab", { name: new RegExp(RAIL) }).click()
-  await expect(paneShowing(page, RAIL).getByRole("textbox", { name: "Chat input" })).toHaveText(DRAFT)
+  await expect(paneShowing(page, RAIL).getByRole("textbox", { name: "Session input" })).toHaveText(DRAFT)
 
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect(panes(page)).toHaveCount(3)
   await expect(page.locator("[data-pane-folded=true]")).toHaveCount(0)
   for (const width of await widths(page)) expect(width).toBeGreaterThanOrEqual(PANE_MIN_WIDTH - 1)
-  await expect(paneShowing(page, RAIL).getByRole("textbox", { name: "Chat input" })).toHaveText(DRAFT)
+  await expect(paneShowing(page, RAIL).getByRole("textbox", { name: "Session input" })).toHaveText(DRAFT)
 })
 
 test("regression: narrowing a split window below 768px and back keeps the focused session on screen with its selected draft words, and leaves the other session's draft alone", async ({ page }) => {
   await threeColumns(page)
-  await paneShowing(page, PALETTE).getByRole("textbox", { name: "Chat input" }).click()
+  await paneShowing(page, PALETTE).getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.insertText("belongs to the palette session")
-  const composer = page.getByRole("textbox", { name: "Chat input" }).filter({ visible: true })
-  await paneShowing(page, RAIL).getByRole("textbox", { name: "Chat input" }).click()
+  const composer = page.getByRole("textbox", { name: "Session input" }).filter({ visible: true })
+  await paneShowing(page, RAIL).getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.insertText(DRAFT)
   for (let step = 0; step < 4; step += 1) await page.keyboard.press("Shift+ArrowLeft")
 
@@ -228,11 +228,11 @@ test("regression: narrowing a split window below 768px and back keeps the focuse
 
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect(panes(page)).toHaveCount(3)
-  const rail = paneShowing(page, RAIL).getByRole("textbox", { name: "Chat input" })
+  const rail = paneShowing(page, RAIL).getByRole("textbox", { name: "Session input" })
   await expect(rail).toHaveText(DRAFT)
   await expect(rail).toBeFocused()
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("fold")
-  await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Chat input" })).toHaveText("belongs to the palette session")
+  await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Session input" })).toHaveText("belongs to the palette session")
 })
 
 test("a terminal keeps its scrollback when its pane folds into tabs and unfolds again", async ({ page }) => {

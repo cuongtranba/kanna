@@ -94,7 +94,7 @@ describe("getNotificationTitle", () => {
       createChatRow("a", { status: "waiting_for_user" }),
       createChatRow("b", { status: "waiting_for_user", unread: true }),
     ])
-    expect(getNotificationTitle(data)).toBe("[3] 2 chats need input · Kanna")
+    expect(getNotificationTitle(data)).toBe("[3] 2 sessions need input · Kanna")
   })
 
   test("keeps the unread count when nothing is waiting", () => {

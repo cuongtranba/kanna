@@ -55,7 +55,7 @@ function SlotTiles({ environment, overview, onOpen }: { environment: RunEnvironm
         <div key={key} className={FREE_TILE_CLASS}>
           <div className="flex min-w-0 items-center gap-2">
             <MessageCircle aria-hidden strokeWidth={1.7} className="size-4 shrink-0" />
-            <span className="truncate text-sm">Kept for your chats</span>
+            <span className="truncate text-sm">Kept for your sessions</span>
           </div>
           <div className="mt-1 text-13">{environment.kind === "cloud" ? "Free" : "Free, any provider"}</div>
         </div>
@@ -128,7 +128,7 @@ export function RunEnvironmentsList({ state }: { state: RunEnvironmentsState }) 
       )}
 
       <h2 className="mb-0.5 mt-[34px] text-base font-medium">Provider quota</h2>
-      <p className="mb-2.5 text-13 text-muted-foreground">Shared by every environment. Loops, scheduled runs and subagents pause at the limit; chats you type in keep going.</p>
+      <p className="mb-2.5 text-13 text-muted-foreground">Shared by every environment. Loops, scheduled runs and subagents pause at the limit; sessions you type in keep going.</p>
       <ProviderQuotaTable state={state} quotas={quotas} />
     </>
   )

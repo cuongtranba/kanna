@@ -3,14 +3,14 @@ import { webhookUrlPath, type WebhookDeliveryOutcome, type WebhookMode } from "#
 
 const MODE_LABEL: Readonly<Record<WebhookMode, string>> = {
   notify: "Notify",
-  inline: "Run in chat",
-  spawn: "New chat",
+  inline: "Run in session",
+  spawn: "New session",
 }
 
 const MODE_CONSEQUENCE: Readonly<Record<WebhookMode, string>> = {
-  notify: "Leaves a card in the chosen chat. No turn starts.",
-  inline: "Leaves a card and queues the prompt in the chosen chat. It runs when the chat is idle.",
-  spawn: "Creates a new chat in the chosen project, leaves a card and runs the prompt there.",
+  notify: "Leaves a card in the chosen session. No turn starts.",
+  inline: "Leaves a card and queues the prompt in the chosen session. It runs when the session is idle.",
+  spawn: "Creates a new session in the chosen project, leaves a card and runs the prompt there.",
 }
 
 const HANDLING_LABEL: Readonly<Record<InboundHandling, string>> = {

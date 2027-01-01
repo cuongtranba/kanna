@@ -175,7 +175,7 @@ describe("InboxPage", () => {
       expect(text).not.toContain("Turn finished")
       expect(text).toContain("Agent's read")
       expect(text).toContain("Pay the invoice")
-      expect(container.querySelector("a[href='/chat/c1']")?.textContent).toContain("Open chat")
+      expect(container.querySelector("a[href='/chat/c1']")?.textContent).toContain("Open session")
     } finally {
       await cleanup()
     }

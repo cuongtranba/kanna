@@ -47,7 +47,7 @@ export function startWorkLabel(status: StartWorkStatus): string {
     case "worktree":
       return "Resume"
     case "chat":
-      return "Open chat"
+      return "Open session"
   }
 }
 

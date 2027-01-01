@@ -104,7 +104,7 @@ function EmptyProjectChatButton({
   const disabled = !isConnected || pending
 
   return (
-    <HoverHint label={!isConnected ? `Start ${APP_NAME} to connect` : "New chat"}>
+    <HoverHint label={!isConnected ? `Start ${APP_NAME} to connect` : "New session"}>
     <button
       type="button"
       disabled={disabled}
@@ -116,7 +116,7 @@ function EmptyProjectChatButton({
         {pending ? <Spinner /> : <WorkspaceIcon name="plus" className="size-4" />}
       </span>
       <span className="min-w-0 flex-1 truncate">
-        New chat
+        New session
       </span>
     </button>
     </HoverHint>
@@ -346,13 +346,13 @@ const SortableProjectGroup = memo(({
                     event.stopPropagation()
                     handleNewLocalChat(localPath)
                   }}
-                  aria-label="New chat in this project"
+                  aria-label="New session in this project"
                 >
                   <WorkspaceIcon name="plus" className="size-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="right" sideOffset={4}>
-                {!isConnected ? `Start ${APP_NAME} to connect` : "New chat"}
+                {!isConnected ? `Start ${APP_NAME} to connect` : "New session"}
               </TooltipContent>
             </Tooltip>
           ) : null}
@@ -377,7 +377,7 @@ const SortableProjectGroup = memo(({
           open={instructionsOpen}
           onOpenChange={handleInstructionsOpenChange}
           title={label}
-          description="Conventions for this project. Every chat that can write it — including a chat from another project that mentions it — is told these."
+          description="Conventions for this project. Every session that can write it — including a session from another project that mentions it — is told these."
           initialValue={group.instructions ?? ""}
           onSave={handleSaveInstructions}
         />

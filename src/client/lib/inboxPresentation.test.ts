@@ -161,7 +161,7 @@ describe("inboxReplyMode", () => {
 describe("inboxAskBlockedReason", () => {
   test("a thread without a handler chat explains that Ask agent needs a source that runs in a chat", () => {
     expect(inboxAskBlockedReason(thread({}))).toBe(ASK_NEEDS_CHAT_REASON)
-    expect(ASK_NEEDS_CHAT_REASON).toContain("Run in chat or New chat")
+    expect(ASK_NEEDS_CHAT_REASON).toContain("Run in session or New session")
   })
 
   test("a thread with a chat can be asked unless it is archived", () => {

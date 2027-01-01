@@ -66,14 +66,14 @@ async function sideBySide(page: Page, left: string, right: string) {
 }
 
 async function draftIn(page: Page, title: string) {
-  const composer = paneShowing(page, title).getByRole("textbox", { name: "Chat input" })
+  const composer = paneShowing(page, title).getByRole("textbox", { name: "Session input" })
   await composer.click()
   await page.keyboard.insertText(DRAFT)
   await expect(composer).toHaveText(DRAFT)
 }
 
 async function inspectorFor(page: Page, title: string) {
-  await paneShowing(page, title).getByRole("textbox", { name: "Chat input" }).click()
+  await paneShowing(page, title).getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.press("ControlOrMeta+b")
   const inspector = page.getByRole("region", { name: "Inspector" })
   await expect(inspector.locator("header")).toContainText(title)
@@ -93,7 +93,7 @@ function jumpLanding() {
 test("a session already open in one pane is brought forward there when opened again, so it never shows in two panes", async ({ page }) => {
   await sideBySide(page, ARTIFACT_TITLE, PALETTE)
   const artifactPane = await paneShowing(page, ARTIFACT_TITLE).getAttribute("data-pane-id")
-  await paneShowing(page, PALETTE).getByRole("textbox", { name: "Chat input" }).click()
+  await paneShowing(page, PALETTE).getByRole("textbox", { name: "Session input" }).click()
   await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(`^${ARTIFACT_TITLE}`) }).click()
   await expect(sessionTabs(page, ARTIFACT_TITLE)).toHaveCount(1)
   await expect(panes(page)).toHaveCount(2)
@@ -111,7 +111,7 @@ for (const order of [[ARTIFACT_TITLE, PALETTE], [PALETTE, ARTIFACT_TITLE]] as co
     await jump.focus()
     await page.keyboard.press("Enter")
     await expect.poll(() => page.evaluate(jumpLanding)).toEqual({ pane: artifactPane, revealed: [artifactPane], text: expect.stringContaining(SOURCE) })
-    await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Chat input" })).toHaveText(DRAFT)
+    await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Session input" })).toHaveText(DRAFT)
     await expect(jump).toBeEnabled()
   })
 }
@@ -129,7 +129,7 @@ test("with the panes folded into one strip, Jump to source brings the session's 
   await expect(page.getByRole("tab", { name: new RegExp(ARTIFACT_TITLE) })).toHaveAttribute("aria-selected", "true")
   await expect.poll(() => page.evaluate(jumpLanding)).toEqual({ pane: expect.any(String), revealed: [expect.any(String)], text: expect.stringContaining(SOURCE) })
   await page.getByRole("tab", { name: new RegExp(PALETTE) }).click()
-  await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Chat input" })).toHaveText(DRAFT)
+  await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Session input" })).toHaveText(DRAFT)
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect(paneShowing(page, ARTIFACT_TITLE)).toHaveAttribute("data-pane-id", artifactPane ?? "")
 })
@@ -144,7 +144,7 @@ test("a jump asked for while the window shrinks and folds the panes still lands 
   await expect.poll(() => page.evaluate(jumpLanding)).toEqual({ pane: expect.any(String), revealed: [expect.any(String)], text: expect.stringContaining(SOURCE) })
   await expect(page.locator("[aria-busy=true]")).toHaveCount(0)
   await page.getByRole("tab", { name: new RegExp(PALETTE) }).click()
-  await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Chat input" })).toHaveText(DRAFT)
+  await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Session input" })).toHaveText(DRAFT)
 })
 
 test("closing the session before its jump lands cancels the jump: nothing else is scrolled or focused, and reopening the session never replays it", async ({ page }) => {
@@ -168,7 +168,7 @@ test("closing the session before its jump lands cancels the jump: nothing else i
   await expect(page.locator("[data-jump-target]")).toHaveCount(0)
   await expect(page.locator("[aria-busy=true]")).toHaveCount(0)
   await page.getByRole("tab", { name: new RegExp(PALETTE) }).click()
-  await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Chat input" })).toHaveText(DRAFT)
+  await expect(paneShowing(page, PALETTE).getByRole("textbox", { name: "Session input" })).toHaveText(DRAFT)
   await expect(page.locator("[data-message-id][data-jump-target]")).toHaveCount(0)
 
   await openRail(page, ARTIFACT_TITLE)

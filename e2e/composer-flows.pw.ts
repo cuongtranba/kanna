@@ -26,7 +26,7 @@ test.afterAll(async () => {
 async function openSession(page: Page, index: number) {
   if (!boot) throw new Error("boot failed")
   await page.goto(`${boot.baseUrl}/chat/${chatIds[index]}`)
-  const input = page.getByRole("textbox", { name: "Chat input" })
+  const input = page.getByRole("textbox", { name: "Session input" })
   await input.click()
   return input
 }
@@ -48,7 +48,7 @@ test("a multiline Vietnamese prompt typed through an IME sends once, exactly as 
   await page.keyboard.press("Enter")
   await cdp.send("Input.insertText", { text: "Thêm phát hiện tiếng Việt" })
   expect((await promptsSent()).length).toBe(before)
-  await expect(page.getByRole("textbox", { name: "Chat input" })).toContainText("Thêm phát hiện tiếng Việt")
+  await expect(page.getByRole("textbox", { name: "Session input" })).toContainText("Thêm phát hiện tiếng Việt")
   await page.keyboard.press("Enter")
   await expect(page.getByText("Fixture agent reply: Xin chào")).toBeVisible()
   await expect.poll(async () => (await promptsSent()).slice(before)).toEqual(["Xin chào\nThêm phát hiện tiếng Việt"])
@@ -122,7 +122,7 @@ test("an upload the server blocks can be retried from its chip and then sends wi
   await retry.click()
   await expect(retry).toHaveCount(0)
   await expect(page.getByRole("button", { name: /Remove rail-notes\.txt/ })).toBeVisible()
-  await page.getByRole("textbox", { name: "Chat input" }).click()
+  await page.getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.insertText("Summarise the rail notes")
   await page.keyboard.press("Enter")
   await expect(page.getByText(/^Fixture agent reply: Summarise the rail notes/)).toBeVisible()
@@ -130,7 +130,7 @@ test("an upload the server blocks can be retried from its chip and then sends wi
 
 test("an image pasted and a file dropped into the composer upload inline, a file dropped on the transcript joins the attachments, and all send with the prompt", async ({ page }) => {
   await openSession(page, 2)
-  const input = page.getByRole("textbox", { name: "Chat input" })
+  const input = page.getByRole("textbox", { name: "Session input" })
   await input.evaluate((element) => {
     const data = new DataTransfer()
     data.items.add(new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "rail-shot.png", { type: "image/png" }))
@@ -258,7 +258,7 @@ test("a message queued behind a running turn survives a reconnect once, can be r
   await page.keyboard.insertText(`${HOLD_MARK} audit the rail`)
   await page.keyboard.press("Enter")
   await expect(page.getByText("Fixture agent is working on it.")).toBeVisible()
-  await page.getByRole("textbox", { name: "Chat input" }).click()
+  await page.getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.insertText("then check the spacing")
   await page.keyboard.press("Enter")
   const queued = page.getByRole("button", { name: "Remove queued message" })

@@ -100,7 +100,7 @@ function ReplyFields({ draft, onChange }: { draft: McpSourceDraft; onChange: (pa
       <div className="space-y-1">
         <h3 className="text-sm font-medium text-foreground">Reply tool</h3>
         <p className="text-xs text-muted-foreground">
-          Optional. When set, Send in the Inbox calls this tool on the server itself, with no agent, in every handler mode. Leave the tool name empty to reply through the handler chat instead.
+          Optional. When set, Send in the Inbox calls this tool on the server itself, with no agent, in every handler mode. Leave the tool name empty to reply through the handler session instead.
         </p>
       </div>
       <Field id="mcp-source-reply-tool" label="Tool name">
@@ -177,7 +177,7 @@ export function McpSourceForm({ editing, servers, sidebarData, handlers }: FormP
       <Field
         id="mcp-source-server"
         label="MCP server"
-        hint="A stdio server started here is a separate process from the one your chats use — prefer http or sse."
+        hint="A stdio server started here is a separate process from the one your sessions use — prefer http or sse."
       >
         <SearchableSelect
           id="mcp-source-server"

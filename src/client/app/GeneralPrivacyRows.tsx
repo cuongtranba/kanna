@@ -53,7 +53,7 @@ function PushRow({ state, dom }: { state: PrivacyRowsState; dom: DomPort }) {
   return (
     <SettingsRow
       title="Push notifications"
-      description="Get notified when a chat is waiting for you, finishes, or fails. Works on iPhone (after Add to Home Screen), Android, and desktop browsers."
+      description="Get notified when a session is waiting for you, finishes, or fails. Works on iPhone (after Add to Home Screen), Android, and desktop browsers."
       bordered={false}
       alignStart
     >

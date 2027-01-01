@@ -1,7 +1,7 @@
 import type { CronArmSummary, CronMode } from "#shared/cron/types.ts"
 
 export function cronModeConsequence(mode: CronMode): string {
-  return mode === "inline" ? "runs in this chat, context cleared each cycle" : "a new chat per run"
+  return mode === "inline" ? "runs in this session, context cleared each cycle" : "a new session per run"
 }
 
 export function formatCronArmSummary(summary: CronArmSummary): string {

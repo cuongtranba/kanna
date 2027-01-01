@@ -76,7 +76,7 @@ function SharePopoverBodyInner(props: SharePopoverBodyProps) {
       {error ? <p role="alert" className="text-xs text-destructive-text">{error}</p> : null}
       {activeShares.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          {props.shares ? "No active share links for this chat." : "This chat's share links have not loaded yet."}
+          {props.shares ? "No active share links for this session." : "This session's share links have not loaded yet."}
         </p>
       ) : (
         <ul className="space-y-2">

@@ -140,8 +140,8 @@ function ChatSoundRows({ state }: { state: Pick<KannaState, "handleWriteAppSetti
   return (
     <>
       <SettingsRow
-        title="Chat sounds"
-        description="Play a pop when a chat starts waiting on you or the unread chat count increases"
+        title="Session sounds"
+        description="Play a pop when a session starts waiting on you or the unread session count increases"
       >
         <Select
           disabled={chatSoundPreferenceSaving}
@@ -164,8 +164,8 @@ function ChatSoundRows({ state }: { state: Pick<KannaState, "handleWriteAppSetti
       </SettingsRow>
 
       <SettingsRow
-        title="Chat sound"
-        description="The bundled sound used for chat notification playback and previews"
+        title="Session sound"
+        description="The bundled sound used for session notifications and previews"
       >
         <Select
           disabled={chatSoundIdSaving}

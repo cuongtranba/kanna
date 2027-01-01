@@ -109,7 +109,7 @@ async function twoProjects(page: Page) {
   await page.getByRole("button", { name: "Split right" }).click()
   await expect(paneShowing(page, OTHER_TITLE)).toHaveCount(1)
   await expect(paneShowing(page, MAIN_TITLE)).toHaveCount(1)
-  await paneShowing(page, MAIN_TITLE).getByRole("textbox", { name: "Chat input" }).click()
+  await paneShowing(page, MAIN_TITLE).getByRole("textbox", { name: "Session input" }).click()
   await expect(paneShowing(page, MAIN_TITLE)).toHaveAttribute("data-pane-focused", "true")
 }
 
@@ -174,7 +174,7 @@ for (const width of [1440, 801, 390] as const) {
     const context = await browser.newContext(width === 390 ? { viewport: { width, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width, height: 900 } })
     const page = await context.newPage()
     await page.goto(`${boot.baseUrl}/chat/${chatOf(WORKTREE_TITLE)}`)
-    const composer = page.getByRole("textbox", { name: "Chat input" })
+    const composer = page.getByRole("textbox", { name: "Session input" })
     await composer.fill(DRAFT)
     const viewChanges = completedIn(page.locator("body")).getByRole("button", { name: "View changes" })
     const anchor = await viewChanges.boundingBox()
@@ -218,7 +218,7 @@ for (const via of ["keyboard", "pointer"] as const) {
     await page.getByRole("region", { name: "Recent sessions" }).getByRole("button", { name: new RegExp(`^${MAIN_TITLE}`) }).click()
     await expect(page.getByRole("tab", { name: new RegExp(MAIN_TITLE) })).toHaveAttribute("aria-selected", "true")
     await page.getByRole("button", { name: "Split right" }).click()
-    await paneShowing(page, MAIN_TITLE).getByRole("textbox", { name: "Chat input" }).click()
+    await paneShowing(page, MAIN_TITLE).getByRole("textbox", { name: "Session input" }).click()
     await expect(paneShowing(page, MAIN_TITLE)).toHaveAttribute("data-pane-focused", "true")
     const worktreePane = paneShowing(page, WORKTREE_TITLE)
     await press(completedIn(worktreePane).getByRole("button", { name: "View changes" }), via)
@@ -228,7 +228,7 @@ for (const via of ["keyboard", "pointer"] as const) {
     await expect(inspector(page).getByRole("tab", { name: "Changes" })).toBeFocused()
     await press(inspector(page).getByRole("button", { name: "Close inspector" }), via)
     await expect(worktreePane).toHaveAttribute("data-pane-focused", "true")
-    await expect(worktreePane.getByRole("textbox", { name: "Chat input" })).toBeFocused()
+    await expect(worktreePane.getByRole("textbox", { name: "Session input" })).toBeFocused()
   })
 
   for (const focusedInspector of ["open", "closed"] as const) {
@@ -246,7 +246,7 @@ for (const via of ["keyboard", "pointer"] as const) {
       await expect(sessionChanges(paneShowing(page, MAIN_TITLE))).toHaveCount(0)
       await press(openInInspector(other), via)
       await expectInspectorShowsOtherPatch(page)
-      await paneShowing(page, MAIN_TITLE).getByRole("textbox", { name: "Chat input" }).click()
+      await paneShowing(page, MAIN_TITLE).getByRole("textbox", { name: "Session input" }).click()
       await expect(paneShowing(page, MAIN_TITLE)).toHaveAttribute("data-pane-focused", "true")
       if (focusedInspector === "open") await expect(inspector(page).locator("header")).toContainText(MAIN_TITLE)
       else await expect(inspector(page)).toHaveCount(0)
@@ -258,7 +258,7 @@ test("a session whose Inspector was left on History still shows its diff when Ch
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${boot.baseUrl}/chat/${chatOf(OTHER_TITLE)}`)
-  await page.getByRole("textbox", { name: "Chat input" }).click()
+  await page.getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.press("ControlOrMeta+b")
   const panel = inspector(page).getByRole("tabpanel", { name: "Changes" })
   await panel.getByRole("button", { name: "History", exact: true }).click()
@@ -269,7 +269,7 @@ test("a session whose Inspector was left on History still shows its diff when Ch
   await openInInspector(page).click()
   await expectInspectorShowsOtherPatch(page)
   await panel.getByRole("button", { name: "History", exact: true }).click()
-  await page.getByRole("textbox", { name: "Chat input" }).click()
+  await page.getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.press("ControlOrMeta+b")
   await expect(inspector(page)).toHaveCount(0)
   await page.keyboard.press("ControlOrMeta+b")
@@ -278,11 +278,11 @@ test("a session whose Inspector was left on History still shows its diff when Ch
 
 test("the Inspector shortcut typed in the composer of the pane that is not focused acts on that pane's session", async ({ page }) => {
   await twoProjects(page)
-  await paneShowing(page, OTHER_TITLE).getByRole("textbox", { name: "Chat input" }).focus()
+  await paneShowing(page, OTHER_TITLE).getByRole("textbox", { name: "Session input" }).focus()
   await page.keyboard.press("ControlOrMeta+b")
   await expect(inspector(page).locator("header")).toContainText(OTHER_TITLE)
   await expect(paneShowing(page, OTHER_TITLE)).toHaveAttribute("data-pane-focused", "true")
-  await paneShowing(page, MAIN_TITLE).getByRole("textbox", { name: "Chat input" }).click()
+  await paneShowing(page, MAIN_TITLE).getByRole("textbox", { name: "Session input" }).click()
   await expect(inspector(page)).toHaveCount(0)
 })
 
@@ -298,12 +298,12 @@ for (const [title, notice] of [[CLEAN_TITLE, "No file changes yet."], [LOOSE_TIT
   })
 }
 
-test("on a phone the session's token totals sit clear of Chat settings in the composer footer", async ({ browser }) => {
+test("on a phone the session's token totals sit clear of Session settings in the composer footer", async ({ browser }) => {
   if (!boot) throw new Error("boot failed")
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
   const page = await context.newPage()
   await page.goto(`${boot.baseUrl}/chat/${chatOf(MAIN_TITLE)}`)
-  const settings = page.getByRole("button", { name: "Chat settings" })
+  const settings = page.getByRole("button", { name: "Session settings" })
   const tokens = page.getByRole("button", { name: /^Session tokens/ })
   await expect(settings).toBeVisible()
   await expect(tokens).toBeVisible()
@@ -315,12 +315,12 @@ test("on a phone the session's token totals sit clear of Chat settings in the co
 })
 
 
-test("on a phone Chat settings and the token totals keep a 44 px touch target without making the composer footer taller than its 36 px controls", async ({ browser }) => {
+test("on a phone Session settings and the token totals keep a 44 px touch target without making the composer footer taller than its 36 px controls", async ({ browser }) => {
   if (!boot) throw new Error("boot failed")
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
   const page = await context.newPage()
   await page.goto(`${boot.baseUrl}/chat/${chatOf(MAIN_TITLE)}`)
-  for (const control of [page.getByRole("button", { name: "Chat settings" }), page.getByRole("button", { name: /^Session tokens/ })]) {
+  for (const control of [page.getByRole("button", { name: "Session settings" }), page.getByRole("button", { name: /^Session tokens/ })]) {
     await expect(control).toBeVisible()
     const box = await control.boundingBox()
     if (!box) throw new Error("footer control has no box")
@@ -451,7 +451,7 @@ test("switching session views by keyboard keeps focus on the shown tab, never in
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${boot.baseUrl}/chat/${chatOf(WORKTREE_TITLE)}`)
-  const composer = page.getByRole("textbox", { name: "Chat input" })
+  const composer = page.getByRole("textbox", { name: "Session input" })
   await composer.fill(DRAFT)
   const views = page.getByRole("navigation", { name: "Session views" }).filter({ visible: true })
   await press(views.getByRole("button", { name: "Changes" }), "keyboard")
@@ -490,7 +490,7 @@ for (const [width, height] of [[390, 844], [800, 900], [801, 900], [1024, 768], 
     const activity = page.getByRole("region", { name: "Session activity" })
     await expect(activity).toBeVisible()
     await expect(page.getByRole("heading", { name: WORKTREE_TITLE }).filter({ visible: true })).toBeInViewport()
-    await expect(page.getByRole("textbox", { name: "Chat input" })).toBeInViewport()
+    await expect(page.getByRole("textbox", { name: "Session input" })).toBeInViewport()
     await expect(inspector(page)).toHaveCount(0)
     await openInInspector(page).click()
     await expect(inspector(page).getByRole("tab", { name: "Activity" })).toHaveAttribute("aria-selected", "true")
@@ -505,7 +505,7 @@ for (const via of ["keyboard", "pointer"] as const) {
     const context = await browser.newContext({ viewport: { width: 801, height: 760 } })
     const page = await context.newPage()
     await page.goto(`${boot.baseUrl}/chat/${chatOf(WORKTREE_TITLE)}`)
-    const composer = page.getByRole("textbox", { name: "Chat input" })
+    const composer = page.getByRole("textbox", { name: "Session input" })
     const views = page.getByRole("navigation", { name: "Session views" }).filter({ visible: true })
     await composer.fill(DRAFT)
     await press(views.getByRole("button", { name: "Changes" }), via)
@@ -564,7 +564,7 @@ test("a message sent from Changes shows in that session's conversation, and a se
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${boot.baseUrl}/chat/${chatOf(LOOSE_TITLE)}`)
   const views = page.getByRole("navigation", { name: "Session views" }).filter({ visible: true })
-  const composer = page.getByRole("textbox", { name: "Chat input" })
+  const composer = page.getByRole("textbox", { name: "Session input" })
   await views.getByRole("button", { name: "Changes" }).click()
   await expect(sessionChanges(page)).toBeVisible()
   failSend = true
@@ -610,7 +610,7 @@ for (const [width, height] of [[1024, 768], [1440, 900]] as const) {
       const context = await browser.newContext({ viewport: { width, height } })
       const page = await context.newPage()
       await page.goto(`${boot.baseUrl}/chat/${chatOf(WORKTREE_TITLE)}`)
-      const composer = page.getByRole("textbox", { name: "Chat input" })
+      const composer = page.getByRole("textbox", { name: "Session input" })
       await composer.fill(DRAFT)
       const views = page.getByRole("navigation", { name: "Session views" }).filter({ visible: true })
       await press(views.getByRole("button", { name: view }), "keyboard")

@@ -51,7 +51,7 @@ export function mergeBlockedReason(view: WorktreeCleanupView): string | null {
     return "Commit or discard the changes in that worktree before merging its branch."
   }
   if (view.hasConflicts) {
-    return `Merging ${view.branch} conflicts. Resolve it in the worktree's chat first.`
+    return `Merging ${view.branch} conflicts. Resolve it in the worktree's session first.`
   }
   if (view.unmergedCommitCount === 0) return "That branch is already on the project's branch."
   return null

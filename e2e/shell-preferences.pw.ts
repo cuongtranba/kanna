@@ -31,7 +31,7 @@ test.afterAll(async () => {
 })
 
 function chatInput(page: Page) {
-  return page.getByRole("textbox", { name: "Chat input" }).filter({ visible: true })
+  return page.getByRole("textbox", { name: "Session input" }).filter({ visible: true })
 }
 
 test("a deep link opens its chat instead of the changelog, a browser that never opened Kanna lands on Home, and only a visit to / after a version change lands on the changelog once", async ({ page, browser }) => {

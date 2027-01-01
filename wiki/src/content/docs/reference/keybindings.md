@@ -31,8 +31,8 @@ Each Settings section (**Open Settings: Models**, **Open Settings: Keybindings**
 | Open in editor | `Cmd+Shift+O` | `Ctrl+Shift+O` |
 | Add split terminal | `Cmd+/` | `Ctrl+/` |
 | Open project switcher (Search) | `Cmd+K` | `Ctrl+K` |
-| Jump to sidebar chat | `Cmd+Alt` | `Cmd+Alt` |
-| New chat in current project | `Cmd+Alt+N` | `Cmd+Alt+N` |
+| Jump to sidebar session | `Cmd+Alt` | `Cmd+Alt` |
+| New session in current project | `Cmd+Alt+N` | `Cmd+Alt+N` |
 | Open add project | `Cmd+Alt+O` | `Cmd+Alt+O` |
 
 ### Panes and tabs
@@ -80,7 +80,7 @@ the split, whichever is larger. The divider travels the same way whichever of th
 panes beside it holds focus — so with focus on a right-hand pane, `→` slides the
 divider right and narrows that pane. The same dividers drag by pointer or touch.
 
-They deliberately avoid `Cmd+Alt`, which is the **Jump to sidebar chat** modifier and
+They deliberately avoid `Cmd+Alt`, which is the **Jump to sidebar session** modifier and
 reveals the number-jump hints whenever it is held, and the `Ctrl+Shift` and
 `Cmd+W` families, which browsers reserve and a page cannot intercept.
 

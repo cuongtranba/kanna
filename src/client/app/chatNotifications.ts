@@ -65,7 +65,7 @@ export function getNotificationTitle(sidebarData: SidebarData, inboxUnread = 0):
     return `[${count}] Needs input: ${truncateTitle(waitingTitles[0])} · ${APP_NAME}`
   }
   if (waitingTitles.length > 1) {
-    return `[${count}] ${waitingTitles.length} chats need input · ${APP_NAME}`
+    return `[${count}] ${waitingTitles.length} sessions need input · ${APP_NAME}`
   }
   return `[${count}] ${APP_NAME}`
 }

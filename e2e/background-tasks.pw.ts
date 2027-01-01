@@ -46,7 +46,7 @@ async function openSideBySide(page: Page) {
 }
 
 async function send(page: Page, title: string, text: string) {
-  await paneOf(page, title).getByRole("textbox", { name: "Chat input" }).click()
+  await paneOf(page, title).getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.insertText(text)
   await page.keyboard.press("Enter")
 }
@@ -69,11 +69,11 @@ test("a session streaming in one pane neither renders nor writes the idle sessio
   if (!boot || !owner || !bystander) throw new Error("boot failed")
   await installRenderProbe(page)
   const { ownerPane, bystanderPane } = await openSideBySide(page)
-  const ownerInput = ownerPane.getByRole("textbox", { name: "Chat input" })
+  const ownerInput = ownerPane.getByRole("textbox", { name: "Session input" })
   await ownerInput.click()
   await page.keyboard.insertText(`${STREAM_MARK} keep streaming beside the other session`)
   await expect(ownerInput).toHaveText(`${STREAM_MARK} keep streaming beside the other session`)
-  await expect(bystanderPane.getByRole("textbox", { name: "Chat input" })).toBeVisible()
+  await expect(bystanderPane.getByRole("textbox", { name: "Session input" })).toBeVisible()
   const bystanderId = await bystanderPane.getAttribute("data-pane-id")
 
   await page.keyboard.press("Enter")
@@ -89,7 +89,7 @@ test("a session streaming in one pane neither renders nor writes the idle sessio
   test.info().annotations.push({ type: "bystander-during-stream", description: JSON.stringify(duringStream) })
   expect({ renders: duringStream.renders, mutations: duringStream.mutations }).toEqual({ renders: 0, mutations: 0 })
 
-  await bystanderPane.getByRole("textbox", { name: "Chat input" }).click()
+  await bystanderPane.getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.insertText("x")
   await expect.poll(async () => (await paneCounts(page)).renders).toBeGreaterThan(0)
   await expect.poll(async () => (await paneCounts(page)).mutations).toBeGreaterThan(0)

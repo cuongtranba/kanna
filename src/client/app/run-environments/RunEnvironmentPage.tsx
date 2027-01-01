@@ -73,7 +73,7 @@ function SlotMarks({ slots, keptSlots }: Pick<RunEnvironmentPublic, "slots" | "k
         </span>
       ))}
       <span className="ml-1.5 text-13 tabular-nums text-muted-foreground">
-        {keptSlots === 0 ? `${shared} shared` : `${shared} shared, ${keptSlots} kept for your chats`}
+        {keptSlots === 0 ? `${shared} shared` : `${shared} shared, ${keptSlots} kept for your sessions`}
       </span>
     </div>
   )
@@ -160,7 +160,7 @@ function RemoveEnvironmentBlock({ environment, onDelete }: { readonly environmen
   const remove = () => runPendingAction(key, async () => {
     const confirmed = await dialog.confirm({
       title: `Remove ${environment.name}?`,
-      description: `Its slots and limits are deleted. The next run of a chat that works there runs on ${ENVIRONMENT_NAMES.local} instead.`,
+      description: `Its slots and limits are deleted. The next run of a session that works there runs on ${ENVIRONMENT_NAMES.local} instead.`,
       confirmLabel: "Remove",
       confirmVariant: "destructive",
     })
@@ -171,7 +171,7 @@ function RemoveEnvironmentBlock({ environment, onDelete }: { readonly environmen
   return (
     <EnvironmentBlock
       title="Remove environment"
-      description={`Chats that work here go back to ${ENVIRONMENT_NAMES.local}.`}
+      description={`Sessions that work here go back to ${ENVIRONMENT_NAMES.local}.`}
       action={<Button variant="outline" size="sm" pending={pending} onClick={remove}>Remove</Button>}
     />
   )
@@ -206,11 +206,11 @@ export function RunEnvironmentPage({ environment, state }: { environment: RunEnv
       </EnvironmentBlock>
 
       <EnvironmentBlock
-        title="Slots kept for your chats"
+        title="Slots kept for your sessions"
         description="Only a message you type can use these, so it starts even when loops, scheduled runs and subagents fill the rest. Provider limits below do not apply to them."
         action={(
           <NumberField
-            label="Slots kept for your chats"
+            label="Slots kept for your sessions"
             value={keptSlots}
             range={kept}
             pendingKey={fieldKey(environment, "keptSlots")}

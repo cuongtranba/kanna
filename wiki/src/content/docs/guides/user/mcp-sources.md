@@ -62,7 +62,7 @@ is running are merged into one more read.
    prompt and **Show raw** still see the whole message. Paths use the same
    `a.b.0.c` notation as webhook templates.
 5. Choose what happens to each message, the same three actions as a webhook:
-   **Notify**, **Run in chat** or **New chat**. Write the instruction template,
+   **Notify**, **Run in session** or **New session**. Write the instruction template,
    and the **Reply hint** that tells the agent how to send a reply through the
    server's tools when you answer from the Inbox without a reply tool.
 6. Optionally fill in the **Reply tool** so Kanna can send replies itself; see
@@ -71,7 +71,7 @@ is running are merged into one more read.
    send, replies; see [Autonomy](#autonomy).
 
 The first poll of a source with no cursor delivers whatever the tool returns. If
-the tool returns a long history and the action is **New chat**, you get a chat
+the tool returns a long history and the action is **New session**, you get a chat
 for every conversation in it.
 
 ### The Zalo preset

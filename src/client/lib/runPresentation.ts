@@ -15,7 +15,7 @@ const ORIGIN_LABELS: Readonly<Record<RunOrigin, string | null>> = {
   subagent: "Subagent run",
   webhook: "Webhook run",
   board: "Board run",
-  peer: "Message from another chat",
+  peer: "Message from another session",
   agent: "Automatic run",
 }
 
@@ -58,7 +58,7 @@ export function waitReasonText({ reason, origin }: Pick<WaitingRunRow, "origin" 
       return `${HARNESS_TRAITS[reason.harness].label} has used ${Math.round(reason.usedPercent)}% of its ${QUOTA_WINDOW_NAMES[reason.window]} quota.`
     case "quota_reached": return `${HARNESS_TRAITS[reason.harness].label} has used all of its ${QUOTA_WINDOW_NAMES[reason.window]} quota.`
     case "needs_answer": return "Needs your approval. Its slot is released; it goes first in line once you answer."
-    case "needs_run": return "Waits for a subagent or another chat. Its slot is released; it goes first in line afterwards."
+    case "needs_run": return "Waits for a subagent or another session. Its slot is released; it goes first in line afterwards."
   }
 }
 

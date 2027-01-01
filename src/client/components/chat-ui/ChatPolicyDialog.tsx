@@ -148,7 +148,7 @@ function ChatPolicyDialogContent({ chatTitle, baseline, onApply, onCancel, apply
 
       <Dialog open={pendingDefaultAction !== null} onOpenChange={(next) => { if (!next) cancelPendingDefaultAction() }}>
         <DialogContent className="max-w-md">
-          <DialogTitle>Enable auto-allow for this chat?</DialogTitle>
+          <DialogTitle>Enable auto-allow for this session?</DialogTitle>
           <DialogBody className="space-y-3 text-sm">
             <p>
               Auto-allow disables tool-call prompts. The model can run shell commands, write files, and edit code without

@@ -39,7 +39,7 @@ async function sendPrompt(page: Page, running: KannaBoot, prompt: string): Promi
   const chatId: string | undefined = imported.result?.results?.[0]?.chatId
   if (!chatId) throw new Error(`import failed: ${JSON.stringify(imported)}`)
   await page.goto(`${running.baseUrl}/chat/${chatId}`)
-  const input = page.getByRole("textbox", { name: "Chat input" })
+  const input = page.getByRole("textbox", { name: "Session input" })
   await input.click()
   await input.fill(prompt)
   await page.keyboard.press("Enter")

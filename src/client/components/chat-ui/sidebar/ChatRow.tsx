@@ -235,7 +235,7 @@ function ChatRowImpl({
         </HoverHint>
       ) : null}
       {chat.hasPolicyOverride ? (
-        <ShieldAlert className="size-3.5 shrink-0 text-warning-text" aria-label="Per-chat permission override active" />
+        <ShieldAlert className="size-3.5 shrink-0 text-warning-text" aria-label="Per-session permission override active" />
       ) : null}
       {silent ? <BellOff className="size-3.5 shrink-0 text-muted-foreground" aria-label="Silenced" /> : null}
       {showShortcutKeycap ? null : <span className="sr-only">{stampLabel}</span>}
@@ -288,7 +288,7 @@ function ChatRowImpl({
           )}
         >
           {chat.canFork ? (
-            <HoverHint label="Fork chat">
+            <HoverHint label="Fork session">
               <Button
                 variant="ghost"
                 size="icon"
@@ -298,13 +298,13 @@ function ChatRowImpl({
                   event.stopPropagation()
                   launch("chat.fork", () => onForkChat(chat.chatId))
                 }}
-                aria-label={`Fork chat: ${rowName}`}
+                aria-label={`Fork session: ${rowName}`}
               >
                 <Split className="size-3.5" />
               </Button>
             </HoverHint>
           ) : null}
-          <HoverHint label="Archive chat">
+          <HoverHint label="Archive session">
             <Button
               variant="ghost"
               size="icon"
@@ -314,7 +314,7 @@ function ChatRowImpl({
                 event.stopPropagation()
                 launch("chat.archive", () => onArchiveChat(chat.chatId))
               }}
-              aria-label={`Archive chat: ${rowName}`}
+              aria-label={`Archive session: ${rowName}`}
             >
               <Archive className="size-3.5" />
             </Button>

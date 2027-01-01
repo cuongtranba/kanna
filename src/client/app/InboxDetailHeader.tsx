@@ -62,7 +62,7 @@ export function InboxDetailHeader({ thread, prevId, nextId, onOpenThread, onBack
                 to={chatPath(thread.chatId)}
                 className="inline-flex items-center gap-1 text-foreground underline-offset-4 hover:underline"
               >
-                Open chat
+                Open session
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </Link>
             )}

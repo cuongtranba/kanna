@@ -17,8 +17,8 @@ export function GeneralPeerRow({ state }: { state: Pick<KannaState, "handleWrite
   return (
     <div className="border-b border-border">
       <SettingsRow
-        title="Messages from other chats"
-        description="Let agents in other chats, in any project, send messages to agents in your chats. Each chat can override this from its sidebar menu."
+        title="Messages from other sessions"
+        description="Let agents in other sessions, in any project, send messages to agents in your sessions. Each session can override this from its sidebar menu."
         bordered={false}
       >
         <PendingSegmentedControl

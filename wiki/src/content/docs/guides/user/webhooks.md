@@ -16,15 +16,15 @@ gateway that follows Kanna over remote MCP; see
 | Mode | What a delivery does |
 | --- | --- |
 | **Notify** | Leaves a card in the chat you chose. No turn starts. |
-| **Run in chat** (`inline`) | Leaves a card and queues a prompt in the chat you chose. It runs when that chat is idle, so a busy chat simply queues it. |
-| **New chat** (`spawn`) | Creates a new chat in the project you chose, leaves a card, and runs the prompt there. |
+| **Run in session** (`inline`) | Leaves a card and queues a prompt in the chat you chose. It runs when that chat is idle, so a busy chat simply queues it. |
+| **New session** (`spawn`) | Creates a new chat in the project you chose, leaves a card, and runs the prompt there. |
 
 Every delivery leaves a **Webhook** card in the chat it lands in, so you can see
 what arrived and when, unless you [muted its sender](/guides/user/inbox/#mute-a-sender). The card is private: it is never included in a share link.
 
 ## Handling
 
-**Run in chat** and **New chat** hooks also choose how the agent treats your
+**Run in session** and **New session** hooks also choose how the agent treats your
 instruction template. Every delivery opens a thread in the **Inbox** either way.
 
 | Handling | What the agent does |
@@ -48,7 +48,7 @@ request with `git`, is therefore blocked.
 2. Give it a name, pick a mode, and pick the chat or project it acts on. The
    picker is searchable: type part of a project name or its folder path, or part
    of a chat title.
-3. For **Run in chat** and **New chat**, optionally pick a **Model**. Leave it on
+3. For **Run in session** and **New session**, optionally pick a **Model**. Leave it on
    **Default model** to use the chat's own model, or the provider default for a
    new chat.
 4. Write the **instruction template**. `{{path.to.field}}` inserts a value from
@@ -118,7 +118,7 @@ The hook row shows the last delivery, so a filtered one reads **Filtered** with
 the reason, such as `action "labeled" not in types` or `if: false`.
 
 To keep every event about one issue in one conversation, set **Thread key path**
-to `issue.number`: in **New chat** mode, later deliveries for the same issue go to
+to `issue.number`: in **New session** mode, later deliveries for the same issue go to
 the chat the first one created.
 
 :::caution

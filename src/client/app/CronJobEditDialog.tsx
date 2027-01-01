@@ -168,7 +168,7 @@ function CronJobEditForm({ job, open, onOpenChange, onSave }: Props) {
             />
             <p className="text-xs text-muted-foreground">
               {job.model === undefined
-                ? "Follows the chat's model until you choose one."
+                ? "Follows the session's model until you choose one."
                 : "Every run uses this model and effort."}
             </p>
           </div>

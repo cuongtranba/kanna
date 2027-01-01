@@ -66,7 +66,7 @@ export function activityPreview(item: Pick<InboxActivityItem, "subject" | "previ
 
 const SUBJECT_LABEL: Readonly<Record<string, string>> = {
   turn: "Turn",
-  chat: "Chat",
+  chat: "Session",
   project: "Project",
   subagent: "Subagent",
   toolRequest: "Tool approval",
@@ -211,9 +211,9 @@ export function fencedJson(payload: JsonValue): string {
   return `${fence}json\n${body}\n${fence}`
 }
 
-export const NO_CHAT_REPLY_REASON = "This source has no reply tool and no chat is handling it, so there is nobody to reply through."
+export const NO_CHAT_REPLY_REASON = "This source has no reply tool and no session is handling it, so there is nobody to reply through."
 
-export const ASK_NEEDS_CHAT_REASON = "Ask agent needs a source that runs in a chat (Run in chat or New chat)"
+export const ASK_NEEDS_CHAT_REASON = "Ask agent needs a source that runs in a session (Run in session or New session)"
 
 export function inboxAskBlockedReason(thread: Pick<InboxThread, "chatId" | "state">): string | null {
   if (thread.chatId === undefined) return ASK_NEEDS_CHAT_REASON

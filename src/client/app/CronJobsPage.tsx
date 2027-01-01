@@ -69,7 +69,7 @@ export function CronJobsPage() {
                             className="inline-flex items-center gap-1 text-brand hover:underline"
                           >
                             <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                            {row.chatTitle || "Open chat"}
+                            {row.chatTitle || "Open session"}
                           </Link>
                         }
                       />

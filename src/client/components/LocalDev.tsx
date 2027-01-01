@@ -223,7 +223,7 @@ export function LocalDev({
                   <HowItWorksConnector />
                   <HowItWorksItem icon={Monitor} title={`${APP_NAME} server`} subtitle="Local WebSocket" />
                   <HowItWorksConnector />
-                  <HowItWorksItem icon={CodeXml} title={`${APP_NAME} UI`} subtitle="Project chat" />
+                  <HowItWorksItem icon={CodeXml} title={`${APP_NAME} UI`} subtitle="Project sessions" />
                 </div>
               </InfoCard>
               </div>

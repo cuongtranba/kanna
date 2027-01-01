@@ -358,7 +358,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     })
   }, [permissionsChatId, policyApplyKey, setPermissionsChatId, socket])
 
-  const permissionsChatTitle = state.chatSnapshot?.runtime.title ?? "Chat"
+  const permissionsChatTitle = state.chatSnapshot?.runtime.title ?? "Session"
   const permissionsCurrentOverride = state.chatSnapshot?.runtime.policyOverride ?? null
 
   useQuickSwitcherHotkey(state.keybindings, dom)
