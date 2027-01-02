@@ -106,7 +106,7 @@ export function NavbarSessionStatus({ timings, status, turnDurationsMs, open, on
         >
           <span className="flex shrink-0 items-center gap-1.5">
             <SessionStatusGlyph status={status} />
-            <span className="shrink-0 whitespace-nowrap text-13 text-status-text max-[23.5rem]:sr-only">{statusLabel(status)}</span>
+            <span className="shrink-0 whitespace-nowrap text-13 text-status-text max-[30rem]:sr-only">{statusLabel(status)}</span>
           </span>
           {isTimed(status) ? (
             <span className="hidden shrink-0 text-13 tabular-nums text-muted-foreground @md:inline">
