@@ -1,8 +1,10 @@
 import { cn } from "#client/lib/utils.ts"
 import { stateMarkKind, stateMarkStrokes } from "#client/lib/stateMark.ts"
-import { statusToneClass, type StatusTone } from "#client/lib/statusLabel.ts"
+import { WorkspaceIcon } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { statusMotionClass, statusToneClass, type StatusTone } from "#client/lib/statusLabel.ts"
 
-export function StateMark({ tone, className }: { tone: StatusTone; className?: string }) {
+export function StateMark({ tone, working = false, className }: { tone: StatusTone; working?: boolean; className?: string }) {
+  if (working) return <WorkspaceIcon name="run" className={cn("size-3.5", statusMotionClass("running"), className)} />
   const strokes = stateMarkStrokes(stateMarkKind(tone))
   return (
     <svg
@@ -28,10 +30,12 @@ export function StateMark({ tone, className }: { tone: StatusTone; className?: s
 export function StateMarkLabel({
   tone,
   label,
+  working,
   className,
 }: {
   tone: StatusTone
   label: string
+  working?: boolean
   className?: string
 }) {
   return (
@@ -42,7 +46,7 @@ export function StateMarkLabel({
         className,
       )}
     >
-      <StateMark tone={tone} />
+      <StateMark tone={tone} working={working} />
       {label}
     </span>
   )

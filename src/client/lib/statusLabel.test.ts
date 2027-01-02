@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import {
   statusLabel,
-  statusTone,
+  statusMotionClass,
   statusToneClass,
   workflowStatusLabel,
   workflowStatusTone,
@@ -15,15 +15,18 @@ describe("statusLabel", () => {
   test("failed → Failed", () => expect(statusLabel("failed")).toBe("Failed"))
 })
 
-describe("statusTone", () => {
-  test("idle → muted", () => expect(statusTone("idle")).toBe("muted"))
-  test("starting → muted", () => expect(statusTone("starting")).toBe("muted"))
-  test("running → active", () => expect(statusTone("running")).toBe("active"))
-  test("waiting_for_user → attention", () => expect(statusTone("waiting_for_user")).toBe("attention"))
-  test("failed → destructive", () => expect(statusTone("failed")).toBe("destructive"))
-})
-
 const ALL_TONES = ["muted", "active", "attention", "destructive"] as const
+
+describe("statusMotionClass", () => {
+  test("work in progress and a request for the user move in different ways, and a settled session rests", () => {
+    expect(statusMotionClass("starting")).toBe(statusMotionClass("running"))
+    expect(statusMotionClass("running")).not.toBe("")
+    expect(statusMotionClass("waiting_for_user")).not.toBe("")
+    expect(statusMotionClass("waiting_for_user")).not.toBe(statusMotionClass("running"))
+    expect(statusMotionClass("idle")).toBe("")
+    expect(statusMotionClass("failed")).toBe("")
+  })
+})
 
 describe("statusToneClass draws only from the design tokens", () => {
   const OFF_PALETTE = /emerald|amber-\d|sky|violet|slate|zinc|gray|green-\d|red-\d/

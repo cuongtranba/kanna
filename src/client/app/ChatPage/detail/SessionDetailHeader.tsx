@@ -17,7 +17,7 @@ import { useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
 import { WrongProjectButton } from "#client/app/ChatPage/detail/WrongProjectButton.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { CARD_GHOST_ACTION, TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
-import { ChatSessionStatus } from "#client/app/project/SessionStatus.tsx"
+import { ChatSessionStatusIcon } from "#client/app/project/SessionStatus.tsx"
 import { ChatTabScopedStore, type SessionDetailView } from "#client/stores/chatTabScopedStore.ts"
 
 const TAB_CLASS = cn("flex shrink-0 items-center gap-[7px] rounded-[8px] max-roomy:whitespace-nowrap px-3 py-1.5 text-sm leading-[1.45] max-roomy:p-1.5 max-roomy:text-13", TOUCH_HIT_AREA)
@@ -55,6 +55,7 @@ export function SessionDetailHeader() {
   const pinKey = chatRowActionKey("chat.setPin", chatId ?? "")
   const pinPending = usePendingAction(pinKey)
   const pinned = row?.pinnedAt !== undefined
+  const pinLabel = pinned ? "Unpin" : "Pin"
   const { socket } = state
   const titleId = useId()
   const ownerId = useId()
@@ -87,7 +88,7 @@ export function SessionDetailHeader() {
 
   return (
     <header aria-labelledby={titleId} className="@container pt-2 max-md:pt-1">
-      <div className="mb-2 grid grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-center gap-x-[9px] max-md:mb-3 max-roomy:mb-1.5">
+      <div className="mb-2 grid grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-center gap-x-[9px] max-md:mb-3 max-roomy:mb-2.5">
         <ProjectBadge projectId={projectId} className="max-roomy:size-[31px] @max-lg:self-start" />
         <div className="flex min-w-0 flex-col">
           <HoverHint label={title}>
@@ -112,25 +113,27 @@ export function SessionDetailHeader() {
             size="none"
             aria-describedby={showsOwner ? ownerId : undefined}
             onClick={() => openInspectorSection(inspectorSection)}
-            className={cn(CARD_GHOST_ACTION, "col-start-3 row-start-1 shrink-0")}
+            className={cn(CARD_GHOST_ACTION, "col-start-3 row-start-1 shrink-0 @max-md:px-1.5")}
           >
             <WorkspaceIcon name="code" />
             <span className="@max-md:sr-only">Open in Inspector</span>
           </Button>
         ) : null}
-        <span data-session-state className="col-start-4 row-start-1 @max-lg:col-start-2 @max-lg:row-start-2 @max-lg:justify-self-start">
-          <ChatSessionStatus chatId={chatId} status={status} />
+        <span data-session-state className="col-start-4 row-start-1 w-8 @max-lg:w-[18px]">
+          <ChatSessionStatusIcon chatId={chatId} status={status} />
         </span>
-        <Button
-          variant="none"
-          size="none"
-          pending={pinPending}
-          onClick={handleTogglePin}
-          className={cn("col-start-5 row-start-1 shrink-0", CARD_GHOST_ACTION, TOUCH_HIT_AREA, "max-md:min-h-0")}
-        >
-          {pinPending ? null : <WorkspaceIcon name="pin" />}
-          <span className="@max-lg:sr-only">{pinned ? "Unpin" : "Pin"}</span>
-        </Button>
+        <HoverHint label={pinLabel}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            pending={pinPending}
+            aria-label={pinLabel}
+            onClick={handleTogglePin}
+            className={cn("col-start-5 row-start-1 shrink-0 text-foreground @max-lg:w-7", TOUCH_HIT_AREA, "max-md:min-h-0 max-md:min-w-0")}
+          >
+            <WorkspaceIcon name="pin" className={cn(pinned && "fill-current")} />
+          </Button>
+        </HoverHint>
       </div>
       <div className="overflow-x-auto max-md:-mt-[6.6px] max-md:pt-[6.6px]">
       <nav ref={navRef} aria-label="Session views" className="flex w-max min-w-full gap-[3px] border-b border-border pb-2">

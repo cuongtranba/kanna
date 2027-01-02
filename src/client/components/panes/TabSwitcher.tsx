@@ -4,6 +4,7 @@ import { chatDotBgClass } from "#client/lib/chatStatusIndicator.ts"
 import { formatBindingKeys, getBindingsForAction, pickPlatformBinding } from "#client/lib/keybindings.ts"
 import { collectPaneBounds, collectPanes, type PaneBounds, type PaneLayout } from "#client/lib/paneTree/index.ts"
 import { isMacUserAgent } from "#client/lib/quickSwitcher.ts"
+import { SessionStatusGlyph } from "#client/app/project/SessionStatus.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { useTabSwitcherStore } from "#client/stores/tabSwitcherStore.ts"
 import type { KeybindingsSnapshot } from "#shared/types.ts"
@@ -166,11 +167,9 @@ function SwitcherOption({ row, index, active, current, paneBounds, onHighlight, 
       )}
     >
       <span aria-hidden className="flex size-4 items-center justify-center">
-        {indicator ? (
-          <span className={cn("size-2 rounded-full", chatDotBgClass(indicator.tone))} />
-        ) : (
-          <Icon className="size-3.5 text-muted-foreground" />
-        )}
+        {indicator?.liveStatus ? <SessionStatusGlyph status={indicator.liveStatus} className="size-3.5" /> : null}
+        {indicator && !indicator.liveStatus ? <span className={cn("size-2 rounded-full", chatDotBgClass(indicator.tone))} /> : null}
+        {indicator ? null : <Icon className="size-3.5 text-muted-foreground" />}
       </span>
       <span
         className={cn(

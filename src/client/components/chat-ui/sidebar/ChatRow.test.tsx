@@ -67,6 +67,26 @@ describe("ChatRow", () => {
     expect(render()).not.toContain('aria-label="Pinned"')
   })
 
+  test("a pinned chat that is running shows the running icon instead of the pin", () => {
+    const html = renderToStaticMarkup(
+      <ChatRow
+        chat={{ ...baseChat, status: "running", pinnedAt: 5_000 }}
+        activeChatId={null}
+        nowMs={60_000}
+        onSelectChat={() => undefined}
+        onRenameChat={async () => undefined}
+        onOpenInFinder={async () => undefined}
+        onForkChat={async () => undefined}
+        onArchiveChat={async () => undefined}
+        onTogglePin={async () => undefined}
+        onDeleteChat={async () => undefined}
+      />
+    )
+
+    expect(html).toContain(RUN_ICON)
+    expect(html).toContain('aria-label="Pinned, Running"')
+  })
+
   test("falls back to the chat creation time for the age label", () => {
     const html = renderToStaticMarkup(
       <ChatRow

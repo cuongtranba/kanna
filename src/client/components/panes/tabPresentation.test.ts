@@ -67,7 +67,7 @@ describe("describeTab", () => {
     const running = describeTab(target, {
       chatStatuses: { c1: { status: "running", unread: false } },
     })
-    expect(running.indicator).toEqual({ tone: "warning", label: "Running" })
+    expect(running.indicator).toEqual({ tone: "warning", label: "Running", liveStatus: "running" })
 
     const waiting = describeTab(target, {
       chatStatuses: { c1: { status: "waiting_for_user", unread: false } },

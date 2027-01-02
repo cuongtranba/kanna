@@ -22,22 +22,12 @@ export function statusMotionClass(status: KannaStatus): string {
   switch (status) {
     case "starting":
     case "running": return "motion-safe:animate-kanna-working"
-    case "waiting_for_user": return "motion-safe:animate-kanna-heartbeat"
+    case "waiting_for_user": return "motion-safe:animate-kanna-attention"
     case "idle":
     case "failed": return ""
   }
 }
 
-export function statusTone(status: KannaStatus): StatusTone {
-  switch (status) {
-    case "running": return "active"
-    case "waiting_for_user": return "attention"
-    case "failed": return "destructive"
-    case "idle":
-    case "starting":
-    default: return "muted"
-  }
-}
 
 export function statusToneClass(tone: StatusTone): string {
   switch (tone) {

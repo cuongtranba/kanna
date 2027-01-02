@@ -29,18 +29,18 @@ describe("chatStatusIndicator", () => {
   })
 
   test("an idle chat with a reported problem needs the user, and a live status still wins", () => {
-    expect(chatStatusIndicator({ status: "idle", unread: true, hasProblem: true })).toEqual({ tone: "warning", label: "Needs you" })
+    expect(chatStatusIndicator({ status: "idle", unread: true, hasProblem: true })).toEqual({ tone: "warning", label: "Needs you", liveStatus: "waiting_for_user" })
     expect(chatStatusIndicator({ status: "failed", unread: true, hasProblem: true })?.tone).toBe("destructive")
   })
 
   test("an idle chat with a running background agent gets a warning indicator labelled with the agent count", () => {
     const activity = { ...EMPTY_CHAT_ACTIVITY, agents: 1 }
-    expect(chatStatusIndicator({ status: "idle", unread: false, activity })).toEqual({ tone: "warning", label: "1 agent" })
+    expect(chatStatusIndicator({ status: "idle", unread: false, activity })).toEqual({ tone: "warning", label: "1 agent", liveStatus: "running" })
   })
 
   test("background work beats unread, and a live status beats background work", () => {
     const activity = { ...EMPTY_CHAT_ACTIVITY, agents: 2, backgroundTasks: 1 }
-    expect(chatStatusIndicator({ status: "idle", unread: true, activity })).toEqual({ tone: "warning", label: "2 agents, 1 task" })
+    expect(chatStatusIndicator({ status: "idle", unread: true, activity })).toEqual({ tone: "warning", label: "2 agents, 1 task", liveStatus: "running" })
     expect(chatStatusIndicator({ status: "waiting_for_user", unread: false, activity })?.tone).toBe("info")
     expect(chatStatusIndicator({ status: "failed", unread: false, activity })?.tone).toBe("destructive")
   })

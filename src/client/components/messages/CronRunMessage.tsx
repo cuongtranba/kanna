@@ -45,7 +45,7 @@ export function CronRunMessage({ message, cronJobs }: Props) {
 }
 
 export function CronRunStatusPill({ status }: { status: CronRunStatus }) {
-  return <StateMarkLabel tone={cronRunTone(status)} label={cronRunLabel(status)} />
+  return <StateMarkLabel tone={cronRunTone(status)} label={cronRunLabel(status)} working={status === "running"} />
 }
 
 export function CronPausedPill() {

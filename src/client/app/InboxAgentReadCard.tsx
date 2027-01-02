@@ -13,7 +13,7 @@ export function InboxAgentReadCard({ thread }: { thread: InboxThread }) {
 
 function AgentRead({ thread }: { thread: InboxThread }) {
   if (isAgentReading(thread)) {
-    return <StateMarkLabel tone="active" label="Agent is reading…" />
+    return <StateMarkLabel tone="active" label="Agent is reading…" working />
   }
   if (thread.report === undefined) {
     return <p className="text-sm text-muted-foreground">The agent has not read this yet.</p>

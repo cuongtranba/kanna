@@ -3,9 +3,9 @@ import type { ChatStateTimings, KannaStatus } from "#shared/types.ts"
 import { Button } from "#client/components/ui/button.tsx"
 import { Popover, PopoverAnchor, PopoverContent } from "#client/components/ui/popover.tsx"
 import { Reduction } from "#client/components/ui/reduction.tsx"
-import { StateMark } from "#client/components/ui/state-mark.tsx"
+import { SessionStatusGlyph } from "#client/app/project/SessionStatus.tsx"
 import { formatCompactDuration, formatLiveDuration } from "#client/lib/formatDuration.ts"
-import { statusLabel, statusTone, statusToneClass } from "#client/lib/statusLabel.ts"
+import { statusLabel } from "#client/lib/statusLabel.ts"
 
 const EMPTY_DURATIONS: readonly number[] = []
 
@@ -47,11 +47,10 @@ function ActivityRow({ label, children }: { label: string; children: ReactNode }
 
 function SessionActivityDetails({ timings, status, durationsMs }: { timings: ChatStateTimings; status: KannaStatus; durationsMs: readonly number[] }) {
   const live = status === "running"
-  const tone = statusTone(status)
   return (
     <div className="space-y-3 text-13 leading-[1.45]">
       <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-        <StateMark tone={tone} className={statusToneClass(tone)} />
+        <SessionStatusGlyph status={status} />
         <span className="min-w-0 truncate tabular-nums">
           {statusLabel(status)} for {formatCompactDuration(timings.derivedAtMs - timings.stateEnteredAt)}
         </span>
@@ -90,7 +89,6 @@ export function NavbarSessionStatus({ timings, status, turnDurationsMs, open, on
   const virtualRef = useMemo(() => ({
     current: { getBoundingClientRect: () => (triggerRef.current ?? restingAnchor.current)?.getBoundingClientRect() ?? new DOMRect() },
   }), [restingAnchor])
-  const tone = statusTone(status)
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -107,8 +105,8 @@ export function NavbarSessionStatus({ timings, status, turnDurationsMs, open, on
           className="h-8 min-w-0 shrink-0 gap-2 px-[7px] text-header-text"
         >
           <span className="flex shrink-0 items-center gap-1.5">
-            <StateMark tone={tone} className={statusToneClass(tone)} />
-            <span className="shrink-0 whitespace-nowrap text-13 text-status-text max-[23.5rem]:sr-only">{statusLabel(status)}</span>
+            <SessionStatusGlyph status={status} />
+            <span className="shrink-0 whitespace-nowrap text-13 text-status-text max-[30rem]:sr-only">{statusLabel(status)}</span>
           </span>
           {isTimed(status) ? (
             <span className="hidden shrink-0 text-13 tabular-nums text-muted-foreground @md:inline">
