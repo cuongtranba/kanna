@@ -19,6 +19,8 @@
 /rules/ @cuongtranba
 /rule-tests/ @cuongtranba
 /scripts/check-*.ts @cuongtranba
+/e2e/render-contracts.pw.ts @cuongtranba
+/e2e/react-render-probe.ts @cuongtranba
 /lint.config.ts @cuongtranba
 /sgconfig.yml @cuongtranba
 /.gitleaks.toml @cuongtranba

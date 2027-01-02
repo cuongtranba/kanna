@@ -3,7 +3,7 @@ import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
 import { BACKGROUND_MARK, STREAM_MARK, fixtureAgentProgressTicks } from "#e2e/fixture-agent/index.ts"
 import { fixtureSessions, seedWorkspace } from "#e2e/workspace-fixture.ts"
 import { wsCommand } from "#e2e/ws-command.ts"
-import { commitCount, installRenderProbe, paneCounts, watchPane } from "#e2e/react-render-probe.ts"
+import { installRenderProbe, renderCounts, watchRegions } from "#e2e/react-render-probe.ts"
 
 let boot: KannaBoot | undefined
 const chatIds: string[] = []
@@ -79,18 +79,17 @@ test("a session streaming in one pane neither renders nor writes the idle sessio
   await page.keyboard.press("Enter")
   await expect(ownerInput).toHaveText("")
   await expect(ownerPane.getByText(/Fixture progress \d+/).last()).toBeVisible({ timeout: 15_000 })
-  await watchPane(page, `[data-pane-id="${bystanderId}"]`)
-  const commitsBefore = await commitCount(page)
+  await watchRegions(page, { bystander: `[data-pane-id="${bystanderId}"]` })
   const ticks = await fixtureAgentProgressTicks(boot.kannaHome)
   await expect.poll(() => fixtureAgentProgressTicks(boot?.kannaHome ?? ""), { timeout: 15_000 }).toBeGreaterThan(ticks + 8)
   await expect(ownerPane.getByText(/Fixture progress \d+/).last()).toBeVisible()
-  expect(await commitCount(page)).toBeGreaterThan(commitsBefore + 8)
-  const duringStream = await paneCounts(page)
+  const duringStream = await renderCounts(page)
   test.info().annotations.push({ type: "bystander-during-stream", description: JSON.stringify(duringStream) })
-  expect({ renders: duringStream.renders, mutations: duringStream.mutations }).toEqual({ renders: 0, mutations: 0 })
+  expect(duringStream.commits).toBeGreaterThan(8)
+  expect(duringStream.regions.bystander).toEqual({ renders: 0, mutations: 0 })
 
   await bystanderPane.getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.insertText("x")
-  await expect.poll(async () => (await paneCounts(page)).renders).toBeGreaterThan(0)
-  await expect.poll(async () => (await paneCounts(page)).mutations).toBeGreaterThan(0)
+  await expect.poll(async () => (await renderCounts(page)).regions.bystander?.renders).toBeGreaterThan(0)
+  await expect.poll(async () => (await renderCounts(page)).regions.bystander?.mutations).toBeGreaterThan(0)
 })

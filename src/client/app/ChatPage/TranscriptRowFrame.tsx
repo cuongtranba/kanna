@@ -6,7 +6,7 @@ import type { ProviderCatalogEntry } from "#shared/types.ts"
 import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
 import { toolActionsLabel } from "#client/components/messages/CollapsedToolGroup.tsx"
 import { TRANSCRIPT_DISCLOSURE_CLASS } from "#client/components/messages/shared.tsx"
-import { useTranscriptActions } from "#client/app/transcriptActionsContext.tsx"
+import { useTranscriptRowActions } from "#client/app/transcriptActionsContext.tsx"
 import { DELEGATE_SUBAGENT_TOOL_NAME } from "#client/app/subagent-run-placement.ts"
 import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
 import { TRANSCRIPT_COLUMN_CLASS } from "#client/app/ChatPage/transcriptViewport.ts"
@@ -31,7 +31,7 @@ interface TranscriptRowFrameProps {
 }
 
 function ProvenanceDisclosure({ row, expanded, controls, tapRoomBelow }: { row: ResolvedTranscriptRow; expanded: boolean; controls: string; tapRoomBelow: boolean }) {
-  const onExpandedChange = useTranscriptActions().onToolGroupExpandedChange
+  const onExpandedChange = useTranscriptRowActions().onToolGroupExpandedChange
   const tool = provenanceToolOf(row)
   if (tool === null) return null
   return (

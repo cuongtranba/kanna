@@ -1,0 +1,154 @@
+id: no-fresh-selector-result
+snapshots:
+  const all = useChatStore((s) => Object.values(s.byId)):
+    labels:
+    - source: (s) => Object.values(s.byId)
+      style: primary
+      start: 25
+      end: 53
+    - source: Object.values
+      style: secondary
+      start: 32
+      end: 45
+    - source: Object.values(s.byId)
+      style: secondary
+      start: 32
+      end: 53
+    - source: useChatStore
+      style: secondary
+      start: 12
+      end: 24
+    - source: useChatStore((s) => Object.values(s.byId))
+      style: secondary
+      start: 12
+      end: 54
+    - source: ((s) => Object.values(s.byId))
+      style: secondary
+      start: 24
+      end: 54
+  const ids = useChatStore((s) => s.list.map((item) => item.id)):
+    labels:
+    - source: (s) => s.list.map((item) => item.id)
+      style: primary
+      start: 25
+      end: 61
+    - source: s.list.map
+      style: secondary
+      start: 32
+      end: 42
+    - source: s.list.map((item) => item.id)
+      style: secondary
+      start: 32
+      end: 61
+    - source: useChatStore
+      style: secondary
+      start: 12
+      end: 24
+    - source: useChatStore((s) => s.list.map((item) => item.id))
+      style: secondary
+      start: 12
+      end: 62
+    - source: ((s) => s.list.map((item) => item.id))
+      style: secondary
+      start: 24
+      end: 62
+  const keys = useChatTabStateStore((s) => Object.keys(s.byId)):
+    labels:
+    - source: (s) => Object.keys(s.byId)
+      style: primary
+      start: 34
+      end: 60
+    - source: Object.keys
+      style: secondary
+      start: 41
+      end: 52
+    - source: Object.keys(s.byId)
+      style: secondary
+      start: 41
+      end: 60
+    - source: useChatTabStateStore
+      style: secondary
+      start: 13
+      end: 33
+    - source: useChatTabStateStore((s) => Object.keys(s.byId))
+      style: secondary
+      start: 13
+      end: 61
+    - source: ((s) => Object.keys(s.byId))
+      style: secondary
+      start: 33
+      end: 61
+  const open = useChatStore((s) => s.list.filter(isOpen)):
+    labels:
+    - source: (s) => s.list.filter(isOpen)
+      style: primary
+      start: 26
+      end: 54
+    - source: s.list.filter
+      style: secondary
+      start: 33
+      end: 46
+    - source: s.list.filter(isOpen)
+      style: secondary
+      start: 33
+      end: 54
+    - source: useChatStore
+      style: secondary
+      start: 13
+      end: 25
+    - source: useChatStore((s) => s.list.filter(isOpen))
+      style: secondary
+      start: 13
+      end: 55
+    - source: ((s) => s.list.filter(isOpen))
+      style: secondary
+      start: 25
+      end: 55
+  "const pair = useChatStore((s) => ({ a: s.a, b: s.b }))":
+    labels:
+    - source: "(s) => ({ a: s.a, b: s.b })"
+      style: primary
+      start: 26
+      end: 53
+    - source: "{ a: s.a, b: s.b }"
+      style: secondary
+      start: 34
+      end: 52
+    - source: "({ a: s.a, b: s.b })"
+      style: secondary
+      start: 33
+      end: 53
+    - source: useChatStore
+      style: secondary
+      start: 13
+      end: 25
+    - source: "useChatStore((s) => ({ a: s.a, b: s.b }))"
+      style: secondary
+      start: 13
+      end: 54
+    - source: "((s) => ({ a: s.a, b: s.b }))"
+      style: secondary
+      start: 25
+      end: 54
+  "const pair = useChatStore((s) => [s.a, s.b])":
+    labels:
+    - source: (s) => [s.a, s.b]
+      style: primary
+      start: 26
+      end: 43
+    - source: "[s.a, s.b]"
+      style: secondary
+      start: 33
+      end: 43
+    - source: useChatStore
+      style: secondary
+      start: 13
+      end: 25
+    - source: useChatStore((s) => [s.a, s.b])
+      style: secondary
+      start: 13
+      end: 44
+    - source: ((s) => [s.a, s.b])
+      style: secondary
+      start: 25
+      end: 44

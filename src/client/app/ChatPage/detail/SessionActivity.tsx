@@ -1,3 +1,5 @@
+import { useShallow } from "zustand/react/shallow"
+import type { KannaState } from "#client/app/useKannaState.ts"
 import { useId, useMemo } from "react"
 import { ChevronRight } from "lucide-react"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
@@ -8,7 +10,7 @@ import { toolTitle } from "#client/lib/toolPresentation.ts"
 import { cn } from "#client/lib/utils.ts"
 import { SessionStatus } from "#client/app/project/SessionStatus.tsx"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
-import { useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
+import { useChatTabStateStore } from "#client/app/ChatPage/ChatTabRoot.tsx"
 import { TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
 import { WaitingForDecision } from "#client/app/ChatPage/detail/WaitingForDecision.tsx"
 
@@ -42,8 +44,21 @@ function RowDisclosure({ label, expanded, controls, onToggle }: { readonly label
   )
 }
 
+const selectActivityState = (state: KannaState) => ({
+  activeProjectId: state.activeProjectId,
+  activeChatId: state.activeChatId,
+  runtime: state.runtime,
+  socket: state.socket,
+  messages: state.messages,
+  sidebarData: state.sidebarData,
+  availableProviders: state.availableProviders,
+  chatDiffSnapshot: state.chatDiffSnapshot,
+  subagentRuns: state.chatSnapshot?.subagentRuns,
+  queuedMessages: state.queuedMessages,
+})
+
 export function SessionActivity({ onOpenRequest }: { readonly onOpenRequest: () => void }) {
-  const state = useChatTabState()
+  const state = useChatTabStateStore(useShallow(selectActivityState))
   const projectId = state.activeProjectId
   const chatId = state.activeChatId
   const runtime = state.runtime
@@ -68,7 +83,7 @@ export function SessionActivity({ onOpenRequest }: { readonly onOpenRequest: () 
   const snapshot = state.chatDiffSnapshot
   const changes = snapshot?.status === "ready" ? changedFilesLine(snapshot.files.length) : null
   const agentLine = [assistant, changes].filter((part) => part !== null).join(" · ")
-  const subagentRuns = state.chatSnapshot?.subagentRuns ?? NO_RUNS
+  const subagentRuns = state.subagentRuns ?? NO_RUNS
   const workLabel = [
     counted(state.queuedMessages.length, "queued message", "queued messages"),
     counted(runtime.backgroundTasks.length, "background task", "background tasks"),

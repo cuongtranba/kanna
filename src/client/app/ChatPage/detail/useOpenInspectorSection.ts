@@ -4,7 +4,7 @@ import type { InspectorReviewHandler } from "#client/components/inspector/review
 import { checkoutOwnerKey } from "#client/lib/checkoutOwner.ts"
 import { useInspectorStore } from "#client/stores/inspectorStore.ts"
 import { useRightSidebarStore } from "#client/stores/rightSidebarStore.ts"
-import { useActivateChatTabPane, useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
+import { useActivateChatTabPane, useChatTabStateStore } from "#client/app/ChatPage/ChatTabRoot.tsx"
 
 function useRevealInspector(): ((projectId: string) => void) {
   const show = useRightSidebarStore((store) => store.show)
@@ -18,9 +18,8 @@ function useRevealInspector(): ((projectId: string) => void) {
 }
 
 export function useOpenInspectorSection(): (section: InspectorSection) => void {
-  const state = useChatTabState()
-  const projectId = state.activeProjectId
-  const checkoutPath = state.runtime?.localPath ?? null
+  const projectId = useChatTabStateStore((state) => state.activeProjectId)
+  const checkoutPath = useChatTabStateStore((state) => state.runtime?.localPath ?? null)
   const ownerKey = useMemo(() => (projectId && checkoutPath ? checkoutOwnerKey(projectId, checkoutPath) : null), [checkoutPath, projectId])
   const setViewMode = useRightSidebarStore((store) => store.setViewMode)
   const setSection = useInspectorStore((store) => store.setSection)
@@ -34,9 +33,8 @@ export function useOpenInspectorSection(): (section: InspectorSection) => void {
 }
 
 export function useOpenInspectorReview(): InspectorReviewHandler | null {
-  const state = useChatTabState()
-  const projectId = state.activeProjectId
-  const chatId = state.activeChatId
+  const projectId = useChatTabStateStore((state) => state.activeProjectId)
+  const chatId = useChatTabStateStore((state) => state.activeChatId)
   const openReview = useInspectorStore((store) => store.openReview)
   const reveal = useRevealInspector()
   const handler = useCallback<InspectorReviewHandler>((review) => {

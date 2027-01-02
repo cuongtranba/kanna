@@ -1,0 +1,50 @@
+name: Render contracts
+
+# The one browser spec that gates a pull request. It counts React renders and
+# DOM writes per region on the production bundle, so a change that makes the
+# sidebar, the chat header or earlier messages follow every keystroke or every
+# streamed entry fails here instead of reaching main. No retry: every contract
+# is either zero or a pinned count that reproduces exactly.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  render-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KANNA_OTEL: disabled
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run build:client
+
+      - run: bunx playwright install chrome --with-deps
+
+      - name: Render contracts
+        run: bunx playwright test -c e2e/playwright.config.ts --reporter=list,github e2e/render-contracts.pw.ts
+
+      - name: Upload failure contexts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: render-contract-failures
+          path: e2e/.output/test-results
+          retention-days: 7

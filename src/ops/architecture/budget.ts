@@ -134,6 +134,15 @@ export const PATTERN_BUDGETS: readonly PatternBudget[] = [
       "types.ts re-exports eight modules wholesale, giving 227 importers a dependency on 306 declarations to use two or three. Extraction moved the code out but preserved the fan-in, so nothing in the import graph says which part of the domain a module touches.",
   },
   {
+    id: "react-lint-suppressions",
+    include: ["src/client/"],
+    pattern: "(?:oxlint|eslint)-disable(?:-next-line|-line)? +react",
+    max: 20,
+    issue: 2003,
+    rationale:
+      "A disable directive for a react or react-hooks rule. The no-comments gate lets a tool directive through when it gives a reason, so an agent that trips set-state-in-effect, refs, purity or exhaustive-deps can exempt its own line and every gate stays green. Fix the code the rule points at; an effect that derives state becomes a value computed during render, and a ref read during render becomes state or a store selector. The twenty that exist predate the pin.",
+  },
+  {
     id: "raw-keydown-listeners",
     include: ["src/client/"],
     pattern: 'add(?:Window|WindowCapture)Listener\\("keydown"',
@@ -226,6 +235,13 @@ export const TEST_PATTERN_BUDGETS: readonly PatternBudget[] = [
 
 export const COUNT_BUDGETS: readonly CountBudget[] = [
   {
+    id: "store-writing-effects",
+    max: 65,
+    issue: 2003,
+    rationale:
+      "Effect bodies under src/client that write a store or call a setter synchronously, counted by the ast-grep rule in src/ops/architecture/store-writing-effects.yml. useState is banned, so derived state and chained updates are written as an effect that calls a store action, which no React lint rule recognises: each one costs a second render after every change of its dependencies and can show a stale value first. Compute the value during render or in a selector, or move the write into the event or store action that caused the change. A write inside a subscription callback is not counted.",
+  },
+  {
     id: "leaked-protocol-literals",
     max: 12,
     issue: 1379,
@@ -234,10 +250,10 @@ export const COUNT_BUDGETS: readonly CountBudget[] = [
   },
   {
     id: "code-clones",
-    max: 47,
+    max: 44,
     issue: 1379,
     rationale:
-      "Maximal runs of duplicated 8-line windows (whitespace-normalized, structural lines skipped) across production modules. A copied block is a rule with several owners: a fix lands in one copy and the others drift. Give the rule one home and call it.",
+      "Maximal runs of duplicated 8-line windows (whitespace-normalized, structural lines skipped) across production modules. A copied block is a rule with several owners: a fix lands in one copy and the others drift. Give the rule one home and call it. Lowered 47 → 44 when the transcript row's action list got one owner in transcriptActionsContext.tsx and the chat header's wiring moved out of ChatTabContent.",
   },
 ]
 

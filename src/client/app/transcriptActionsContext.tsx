@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react"
+import { createContext, useContext, useMemo, type ReactNode } from "react"
 import type { AskUserQuestionItem, AskUserQuestionAnswerMap, AutoContinueSchedule, QueuedChatMessage, ChatBackgroundTask } from "#shared/types.ts"
 import type { CronJobSnapshot } from "#shared/cron/types.ts"
 import type { ToolRequestDecision } from "#shared/permission-policy.ts"
@@ -92,8 +92,63 @@ export const DEFAULT_TRANSCRIPT_ACTIONS: TranscriptActionsContextValue = {
 
 export const TranscriptActionsContext = createContext<TranscriptActionsContextValue>(DEFAULT_TRANSCRIPT_ACTIONS)
 
+export type TranscriptRowActions = Pick<
+  TranscriptActionsContextValue,
+  | "onAskUserQuestionSubmit"
+  | "onExitPlanModeConfirm"
+  | "onToolRequestAnswer"
+  | "schedules"
+  | "cronJobs"
+  | "onAutoContinueAccept"
+  | "onAutoContinueReschedule"
+  | "onAutoContinueCancel"
+  | "onRetryFailedTurn"
+  | "onViewChanges"
+  | "onCronRemove"
+  | "chatId"
+  | "onToolGroupExpandedChange"
+>
+
+function useRowActionsOf(value: TranscriptActionsContextValue): TranscriptRowActions {
+  return useMemo(() => ({
+    onAskUserQuestionSubmit: value.onAskUserQuestionSubmit,
+    onExitPlanModeConfirm: value.onExitPlanModeConfirm,
+    onToolRequestAnswer: value.onToolRequestAnswer,
+    schedules: value.schedules,
+    cronJobs: value.cronJobs,
+    onAutoContinueAccept: value.onAutoContinueAccept,
+    onAutoContinueReschedule: value.onAutoContinueReschedule,
+    onAutoContinueCancel: value.onAutoContinueCancel,
+    onRetryFailedTurn: value.onRetryFailedTurn,
+    onViewChanges: value.onViewChanges,
+    onCronRemove: value.onCronRemove,
+    chatId: value.chatId,
+    onToolGroupExpandedChange: value.onToolGroupExpandedChange,
+  }), [
+    value.onAskUserQuestionSubmit,
+    value.onExitPlanModeConfirm,
+    value.onToolRequestAnswer,
+    value.schedules,
+    value.cronJobs,
+    value.onAutoContinueAccept,
+    value.onAutoContinueReschedule,
+    value.onAutoContinueCancel,
+    value.onRetryFailedTurn,
+    value.onViewChanges,
+    value.onCronRemove,
+    value.chatId,
+    value.onToolGroupExpandedChange,
+  ])
+}
+
+const TranscriptRowActionsContext = createContext<TranscriptRowActions>(DEFAULT_TRANSCRIPT_ACTIONS)
+
 export function useTranscriptActions(): TranscriptActionsContextValue {
   return useContext(TranscriptActionsContext)
+}
+
+export function useTranscriptRowActions(): TranscriptRowActions {
+  return useContext(TranscriptRowActionsContext)
 }
 
 export function TranscriptActionsProvider({
@@ -103,5 +158,10 @@ export function TranscriptActionsProvider({
   value: TranscriptActionsContextValue
   children: ReactNode
 }) {
-  return <TranscriptActionsContext.Provider value={value}>{children}</TranscriptActionsContext.Provider>
+  const rowActions = useRowActionsOf(value)
+  return (
+    <TranscriptActionsContext.Provider value={value}>
+      <TranscriptRowActionsContext.Provider value={rowActions}>{children}</TranscriptRowActionsContext.Provider>
+    </TranscriptActionsContext.Provider>
+  )
 }

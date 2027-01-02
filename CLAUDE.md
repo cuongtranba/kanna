@@ -20,7 +20,8 @@ bun run check:arch     # architecture and test-style ratchets
 ```
 
 CI also runs the full unit suite, the visual comparison (`test:visual`, pull requests only),
-the full Playwright suite (after a merge to `main`, blocking nothing), `lint:usestate` (ast-grep),
+the full Playwright suite (after a merge to `main`, blocking nothing), the render contracts
+(`e2e/render-contracts.pw.ts`, every pull request), `lint:usestate` (ast-grep),
 `lint:limits`, `check:commits`, the server and beacon builds (`verify:server`,
 `verify:beacon`), gitleaks and semgrep. Locally run only the test files and browser specs
 your change can break (`kanna-test`), then push. Local only: `bunx ast-grep test` (rule
@@ -91,7 +92,8 @@ string. The rules every change follows:
   `backdrop-blur`, no native `title`. Semantic colour is a fill; text uses `-text` tokens.
   Data text in a flex row truncates, breaks or holds (`shrink-0`) so the row never
   overlaps when narrow (`bun run lint:flex-overflow`).
-- **React:** selectors and hook arguments are reference-stable; state transitions are
+- **React:** selectors and hook arguments are reference-stable; a chat tab component reads
+  its slice with `useChatTabStateStore(selector)`; state transitions are
   named store actions, not JSX logic; every client side effect runs through
   `runPendingAction` and renders its pending state (`kanna-react-style`).
 - **Tests:** import from `"vite-plus/test"`, never `bun:test`; use `import.meta.dirname`,

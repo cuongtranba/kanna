@@ -1,0 +1,74 @@
+id: no-react-hook-alias
+snapshots:
+  export * from "react":
+    labels:
+    - source: export * from "react"
+      style: primary
+      start: 0
+      end: 21
+    - source: "\"react\""
+      style: secondary
+      start: 14
+      end: 21
+  "export { useEffect as useFx, useState as useSt } from \"react\"":
+    labels:
+    - source: export { useEffect as useFx, useState as useSt } from "react"
+      style: primary
+      start: 0
+      end: 61
+    - source: "\"react\""
+      style: secondary
+      start: 54
+      end: 61
+  "export { useEffect } from \"react\"":
+    labels:
+    - source: export { useEffect } from "react"
+      style: primary
+      start: 0
+      end: 33
+    - source: "\"react\""
+      style: secondary
+      start: 26
+      end: 33
+  import * as R from "react":
+    labels:
+    - source: "* as R"
+      style: primary
+      start: 7
+      end: 13
+    - source: "\"react\""
+      style: secondary
+      start: 19
+      end: 26
+    - source: import * as R from "react"
+      style: secondary
+      start: 0
+      end: 26
+  "import { useEffect as run } from \"react\"":
+    labels:
+    - source: useEffect as run
+      style: primary
+      start: 9
+      end: 25
+    - source: "\"react\""
+      style: secondary
+      start: 33
+      end: 40
+    - source: import { useEffect as run } from "react"
+      style: secondary
+      start: 0
+      end: 40
+  "import { useMemo, useLayoutEffect as layout } from \"react\"":
+    labels:
+    - source: useLayoutEffect as layout
+      style: primary
+      start: 18
+      end: 43
+    - source: "\"react\""
+      style: secondary
+      start: 51
+      end: 58
+    - source: import { useMemo, useLayoutEffect as layout } from "react"
+      style: secondary
+      start: 0
+      end: 58

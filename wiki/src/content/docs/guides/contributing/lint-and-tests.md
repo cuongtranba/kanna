@@ -127,8 +127,65 @@ useStore((state) => state.list ?? EMPTY)
 useStore(useShallow((state) => state.list ?? []))
 ```
 
+A selector that builds its result is the same defect: `.filter()`, `.map()`,
+`Object.values()` or an object or array literal returns a new reference on every
+read. `lint:usestate` rejects it unless the selector is wrapped in `useShallow`.
+
 Components with effects that write stores should be covered by
 `renderForLoopCheck` in `src/client/lib/testing/`.
+
+## React render gates
+
+These stop a change from adding a render loop or a needless re-render. None of
+them bans `useEffect`, an inline callback, or a missing `useMemo`.
+
+| Gate | Where | What it rejects |
+| --- | --- | --- |
+| Four Oxlint rules | `bun run lint` | `setState` during render, state derived in an effect, a context value built inline, a component defined during render |
+| `no-fresh-selector-result` | `bun run lint:usestate` | A store selector that builds a new array or object |
+| `no-react-hook-alias` | `bun run lint:usestate` | A React hook imported under another name, a namespace import not called `React`, a re-export from `react` |
+| `react-lint-suppressions` | `bun run check:arch` | A new `oxlint-disable` or `eslint-disable` for a React rule under `src/client` |
+| `store-writing-effects` | `bun run check:arch` | A new effect whose body writes a store or calls a setter |
+| Render contracts | `e2e/render-contracts.pw.ts`, on every pull request | A region that renders when it should not |
+
+The two `check:arch` gates are ratchets: the count may fall, and the pin is
+lowered in the same pull request, but it never rises.
+
+### Reading one slice of the chat tab state
+
+`useChatTabStateStore(selector)` gives a component inside a chat tab the part of
+the tab's state it needs, and the component renders only when that part changes:
+
+```ts
+const status = useChatTabStateStore((state) => state.runtime?.status)
+const header = useChatTabStateStore(useShallow(selectHeaderState))
+```
+
+Select the narrowest value. A component that selects `messages` renders on every
+entry, which is right for the transcript and wrong for the header.
+
+### Render contracts
+
+The spec drives the production bundle and counts, per region, the component
+renders React committed and the DOM writes a `MutationObserver` saw
+(`e2e/react-render-probe.ts`). It asserts:
+
+- Typing in the composer, a streamed entry, a reply typing out live and scrolling
+  leave the sidebar, the chat header and earlier messages at 0 renders and 0 DOM
+  writes.
+- Another session's stream renders nothing in the open session.
+- An idle session and a click that does nothing write no DOM.
+- The composer per 20 keystrokes and a switch between two sessions stay at or
+  under a pinned render count. Lower the pin when a change reduces it.
+
+Each sidebar assertion takes the quieter of two consecutive windows, because the
+sidebar's 30-second clock can land in one of them. Run it before pushing a change
+to `src/client`:
+
+```bash
+bun run build:client
+bunx playwright test -c e2e/playwright.config.ts --reporter=line render-contracts
+```
 
 ## Every React root a test mounts must be unmounted
 
@@ -159,7 +216,8 @@ A hung credential prompt otherwise eats the whole test timeout.
 
 The `E2E` workflow runs every Playwright spec in `e2e/` against real Chrome after each merge to
 `main`, in six shards with one retry. It does not run on pull requests and blocks neither a merge
-nor a release; a red run means `main` needs a fix. So before you push a UI change, build the client and name the specs your change can break:
+nor a release; the one exception is `e2e/render-contracts.pw.ts`, which the `Render contracts`
+workflow runs on every pull request with no retry. For the rest, a red run means `main` needs a fix. So before you push a UI change, build the client and name the specs your change can break:
 
 ```bash
 bun run build:client

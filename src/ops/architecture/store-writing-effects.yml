@@ -1,7 +1,7 @@
-id: poc-effect-writes-store
+id: store-writing-effect
 language: tsx
-severity: warning
-message: Effect body writes a store synchronously
+severity: hint
+message: An effect body writes a store or calls a state setter synchronously.
 rule:
   kind: call_expression
   any:
