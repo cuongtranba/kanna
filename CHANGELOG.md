@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.164.2](https://github.com/cuongtranba/kanna/compare/v1.164.1...v1.164.2) (2027-01-02)
+
+
+### Performance Improvements
+
+* **chat:** keep the composer and chat header still while a reply streams ([#2007](https://github.com/cuongtranba/kanna/issues/2007)) ([b6dcb52](https://github.com/cuongtranba/kanna/commit/b6dcb5270f8ad8499914abc9219a4d005da590c6)), refs [#2003](https://github.com/cuongtranba/kanna/issues/2003)
+
 ## [1.164.1](https://github.com/cuongtranba/kanna/compare/v1.164.0...v1.164.1) (2027-01-02)
 
 
