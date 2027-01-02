@@ -1,0 +1,31 @@
+id: poc-fresh-derived-selector
+language: tsx
+severity: warning
+message: Store selector returns a freshly built array or object
+rule:
+  all:
+    - any:
+        - kind: arrow_function
+        - kind: function_expression
+    - any:
+        - has:
+            field: body
+            kind: parenthesized_expression
+            has:
+              kind: object
+        - has:
+            field: body
+            kind: array
+        - has:
+            field: body
+            kind: call_expression
+            has:
+              field: function
+              regex: '(\.(filter|map|slice|sort|toSorted|concat|flatMap|flat|reverse|toReversed)|^Object\.(values|keys|entries|fromEntries)|^Array\.from)$'
+    - inside:
+        kind: arguments
+        inside:
+          kind: call_expression
+          has:
+            field: function
+            regex: '^use[A-Za-z0-9_]*Store$'

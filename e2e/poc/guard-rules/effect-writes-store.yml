@@ -1,0 +1,36 @@
+id: poc-effect-writes-store
+language: tsx
+severity: warning
+message: Effect body writes a store synchronously
+rule:
+  kind: call_expression
+  any:
+    - has:
+        field: function
+        kind: identifier
+        regex: '^(set|toggle|clear|reset|open|close|select|begin|finish|mark|dismiss|apply)[A-Z]'
+    - has:
+        field: function
+        kind: member_expression
+        has:
+          field: object
+          kind: call_expression
+          regex: '^use[A-Za-z0-9]*Store\.getState\(\)$'
+  inside:
+    stopBy:
+      any:
+        - kind: arrow_function
+        - kind: function_expression
+        - kind: function_declaration
+    kind: statement_block
+    inside:
+      any:
+        - kind: arrow_function
+        - kind: function_expression
+      inside:
+        kind: arguments
+        inside:
+          kind: call_expression
+          has:
+            field: function
+            regex: '^(React\.)?(useEffect|useLayoutEffect)$'

@@ -1,0 +1,49 @@
+{
+ "plugins": [
+  "react",
+  "react-perf",
+  "typescript"
+ ],
+ "categories": {
+  "correctness": "off"
+ },
+ "rules": {
+  "react/set-state-in-render": "warn",
+  "react/set-state-in-effect": "warn",
+  "react/no-deriving-state-in-effects": "warn",
+  "react/jsx-no-constructed-context-values": "warn",
+  "react/no-unstable-nested-components": "warn",
+  "react/no-array-index-key": "warn",
+  "react/static-components": "warn",
+  "react/refs": "warn",
+  "react/purity": "warn",
+  "react/immutability": "warn",
+  "react/globals": "warn",
+  "react/preserve-manual-memoization": "warn",
+  "react/exhaustive-deps": "warn",
+  "react/use-memo": "warn",
+  "react/void-use-memo": "warn",
+  "react/incompatible-library": "warn",
+  "react/error-boundaries": "warn",
+  "react/no-object-type-as-default-prop": "warn",
+  "react/rules-of-hooks": "warn",
+  "react/hooks": "warn",
+  "react/memo-dependencies": "warn",
+  "react/exhaustive-effect-dependencies": "warn",
+  "react/unsupported-syntax": "warn",
+  "react/todo": "warn",
+  "react/invariant": "warn",
+  "react/syntax": "warn",
+  "react/rule-suppression": "warn",
+  "react/jsx-key": "warn",
+  "react-perf/jsx-no-new-object-as-prop": "warn",
+  "react-perf/jsx-no-new-array-as-prop": "warn",
+  "react-perf/jsx-no-new-function-as-prop": "warn",
+  "react-perf/jsx-no-jsx-as-prop": "warn"
+ },
+ "ignorePatterns": [
+  "**/*.test.ts",
+  "**/*.test.tsx",
+  "**/testing/**"
+ ]
+}
