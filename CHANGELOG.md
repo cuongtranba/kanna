@@ -8,6 +8,13 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.164.1](https://github.com/cuongtranba/kanna/compare/v1.164.0...v1.164.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **inspector:** wrap long lines when reviewing a file ([#2005](https://github.com/cuongtranba/kanna/issues/2005)) ([e9761f2](https://github.com/cuongtranba/kanna/commit/e9761f2d185399642b7810f9669d399a7402c549))
+
 ## [1.164.0](https://github.com/cuongtranba/kanna/compare/v1.163.3...v1.164.0) (2027-01-02)
 
 
