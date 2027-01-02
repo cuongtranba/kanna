@@ -1,6 +1,10 @@
 import type { KannaStatus } from "#shared/types.ts"
 import type { WorkflowStatus } from "#shared/workflow-types.ts"
 import type { CronRunStatus } from "#shared/cron/types.ts"
+import { NOTIFICATIONS } from "#shared/notifications.ts"
+import type { StatusTone } from "#shared/status-tone.ts"
+
+export type { StatusTone } from "#shared/status-tone.ts"
 
 export const IN_LINE_LABEL = "Waiting"
 
@@ -9,8 +13,8 @@ export function statusLabel(status: KannaStatus): string {
     case "idle": return "Idle"
     case "starting": return "Starting"
     case "running": return "Running"
-    case "waiting_for_user": return "Needs you"
-    case "failed": return "Failed"
+    case "waiting_for_user":
+    case "failed": return NOTIFICATIONS[status].label
   }
 }
 
@@ -24,7 +28,6 @@ export function statusMotionClass(status: KannaStatus): string {
   }
 }
 
-export type StatusTone = "muted" | "active" | "attention" | "destructive"
 
 export function statusToneClass(tone: StatusTone): string {
   switch (tone) {

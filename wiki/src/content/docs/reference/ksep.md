@@ -105,7 +105,7 @@ route out:
 | Container | Networks | Holds | Role |
 | --- | --- | --- | --- |
 | `ksep-kanna` | internal only | Kanna 1.119.0 (self-update off), user `ksep` (uid 1500), a clone of this repository, the Claude token labelled `me` | runs the cron jobs |
-| `ksep-egress` | internal and outside | an allowlist proxy (Anthropic, GitHub, npm and a short list of documentation and discussion sites) | the only way out of `ksep-kanna`; also forwards the UI to `127.0.0.1:3399` on the Mac |
+| `ksep-egress` | internal and outside | an allowlist proxy (Anthropic, GitHub, npm and a short list of documentation and discussion sites) and a two-path forward to the owner's `mcp-reddit` server | the only way out of `ksep-kanna`; also forwards the UI to `127.0.0.1:3399` on the Mac |
 | `ksep-tokens` | internal and outside | the private keys of the two KSEP GitHub apps | hands `ksep-kanna` one-hour installation tokens for `cuongtranba/kanna` only |
 
 `ksep-kanna` has no host mounts, no Docker socket, no `~/.ssh`, no owner `gh`
@@ -121,6 +121,21 @@ login, no keychain and no claude.ai connectors
 | Research token creating a branch | refused (403) |
 | Claude CLI with the `me` token | reaches Anthropic; quota resets 04:00 |
 
+**One path reaches the Mac, since 2026-12-30.** Reddit refuses requests that are not
+signed in, so the research run reads it through the owner's `mcp-reddit` server
+(mcp-anything, `127.0.0.1:7341` on the Mac), which works through the owner's logged-in
+browser session. `ksep-egress` forwards only that server's `/mcp` and `/token` paths. The
+container's Kanna holds a grant with the `read` scope, which the owner approved on the
+server's consent page. Checked from inside the container on 2026-12-30:
+
+| Check | Result |
+| --- | --- |
+| Searching posts with the read grant | works |
+| A tool that posts, comments, deletes, logs in or logs out | refused (403 `insufficient_scope`) |
+| A token refresh that asks for the `write` scope | refused (`invalid_scope`) |
+| The consent, client registration and discovery pages | refused by `ksep-egress` (403), so a run cannot approve a new grant |
+| `www.reddit.com` through the proxy | refused (403); no longer on the allowlist |
+
 The files that build these containers are in `apps/ksep/`, and the [KSEP Runbook](/reference/ksep-runbook/)
 says how to rebuild and operate them. The project's `.claude/settings.local.json` in the clone adds deny rules for
 protected paths, merging, pushing to `main`, repository settings and the cron
@@ -131,8 +146,10 @@ and loop tools.
 - It can read the `me` token inside the container.
 - It can request tokens for either KSEP app.
 - It can write to the allowlisted sites, for example a GitHub issue.
+- It can search and read Reddit as the owner's account, and Reddit sees those
+  searches as the owner's.
 
-None of these reach the owner's Mac, credentials or Kanna, and the
+Apart from that read-only Reddit path, none of these reach the owner's Mac, credentials or Kanna, and the
 `main-protection` ruleset and `ksep-guard` still decide every merge.
 
 ## Recovery and rollback

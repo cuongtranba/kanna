@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant tall (@media (min-height: 40rem));
 
 @font-face {
   font-family: "Body";
@@ -40,7 +41,6 @@
     --popover-foreground: #28262d;
     --primary: #28262c;
     --primary-foreground: #ffffff;
-    --kbd-on-primary: #dddddd;
     --secondary: #f6f5f7;
     --secondary-foreground: #28262d;
     --muted: #f1f0f2;
@@ -245,7 +245,6 @@
     --popover-foreground: oklch(98% 0.003 13);
     --primary: oklch(98% 0.003 13);
     --primary-foreground: oklch(18% 0.01 13);
-    --kbd-on-primary: oklch(35% 0.01 13);
     --secondary: oklch(26% 0.01 13);
     --secondary-foreground: oklch(98% 0.003 13);
     --muted: oklch(25% 0.01 13);
@@ -373,7 +372,6 @@
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-kbd-on-primary: var(--kbd-on-primary);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-destructive: var(--destructive);
@@ -518,8 +516,8 @@
   Scoped to the drawer range (max-width 800px, RAIL_DRAWER_MAX_WIDTH in
   lib/viewport.ts, Tailwind `max-rail:`) deliberately: the class should never
   appear on a docked-rail viewport, and this media query means a bug that
-  applied it anyway could not move a docked sidebar. The drawer is 250px wide
-  (RAIL_DRAWER_WIDTH_PX), so 100% of its own width is the travel; the scrim
+  applied it anyway could not move a docked sidebar. The drawer is as wide as
+  railDrawerWidth says, so 100% of its own width is the travel; the scrim
   fades with the same progress.
 */
 /*
@@ -749,13 +747,6 @@
     background-color: color-mix(in oklch, var(--muted-foreground) 30%, transparent);
   }
 
-  /* Sonner toaster: auto-width + proper centering on desktop */
-  @media (min-width: 641px) {
-    [data-sonner-toaster] {
-      width: fit-content !important;
-    }
-  }
-
   /* Disable focus outline on Recharts elements */
   .recharts-wrapper *:focus,
   .recharts-wrapper *:focus-visible {
@@ -910,6 +901,14 @@
   }
 
   .kanna-transcript-row-in {
+    animation: kanna-transcript-row-in var(--motion-row) var(--motion-ease-arriving) backwards;
+  }
+
+  /*
+    A toast arriving. Nobody asked for it, so it moves and never fades: a
+    throttled or frozen animation costs the movement, not the message.
+  */
+  .kanna-notice-in {
     animation: kanna-transcript-row-in var(--motion-row) var(--motion-ease-arriving) backwards;
   }
 

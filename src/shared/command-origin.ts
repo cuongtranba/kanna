@@ -30,7 +30,8 @@ export function messageAuthorLabel(origin: CommandOrigin | undefined): string {
 }
 
 export function originLabel(origin: CommandOrigin): string {
-  if (origin.kind === "peer_chat") return `from chat · ${origin.fromTitle}`
+  if (origin.kind === "peer_chat") return `from session · ${origin.fromTitle}`
+  if (origin.kind === "claude_cloud") return "sent in Claude"
   return `via MCP · ${originClientLabel(origin)}`
 }
 
@@ -38,5 +39,6 @@ export function originDetail(origin: CommandOrigin): string {
   if (origin.kind === "peer_chat") {
     return `chat ${origin.fromChatId} · project ${origin.fromProjectTitle} · message ${origin.messageId}`
   }
+  if (origin.kind === "claude_cloud") return "typed in the Claude cloud session of this chat"
   return `client ${origin.clientId} · tool ${origin.tool} · call ${origin.callId}`
 }

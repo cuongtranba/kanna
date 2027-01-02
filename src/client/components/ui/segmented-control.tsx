@@ -42,7 +42,7 @@ export function SegmentedControl<T extends string>({
   return (
     <div
       className={cn(
-        "inline-flex items-center rounded-lg border border-border p-[3px] ",
+        "inline-flex max-w-full flex-wrap items-center rounded-lg border border-border p-[3px]",
         className,
       )}
     >
@@ -66,7 +66,7 @@ export function SegmentedControl<T extends string>({
             disabled={option.disabled}
             aria-pressed={isActive}
             className={cn(
-              "rounded-[4px] border transition-colors",
+              "rounded-[4px] border whitespace-nowrap transition-colors",
               icon ? "grid grid-cols-[auto_auto] items-center gap-2" : "inline-flex items-center",
               sizeClasses[size],
               isActive

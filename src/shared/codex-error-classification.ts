@@ -78,7 +78,7 @@ const CODEX_ERROR_TAGS = {
     failureClass: "fatal",
     shape: "string",
     describe: (subject: string) =>
-      `The conversation no longer fits in ${subject}'s context window. Start a new chat or compact this one.`,
+      `The conversation no longer fits in ${subject}'s context window. Start a new session or compact this one.`,
   },
   badRequest: {
     failureClass: "fatal",

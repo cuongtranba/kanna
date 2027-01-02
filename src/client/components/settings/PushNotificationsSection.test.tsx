@@ -1,153 +1,54 @@
 import { describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
-import { PushNotificationsSection } from "#client/components/settings/PushNotificationsSection.tsx"
+import {
+  AllDevicesNotifications,
+  ThisDeviceNotifications,
+  type AllDevicesNotificationsProps,
+  type ThisDeviceNotificationsProps,
+} from "#client/components/settings/PushNotificationsSection.tsx"
 import { renderClientMarkup } from "#client/lib/testing/renderClientMarkup.tsx"
 import { usePushSettingsStore } from "#client/stores/pushSettingsStore.ts"
-import type { PushConfigSnapshot, LocalProjectsSnapshot } from "#shared/types.ts"
 
-const baseConfig: PushConfigSnapshot = {
-  vapidPublicKey: "key",
-  preferences: { globalEnabled: true, mutedProjectPaths: [], mutedChatIds: [] },
-  devices: [],
-}
-
-const baseProjects: LocalProjectsSnapshot["projects"] = [
-  { localPath: "/tmp/a", title: "a", source: "saved", chatCount: 0 },
-  { localPath: "/tmp/b", title: "b", source: "saved", chatCount: 0 },
-]
-
-const noopHandlers = {
-  contactSubject: "mailto:kanna@example.com",
-  contactSubjectDraft: "mailto:kanna@example.com",
-  onContactSubjectDraftChange: () => {},
+const thisDevice: ThisDeviceNotificationsProps = {
+  permissionState: "default",
+  isSubscribed: false,
   onEnable: async () => {},
   onDisable: async () => {},
   onTest: async () => {},
+}
+
+const allDevices: AllDevicesNotificationsProps = {
+  config: {
+    vapidPublicKey: "key",
+    preferences: { globalEnabled: true, mutedProjectPaths: ["/tmp/a"], mutedChatIds: [] },
+    devices: [{ id: "d1", label: "iPhone", userAgent: "ua", createdAt: 0, lastSeenAt: 0, isCurrentDevice: true }],
+  },
+  projects: [
+    { localPath: "/tmp/a", title: "a", source: "saved", chatCount: 0 },
+    { localPath: "/tmp/b", title: "b", source: "saved", chatCount: 0 },
+  ],
+  contactSubject: "mailto:kanna@example.com",
+  contactSubjectDraft: "mailto:kanna@example.com",
+  onContactSubjectDraftChange: () => {},
   onMuteToggle: async () => {},
   onRemoveDevice: async () => {},
   onContactSubjectSave: async () => {},
 }
 
-describe("PushNotificationsSection", () => {
-  test("renders the unsupported notice", () => {
-    const html = renderToStaticMarkup(
-      <PushNotificationsSection
-        permissionState="unsupported"
-        config={baseConfig}
-        projects={baseProjects}
-        currentDeviceId={null}
-        {...noopHandlers}
-      />
-    )
-    expect(html).toMatch(/not supported/i)
+describe("ThisDeviceNotifications", () => {
+  test("each permission state says what to do next", () => {
+    const shown = (permissionState: ThisDeviceNotificationsProps["permissionState"], isSubscribed = false) =>
+      renderToStaticMarkup(<ThisDeviceNotifications {...thisDevice} permissionState={permissionState} isSubscribed={isSubscribed} />)
+    expect(shown("unsupported")).toMatch(/Add to Home Screen/)
+    expect(shown("insecure-context")).toMatch(/kanna --share/)
+    expect(shown("denied")).toMatch(/blocked notifications/)
+    expect(shown("default")).toMatch(/Turn on for this device/)
+    expect(shown("granted", true)).toMatch(/Send test/)
   })
 
-  test("renders the insecure-context message with --share hint", () => {
-    const html = renderToStaticMarkup(
-      <PushNotificationsSection
-        permissionState="insecure-context"
-        config={baseConfig}
-        projects={baseProjects}
-        currentDeviceId={null}
-        {...noopHandlers}
-      />
-    )
-    expect(html).toMatch(/HTTPS/i)
-    expect(html).toMatch(/--share/i)
-  })
-
-  test("renders 'Enable on this device' when permission default", () => {
-    const html = renderToStaticMarkup(
-      <PushNotificationsSection
-        permissionState="default"
-        config={baseConfig}
-        projects={baseProjects}
-        currentDeviceId={null}
-        {...noopHandlers}
-      />
-    )
-    expect(html).toMatch(/Enable on this device/i)
-  })
-
-  test("renders denied state with re-enable prompt", () => {
-    const html = renderToStaticMarkup(
-      <PushNotificationsSection
-        permissionState="denied"
-        config={baseConfig}
-        projects={baseProjects}
-        currentDeviceId={null}
-        {...noopHandlers}
-      />
-    )
-    expect(html).toMatch(/blocked notifications/i)
-  })
-
-  test("granted+subscribed shows devices and project list", () => {
-    const html = renderToStaticMarkup(
-      <PushNotificationsSection
-        permissionState="granted"
-        config={{
-          ...baseConfig,
-          devices: [{ id: "d1", label: "iPhone", userAgent: "ua", createdAt: 0, lastSeenAt: 0, isCurrentDevice: true }],
-          preferences: { globalEnabled: true, mutedProjectPaths: ["/tmp/a"], mutedChatIds: [] },
-        }}
-        projects={baseProjects}
-        currentDeviceId="d1"
-        {...noopHandlers}
-      />
-    )
-    expect(html).toMatch(/iPhone/)
-    expect(html).toMatch(/Send test/i)
-    expect(html).toMatch(/\/tmp\/a/)
-    expect(html).toMatch(/\/tmp\/b/)
-  })
-
-  test("shows the contact subject field and its helper when subscribed", () => {
-    const html = renderToStaticMarkup(
-      <PushNotificationsSection
-        permissionState="granted"
-        config={{
-          ...baseConfig,
-          devices: [{ id: "d1", label: "iPhone", userAgent: "ua", createdAt: 0, lastSeenAt: 0, isCurrentDevice: true }],
-        }}
-        projects={baseProjects}
-        currentDeviceId="d1"
-        {...noopHandlers}
-      />
-    )
-    expect(html).toMatch(/Contact for delivery/i)
-    expect(html).toMatch(/require a contact/i)
-  })
-
-  test("flags an invalid contact subject draft", () => {
-    const html = renderToStaticMarkup(
-      <PushNotificationsSection
-        permissionState="granted"
-        config={{
-          ...baseConfig,
-          devices: [{ id: "d1", label: "iPhone", userAgent: "ua", createdAt: 0, lastSeenAt: 0, isCurrentDevice: true }],
-        }}
-        projects={baseProjects}
-        currentDeviceId="d1"
-        {...noopHandlers}
-        contactSubjectDraft="mailto:kanna@localhost"
-      />
-    )
-    expect(html).toMatch(/routable domain/i)
-    expect(html).toMatch(/aria-invalid="true"/)
-  })
-
-  test("shows a push failure inline under the Enable button", async () => {
+  test("shows a push failure inline under the button", async () => {
     usePushSettingsStore.getState().setError("Could not register the service worker: boom")
-    const { container, cleanup } = await renderClientMarkup(
-      <PushNotificationsSection
-        permissionState="default"
-        config={baseConfig}
-        projects={baseProjects}
-        currentDeviceId={null}
-        {...noopHandlers}
-      />
-    )
+    const { container, cleanup } = await renderClientMarkup(<ThisDeviceNotifications {...thisDevice} />)
     try {
       expect(container.querySelector('[role="alert"]')?.textContent).toBe(
         "Could not register the service worker: boom",
@@ -156,5 +57,23 @@ describe("PushNotificationsSection", () => {
       await cleanup()
       usePushSettingsStore.getState().setError(null)
     }
+  })
+})
+
+describe("AllDevicesNotifications", () => {
+  test("lists the devices and clears the box of a silenced project", async () => {
+    const { container, cleanup } = await renderClientMarkup(<AllDevicesNotifications {...allDevices} />)
+    try {
+      expect(container.textContent).toContain("iPhone")
+      expect([...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].map((box) => box.checked)).toEqual([false, true])
+    } finally {
+      await cleanup()
+    }
+  })
+
+  test("flags an invalid contact subject draft", () => {
+    const html = renderToStaticMarkup(<AllDevicesNotifications {...allDevices} contactSubjectDraft="mailto:kanna@localhost" />)
+    expect(html).toMatch(/routable domain/i)
+    expect(html).toMatch(/aria-invalid="true"/)
   })
 })

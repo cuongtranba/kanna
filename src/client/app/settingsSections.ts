@@ -8,6 +8,11 @@ export const SETTINGS_SECTIONS = [
     subtitle: "Manage appearance, editor behavior, and embedded terminal defaults.",
   },
   {
+    id: "notifications",
+    label: "Notifications",
+    subtitle: "Choose how Kanna tells you that a session needs you, finished or failed: here with a sound, and on your phone or computer.",
+  },
+  {
     id: "skills",
     label: "Skills",
     subtitle: "Manage globally installed agent skills from the active skill lock file.",
@@ -25,7 +30,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "providers",
     label: "Providers",
-    subtitle: "Manage the default chat provider and saved model defaults for Claude Code and Codex.",
+    subtitle: "Manage the default provider and saved model defaults for Claude Code and Codex.",
   },
   {
     id: "models",
@@ -35,7 +40,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "subagents",
     label: "Subagents",
-    subtitle: "Define reusable agent personas. Mention them in chat with @agent/<name>.",
+    subtitle: "Define reusable agent personas. Mention them in a session with @agent/<name>.",
   },
   {
     id: RUN_ENVIRONMENTS_SECTION,
@@ -45,7 +50,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "memory",
     label: "Memory",
-    subtitle: "Notes Kanna keeps about you and your projects and gives to every chat, whichever provider runs it.",
+    subtitle: "Notes Kanna keeps about you and your projects and gives to every session, whichever provider runs it.",
   },
   {
     id: "mcp-servers",
@@ -60,7 +65,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "remote-mcp",
     label: "Remote MCP",
-    subtitle: "Let other agents and apps drive Kanna over the Model Context Protocol: Claude Code, Codex, Claude Desktop and ChatGPT can list projects, run chats, move board cards and more.",
+    subtitle: "Let other agents and apps drive Kanna over the Model Context Protocol: Claude Code, Codex, Claude Desktop and ChatGPT can list projects, run sessions, move board cards and more.",
   },
   {
     id: "beacons",
@@ -70,7 +75,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "snippets",
     label: "Text snippets",
-    subtitle: "Type a shortcut in the chat composer and press Tab to expand it into the full text. Handy for prompts you send often.",
+    subtitle: "Type a shortcut in the composer and press Tab to expand it into the full text. Handy for prompts you send often.",
   },
   {
     id: "instructions",
@@ -112,7 +117,7 @@ export interface SettingsNavGroup {
 }
 
 const SETTINGS_GROUPS: ReadonlyArray<{ label: string; ids: readonly SettingsSectionId[] }> = [
-  { label: "Workspace", ids: ["general", "keybindings", "changelog"] },
+  { label: "Workspace", ids: ["general", "notifications", "keybindings", "changelog"] },
   { label: "Agents", ids: ["providers", "models", "subagents", RUN_ENVIRONMENTS_SECTION, "memory"] },
   { label: "Authoring", ids: ["skills", "snippets", "instructions"] },
   { label: "Extensions", ids: ["plugins", KANNA_PLUGINS_SECTION] },

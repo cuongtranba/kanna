@@ -5,13 +5,13 @@ import type { DomPort } from "#client/ports/domPort.ts"
 import { makeFakeDomPort } from "#client/adapters/testing/makeFakePorts.ts"
 import type { DrawerVisual } from "#client/app/drawerVisual.ts"
 import { useSidebarSwipeGesture } from "#client/app/sidebarSwipeGesture.ts"
-import { RAIL_DRAWER_WIDTH_PX } from "#client/lib/shellChrome.ts"
+import { railDrawerWidth } from "#client/lib/shellChrome.ts"
 
 
 const VIEWPORT_WIDTH = 390
 
 function trackAfter(dx: number): string {
-  return `track:${(dx / RAIL_DRAWER_WIDTH_PX).toFixed(2)}`
+  return `track:${(dx / railDrawerWidth(VIEWPORT_WIDTH)).toFixed(2)}`
 }
 
 type TouchHandlers = Partial<Record<string, (event: TouchEvent) => void>>
@@ -103,7 +103,7 @@ describe("the drawer under a finger", () => {
     harness.touch([{ x: 10, t: 0 }, { x: 120, t: 60 }, { x: 200, t: 120 }])
 
     expect(harness.calls).toContain(trackAfter(190))
-    expect(harness.calls).toContain("track:0.76")
+    expect(harness.calls).toContain("track:0.59")
     const openIndex = harness.calls.indexOf("onOpen")
     const settleIndex = harness.calls.indexOf("settle:1")
     expect(openIndex).toBeGreaterThanOrEqual(0)
@@ -128,7 +128,7 @@ describe("the drawer under a finger", () => {
     harness.touch([{ x: 10, t: 0 }, { x: 50, t: 80 }])
 
     expect(harness.calls).toContain(trackAfter(40))
-    expect(harness.calls).toContain("track:0.16")
+    expect(harness.calls).toContain("track:0.13")
     expect(harness.calls).toContain("settle:0")
     expect(harness.calls).not.toContain("onOpen")
   })

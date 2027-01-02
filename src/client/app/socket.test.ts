@@ -149,7 +149,6 @@ class FakeDomPort implements DomPort {
 
   getActiveElement(): Element | null { return null }
   noteDrawerOpened(): void {}
-  focusVisibleDrawerOpener(): void {}
   returnFocus(): boolean {
     return false
   }
@@ -373,10 +372,10 @@ describe("KannaSocket", () => {
     const ws = FakeWebSocket.instances[0]!
     ws.open()
 
-    socket.notify({ type: "push.setFocusedChat", chatId: "chat-1" })
+    socket.notify({ type: "push.setPresence", inFront: true })
 
     expect(ws.sent).toHaveLength(1)
-    expect(ws.sent[0]?.command).toEqual({ type: "push.setFocusedChat", chatId: "chat-1" })
+    expect(ws.sent[0]?.command).toEqual({ type: "push.setPresence", inFront: true })
     socket.dispose()
   })
 
@@ -386,11 +385,11 @@ describe("KannaSocket", () => {
     socket.start()
     const ws = FakeWebSocket.instances[0]!
 
-    socket.notify({ type: "push.setFocusedChat", chatId: null })
+    socket.notify({ type: "push.setPresence", inFront: false })
     expect(ws.sent).toHaveLength(0)
 
     ws.open()
-    expect(ws.sent[0]?.command).toEqual({ type: "push.setFocusedChat", chatId: null })
+    expect(ws.sent[0]?.command).toEqual({ type: "push.setPresence", inFront: false })
     socket.dispose()
   })
 

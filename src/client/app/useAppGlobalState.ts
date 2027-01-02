@@ -10,7 +10,7 @@ import { NEW_CHAT_COMPOSER_ID, useChatPreferencesStore } from "#client/stores/ch
 import { useNewSessionStore } from "#client/stores/newSessionStore.ts"
 import { flyChatTitleToTab } from "#client/lib/motion/titleFlip.adapter.ts"
 import { selectEditorCommandTemplate, selectEditorPreset, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
-import { useAppDialog } from "#client/components/ui/app-dialog.tsx"
+import { toastFailure } from "#client/stores/noticeToastStore.ts"
 import type { ClientCommand, EditorOpenSettings, OpenExternalAction } from "#shared/protocol.ts"
 import type { FollowedSessionsSnapshot } from "#shared/protocol.ts"
 import type { CronJobsGlobalSnapshot } from "#shared/cron/types.ts"
@@ -42,7 +42,8 @@ import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import type { ClipboardPort } from "#client/ports/clipboardPort.ts"
 import { postAuthLogout, fetchAuthStatus } from "#client/api/auth.ts"
-import { bindNotificationNavigation, bindPushDeviceIdentity } from "#client/app/pushClient.ts"
+import { bindNotificationNavigation, bindPushDevice } from "#client/app/pushClient.ts"
+import { pushDeviceListener } from "#client/app/pushDeviceListener.ts"
 import type { KannaSocket, SocketStatus } from "#client/app/socket.ts"
 import { useWorkspaceTopics } from "#client/app/useWorkspaceTopics.ts"
 import { deriveUpdateRestartActivity, UpdateRestartRuntime } from "#client/app/appRuntime.ts"
@@ -261,7 +262,6 @@ export function useAppGlobalState(
   runtime: ChatSnapshot["runtime"] | null,
   chatNavigator: ChatNavigatorPort,
 ): AppGlobalState {
-  const dialog = useAppDialog()
 
 
   const sidebarData = useKannaStateStore((state) => state.sidebarData)
@@ -336,15 +336,11 @@ export function useAppGlobalState(
     if (!result?.ok) updateRestartRuntimeRef.current?.dispatch({ kind: "aborted" })
     if (!result) return
     if (!result.ok) {
-      await dialog.alert({
-        title: result.userTitle ?? failure.title,
-        description: result.userMessage ?? failure.description,
-        closeLabel: "OK",
-      })
+      toastFailure(result.userTitle ?? failure.title, result.userMessage ?? failure.description)
       return
     }
     if (result.action === "reload") dom.reload()
-  }, [dialog, dom])
+  }, [dom])
 
   const orderedProjectGroups = useMemo(
     () => applySidebarProjectOrder(sidebarData.projectGroups, optimisticSidebarProjectOrder),
@@ -362,8 +358,7 @@ export function useAppGlobalState(
 
 
   useEffect(() => socket.onStatus((status) => useKannaStateStore.getState().setConnectionStatus(status)), [socket])
-  useEffect(() => bindPushDeviceIdentity(socket, { storage: localStore }), [socket, localStore])
-  useEffect(() => socket.onStatus((status) => { if (status !== "connected") useCronJobsStore.getState().markUnconfirmed() }), [socket])
+  useEffect(() => bindPushDevice(socket, pushDeviceListener(), { storage: localStore }), [socket, localStore])
   useEffect(() => bindNotificationNavigation(dom), [dom])
 
   useEffect(() => subscribeAppTopics(socket), [socket])

@@ -34,7 +34,7 @@ export function WebhookSecretDialog({ origin }: { origin: string }) {
             This is the only time the secret is shown. Copy it now. Rotating it later issues a new one.
           </DialogDescription>
           <div className="flex items-center gap-2 rounded-lg border border-border bg-background p-3">
-            <code className="min-w-0 flex-1 break-all font-mono text-xs text-foreground">{reveal.secret}</code>
+            <code className="min-w-0 flex-1 wrap-anywhere font-mono text-xs text-foreground">{reveal.secret}</code>
             <WebhookCopyButton copyId={`${reveal.hookId}-secret`} text={reveal.secret} label="Copy secret" />
           </div>
           <Sample copyId={`${reveal.hookId}-bearer`} title="Bearer token" text={bearerCurlSample(url, reveal.secret)} />

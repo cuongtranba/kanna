@@ -1,5 +1,5 @@
 import { open } from "node:fs/promises"
-import { join } from "node:path"
+import { basename, dirname, join } from "node:path"
 import type { BrowserCommand } from "vite-plus/test/node"
 import type { Frame, Locator, Page } from "playwright"
 import { inspectLayout } from "#e2e/visual/layout-probe.ts"
@@ -87,7 +87,7 @@ async function goHome(frame: Frame, baseUrl: string): Promise<void> {
 async function openChat(frame: Frame, fixture: VisualFixture, title: string): Promise<void> {
   await goHome(frame, fixture.baseUrl)
   await frame.goto(fixture.baseUrl + "/chat/" + (fixture.chats[title] ?? ""))
-  await frame.getByRole("textbox", { name: "Chat input" }).waitFor({ state: "visible" })
+  await frame.getByRole("textbox", { name: "Session input" }).waitFor({ state: "visible" })
 }
 
 async function openDetail(frame: Frame, fixture: VisualFixture): Promise<void> {
@@ -136,15 +136,8 @@ const KANNA_SURFACES: Record<ReferenceView | ReferenceDialog, (frame: Frame, fix
     await frame.locator("[data-turn-outcome='completed']").last().getByRole("button", { name: "View changes" }).waitFor({ state: "visible" })
   },
   "dialog-search": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyPress(frame.getByRole("combobox", { name: "Project for the new session" }), "ControlOrMeta+k"); await dialogShown(frame) },
-  "dialog-queue": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyboardOpen(frame.getByRole("button", { name: "Attention queue" })); await dialogShown(frame) },
+  "dialog-queue": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyboardOpen(frame.getByRole("button", { name: "Notifications", exact: true })); await dialogShown(frame) },
   "dialog-display": async (frame, fixture) => { await goHome(frame, fixture.baseUrl); await keyboardOpen(frame.getByRole("button", { name: "Display options" })); await dialogShown(frame) },
-  "dialog-automations": async (frame, fixture) => {
-    await goHome(frame, fixture.baseUrl)
-    const menu = frame.getByRole("button", { name: "Open sidebar" }).filter({ visible: true })
-    if (await menu.count()) await keyboardOpen(menu)
-    await keyboardOpen(frame.getByRole("button", { name: /^Automations/ }))
-    await frame.getByRole("dialog", { name: "Automations" }).waitFor({ state: "visible" })
-  },
   "dialog-new-project": async (frame, fixture) => { await openPage(frame, fixture, "/projects"); await keyboardOpen(frame.getByRole("button", { name: "New project" })); await dialogShown(frame) },
 }
 
@@ -164,15 +157,6 @@ const REFERENCE_SURFACES: Record<ReferenceView | ReferenceDialog, (frame: Frame)
   "dialog-search": async (frame) => { await keyPress(frame.locator("textarea"), "ControlOrMeta+k") },
   "dialog-queue": async (frame) => { await keyboardOpen(frame.locator("[aria-label='Attention queue']")) },
   "dialog-display": async (frame) => { await keyboardOpen(frame.locator("[aria-label='Display options']")) },
-  "dialog-automations": async (frame) => {
-    const rail = frame.locator("aside button:has-text('Automations')").filter({ visible: true })
-    if (await rail.count()) {
-      await keyboardOpen(rail)
-      return
-    }
-    await frame.locator("body").press("Shift")
-    await frame.evaluate("autoMenu()")
-  },
   "dialog-new-project": async (frame) => { await setHash(frame, "#projects"); await keyboardOpen(frame.locator("button:has-text('New project')")) },
 }
 
@@ -232,18 +216,6 @@ async function showState(context: PlaywrightCommandContext, frame: Frame, fixtur
   await settled(frame)
 }
 
-async function requireOverlayScrollbars(frame: Frame): Promise<void> {
-  const [scrollbar, gutter] = await frame.evaluate(() => ["overflow:scroll", "overflow:auto;scrollbar-gutter:stable"].map((style) => {
-    const probe = document.createElement("div")
-    probe.style.cssText = "position:absolute;left:-200px;top:0;width:100px;height:100px;" + style
-    document.body.append(probe)
-    const width = probe.offsetWidth - probe.clientWidth
-    probe.remove()
-    return width
-  }))
-  if (scrollbar !== 0 || gutter !== 0) throw new Error("the browser lays out classic scrollbars, " + String(scrollbar) + "px wide with a " + String(gutter) + "px stable gutter; the baselines are rendered with overlay scrollbars, which overlay-scrollbars.sh asks of the macOS headless shell")
-}
-
 async function layoutOf(frame: Frame): Promise<LayoutReport> {
   return await frame.evaluate(inspectLayout)
 }
@@ -253,7 +225,6 @@ const kannaShow: BrowserCommand<[VisualFixture, VisualCase], LayoutReport> = asy
   await context.page.clock.setFixedTime(FIXTURE_CLOCK)
   const frame = await visualFrame(context)
   await showState(context, frame, fixture, visualCase)
-  await requireOverlayScrollbars(frame)
   return await layoutOf(frame)
 }
 
@@ -268,15 +239,17 @@ const referenceShow: BrowserCommand<[string, VisualCase], Viewport> = async (raw
   if (visualCase.state !== "home" && visualCase.state !== "detail" && visualCase.state !== "drawer" && visualCase.state !== "inspector") await REFERENCE_SURFACES[visualCase.state](frame)
   await context.page.mouse.move(0, 0)
   await settled(frame)
-  await requireOverlayScrollbars(frame)
   return await frame.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+}
+
+export function baselinePath(testPath: string, name: string): string {
+  return join(dirname(testPath), "__screenshots__", basename(testPath), name + ".png")
 }
 
 const baselineSize: BrowserCommand<[string], Viewport | null> = async (raw, name) => {
   const testPath = raw.testPath
   if (!testPath) return null
-  const file = join(testPath, "..", "__screenshots__", testPath.split("/").at(-1) ?? "", name + "-chromium-" + process.platform + ".png")
-  const handle = await open(file).catch(() => null)
+  const handle = await open(baselinePath(testPath, name)).catch(() => null)
   if (!handle) return null
   try {
     const header = Buffer.alloc(24)

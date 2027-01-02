@@ -48,7 +48,7 @@ describe("PaneTabStrip", () => {
 
   test("labels come from the target, not from stored state", () => {
     const html = render(createPane("p", [chat, t1]))
-    expect(html).toContain("Chat")
+    expect(html).toContain("Session")
     expect(html).toContain("Terminal A")
   })
 
@@ -78,7 +78,7 @@ describe("PaneTabStrip", () => {
 
   test("every tab offers a close affordance", () => {
     const html = render(createPane("p", [chat, t1]))
-    expect(html).toContain("Close Chat")
+    expect(html).toContain("Close Session")
     expect(html).toContain("Close Terminal A")
   })
 

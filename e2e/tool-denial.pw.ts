@@ -75,7 +75,7 @@ test("denying a synthetic tool request, even with a double press, sends one deny
     })
     await expect.poll(() => answers.length).toBe(1)
     expect(answers).toEqual([{ type: "chat.toolRequestAnswer", chatId, toolRequestId: REQUEST_ID, decision: { kind: "deny", reason: "user_canceled" } }])
-    await expect(page.getByRole("textbox", { name: "Chat input" })).toBeVisible()
+    await expect(page.getByRole("textbox", { name: "Session input" })).toBeVisible()
     expect((await fixtureAgentPrompts(boot.kannaHome)).length).toBe(promptsBefore)
   } finally {
     await boot.stop()

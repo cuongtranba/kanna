@@ -37,7 +37,7 @@ test("a session's status icon moves while it runs or needs you, rests when it is
   await expectMotion(count("running"), false, "Running count at zero")
 
   await wsCommand(page, "pin", { type: "chat.setPin", chatId: running, pinned: true })
-  await expectMotion(page.getByRole("button", { name: "Attention queue" }).filter({ visible: true }), false, "bell with nothing waiting")
+  await expectMotion(page.getByRole("button", { name: "Notifications", exact: true }).filter({ visible: true }), false, "bell with nothing waiting")
 
   await wsCommand(page, "wait", { type: "chat.send", chatId: waiting, content: `${PLAN_MARK} wait for me`, provider: "claude" })
   await wsCommand(page, "run", { type: "chat.send", chatId: running, content: `${HOLD_MARK} keep running`, provider: "claude" })
@@ -51,7 +51,7 @@ test("a session's status icon moves while it runs or needs you, rests when it is
     [page.locator(`[data-session-row="${idle}"]`), false, "idle row"],
     [page.locator(`[data-sidebar] [data-chat-id="${running}"]`), true, "pinned running sidebar row"],
     [page.locator(`[data-sidebar] [data-chat-id="${idle}"]`), false, "idle sidebar row"],
-    [page.getByRole("button", { name: "Attention queue" }).filter({ visible: true }), true, "bell with a session waiting"],
+    [page.getByRole("button", { name: "Notifications", exact: true }).filter({ visible: true }), true, "bell with a session waiting"],
   ] as const
   for (const [scope, moving, place] of places) await expectMotion(scope, moving, place)
 

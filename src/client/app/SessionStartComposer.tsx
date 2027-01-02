@@ -498,10 +498,10 @@ function SessionStartComposerContent({ scope, projects, fixedProjectId, autoFocu
       {offered.length > 0 && draft.unconfirmed === null ? <ProjectChoices projects={offered} disabled={pending || offline} onChoose={startIn} /> : null}
       {finding ? <p role="status" className="sr-only">Finding the project for this message</p> : null}
       {hint ? (
-        <p id={hintId} className="pointer-events-none absolute inset-x-0 top-full mt-1 flex gap-x-1 overflow-hidden whitespace-nowrap px-1.5 text-xs leading-4 text-muted-foreground">
-          <span className="min-w-0 truncate">{finding ? "Finding the project for this message…" : hint.lead}</span>
-          {hint.subject === null ? null : <>{" "}<span className="min-w-0 shrink-[100] truncate">{hint.subject}</span></>}
-          {hint.tail === null ? null : <>{" "}<span className="min-w-0 truncate">{hint.tail}</span></>}
+        <p id={hintId} className="pointer-events-none absolute inset-x-0 top-full mt-1 flex gap-x-1 overflow-hidden whitespace-nowrap px-1.5 text-xs leading-4 text-muted-foreground max-roomy:static max-roomy:flex-wrap max-roomy:whitespace-normal">
+          <span className="min-w-0 truncate max-roomy:whitespace-normal">{finding ? "Finding the project for this message…" : hint.lead}</span>
+          {hint.subject === null ? null : <>{" "}<span className="min-w-0 shrink-[100] truncate max-roomy:whitespace-normal max-roomy:[overflow-wrap:anywhere]">{hint.subject}</span></>}
+          {hint.tail === null ? null : <>{" "}<span className="min-w-0 truncate max-roomy:whitespace-normal">{hint.tail}</span></>}
         </p>
       ) : null}
     </section>

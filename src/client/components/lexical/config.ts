@@ -20,7 +20,7 @@ export const MARKDOWN_CLASSES = {
   bold: "font-semibold",
   italic: "italic",
   strikethrough: "line-through",
-  inlineCode: "break-all px-1 bg-border/60 py-0.5 rounded text-sm",
+  inlineCode: "inline-block max-w-full break-words px-1 bg-border/60 py-0.5 rounded text-sm",
 } as const
 
 export const kannaEditorTheme: EditorThemeClasses = {

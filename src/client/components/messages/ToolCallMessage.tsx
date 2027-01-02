@@ -1,11 +1,13 @@
-import { X } from "lucide-react"
+import { ArrowUpRight, X } from "lucide-react"
 import { isRecord } from "#shared/errors.ts"
 import type { HydratedToolCall, ReadFileImageBlock } from "#shared/types.ts"
-import { MetaRow, MetaLabel, MetaCodeBlock, ExpandableRow, VerticalLineContainer, LucideIconWrapper } from "#client/components/messages/shared.tsx"
+import { MetaRow, MetaLabel, MetaCodeBlock, DisclosureRow, ExpandableRow, TOOL_ROW_LINK_CLASS, VerticalLineContainer, LucideIconWrapper } from "#client/components/messages/shared.tsx"
 import { useMemo, type ReactNode } from "react"
+import { cn } from "#client/lib/utils.ts"
 import { useShallow } from "zustand/react/shallow"
 import { AnimatedShinyText } from "#client/components/ui/animated-shiny-text.tsx"
-import { toolIcon, toolTitle } from "#client/lib/toolPresentation.ts"
+import { readImageDataUrl, readImageMimeType, readResultImages, toolIcon, toolRowParts, toolTitle, type ToolRowParts } from "#client/lib/toolPresentation.ts"
+import { reviewOfToolFile, useInspectorReview } from "#client/components/inspector/reviewTarget.tsx"
 import { FileContentView } from "#client/components/messages/FileContentView.tsx"
 import { ImageViewMessage } from "#client/components/messages/ImageViewMessage.tsx"
 import { WorkflowMessage } from "#client/components/messages/WorkflowMessage.tsx"
@@ -23,11 +25,10 @@ export function ReadResultImages({ images }: { images: ReadonlyArray<ReadFileIma
   return (
     <div className="flex flex-col gap-3">
       {images.map((image, index) => {
-        const mimeType = image.mimeType || "image/png"
         return (
-          <div key={`${mimeType}:${index}`} className="overflow-hidden rounded-[12px] bg-code-bg">
+          <div key={`${readImageMimeType(image)}:${index}`} className="overflow-hidden rounded-[12px] bg-code-bg">
             <img
-              src={`data:${mimeType};base64,${image.data}`}
+              src={readImageDataUrl(image)}
               alt={`Read result ${index + 1}`}
               className="max-h-[50vh] w-full object-contain bg-background"
             />
@@ -38,12 +39,7 @@ export function ReadResultImages({ images }: { images: ReadonlyArray<ReadFileIma
   )
 }
 
-function isImageBlock(block: { type: string }): block is ReadFileImageBlock {
-  return block.type === "image"
-}
-
-function ReadResultBody({ result, resultText }: { result: Extract<HydratedToolCall, { toolKind: "read_file" }>["result"]; resultText: string }) {
-  const images = typeof result === "object" ? (result.blocks ?? []).filter(isImageBlock) : []
+function ReadResultBody({ images, resultText }: { images: ReadonlyArray<ReadFileImageBlock>; resultText: string }) {
   if (images.length === 0) return <FileContentView content={resultText} />
   return (
     <div>
@@ -107,7 +103,7 @@ function resultView(message: HydratedToolCall, resultText: string): ReactNode {
 
   switch (message.toolKind) {
     case "read_file":
-      return hasResult && succeeded ? <ReadResultBody result={message.result} resultText={resultText} /> : null
+      return hasResult && succeeded ? <ReadResultBody images={readResultImages(message)} resultText={resultText} /> : null
     case "image_view":
       return succeeded
         ? (
@@ -129,6 +125,28 @@ function resultView(message: HydratedToolCall, resultText: string): ReactNode {
   }
 }
 
+function ToolRowTarget({ parts, message }: { parts: ToolRowParts; message: HydratedToolCall }) {
+  const review = useInspectorReview()
+  const link = parts.link
+  if (link?.kind === "url") {
+    return (
+      <a href={link.href} target="_blank" rel="noreferrer" className={cn(TOOL_ROW_LINK_CLASS, "inline-flex items-center gap-1")}>
+        <span className="min-w-0 truncate">{parts.target}</span>
+        <ArrowUpRight aria-hidden strokeWidth={1.7} className="size-3.5 shrink-0" />
+        <span className="sr-only">(opens in a new tab)</span>
+      </a>
+    )
+  }
+  if (link?.kind === "file" && review !== null) {
+    return (
+      <button type="button" aria-label={`Review ${parts.target}`} className={TOOL_ROW_LINK_CLASS} onClick={() => review(reviewOfToolFile(message, link.path))}>
+        {parts.target}
+      </button>
+    )
+  }
+  return <span className="min-w-0 truncate font-[550] text-foreground">{parts.target}</span>
+}
+
 export function ToolCallMessage({ message, isLoading = false, localPath, chatId = "" }: Props) {
   const hasResult = message.result !== undefined
   const showLoadingState = !hasResult && isLoading
@@ -136,6 +154,7 @@ export function ToolCallMessage({ message, isLoading = false, localPath, chatId 
   const workflowRuns = useWorkflowsStore(useShallow(selectRuns(chatId)))
 
   const label = useMemo(() => toolTitle(message, localPath), [message, localPath])
+  const parts = useMemo(() => toolRowParts(message, localPath), [message, localPath])
 
   const resultText = useMemo(() => {
     if (typeof message.result === "string") return message.result
@@ -169,40 +188,43 @@ export function ToolCallMessage({ message, isLoading = false, localPath, chatId 
       />
     )
   } else {
-    toolContent = (
-      <>
-        <div className="relative flex size-5 items-center justify-center">
-          {message.isError
-            ? <X strokeWidth={1.7} className="size-4 text-destructive-text" />
-            : <LucideIconWrapper icon={toolIcon(message)} className="size-4 text-muted-foreground" />}
-        </div>
-        <MetaLabel className="truncate text-left">
-          <AnimatedShinyText animate={showLoadingState}>
-            {label}
-          </AnimatedShinyText>
-        </MetaLabel>
-      </>
+    toolContent = null
+  }
+
+  const expandedContent = (
+    <VerticalLineContainer className="my-3 text-sm">
+      <div className="flex flex-col gap-2">
+        {parts.link?.kind === "file" ? <p className="wrap-anywhere font-mono text-xs text-muted-foreground">{parts.link.path}</p> : null}
+        {inputView(message)}
+        {resultView(message, resultText)}
+      </div>
+    </VerticalLineContainer>
+  )
+
+  if (toolContent !== null) {
+    return (
+      <MetaRow className="w-full">
+        <ExpandableRow expandedContent={expandedContent}>{toolContent}</ExpandableRow>
+      </MetaRow>
     )
   }
 
   return (
     <MetaRow className="w-full">
-      <ExpandableRow
-        expandedContent={
-          <VerticalLineContainer className="my-3 text-sm">
-            <div className="flex flex-col gap-2">
-              {inputView(message)}
-              {resultView(message, resultText)}
-            </div>
-          </VerticalLineContainer>
-        }
-      >
-
-        {toolContent}
-
-
-
-      </ExpandableRow>
+      <DisclosureRow label={label} expandedContent={expandedContent}>
+        <div className="relative flex size-5 shrink-0 items-center justify-center">
+          {message.isError
+            ? <X strokeWidth={1.7} className="size-4 text-destructive-text" />
+            : <LucideIconWrapper icon={toolIcon(message)} className="size-4 text-muted-foreground" />}
+        </div>
+        {parts.verb === "" ? null : (
+          <MetaLabel className="shrink-0 whitespace-nowrap text-muted-foreground">
+            <AnimatedShinyText animate={showLoadingState}>{parts.verb}</AnimatedShinyText>
+          </MetaLabel>
+        )}
+        <ToolRowTarget parts={parts} message={message} />
+        {parts.hint === "" ? null : <span className="min-w-0 truncate text-13 text-muted-foreground max-roomy:shrink-[999]">{parts.hint}</span>}
+      </DisclosureRow>
     </MetaRow>
   )
 }

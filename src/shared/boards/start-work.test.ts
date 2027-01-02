@@ -76,7 +76,7 @@ describe("deriveStartWorkStatus", () => {
       existingWorktreePaths: new Set(["/tmp/wt/card-1"]),
     })
     expect(status).toEqual({ kind: "chat", chatId: "chat-9", worktreePath: "/tmp/wt/card-1" })
-    expect(startWorkLabel(status)).toBe("Open chat")
+    expect(startWorkLabel(status)).toBe("Open session")
   })
 
   test("a chat that no longer exists falls back to Resume", () => {

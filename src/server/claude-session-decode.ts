@@ -69,6 +69,7 @@ function decodeConversationRecord(source: JsonObject, base: ClaudeSessionRecordB
     ...base,
     type: "assistant",
     messageId: stringField(message, "id"),
+    stopReason: stringField(message, "stop_reason"),
     content: content.map(decodeAssistantBlock),
   }
 }

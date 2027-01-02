@@ -23,7 +23,7 @@ test.beforeAll(async ({ browser }) => {
   chatId = imported.result?.results?.[0]?.chatId ?? ""
   if (!chatId) throw new Error(`import failed: ${JSON.stringify(imported)}`)
   await page.goto(`${boot.baseUrl}/chat/${chatId}`)
-  const input = page.getByRole("textbox", { name: "Chat input" })
+  const input = page.getByRole("textbox", { name: "Session input" })
   await input.click()
   await page.keyboard.type(`${PLAN_MARK} Plan the sidebar change`)
   await page.getByRole("button", { name: "Send message" }).click()
@@ -70,7 +70,7 @@ function overlaps(a: Box, b: Box): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 }
 
-for (const [width, height] of [[390, 844], [320, 568]]) {
+for (const [width, height] of [[390, 740], [320, 568]]) {
   test(`at ${width}px wide the composer and the jump to latest never cover a plan decision: every action is hit where it is drawn and Tab brings each one fully into view`, async ({ page }) => {
     if (!boot) throw new Error("boot failed")
     await page.setViewportSize({ width, height })
@@ -79,7 +79,7 @@ for (const [width, height] of [[390, 844], [320, 568]]) {
     await page.locator(SCROLLER).evaluate((el) => { el.scrollTop = 0 })
     await expect(page.getByRole("button", { name: JUMP })).toBeVisible()
 
-    const composer = await page.getByRole("textbox", { name: "Chat input" }).evaluate((el) => {
+    const composer = await page.getByRole("textbox", { name: "Session input" }).evaluate((el) => {
       const r = el.closest("form")?.getBoundingClientRect() ?? el.getBoundingClientRect()
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }
     })

@@ -3,7 +3,7 @@ import { MessageCircle } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { HARNESS_TRAITS, PROVIDER_RUN_TRAITS } from "#shared/run-environments/provider-traits.ts"
 import type { RunningRunRow, WaitingRunRow } from "#shared/run-environments/runs-snapshot.ts"
-import { LOCAL_ENVIRONMENT_ID, type RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
+import type { RunEnvironmentPublic } from "#shared/run-environments/settings.ts"
 import type { RunEnvironmentsState } from "#client/app/run-environments/useRunQuotas.ts"
 import { Button } from "#client/components/ui/button.tsx"
 import { ProviderIcon } from "#client/components/workspace/ProviderIcon.tsx"
@@ -20,6 +20,7 @@ import { useRunQuotas } from "#client/app/run-environments/useRunQuotas.ts"
 import { useWaitingLine } from "#client/app/run-environments/useWaitingLine.ts"
 
 const TILE_CLASS = "min-w-0 rounded-[9px] border px-3 py-[11px] text-left"
+const BADGE_CLASS = "shrink-0 rounded-full border border-border px-[7px] py-px text-xs text-muted-foreground"
 const FREE_TILE_CLASS = `${TILE_CLASS} border-dashed border-input text-muted-foreground`
 const WAITING_ON_USER: WaitingRunRow["reason"]["kind"] = "needs_answer"
 
@@ -55,7 +56,7 @@ function SlotTiles({ environment, overview, onOpen }: { environment: RunEnvironm
         <div key={key} className={FREE_TILE_CLASS}>
           <div className="flex min-w-0 items-center gap-2">
             <MessageCircle aria-hidden strokeWidth={1.7} className="size-4 shrink-0" />
-            <span className="truncate text-sm">Kept for your chats</span>
+            <span className="truncate text-sm">Kept for your sessions</span>
           </div>
           <div className="mt-1 text-13">{environment.kind === "cloud" ? "Free" : "Free, any provider"}</div>
         </div>
@@ -73,14 +74,15 @@ function EnvironmentCard({ environment, onOpen }: { environment: RunEnvironmentP
   const running = useRunsStore((store) => store.running)
   const openEnvironment = useRunEnvironmentsSectionStore((store) => store.openEnvironment)
   const overview = slotOverview(environment, running)
-  const showsTiles = environment.kind === "local" || overview.inUse.length > 0
+  const showsTiles = overview.inUse.length > 0 || (environment.enabled && environment.kind === "local")
   return (
     <section aria-label={environment.name} className="rounded-[14px] border border-card-border px-[18px] pb-[18px] pt-4">
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
         <div className="min-w-0 flex-[1_1_240px]">
           <div className="flex min-w-0 items-center gap-2">
             <h2 className="truncate text-sm font-medium">{environment.name}</h2>
-            {environment.id === LOCAL_ENVIRONMENT_ID ? <span className="shrink-0 rounded-full border border-border px-[7px] py-px text-xs text-muted-foreground">Default</span> : null}
+            {environment.isDefault ? <span className={BADGE_CLASS}>Default</span> : null}
+            {environment.enabled ? null : <span className={BADGE_CLASS}>Off</span>}
           </div>
           <p className="mt-0.5 text-13 text-muted-foreground">{environmentDescription(environment)}</p>
         </div>
@@ -128,7 +130,7 @@ export function RunEnvironmentsList({ state }: { state: RunEnvironmentsState }) 
       )}
 
       <h2 className="mb-0.5 mt-[34px] text-base font-medium">Provider quota</h2>
-      <p className="mb-2.5 text-13 text-muted-foreground">Shared by every environment. Loops, scheduled runs and subagents pause at the limit; chats you type in keep going.</p>
+      <p className="mb-2.5 text-13 text-muted-foreground">Shared by every environment. Loops, scheduled runs and subagents pause at the limit; sessions you type in keep going.</p>
       <ProviderQuotaTable state={state} quotas={quotas} />
     </>
   )

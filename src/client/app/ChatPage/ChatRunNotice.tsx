@@ -1,18 +1,19 @@
 import type { ReactNode } from "react"
-import { Cloud, ExternalLink, Hourglass } from "lucide-react"
+import { Cloud, ExternalLink, Hourglass, TriangleAlert } from "lucide-react"
 import type { CloudRunState, CloudRunView } from "#shared/run-environments/cloud-run.ts"
 import type { WaitingRunRow } from "#shared/run-environments/runs-snapshot.ts"
-import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import type { ChatRuntime } from "#shared/types.ts"
 import { TRANSCRIPT_COLUMN_CLASS } from "#client/app/ChatPage/transcriptViewport.ts"
 import { useOptionalKannaSocket } from "#client/app/KannaSocketProvider.tsx"
 import { RunInCloudButton } from "#client/app/run-environments/RunInCloudButton.tsx"
+import { useCloudRunInUse } from "#client/app/run-environments/useCloudRunInUse.ts"
 import { useWaitingLine } from "#client/app/run-environments/useWaitingLine.ts"
 import { Button, buttonVariants } from "#client/components/ui/button.tsx"
 import { sendCommandWithFeedback } from "#client/lib/commandFeedback.ts"
+import { sharedFolderWarning } from "#client/lib/runPresentation.ts"
 import { cn } from "#client/lib/utils.ts"
 import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { useRunInLine } from "#client/stores/runsStore.ts"
+import { useRunInLine, useRunsStore } from "#client/stores/runsStore.ts"
 
 const CLOUD_STATE_TEXT: Readonly<Record<CloudRunState, string>> = {
   launching: "Starting in Claude cloud",
@@ -78,14 +79,25 @@ function WaitingBar({ run }: { readonly run: WaitingRunRow }) {
   )
 }
 
+function SharedFolderBar({ chatId }: { readonly chatId: string }) {
+  const warning = useRunsStore((state) => sharedFolderWarning(state.running, chatId))
+  if (warning === null) return null
+  return (
+    <NoticeBar icon={<TriangleAlert aria-hidden strokeWidth={1.7} className="size-4 shrink-0 text-warning-text" />} actions={null}>
+      <span role="status" className="min-w-0 break-words">{warning}</span>
+    </NoticeBar>
+  )
+}
+
 export function ChatRunNotice({ runtime }: { readonly runtime: Pick<ChatRuntime, "chatId" | "cloudRun" | "environmentId"> }) {
-  const { chatId, cloudRun, environmentId } = runtime
+  const { chatId } = runtime
   const waiting = useRunInLine(chatId)
-  const showsCloud = cloudRun !== null && (cloudRun.state !== "ended" || environmentId !== LOCAL_ENVIRONMENT_ID)
+  const cloudRun = useCloudRunInUse(runtime)
   return (
     <>
       {waiting ? <WaitingBar run={waiting} /> : null}
-      {showsCloud ? <CloudRunBar chatId={chatId} run={cloudRun} /> : null}
+      <SharedFolderBar chatId={chatId} />
+      {cloudRun === null ? null : <CloudRunBar chatId={chatId} run={cloudRun} />}
     </>
   )
 }

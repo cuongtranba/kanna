@@ -4,7 +4,6 @@ import { environmentSupports, HARNESS_TRAITS, RUN_HARNESSES, type RunHarness } f
 import type { RunQuotasSnapshot } from "#shared/run-environments/runs-snapshot.ts"
 import {
   effectiveWarmProcesses,
-  ENVIRONMENT_NAMES,
   keptSlotsBound,
   LOCAL_ENVIRONMENT_ID,
   PROVIDER_SLOT_LIMIT_BOUND,
@@ -41,8 +40,12 @@ const FOLDER_POLICY_LABELS: Readonly<Record<RunEnvironmentPublic["folderPolicy"]
   worktree: "One worktree per run",
   project: "The project folder",
 }
-const ALLOWED_OPTIONS = [
+const ON_OFF_OPTIONS = [
   { value: "off" as const, label: "Off" },
+  { value: "on" as const, label: "On" },
+]
+const ALWAYS_ON_OPTIONS = [
+  { value: "off" as const, label: "Off", disabled: true },
   { value: "on" as const, label: "On" },
 ]
 const PROVIDER_COLUMNS = [
@@ -73,7 +76,7 @@ function SlotMarks({ slots, keptSlots }: Pick<RunEnvironmentPublic, "slots" | "k
         </span>
       ))}
       <span className="ml-1.5 text-13 tabular-nums text-muted-foreground">
-        {keptSlots === 0 ? `${shared} shared` : `${shared} shared, ${keptSlots} kept for your chats`}
+        {keptSlots === 0 ? `${shared} shared` : `${shared} shared, ${keptSlots} kept for your sessions`}
       </span>
     </div>
   )
@@ -120,12 +123,50 @@ function ProviderRow({ environment, update, harness, quotas }: EnvironmentProps 
             pendingKey={fieldKey(environment, `allowed.${harness}`)}
             value={rule.allowed ? "on" : "off"}
             onValueChange={(next) => update({ providers: { [harness]: { allowed: next === "on" } } })}
-            options={ALLOWED_OPTIONS}
+            options={ON_OFF_OPTIONS}
             size="sm"
           />
         </div>
       </td>
     </tr>
+  )
+}
+
+function AvailabilityBlocks({ environment, update }: EnvironmentProps) {
+  const { name, enabled, isDefault } = environment
+  const defaultKey = fieldKey(environment, "isDefault")
+  const makingDefault = usePendingAction(defaultKey)
+  return (
+    <>
+      <EnvironmentBlock
+        title="Use this environment"
+        description={isDefault
+          ? "The default environment is always on. Make another environment the default to turn this one off."
+          : "While it is off, no session starts here. A session that chose it runs in the default environment instead."}
+        action={(
+          <div role="group" aria-label={`Use ${name}`}>
+            <PendingSegmentedControl
+              pendingKey={fieldKey(environment, "enabled")}
+              value={enabled ? "on" : "off"}
+              onValueChange={(next) => update({ enabled: next === "on" })}
+              options={isDefault ? ALWAYS_ON_OPTIONS : ON_OFF_OPTIONS}
+              size="sm"
+            />
+          </div>
+        )}
+      />
+      <EnvironmentBlock
+        title="Default environment"
+        description="A session runs in the default environment unless you choose another one for it in the composer."
+        action={isDefault ? (
+          <span className="shrink-0 text-13 text-muted-foreground">This is the default</span>
+        ) : (
+          <Button variant="outline" size="sm" pending={makingDefault} disabled={!enabled} onClick={() => runPendingAction(defaultKey, () => update({ isDefault: true }))}>
+            Make default
+          </Button>
+        )}
+      />
+    </>
   )
 }
 
@@ -135,7 +176,7 @@ function WorkingFolderBlock({ environment, update }: EnvironmentProps) {
   return (
     <EnvironmentBlock
       title="Working folder"
-      description="Runs that share a folder take turns, even when slots are free, so two agents never edit the same files."
+      description="Sessions that share a folder work at the same time and can overwrite each other's files. Kanna warns you in both sessions."
       action={(
         <Select
           value={environment.folderPolicy}
@@ -160,7 +201,7 @@ function RemoveEnvironmentBlock({ environment, onDelete }: { readonly environmen
   const remove = () => runPendingAction(key, async () => {
     const confirmed = await dialog.confirm({
       title: `Remove ${environment.name}?`,
-      description: `Its slots and limits are deleted. The next run of a chat that works there runs on ${ENVIRONMENT_NAMES.local} instead.`,
+      description: "Its slots and limits are deleted. The next run of a session that works there runs in the default environment instead.",
       confirmLabel: "Remove",
       confirmVariant: "destructive",
     })
@@ -171,8 +212,10 @@ function RemoveEnvironmentBlock({ environment, onDelete }: { readonly environmen
   return (
     <EnvironmentBlock
       title="Remove environment"
-      description={`Chats that work here go back to ${ENVIRONMENT_NAMES.local}.`}
-      action={<Button variant="outline" size="sm" pending={pending} onClick={remove}>Remove</Button>}
+      description={environment.isDefault
+        ? "The default environment cannot be removed. Make another environment the default first."
+        : "Sessions that work here go back to the default environment."}
+      action={<Button variant="outline" size="sm" pending={pending} disabled={environment.isDefault} onClick={remove}>Remove</Button>}
     />
   )
 }
@@ -186,6 +229,7 @@ export function RunEnvironmentPage({ environment, state }: { environment: RunEnv
   const harnesses = RUN_HARNESSES.filter((harness) => environmentSupports(kind, harness))
   return (
     <div className="border-b border-border">
+      <AvailabilityBlocks environment={environment} update={update} />
       <EnvironmentBlock
         title="Run slots"
         description="How many runs can work here at the same time, across all providers. Everything else waits in line. A run that needs your approval releases its slot, then goes first in line once you answer."
@@ -206,11 +250,11 @@ export function RunEnvironmentPage({ environment, state }: { environment: RunEnv
       </EnvironmentBlock>
 
       <EnvironmentBlock
-        title="Slots kept for your chats"
+        title="Slots kept for your sessions"
         description="Only a message you type can use these, so it starts even when loops, scheduled runs and subagents fill the rest. Provider limits below do not apply to them."
         action={(
           <NumberField
-            label="Slots kept for your chats"
+            label="Slots kept for your sessions"
             value={keptSlots}
             range={kept}
             pendingKey={fieldKey(environment, "keptSlots")}

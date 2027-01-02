@@ -39,7 +39,7 @@ async function sendPrompt(page: Page, running: KannaBoot, prompt: string): Promi
   const chatId: string | undefined = imported.result?.results?.[0]?.chatId
   if (!chatId) throw new Error(`import failed: ${JSON.stringify(imported)}`)
   await page.goto(`${running.baseUrl}/chat/${chatId}`)
-  const input = page.getByRole("textbox", { name: "Chat input" })
+  const input = page.getByRole("textbox", { name: "Session input" })
   await input.click()
   await input.fill(prompt)
   await page.keyboard.press("Enter")
@@ -110,11 +110,13 @@ test("a caller's directory is never used as a home or removed, and a failed seed
   }
 })
 
-test("a first run lands on the changelog read from the local release fixture, and every other outbound request from the server and the browser is blocked", async ({ page }) => {
+test("a first run stays on Home, its changelog is read from the local release fixture, and every other outbound request from the server and the browser is blocked", async ({ page }) => {
   boot = await bootKanna({ seed: async (home) => { await seedWorkspace(home, 0) } })
   const running = boot
   await page.goto(running.baseUrl)
-  await expect(page).toHaveURL(`${running.baseUrl}/settings/changelog`)
+  await page.waitForSelector("[data-sidebar]", { state: "attached" })
+  await expect(page).toHaveURL(`${running.baseUrl}/`)
+  await page.goto(`${running.baseUrl}/settings/changelog`)
   await expect(page.getByText("Fixture note: the rail groups sessions by project.")).toBeVisible()
   await expect(page.getByText("Draft that must stay hidden.")).toHaveCount(0)
   const origins = () => new Set(fixtureEgressLog(running.egressLog).filter((entry) => entry.outcome === "blocked").map((entry) => new URL(entry.url).origin))

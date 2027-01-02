@@ -193,15 +193,18 @@ not an implementation detail.
   composing (`isComposing`, keyCode 229), and the thread detail interleaves `messages` and `outbound` by
   `ts` with Retry (an `unknown` row asks for `confirmDuplicate` first). The Inbox tab
   shows threads in `new | needs_you | fyi` plus attention items; filters apply
-  to the Activity tab only. `useInboxToasts` diffs the needs-you thread ids per
-  snapshot (not per render) and shows at most three sonner toasts plus one
-  overflow toast when not on `/inbox` — sonner is imported dynamically inside
-  the port so it stays out of the entry bundle. The sidebar badge and the
-  window title count read `selectInboxUnreadCount`. Push: `PushTransitionKind`
-  gained `"inbox"`, `PushManager.notifyInbox` ignores chat focus and dedupes
-  on `inbox:<threadId>:<lastMessageAt>`, `public/sw-notifications.js` tags on `threadId`
-  with a `chatId` fallback, and `wireInboxPush` (`inbox-boot.ts`) honours the
-  source handler's `pushEnabled`. Day labels come from the store's
+  to the Activity tab only. A thread that raises a notification is one notice in the
+  app shell (`deriveNotices` in `src/client/app/notices.ts`): `useNoticeToasts`
+  diffs notice ids per snapshot (not per render) and raises one toast for each
+  new one when not on `/inbox`, and the header bell lists it in the notification
+  center. The toaster shows the newest three and counts the rest. The sidebar badge and the
+  window title count read `selectInboxUnreadCount`. The words, urgency and lifetime of
+  both parts of a notification live in `src/shared/notifications.ts`. Device part:
+  `PushManager.notifyInbox` skips a device that has Kanna in front and dedupes
+  on `inbox:<threadId>:<lastMessageAt>`, the payload carries `title`, `body` and `tag`
+  ready to show, and `wireInboxPush` (`inbox-boot.ts`) honours the
+  source handler's `pushEnabled` and sends background failures through
+  `notifyActivity`. Day labels come from the store's
   `snapshotAt`, because `Date.now()` in render fails the purity lint — a
   "Today" label can go stale across midnight until the next snapshot.
 - **Read state, archive/unarchive and the full message text each have one

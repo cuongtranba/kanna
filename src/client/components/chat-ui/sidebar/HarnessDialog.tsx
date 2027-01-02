@@ -1,7 +1,6 @@
 import { useCallback, type ReactNode } from "react"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogGhostButton, DialogHeader, DialogPrimaryButton, DialogTitle } from "#client/components/ui/dialog.tsx"
 import { Input } from "#client/components/ui/input.tsx"
-import { NoticeBanner } from "#client/components/ui/notice-banner.tsx"
 import { SegmentedControl, type SegmentedOption } from "#client/components/ui/segmented-control.tsx"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
 import { Textarea } from "#client/components/ui/textarea.tsx"
@@ -18,6 +17,7 @@ import {
 import { getProviderCatalog } from "#shared/provider-model-types.ts"
 import { harnessFromDraft, HARNESS_EFFORT_OPTIONS, loosensBoundary } from "#client/lib/harnessDraft.ts"
 import { harnessDraftStore } from "#client/components/chat-ui/sidebar/HarnessDialog.store.ts"
+import { Notice } from "#client/components/ui/notice.tsx"
 
 interface HarnessDialogProps {
   open: boolean
@@ -33,7 +33,7 @@ const BOUNDARY_OPTIONS: SegmentedOption<HarnessBoundary>[] = [
 ]
 
 const BOUNDARY_EXPLANATION: Record<HarnessBoundary, string> = {
-  workspace: "Agents write only inside this project, its worktrees and the other projects bound to the chat, and shell commands run in a sandbox. Codex asks you before it steps outside.",
+  workspace: "Agents write only inside this project, its worktrees and the other projects bound to the session, and shell commands run in a sandbox. Codex asks you before it steps outside.",
   full: "Agents can write anywhere on this machine and run any command, with no sandbox and no questions asked.",
 }
 
@@ -162,9 +162,13 @@ function HarnessDialogInner({ open, onOpenChange, title, profile, onSave }: Harn
             <SegmentedControl value={draft.boundary} onValueChange={handleBoundary} options={BOUNDARY_OPTIONS} size="sm" />
           </Section>
           {loosensBoundary(profile.boundary, draft) ? (
-            <NoticeBanner variant="warning" className="rounded-[14px] border">
-              Agents in this project will be able to write anywhere on this machine, including files outside the project.
-            </NoticeBanner>
+            <Notice
+              tone="attention"
+              placement="inline"
+              role="status"
+              emphasis={false}
+              title="Agents in this project will be able to write anywhere on this machine, including files outside the project."
+            />
           ) : null}
           {draft.boundary === "workspace" ? (
             <Section title="Network" hint={NETWORK_EXPLANATION[draft.network]}>
@@ -199,7 +203,7 @@ function HarnessDialogInner({ open, onOpenChange, title, profile, onSave }: Harn
               ))}
             </div>
           </Section>
-          <Section title="Defaults for new chats" hint="Model and effort a chat starts with. A chat can still pick its own.">
+          <Section title="Defaults for new sessions" hint="Model and effort a session starts with. A session can still pick its own.">
             <div className="space-y-2">
               {HARNESS_DEFAULT_PROVIDERS.map((provider) => <ProviderDefaultsRow key={provider} provider={provider} />)}
             </div>

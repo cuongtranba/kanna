@@ -26,7 +26,7 @@ const SEND_LABEL: Readonly<Record<InboxReplyMode, string>> = {
 
 const SEND_HINT: Readonly<Record<InboxReplyMode, string>> = {
   direct: "Send this text to the sender through the source's reply tool",
-  agent: "Hand this text to the handler chat, which sends it to the sender",
+  agent: "Hand this text to the handler session, which sends it to the sender",
   none: NO_CHAT_REPLY_REASON,
 }
 

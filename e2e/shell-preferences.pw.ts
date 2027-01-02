@@ -31,10 +31,10 @@ test.afterAll(async () => {
 })
 
 function chatInput(page: Page) {
-  return page.getByRole("textbox", { name: "Chat input" }).filter({ visible: true })
+  return page.getByRole("textbox", { name: "Session input" }).filter({ visible: true })
 }
 
-test("on a first run a deep link opens its chat instead of the changelog, and only a bare first visit to / lands on the changelog", async ({ page, browser }) => {
+test("a deep link opens its chat instead of the changelog, a browser that never opened Kanna lands on Home, and only a visit to / after a version change lands on the changelog once", async ({ page, browser }) => {
   if (!boot || !chatId) throw new Error("boot failed")
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${boot.baseUrl}/chat/${chatId}`)
@@ -46,6 +46,10 @@ test("on a first run a deep link opens its chat instead of the changelog, and on
 
   const fresh = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const first = await fresh.newPage()
+  await first.goto(boot.baseUrl)
+  await expect(first.getByRole("heading", { level: 1, name: HOME_GREETING })).toBeVisible()
+  await expect(first).toHaveURL(`${boot.baseUrl}/`)
+  await first.evaluate(() => localStorage.setItem("kanna:last-seen-version", "0.0.0"))
   await first.goto(boot.baseUrl)
   await expect(first).toHaveURL(`${boot.baseUrl}/settings/changelog`)
   await expect(first.getByText(RELEASE_NOTE)).toBeVisible()
@@ -124,7 +128,8 @@ test("a silenced chat stays silenced through a server restart, and the rail show
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${boot.baseUrl}/chat/${chatId}`)
   const row = page.locator(`[data-sidebar] [data-chat-id="${chatId}"]`).first()
-  await page.locator("[data-chat-navbar]").getByRole("button", { name: "Silence notifications" }).click()
+  await page.locator("[data-chat-navbar]").getByRole("button", { name: "More actions" }).filter({ visible: true }).click()
+  await page.getByRole("menuitem", { name: "Silence notifications" }).click()
   await expect(row.getByLabel("Silenced")).toBeVisible()
 
   await page.evaluate(() => {

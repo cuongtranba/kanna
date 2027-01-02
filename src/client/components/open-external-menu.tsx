@@ -230,7 +230,7 @@ function OpenExternalSelectInner({
   }
 
   return (
-    <div className="grid grid-cols-[1fr_auto]">
+    <div className="flex h-8 items-stretch rounded-[9px] border border-input text-header-text">
       <HotkeyTooltip>
         <HotkeyTooltipTrigger asChild>
           <Button
@@ -239,12 +239,13 @@ function OpenExternalSelectInner({
             onClick={() => handleOpenTarget(lastTarget)}
             disabled={pending}
             aria-busy={pending || undefined}
-            title={`Open in ${getOpenAppLabel(lastTarget, isMac)}`}
-            className="border-0 !pl-2.5 !pr-1 hover:!border-border/0 hover:!bg-transparent"
+            aria-label={`Open in ${getOpenAppLabel(lastTarget, isMac)}`}
+            className="gap-[7px] rounded-r-none pl-2 pr-1.5"
           >
             {pending
-              ? <Spinner className="size-6 p-1" />
-              : <OpenAppIcon target={lastTarget} isMac={isMac} className="size-6 max-w-none shrink-0" />}
+              ? <Spinner className="size-[18px]" />
+              : <OpenAppIcon target={lastTarget} isMac={isMac} className="size-[18px] max-w-none shrink-0" />}
+            <span className="hidden @4xl:inline">Open</span>
           </Button>
         </HotkeyTooltipTrigger>
         <HotkeyTooltipContent
@@ -255,10 +256,10 @@ function OpenExternalSelectInner({
       <Select disabled={pending} value={undefined} onValueChange={(value) => handleOpenTarget(parseOpenAppValue(value) ?? lastTarget)}>
         <SelectTrigger
           aria-label="Choose open destination"
-          className="!pl-1 !pr-2.5 border-0 bg-transparent hover:bg-transparent focus:ring-0 focus:ring-offset-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand [&>svg]:hidden"
+          className="h-auto w-auto rounded-l-none rounded-r-[8px] border-0 border-l border-input bg-transparent px-1 py-0 hover:bg-hover focus:ring-0 focus:ring-offset-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand [&>svg]:hidden"
         >
           <span className="flex items-center justify-center">
-            <ChevronDown className="h-4 w-4 opacity-60" />
+            <ChevronDown className="size-3.5 opacity-60" />
           </span>
         </SelectTrigger>
         <SelectContent align="end">
@@ -273,6 +274,25 @@ function OpenExternalSelectInner({
       </Select>
     </div>
   )
+}
+
+const FOLDED_OPEN_APP_LIMIT = 2
+
+export function OpenExternalMenuItems({ onOpenExternal }: { onOpenExternal: (action: OpenExternalAction, editor?: EditorOpenSettings) => void }) {
+  const editorPreset = useAppSettingsStore(selectEditorPreset)
+  const editorCommandTemplate = useAppSettingsStore(selectEditorCommandTemplate)
+  const platform = useKannaStateStore((state) => state.localProjects?.machine.platform)
+  const isMac = (platform ?? "darwin") === "darwin"
+  const items = useMemo(
+    () => getOpenAppItems({ editorPreset, isMac, menuKind: "navbar" }).slice(0, FOLDED_OPEN_APP_LIMIT),
+    [editorPreset, isMac],
+  )
+  return items.map((item) => (
+    <ContextMenuItem key={item.value} onSelect={() => openAppTarget({ target: item.target, editorCommandTemplate, onOpenExternal })}>
+      <OpenAppIcon target={item.target} isMac={isMac} className="size-3.5 shrink-0" />
+      <span className="min-w-0 truncate text-xs font-medium">Open in {item.label}</span>
+    </ContextMenuItem>
+  ))
 }
 
 const OpenExternalSelectScope = withScopedStoreInit(

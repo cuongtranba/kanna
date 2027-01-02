@@ -1,11 +1,11 @@
 import { join, resolve } from "node:path"
 import { defineConfig } from "vite-plus"
 import { playwright } from "vite-plus/test/browser-playwright"
-import { visualCommands } from "#e2e/visual/commands.ts"
+import { baselinePath, visualCommands } from "#e2e/visual/commands.ts"
+import { pinnedBrowserConnection } from "#e2e/visual/pinned-browser.ts"
 
 const root = resolve(import.meta.dirname, "..", "..")
 const output = join(root, "e2e", ".output", "visual")
-const overlayScrollbars = process.platform === "darwin" ? { executablePath: join(import.meta.dirname, "overlay-scrollbars.sh") } : {}
 
 const STRICT = {
   comparatorName: "pixelmatch",
@@ -13,19 +13,19 @@ const STRICT = {
   timeout: 10_000,
 } as const
 
-function browser(resolveScreenshotPath?: (data: { arg: string; ext: string; testFileDirectory: string }) => string) {
+function browser(resolveScreenshotPath: (data: { arg: string; ext: string; testFileDirectory: string; testFileName: string }) => string = ({ arg, testFileDirectory, testFileName }) => baselinePath(resolve(root, testFileDirectory, testFileName), arg)) {
   return {
     enabled: true,
     headless: true,
-    provider: playwright({ launchOptions: { ...overlayScrollbars, args: ["--force-color-profile=srgb", "--disable-gpu", "--disable-partial-raster", "--disable-skia-runtime-opts"] }, contextOptions: { deviceScaleFactor: 1, colorScheme: "light", reducedMotion: "no-preference", locale: "en-US", timezoneId: "UTC" } }),
+    provider: playwright({ connectOptions: pinnedBrowserConnection(), launchOptions: { args: ["--force-color-profile=srgb", "--disable-gpu", "--disable-partial-raster", "--disable-skia-runtime-opts"] }, contextOptions: { deviceScaleFactor: 1, colorScheme: "light", reducedMotion: "no-preference", locale: "en-US", timezoneId: "UTC" } }),
     instances: [{ browser: "chromium" as const, viewport: { width: 1920, height: 1080 } }],
     commands: visualCommands,
     screenshotFailures: false,
     expect: {
       toMatchScreenshot: {
         ...STRICT,
-        resolveDiffPath: ({ arg, ext, testFileName, browserName, platform }: { arg: string; ext: string; testFileName: string; browserName: string; platform: string }) => join(output, testFileName, arg + "-" + browserName + "-" + platform + ext),
-        ...(resolveScreenshotPath ? { resolveScreenshotPath } : {}),
+        resolveDiffPath: ({ arg, ext, testFileName }: { arg: string; ext: string; testFileName: string }) => join(output, testFileName, arg + ext),
+        resolveScreenshotPath,
       },
     },
   }
@@ -66,7 +66,7 @@ export default defineConfig({
           testTimeout: 120_000,
           hookTimeout: 600_000,
           fileParallelism: false,
-          browser: browser(({ arg, ext, testFileDirectory }) => join(testFileDirectory, "__reference__", arg + ext)),
+          browser: browser(({ arg, ext, testFileDirectory }) => resolve(root, testFileDirectory, "__reference__", arg + ext)),
         },
       },
     ],

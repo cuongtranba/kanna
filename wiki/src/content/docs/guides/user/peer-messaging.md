@@ -36,7 +36,7 @@ the running turn) or `queued`. The message stays in the chat's queue until the
 agent has actually read it, so a restart or a Stop never loses it. Pressing
 **Stop** never lets a pending message run afterwards; it stays queued.
 
-The message shows in the target's transcript with a **from chat · title** label.
+The message shows in the target's transcript with a **from session · title** label.
 Click it to open the chat that sent it. The agent reading it is told that the
 text came from another agent, not from you, and that it cannot approve tools or
 change settings. A message is always plain text: it never runs as `/clear`, a
@@ -66,7 +66,7 @@ fires once and expires after 12 hours. Subscriptions live in memory, so they are
 - **For every chat:** open **Settings → General** and set **Messages from other
   chats** to **Refuse**. The default is **Accept**.
 - **For one chat:** open the chat's menu in the sidebar and choose **Stop
-  accepting chat messages** (or **Accept messages from other chats**). The
+  accepting chat messages** (or **Accept messages from other sessions**). The
   per-chat choice overrides the global one.
 
 A chat that refuses still appears in `list_peer_chats`, marked as not accepting,

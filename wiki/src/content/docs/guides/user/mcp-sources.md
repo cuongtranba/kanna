@@ -62,7 +62,7 @@ is running are merged into one more read.
    prompt and **Show raw** still see the whole message. Paths use the same
    `a.b.0.c` notation as webhook templates.
 5. Choose what happens to each message, the same three actions as a webhook:
-   **Notify**, **Run in chat** or **New chat**. Write the instruction template,
+   **Notify**, **Run in session** or **New session**. Write the instruction template,
    and the **Reply hint** that tells the agent how to send a reply through the
    server's tools when you answer from the Inbox without a reply tool.
 6. Optionally fill in the **Reply tool** so Kanna can send replies itself; see
@@ -71,7 +71,7 @@ is running are merged into one more read.
    send, replies; see [Autonomy](#autonomy).
 
 The first poll of a source with no cursor delivers whatever the tool returns. If
-the tool returns a long history and the action is **New chat**, you get a chat
+the tool returns a long history and the action is **New session**, you get a chat
 for every conversation in it.
 
 ### The Zalo preset
@@ -155,7 +155,7 @@ how the cards, Undo and takeover behave.
 | **Auto allowlist** | empty | One thread key per line (the value the **Thread key path** reads, such as a Zalo `threadId`). Auto only applies to these contacts; the thread header can add one with **Allow auto for this contact**. |
 | **Allow links** | off | Whether an auto-sent reply may contain links. Markdown links and images and HTML are never auto-sent. |
 | **Max characters** | 1000 | A longer reply needs your approval. |
-| **Add a Send button to the notification of an approval card** | off | An approval card's [push notification](/guides/user/push-notifications/#inbox-notifications) gets a **Send** action that sends the proposed text without opening Kanna. Needs **Send a push notification for new messages** on. |
+| **Add a Send button to the notification of an approval card** | off | An approval card's [device notification](/guides/user/push-notifications/#inbox-notifications) gets a **Send** action that sends the proposed text without opening Kanna. Needs **Send a push notification for new messages** on. |
 
 Approve and Auto need a **Reply tool**, because Kanna sends the approved or
 auto-sent text itself, and saving a source that sets either without one is

@@ -32,12 +32,13 @@ export function spawnDetached(command: string, args: string[]) {
   })
 }
 
-export function hasCommand(command: string) {
+export function hasCommand(command: string, env: NodeJS.ProcessEnv = process.env) {
   if (process.platform === "win32") {
     const result = spawnSync("where", [command], { stdio: "ignore" })
     return result.status === 0
   }
-  const result = spawnSync("sh", ["-lc", `command -v ${command}`], { stdio: "ignore" })
+  if (Bun.which(command, { PATH: env.PATH }) !== null) return true
+  const result = spawnSync("sh", ["-lc", `command -v ${command}`], { stdio: "ignore", env })
   return result.status === 0
 }
 
@@ -75,10 +76,11 @@ export interface CaptureOptions {
   cwd?: string
   env?: NodeJS.ProcessEnv
   signal?: AbortSignal
+  input?: string
 }
 
 export async function spawnCapture(argv: string[], options: CaptureOptions = {}): Promise<CapturedRun> {
-  const proc = Bun.spawn(argv, { cwd: options.cwd, env: options.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" })
+  const proc = Bun.spawn(argv, { cwd: options.cwd, env: options.env, stdin: options.input === undefined ? "ignore" : new Blob([options.input]), stdout: "pipe", stderr: "pipe" })
   const kill = () => {
     try {
       proc.kill()

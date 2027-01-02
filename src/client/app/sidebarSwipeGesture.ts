@@ -2,7 +2,7 @@ import { useEffect } from "react"
 import type { DomPort } from "#client/ports/domPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { RAIL_DRAWER_MAX_WIDTH, isDrawerViewport } from "#client/lib/viewport.ts"
-import { RAIL_DRAWER_WIDTH_PX } from "#client/lib/shellChrome.ts"
+import { railDrawerWidth } from "#client/lib/shellChrome.ts"
 import type { DrawerVisual } from "#client/app/drawerVisual.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 
@@ -158,7 +158,7 @@ export function useSidebarSwipeGesture({ sidebarOpen, onOpen, onClose, visual, p
       const progress = sidebarDragProgress(
         startPoint,
         { x: touch.clientX, y: touch.clientY, t: event.timeStamp },
-        RAIL_DRAWER_WIDTH_PX,
+        railDrawerWidth(dom.getInnerWidth()),
         { sidebarOpen, viewportWidth: dom.getInnerWidth(), startedInHorizontalScroller: inScroller },
       )
       if (progress !== null) visual.track(progress)

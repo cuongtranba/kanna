@@ -136,7 +136,7 @@ function SecretLinesInput({ field, label, value, saved, disabled, onChange }: {
       {masked ? (
         <ul aria-label={`${label}, values hidden`} className="grid min-h-[78px] content-start gap-1 rounded-[9px] border border-input bg-background p-[11px] font-mono text-sm text-foreground">
           {maskedSecretLines(value, field, saved).map((line, index) => (
-            <li key={`${index}:${line}`} className="min-w-0 break-all">{line}</li>
+            <li key={`${index}:${line}`} className="min-w-0 wrap-anywhere">{line}</li>
           ))}
         </ul>
       ) : (

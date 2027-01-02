@@ -3,8 +3,8 @@ title: Project harness — boundary and defaults
 description: Choose what agents in a project may write, whether they can reach the network, which prompt sections they load, and the defaults new chats start with.
 ---
 
-Each project has a **harness profile**. Open it from the project's menu in the
-sidebar: **Harness**. It decides what the agents in that project may touch and
+Each project has a **harness profile**. Switch the sidebar to **By project** and
+open it from the project's menu: **Harness**. It decides what the agents in that project may touch and
 what they are told about the work. A change applies to the next turn; a running
 session is restarted when the boundary changes, so an old session never keeps
 wider access than the new setting allows.

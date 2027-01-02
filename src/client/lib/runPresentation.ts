@@ -15,7 +15,7 @@ const ORIGIN_LABELS: Readonly<Record<RunOrigin, string | null>> = {
   subagent: "Subagent run",
   webhook: "Webhook run",
   board: "Board run",
-  peer: "Message from another chat",
+  peer: "Message from another session",
   agent: "Automatic run",
 }
 
@@ -39,39 +39,41 @@ function slotsFullText(sharedSlots: number, environmentName: string): string {
   return `${all} shared slots on ${environmentName} are in use.`
 }
 
-export interface WaitReasonNames {
-  readonly environmentName: string
-  readonly chatTitle: (chatId: string) => string | null
-}
-
-export function waitReasonText({ reason, origin }: Pick<WaitingRunRow, "origin" | "reason">, { environmentName, chatTitle }: WaitReasonNames): string {
+export function waitReasonText({ reason, origin }: Pick<WaitingRunRow, "origin" | "reason">, environmentName: string): string {
   switch (reason.kind) {
     case "slots_full":
       return origin === "user" ? `Every slot on ${environmentName} is in use.` : slotsFullText(reason.sharedSlots, environmentName)
     case "provider_limit": return `${HARNESS_TRAITS[reason.harness].label} is at its limit of ${reason.limit} on ${environmentName}.`
     case "provider_not_allowed": return `${HARNESS_TRAITS[reason.harness].label} may not run on ${environmentName}.`
-    case "folder_busy": {
-      const holder = chatTitle(reason.heldByChatId)
-      return holder ? `"${holder}" is working in the same folder.` : "Another run is working in the same folder."
-    }
     case "quota_paused":
       return `${HARNESS_TRAITS[reason.harness].label} has used ${Math.round(reason.usedPercent)}% of its ${QUOTA_WINDOW_NAMES[reason.window]} quota.`
     case "quota_reached": return `${HARNESS_TRAITS[reason.harness].label} has used all of its ${QUOTA_WINDOW_NAMES[reason.window]} quota.`
     case "needs_answer": return "Needs your approval. Its slot is released; it goes first in line once you answer."
-    case "needs_run": return "Waits for a subagent or another chat. Its slot is released; it goes first in line afterwards."
+    case "needs_run": return "Waits for a subagent or another session. Its slot is released; it goes first in line afterwards."
   }
 }
 
-export function waitingLine(run: WaitingRunRow, names: WaitReasonNames, now: number): string {
+export function waitingLine(run: WaitingRunRow, environmentName: string, now: number): string {
   const parts = [
     runOriginLabel(run.origin) && `${runOriginLabel(run.origin)}.`,
-    waitReasonText(run, names),
+    waitReasonText(run, environmentName),
     run.startsAt !== null && `Starts ${momentLabel(run.startsAt, now)}.`,
   ]
   return parts.filter(Boolean).join(" ")
 }
 
-const FREED_BY_MOVING: ReadonlySet<WaitingRunRow["reason"]["kind"]> = new Set(["slots_full", "provider_limit", "provider_not_allowed", "folder_busy"])
+export function sharedFolderWarning(running: readonly RunningRunRow[], chatId: string): string | null {
+  const beside = new Set(running.filter((run) => run.chatId === chatId).flatMap((run) => run.sharesFolderWith))
+  const [first] = beside
+  if (first === undefined) return null
+  const title = running.find((run) => run.chatId === first)?.title
+  const name = title ? `"${title}"` : "Another session"
+  const others = beside.size - 1
+  const who = others === 0 ? `${name} is` : `${name} and ${others} other ${others === 1 ? "chat" : "chats"} are`
+  return `${who} working in the same folder. You can overwrite each other's files.`
+}
+
+const FREED_BY_MOVING: ReadonlySet<WaitingRunRow["reason"]["kind"]> = new Set(["slots_full", "provider_limit", "provider_not_allowed"])
 
 export function cloudForWaitingRun(
   run: WaitingRunRow,
@@ -81,7 +83,7 @@ export function cloudForWaitingRun(
   const movable = runsInCloud && !run.resuming && run.origin !== "subagent" && FREED_BY_MOVING.has(run.reason.kind)
   if (!movable) return null
   return environments.find((environment) =>
-    environment.kind === "cloud" && environment.id !== run.environmentId && environment.providers[harness].allowed) ?? null
+    environment.kind === "cloud" && environment.enabled && environment.id !== run.environmentId && environment.providers[harness].allowed) ?? null
 }
 
 export interface SlotOverview {

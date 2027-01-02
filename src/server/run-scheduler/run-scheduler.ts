@@ -89,7 +89,8 @@ export class RunScheduler {
   private inLine: readonly RunInLine[] = []
   private cancelPump: (() => void) | null = null
   private cancelWake: (() => void) | null = null
-  private closed = false
+  private readonly closing = new AbortController()
+  readonly closed: AbortSignal = this.closing.signal
 
   constructor(private readonly ports: RunSchedulerPorts) {}
 
@@ -179,7 +180,7 @@ export class RunScheduler {
   }
 
   close(): void {
-    this.closed = true
+    this.closing.abort()
   }
 
   dispose(): void {
@@ -238,7 +239,7 @@ export class RunScheduler {
     this.cancelPump = null
     const occupants = this.occupants()
     this.forgetEndedRuns(occupants)
-    if (this.closed) return { launched: new Map(), admitted: false }
+    if (this.closed.aborted) return { launched: new Map(), admitted: false }
 
     const launched = new Map<string, Promise<void>>()
     const turns = new Map<string, NextTurn & { run: LiveRun }>()

@@ -27,7 +27,7 @@ async function openChat(page: Page) {
   if (!boot) throw new Error("boot failed")
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto(`${boot.baseUrl}/chat/${chatId}`)
-  await page.getByRole("textbox", { name: "Chat input" }).waitFor()
+  await page.getByRole("textbox", { name: "Session input" }).waitFor()
 }
 
 function questionCard(page: Page) {
@@ -40,7 +40,7 @@ test("two windows answering the same pending question at once: exactly one answe
   const second = await browser.newPage()
   await openChat(first)
   await openChat(second)
-  const input = first.getByRole("textbox", { name: "Chat input" })
+  const input = first.getByRole("textbox", { name: "Session input" })
   await input.click()
   await first.keyboard.type(`${ASK_MARK} Pick a rail width`)
   await first.keyboard.press("Enter")
@@ -73,7 +73,7 @@ test("two windows answering the same pending question at once: exactly one answe
 })
 
 async function send(page: Page, text: string) {
-  const input = page.getByRole("textbox", { name: "Chat input" })
+  const input = page.getByRole("textbox", { name: "Session input" })
   await input.click()
   await page.keyboard.type(text)
   await page.keyboard.press("Enter")

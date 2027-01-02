@@ -44,10 +44,13 @@ export function readPlanDecision(payload: JsonValue | undefined): PlanDecision {
   }
 }
 
-function permissionResultFor(
+export function toolRequestVerdict(
   tool: HarnessToolRequest["tool"],
   payload: JsonValue | undefined,
 ): PermissionResult {
+  if (payload !== undefined && isJsonObject(payload) && payload.discarded === true) {
+    return { behavior: "deny", message: "The user cancelled this turn before answering." }
+  }
   const record: JsonObject = payload !== undefined && isJsonObject(payload) ? payload : {}
   if (tool.toolKind === "ask_user_question") {
     const sentQuestions = tool.toolName === CLAUDE_ASK_USER_QUESTION_TOOL_NAME ? tool.rawInput?.questions : undefined
@@ -91,16 +94,7 @@ export function buildCanUseTool(
       return { behavior: "deny", message: "Unsupported tool request" }
     }
 
-    const result = await args.onToolRequest({ tool })
-
-    if (isJsonObject(result) && result.discarded === true) {
-      return {
-        behavior: "deny",
-        message: "The user cancelled this turn before answering.",
-      } satisfies PermissionResult
-    }
-
-    return permissionResultFor(tool, result)
+    return toolRequestVerdict(tool, await args.onToolRequest({ tool }))
   }
 }
 

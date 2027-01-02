@@ -43,7 +43,7 @@ function SharePageInner({ token, http }: { token: string; http?: HttpPort }) {
   if (query.isPending || !query.isFetchedAfterMount) {
     return (
       <main className={SHARE_STATE_CLASS} data-state="loading">
-        <p className="text-sm text-muted-foreground">Loading shared chat…</p>
+        <p className="text-sm text-muted-foreground">Loading shared session…</p>
       </main>
     )
   }

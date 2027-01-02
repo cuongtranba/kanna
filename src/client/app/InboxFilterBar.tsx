@@ -50,7 +50,7 @@ export function InboxFilterBar({ filter, targets }: Props) {
     [targets.projects],
   )
   const chatOptions = useMemo<SearchableOption[]>(
-    () => [{ value: ALL, label: "All chats" }, ...targets.chats],
+    () => [{ value: ALL, label: "All sessions" }, ...targets.chats],
     [targets.chats],
   )
 
@@ -79,8 +79,8 @@ export function InboxFilterBar({ filter, targets }: Props) {
         <SearchableSelect
           value={filter.chatId ?? ALL}
           options={chatOptions}
-          placeholder="All chats"
-          searchPlaceholder="Search chats"
+          placeholder="All sessions"
+          searchPlaceholder="Search sessions"
           onValueChange={handleChat}
         />
       </div>

@@ -1,11 +1,12 @@
 # Inbox push preview, Send-from-notification and keyboard
 
-User docs: the Inbox notifications section of the Push notifications page, the Keyboard shortcuts section of the Inbox page.
+User docs: the Inbox notifications section of the Notifications page, the Keyboard shortcuts section of the Inbox page.
 
 - **Two opt-ins, both default false.** `InboundHandler.pushPreview` (optional,
   stored only when true, read with `=== true`) puts the latest inbound `preview`,
   or the proposal text, in `PushPayload.body`, cut to `INBOX_PUSH_PREVIEW_MAX_CHARS`
-  (140) by `inboxPushPreview` in `src/shared/inbox/push.ts`. `McpSourceAutonomy.
+  (140) by `inboxPushPreview` in `src/shared/inbox/push.ts`; without it the body is
+  the notification headline, such as `Needs you: An`. `McpSourceAutonomy.
   sendFromNotification` adds `actions: [INBOX_PUSH_SEND_ACTION]` to the proposal
   push. Webhook hooks have no push switch: `webhookHandler` always
   sets `pushEnabled: true` and never sets `pushPreview`. The handler and autonomy readers (`mcp-sources-settings.ts`),

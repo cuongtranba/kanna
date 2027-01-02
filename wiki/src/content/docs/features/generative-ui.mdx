@@ -43,7 +43,7 @@ Kanna fetches them:
 | --- | --- | --- |
 | **Inline** | the default for any data the agent already holds — a query result, numbers it computed, rows you gave it. Written as columns plus rows, or as one object per row | at most 500 rows and 64 KB |
 | **File** | a CSV or JSON file that already exists in the chat's working directory | the path must stay inside the working directory (symlinks included) and pass the chat's read-path rules; at most 20 MB |
-| **MCP** | a tool on one of your configured MCP servers, such as a BI query | the tool must declare itself read-only, or you click **Allow for this chat** first; the server's own credentials decide what data you can see |
+| **MCP** | a tool on one of your configured MCP servers, such as a BI query | the tool must declare itself read-only, or you click **Allow for this session** first; the server's own credentials decide what data you can see |
 
 File views refresh on their own: Kanna reads the file again every 10 seconds while the
 view is open. An MCP result is reused for 60 seconds. A view can set its own refresh
@@ -97,7 +97,7 @@ permissions, and freezes the rows into the snapshot. Period, comparison and dril
 still work on that frozen data, but it never refreshes. A dataset is left out, and its
 view says the data is unavailable, when:
 
-- its MCP tool is not read-only and you have not clicked **Allow for this chat**;
+- its MCP tool is not read-only and you have not clicked **Allow for this session**;
 - the file is outside the working directory or blocked by the chat's read-path rules;
 - the rows come to more than 8 MB.
 

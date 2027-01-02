@@ -180,7 +180,7 @@ export function MemorySettingsRows({ state }: { state: MemoryRowsState }) {
           state={state}
           field="enabled"
           title="Memory"
-          description="Kanna keeps notes about you and your projects and gives them to every chat. The notes belong to Kanna, so every provider shares them: Claude, Codex, Antigravity and custom endpoints. While this is on, Claude Code's own auto memory is turned off for Kanna chats."
+          description="Kanna keeps notes about you and your projects and gives them to every session. The notes belong to Kanna, so every provider shares them: Claude, Codex, Antigravity and custom endpoints. While this is on, Claude Code's own auto memory is turned off for Kanna sessions."
           bordered={false}
         />
         {enabled ? (
@@ -209,9 +209,9 @@ export function MemorySettingsRows({ state }: { state: MemoryRowsState }) {
               state={state}
               field="dreamMinSessions"
               bound={MEMORY_DREAM_MIN_SESSIONS_BOUND}
-              title="Chats between consolidations"
-              description="How many chats must have finished a message of yours since the last consolidation before the next one runs."
-              unit="chats"
+              title="Sessions between consolidations"
+              description="How many sessions must have finished a message of yours since the last consolidation before the next one runs."
+              unit="sessions"
             />
           </>
         ) : null}

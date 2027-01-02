@@ -99,9 +99,9 @@ function WorkflowsPageViewInner({ runs, getRunDetail, getAgentTranscript, onBack
               </span>
             ) : null}
             {onBackToChat ? (
-              <button type="button" aria-label="Back to chat" className={cn(WORKSPACE_HEADER_BUTTON_CLASS, "shrink-0")} onClick={onBackToChat}>
+              <button type="button" aria-label="Back to session" className={cn(WORKSPACE_HEADER_BUTTON_CLASS, "shrink-0")} onClick={onBackToChat}>
                 <ArrowLeft aria-hidden strokeWidth={1.7} className="size-[18px] shrink-0" />
-                <span className="min-w-0 truncate max-roomy:sr-only">Back to chat</span>
+                <span className="min-w-0 truncate max-roomy:sr-only">Back to session</span>
               </button>
             ) : null}
           </>
@@ -190,7 +190,7 @@ export function WorkflowsPage({ chatId }: { chatId?: string }) {
       <div className="flex h-full min-h-0 flex-col bg-background">
         <PageTopBar trail={workflowCrumbs} />
         <div className={cn(PAGE_NOTE_CLASS, "flex flex-1 items-center justify-center px-6")}>
-          Open a chat to view its workflows.
+          Open a session to view its workflows.
         </div>
       </div>
     )

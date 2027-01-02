@@ -13,8 +13,8 @@ needs you.
 1. The message becomes a **thread**. Messages from the same source and the same
    conversation (a Zalo `threadId`, or whatever the source's thread key names)
    stack into one thread, so a chatty contact is one row, not twenty.
-2. If the source's handler mode is **New chat** or **Run in chat**, an agent
-   reads the message first in that thread's own chat. For **New chat** the chat
+2. If the source's handler mode is **New session** or **Run in session**, an agent
+   reads the message first in that thread's own chat. For **New session** the chat
    is created on the first message, titled `<source> · <sender>`, and reused for
    every later message in the thread, so the agent keeps the conversation
    context.
@@ -24,8 +24,9 @@ needs you.
    own: when it proposes a send, Kanna decides what happens (see
    [Autonomy](#autonomy-what-the-agent-may-do)).
 4. Only a **needs you** thread interrupts you: a toast (unless you are already on
-   the Inbox), the sidebar badge, the window title count, and a push
-   notification if you have those enabled. **FYI** threads sit in the Inbox
+   the Inbox), a row in the notification center behind the header bell, the
+   sidebar badge, the window title count, and a device notification if you have
+   those turned on. **FYI** threads sit in the Inbox
    quietly; **handled** threads appear in Activity only.
 
 If the agent's turn ends without a report, the thread is shown as **needs you**
@@ -136,10 +137,10 @@ the thread between the messages that arrived, ordered by time.
   conversation brings it back as unread. A toast says **Archived** (or
   **Archived N threads**) with **Undo**, which puts each thread back in the
   state and read status it had before: needs you, FYI, handled, replied or new.
-- **Open chat** jumps to the thread's chat to read the full transcript or talk
+- **Open session** jumps to the thread's chat to read the full transcript or talk
   to the agent directly.
 
-Ask agent needs a handler chat (**Run in chat** or **New chat**), so it and the
+Ask agent needs a handler chat (**Run in session** or **New session**), so it and the
 quick prompts are unavailable in **Notify** mode and on an archived thread. Send is
 unavailable only when the source has neither a reply tool nor a handler chat; the
 thread still shows what arrived.
@@ -250,7 +251,7 @@ The thread becomes **Replied** only after a message reaches **Sent**.
 
 ## Notifications
 
-A thread that needs you, and a proposal waiting for your approval, can send a push
+A thread that needs you, and a proposal waiting for your approval, can send a device
 notification. [Inbox notifications](/guides/user/push-notifications/#inbox-notifications)
 covers when one is sent, the message preview and the **Send** button.
 
@@ -290,5 +291,5 @@ in a share link.
 - [Inbound webhooks](/guides/user/webhooks/) — HTTP deliveries that land here.
 - [MCP sources](/guides/user/mcp-sources/) — conversations from an MCP server,
   such as Zalo, that land here.
-- [Push notifications](/guides/user/push-notifications/) — get a **needs you**
+- [Notifications](/guides/user/push-notifications/) — get a **needs you**
   thread on your phone.

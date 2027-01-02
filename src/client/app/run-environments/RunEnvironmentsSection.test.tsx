@@ -3,6 +3,7 @@ import { act } from "react"
 import "#client/lib/testing/setupHappyDom.ts"
 import { makeFakeDomPort, makeFakeTimerPort } from "#client/adapters/testing/makeFakePorts.ts"
 import { buttonNamed, clickOn, mountView, typeInto, type MountedView } from "#client/lib/testing/mountView.tsx"
+import { AppDialogProvider } from "#client/components/ui/app-dialog.tsx"
 import { useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useRunEnvironmentsSectionStore } from "#client/stores/runEnvironmentsSectionStore.ts"
 import { useRunsStore } from "#client/stores/runsStore.ts"
@@ -35,12 +36,14 @@ async function open(environments: RunEnvironmentPublic[], openId: string | null 
   if (openId) useRunEnvironmentsSectionStore.getState().openEnvironment(openId)
   socket = new KannaSocket("ws://localhost/ws", { dom: makeFakeDomPort(), timer: makeFakeTimerPort() })
   view = await mountView(
-    <RunEnvironmentsSection
-      state={{
-        handleWriteAppSettings: async (patch) => { written.push(patch) },
-        socket,
-      }}
-    />,
+    <AppDialogProvider>
+      <RunEnvironmentsSection
+        state={{
+          handleWriteAppSettings: async (patch) => { written.push(patch) },
+          socket,
+        }}
+      />
+    </AppDialogProvider>,
   )
   const { container } = view
   const field = (label: string): HTMLInputElement => {
@@ -97,7 +100,7 @@ test("run slots accept any whole number from 1, with no upper limit", async () =
 
 test("keeping as many slots as there are is refused next to the field and nothing is saved", async () => {
   const { container, written, enter } = await open([LOCAL], LOCAL_ENVIRONMENT_ID)
-  await enter("Slots kept for your chats", "3")
+  await enter("Slots kept for your sessions", "3")
   expect(container.querySelector('[role="alert"]')?.textContent).toBe("Enter a number from 0 to 2.")
   expect(written).toEqual([])
 })
@@ -115,4 +118,25 @@ test("saving another variable keeps a stored secret without ever showing it", as
     { id: "v1", name: "API_TOKEN", value: null, scope: "codex" },
     { name: "REGION", value: "eu", scope: "all" },
   ] } } } }])
+})
+
+test("an environment that is on and not the default can be made the default or turned off", async () => {
+  const { container, written } = await open([LOCAL, CLOUD], CLOUD.id)
+  await clickOn(buttonNamed(container, "Make default"))
+  await clickOn(buttonNamed(container.querySelector('[aria-label="Use Claude cloud"]') ?? container, "Off"))
+  expect(written).toEqual([
+    { runEnvironments: { update: { id: CLOUD.id, patch: { isDefault: true } } } },
+    { runEnvironments: { update: { id: CLOUD.id, patch: { enabled: false } } } },
+  ])
+})
+
+test("the default environment cannot be turned off, and one that is off cannot be made the default", async () => {
+  const off = { ...CLOUD, enabled: false }
+  const { container } = await open([LOCAL, off])
+  expect(container.querySelector('[aria-label="Claude cloud"]')?.textContent).toContain("Off")
+  expect(container.querySelector('[aria-label="This machine"]')?.textContent).toContain("Default")
+  await act(async () => { useRunEnvironmentsSectionStore.getState().openEnvironment(off.id) })
+  expect(buttonNamed(container, "Make default").disabled).toBe(true)
+  await act(async () => { useRunEnvironmentsSectionStore.getState().openEnvironment(LOCAL_ENVIRONMENT_ID) })
+  expect(buttonNamed(container.querySelector('[aria-label="Use This machine"]') ?? container, "Off").disabled).toBe(true)
 })

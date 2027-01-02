@@ -4,7 +4,7 @@ import { cn } from "#client/lib/utils.ts"
 import { ToolCallMessage } from "#client/components/messages/ToolCallMessage.tsx"
 import { JUMP_TARGET_CLASS, MetaRow, MetaLabel, TRANSCRIPT_DISCLOSURE_CLASS } from "#client/components/messages/shared.tsx"
 import { AnimatedShinyText } from "#client/components/ui/animated-shiny-text.tsx"
-import { toolCategory, type ToolCategory } from "#client/lib/toolPresentation.ts"
+import { toolActionsSummary } from "#client/lib/toolPresentation.ts"
 import type { HydratedToolCall, HydratedTranscriptMessage } from "#shared/types.ts"
 
 function isProcessedToolCall(msg: HydratedTranscriptMessage): msg is HydratedToolCall {
@@ -12,23 +12,7 @@ function isProcessedToolCall(msg: HydratedTranscriptMessage): msg is HydratedToo
 }
 
 export function toolActionsLabel(messages: readonly HydratedTranscriptMessage[]): string {
-  const counts = new Map<string, { category: ToolCategory; count: number }>()
-
-  for (const msg of messages) {
-    if (!isProcessedToolCall(msg)) continue
-    const category = toolCategory(msg.toolKind)
-
-    const existing = counts.get(category.key)
-    if (existing) {
-      existing.count++
-    } else {
-      counts.set(category.key, { category, count: 1 })
-    }
-  }
-
-  return Array.from(counts.values(), ({ category, count }) =>
-    `${count} ${count === 1 ? category.singular : category.plural}`,
-  ).join(", ")
+  return toolActionsSummary(messages.filter(isProcessedToolCall).map((message) => message.toolKind))
 }
 
 interface Props {
@@ -71,16 +55,18 @@ export function CollapsedToolGroup({ messages, isLoading, localPath, expanded, o
         </button>
         {expanded && (
           <div className="my-3 flex flex-col gap-3">
-            {messages.filter(isProcessedToolCall).map(msg => (
-              <div key={msg.id} data-message-id={msg.id} className={JUMP_TARGET_CLASS}>
-                <ToolCallMessage
-                  message={msg}
-                  isLoading={isLoading}
-                  localPath={localPath}
-                  chatId={chatId}
-                />
-              </div>
-            ))}
+            <div className="divide-y divide-border rounded-[14px] border border-border">
+              {messages.filter(isProcessedToolCall).map(msg => (
+                <div key={msg.id} data-message-id={msg.id} className={cn(JUMP_TARGET_CLASS, "px-3 py-2.5")}>
+                  <ToolCallMessage
+                    message={msg}
+                    isLoading={isLoading}
+                    localPath={localPath}
+                    chatId={chatId}
+                  />
+                </div>
+              ))}
+            </div>
             {messages.length > 5 && (
               <button
                 type="button"

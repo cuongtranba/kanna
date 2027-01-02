@@ -17,13 +17,13 @@ once you have added one) above the models of the chosen provider. Picking a prov
 the list open so you can pick its model next. In an existing chat the button shows the
 model that chat last ran on, also when the message came from another browser or over
 [remote MCP](/guides/user/remote-mcp/); a model you pick but have not sent yet stays. Each provider has its own reasoning controls.
-On a phone the same button opens **Chat settings**, which holds the model button and the
+On a phone the same button opens **Session settings**, which holds the model button and the
 other controls.
 
 <Screenshot
   light="/screenshots/light/settings-providers.png"
   dark="/screenshots/dark/settings-providers.png"
-  alt="Composer provider/model picker"
+  alt="Providers settings with the Claude token pool and provider defaults"
 />
 
 ## Claude
@@ -155,8 +155,9 @@ app-server` process serves a Codex chat.
   starts Kanna, and logged in. Run `agy` once and sign in, or run
   `agy acp --login`. Kanna injects no credentials of its own; if `agy` works in
   your shell it works in Kanna.
-- **Models** — Gemini 4 Carbon *(default)*, Gemini 4 Argon, Gemini 4 Hydrogen,
-  Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5.
+- **Models** — Gemini Helium, Gemini 4 Neon, Gemini 4 Carbon *(default)*,
+  Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 3.8 Flash, Claude Opus 5.5,
+  Claude Sonnet 5.5.
 - **Reasoning effort** — low / medium *(default)* / high, set per chat. There is
   no fast mode and no context-window picker.
 - **Plan mode** — the composer's plan toggle puts `agy` in its plan mode. When it

@@ -80,7 +80,7 @@ export function describeTab(
     case "chat": {
       const chat = context.chatStatuses?.[target.chatId]
       return {
-        label: context.chatTitles?.[target.chatId] ?? "Chat",
+        label: context.chatTitles?.[target.chatId] ?? "Session",
         icon: MessageSquare,
         pinned: chat?.status === "running" || chat?.status === "starting",
         closable: true,

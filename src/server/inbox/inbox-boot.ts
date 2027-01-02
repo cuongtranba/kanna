@@ -124,7 +124,7 @@ export function createInboxReplyActions(
 
 export function wireInboxPush(
   inbox: InboxRegistry,
-  pushManager: Pick<PushManager, "notifyInbox" | "notifyInboxProposal">,
+  pushManager: Pick<PushManager, "notifyInbox" | "notifyInboxProposal" | "notifyActivity">,
   resolveHandler: InboundHandlerResolver,
   resolveSource: AutopilotSourceResolver,
 ): () => void {
@@ -141,7 +141,9 @@ export function wireInboxPush(
       withSendAction: resolveSource(thread)?.autonomy.sendFromNotification === true,
     })
   })
+  const stopAttention = inbox.onAttention((item) => { void pushManager.notifyActivity(item) })
   return () => {
+    stopAttention()
     stopNeedsYou()
     stopProposals()
   }

@@ -53,7 +53,7 @@ async function expectOtherUntouched(page: Page) {
   await expect(otherRow(page)).toContainText(OTHER)
   await expect(otherRow(page).getByLabel("Pinned")).toHaveCount(0)
   await expect(otherRow(page).getByLabel("Silenced")).toHaveCount(0)
-  await expect(otherRow(page).getByLabel("Per-chat permission override active")).toHaveCount(0)
+  await expect(otherRow(page).getByLabel("Per-session permission override active")).toHaveCount(0)
   await expect(page.locator('[role="tab"][aria-selected="false"]').filter({ hasText: OTHER })).toBeVisible()
 }
 
@@ -83,7 +83,7 @@ test("pin, rename, silence and a permission override show on the session's row, 
   await expectOtherUntouched(page)
 
   await rowMenu(page, "Rename")
-  const rename = page.getByRole("dialog", { name: "Rename chat" })
+  const rename = page.getByRole("dialog", { name: "Rename session" })
   await rename.getByRole("textbox").fill(RENAMED)
   await rename.getByRole("button", { name: "Rename" }).click()
   await expect(row(page)).toContainText(RENAMED)
@@ -91,7 +91,8 @@ test("pin, rename, silence and a permission override show on the session's row, 
   await expect(page.getByRole("heading", { level: 2, name: RENAMED, exact: true })).toBeVisible()
   await expectOtherUntouched(page)
 
-  await page.locator("[data-chat-navbar]").getByRole("button", { name: /^Silence/ }).click()
+  await page.locator("[data-chat-navbar]").getByRole("button", { name: "More actions" }).filter({ visible: true }).click()
+  await page.getByRole("menuitem", { name: "Silence notifications" }).click()
   await expect(row(page).getByLabel("Silenced")).toBeVisible()
   await expect(page.locator("[data-chat-navbar]").getByRole("button", { name: /^Unsilence/ })).toBeVisible()
   await expectOtherUntouched(page)
@@ -102,11 +103,11 @@ test("pin, rename, silence and a permission override show on the session's row, 
   const policy = page.getByRole("dialog", { name: `Permissions — ${RENAMED}` })
   await policy.getByRole("button", { name: "Auto-deny" }).click()
   await policy.getByRole("button", { name: "Apply" }).click()
-  await expect(row(page).getByLabel("Per-chat permission override active")).toBeVisible()
+  await expect(row(page).getByLabel("Per-session permission override active")).toBeVisible()
   await expectOtherUntouched(page)
   await rowMenu(page, "Permissions…")
   await page.getByRole("dialog", { name: `Permissions — ${RENAMED}` }).getByRole("button", { name: "Reset to defaults" }).click()
-  await expect(row(page).getByLabel("Per-chat permission override active")).toHaveCount(0)
+  await expect(row(page).getByLabel("Per-session permission override active")).toHaveCount(0)
 
   await rowMenu(page, "Unpin")
   await expect(row(page).getByLabel("Pinned")).toHaveCount(0)

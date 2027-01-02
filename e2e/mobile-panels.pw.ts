@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
 
 const PHONE = { width: 390, height: 844 }
-const DRAWER_WIDTH = 250
+const DRAWER_WIDTH = 320
 
 let boot: KannaBoot | undefined
 

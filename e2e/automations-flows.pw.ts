@@ -1,4 +1,4 @@
-import { test, expect, type Page, type WebSocketRoute } from "@playwright/test"
+import { test, expect, type Page } from "@playwright/test"
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
@@ -79,48 +79,6 @@ test("a cron job armed in a chat shows its schedule and owning chat on the Cron 
   await expect(page).toHaveURL(`${boot.baseUrl}/chat/${chatId}`)
 })
 
-test("after a reconnect the Automations dialog keeps Pause blocked until Kanna re-sends the schedules, then pauses the job of the same chat", async ({ page }) => {
-  if (!boot) throw new Error("boot failed")
-  const chatId = chatOf(WORKFLOW_TITLE)
-  const instruction = "Fixture reconnect digest of the rail"
-  const routes: WebSocketRoute[] = []
-  const held: string[] = []
-  let holding = false
-  await page.routeWebSocket(/\/ws$/, (socket) => {
-    const server = socket.connectToServer()
-    server.onMessage((message) => {
-      const text = typeof message === "string" ? message : message.toString()
-      if (holding && text.includes('"snapshot":{"type":"cron-jobs"')) held.push(text)
-      else socket.send(message)
-    })
-    routes.push(socket)
-  })
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(`${boot.baseUrl}/chat/${chatId}`)
-  await command(page, "arm-reconnect", { type: "chat.send", chatId, content: `/cron ${instruction} inline ${LEAP_DAY_SCHEDULE}`, provider: "claude" })
-  await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Automations" }).click()
-  const dialog = page.getByRole("dialog", { name: "Automations" })
-  const row = dialog.locator(`[data-chat-id="${chatId}"]`).filter({ hasText: instruction })
-  const pause = row.getByRole("button", { name: new RegExp(`^Pause “${instruction}” in `) })
-  const checking = dialog.getByText("Checking these schedules with Kanna.", { exact: false })
-  await expect(pause).toBeEnabled()
-
-  holding = true
-  const opened = routes.length
-  await routes[opened - 1]?.close()
-  await expect.poll(() => routes.length).toBeGreaterThan(opened)
-  await expect.poll(() => held.length).toBeGreaterThan(0)
-  await expect(checking).toBeVisible()
-  await expect(pause).toBeDisabled()
-
-  holding = false
-  for (const message of held.splice(0)) routes.at(-1)?.send(message)
-  await expect(checking).toHaveCount(0)
-  await expect(pause).toBeEnabled()
-  await pause.click()
-  await expect(row.getByRole("button", { name: new RegExp(`^Resume “${instruction}” in `) })).toBeEnabled()
-})
-
 test("a webhook shows its local URL and only the last four characters of its secret, a cancelled rotate keeps the secret, and nothing is sent anywhere", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   const egressBefore = fixtureEgressLog(boot.egressLog).length
@@ -146,7 +104,7 @@ test("a webhook shows its local URL and only the last four characters of its sec
   const hookRow = page.locator("code").filter({ hasText: `/hooks/${hookId}` }).locator("xpath=../..")
   await expect(hookRow).toContainText(WEBHOOK_NAME)
   await expect(hookRow).toContainText(WEBHOOK_TITLE)
-  await expect(hookRow).not.toContainText("Chat no longer available")
+  await expect(hookRow).not.toContainText("Session no longer available")
   expect(await page.locator("body").innerText()).not.toContain(secret)
 
   await page.getByRole("button", { name: `Rotate secret for ${WEBHOOK_NAME}` }).click()
@@ -160,7 +118,7 @@ test("a webhook shows its local URL and only the last four characters of its sec
   expect(fixtureEgressLog(boot.egressLog).slice(egressBefore).filter((entry) => entry.outcome !== "blocked" || !BACKGROUND_CHECK_ORIGINS.has(new URL(entry.url).origin))).toEqual([])
 })
 
-test("a workflow run opens from its chat's Workflows page, shows the agent transcript, and Back to chat restores the source session", async ({ page }) => {
+test("a workflow run opens from its chat's Workflows page, shows the agent transcript, and Back to session restores the source session", async ({ page }) => {
   if (!boot) throw new Error("boot failed")
   const chatId = chatOf(WORKFLOW_TITLE)
   const session = fixtureSessions(0).find((entry) => entry.title === WORKFLOW_TITLE)
@@ -199,7 +157,7 @@ test("a workflow run opens from its chat's Workflows page, shows the agent trans
   await expect(page.getByText("Fixture auditor checked the rail headings.")).toBeVisible()
   await page.getByRole("button", { name: "Back to run" }).click()
   await expect(page.getByText("Fixture auditor checked the rail headings.")).toHaveCount(0)
-  await page.getByRole("button", { name: "Back to chat" }).click()
+  await page.getByRole("button", { name: "Back to session" }).click()
   await expect(page).toHaveURL(`${boot.baseUrl}/chat/${chatId}`)
   await expect(page.getByText("Fixture agent reply: Start the rail audit workflow").first()).toBeVisible()
 })

@@ -12,7 +12,7 @@ export interface VisualFixture {
 }
 
 export const REFERENCE_VIEWS = ["projects", "project-overview", "project-sessions", "project-changes", "detail-changes", "detail-activity", "detail-running", "detail-completed"] as const
-export const REFERENCE_DIALOGS = ["dialog-search", "dialog-queue", "dialog-display", "dialog-automations", "dialog-new-project"] as const
+export const REFERENCE_DIALOGS = ["dialog-search", "dialog-queue", "dialog-display", "dialog-new-project"] as const
 export const APP_EXTENSIONS = ["project-checkouts"] as const
 export type ReferenceView = (typeof REFERENCE_VIEWS)[number]
 export type ReferenceDialog = (typeof REFERENCE_DIALOGS)[number]

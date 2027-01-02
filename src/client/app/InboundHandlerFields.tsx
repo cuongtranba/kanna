@@ -40,7 +40,7 @@ export function InboundHandlerFields(props: Props) {
 
       <div className="space-y-1.5">
         <label htmlFor={targetId} className="block text-sm font-medium text-foreground">
-          {props.mode === "spawn" ? "Project" : "Chat"}
+          {props.mode === "spawn" ? "Project" : "Session"}
         </label>
         {props.mode === "spawn" ? (
           <SearchableSelect
@@ -57,8 +57,8 @@ export function InboundHandlerFields(props: Props) {
             id={targetId}
             value={props.chatId}
             options={props.targets.chats}
-            placeholder="Choose a chat"
-            searchPlaceholder="Search chats..."
+            placeholder="Choose a session"
+            searchPlaceholder="Search sessions..."
             emptyMessage="Nothing to choose from yet"
             onValueChange={props.onChatChange}
           />

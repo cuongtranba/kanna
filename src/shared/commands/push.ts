@@ -3,13 +3,16 @@ import { defineCommand, defineCommands, noParams, noResult, remoteExcluded } fro
 import { pushSubscribeRequestPayloadSchema } from "#shared/types.schema.ts"
 
 const BROWSER_SOCKET_REASON =
-  "Web push state belongs to one browser: it keys on the service-worker device identity and the socket that is viewing a chat, and a remote MCP client has neither."
+  "Web push state belongs to one browser: it keys on the service-worker device identity and the socket that has Kanna in front, and a remote MCP client has neither."
+
+export const PUSH_REGISTRATIONS = ["active", "expired", "removed"] as const
+export type PushRegistration = (typeof PUSH_REGISTRATIONS)[number]
 
 export const pushCommands = defineCommands(
   defineCommand("push.identifyDevice", {
-    result: noResult,
+    result: z.object({ registration: z.enum(PUSH_REGISTRATIONS), vapidPublicKey: z.string() }),
     params: z.object({ pushDeviceId: z.string().nullable() }),
-    summary: "Bind this socket to a browser push device.",
+    summary: "Bind this socket to a browser push device and report whether its subscription still works.",
     risk: "write",
     remote: remoteExcluded(BROWSER_SOCKET_REASON),
   }),
@@ -48,10 +51,10 @@ export const pushCommands = defineCommands(
     risk: "write",
     remote: remoteExcluded(BROWSER_SOCKET_REASON),
   }),
-  defineCommand("push.setFocusedChat", {
+  defineCommand("push.setPresence", {
     result: noResult,
-    params: z.object({ chatId: z.string().nullable() }),
-    summary: "Tell the server which chat this browser is viewing.",
+    params: z.object({ inFront: z.boolean() }),
+    summary: "Tell the server whether Kanna is in front on this browser.",
     risk: "write",
     remote: remoteExcluded(BROWSER_SOCKET_REASON),
   }),

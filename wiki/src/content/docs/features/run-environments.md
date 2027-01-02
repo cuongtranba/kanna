@@ -12,6 +12,29 @@ what is waiting, and to change the numbers.
 There are two environments. **This machine** is always there. **Claude cloud**
 appears after you choose **Add environment**.
 
+## Turning an environment off and choosing the default
+
+One environment is the **default**: a chat runs there unless you choose another
+one for it in the composer. **This machine** is the default until you change it.
+Open an environment with **Configure** and choose **Make default** to move the
+default, for example to send every new Claude Code chat to Claude cloud while
+you test it.
+
+**Use this environment** turns an environment off or on. While it is off:
+
+- it is not offered in the composer, and with one environment left the composer
+  shows no choice at all;
+- a chat that chose it runs in the default environment from its next run;
+- its slots, limits and variables are kept, so turning it on again restores them.
+
+Work in progress is not interrupted. The default environment is always on: make
+another environment the default before you turn it off or remove it. Subagents
+still run on this machine, whichever environment is the default.
+
+A chat whose provider cannot run in the default environment, such as Codex with
+Claude cloud as the default, waits and says so. Choose **This machine** for it in
+the composer.
+
 ## Slots
 
 | Setting | Default | What it does |
@@ -37,10 +60,10 @@ back**. Once you answer, it goes first in line.
 
 - Every slot it may use is taken.
 - Its provider is at its limit, or is not allowed in that environment.
-- Another run works in the same folder. Two runs never work in one folder at the
-  same time, even when slots are free.
 - Its provider reached its quota, or the percentage where you pause automatic
   runs. Kanna shows the start time when the provider reports it.
+
+A run never waits because another run works in its folder.
 
 The line survives a restart of Kanna.
 
@@ -53,7 +76,13 @@ from the last commit: uncommitted files and ignored folders such as
 and webhook chats stay in the project folder, and so does a project in a
 subfolder that is not committed yet.
 
-With **The project folder**, chats share the folder and take turns.
+With **The project folder**, chats share the folder and work at the same time.
+
+Chats that share a folder can overwrite each other's files or switch each
+other's branch. While another chat works in the same folder, a warning above the
+composer of both chats names it. The warning goes away when the other chat stops.
+Kanna does not prevent the conflict: use a worktree per chat for work that edits
+the same files.
 
 ## Environment variables
 
@@ -83,16 +112,60 @@ You need:
 
 Choose **Claude cloud** in the composer, or **Run in Claude cloud** on a waiting
 run. Kanna pushes a task branch, starts the session, and then watches the branch
-with short `git` calls. When the run is done, its answer, commits and changes
-appear in the chat. The bar above the composer links to the session in Claude.
+with short `git` calls. While the session works, Kanna also reads its messages
+from Claude every few seconds, so what the agent says and the tools it runs
+appear in the chat a few seconds after they happen. When the run is done, its
+answer, commits and changes appear in the chat. The bar above the composer links
+to the session in Claude.
 
+- Starting a cloud run marks the repository as trusted in the Claude Code CLI,
+  which otherwise asks first. The CLI remembers this, so it also applies when you
+  run `claude` there yourself: the project's settings can then run hooks and
+  pre-approve tools without asking. Use Claude cloud only for repositories you
+  trust.
+- When the session needs a decision from you, Kanna shows its question with
+  buttons, as for a run on this machine. Your answer continues the same session.
+  The question stays open when Kanna restarts. A scheduled run does not ask: it
+  ends and says in the chat what it needs.
+- When the session asks for permission, for example to delete a routine, you
+  answer in Kanna and do not have to open Claude. A cloud session cannot run
+  with permissions bypassed, so Kanna follows the rule it has for agents on this
+  machine. Where those run without asking, which is the default, Kanna allows
+  the prompt for you and names it in the chat. Where they must ask (Kanna runs
+  as root outside a sandbox), the prompt waits in the chat with **Allow** and
+  **Deny**. A question the session asks you is never answered for you. When you
+  answer a prompt in Claude instead, its card in Kanna closes. A scheduled run
+  that would have to ask is denied.
 - A follow-up message continues the same session.
+- You can also continue in Claude. A message you type in the session on
+  claude.ai appears in the chat, marked **sent in Claude**, followed by
+  everything the session does next. While a run is open it arrives within a few
+  seconds. While the chat is idle, Kanna looks every 15 seconds for ten minutes
+  after the last activity, then once a minute, and stops after a day until you
+  send a message from Kanna. A question that waits in Kanna closes when you
+  answer it by typing in Claude. A turn you start in Claude ends in Kanna when
+  the session ends its turn.
 - **Continue here** brings the branch and the conversation back to this machine,
   in a worktree.
-- The choice stays with the chat until you change it.
+- The choice stays with the chat until you change it, or until that environment
+  is turned off or removed.
 - Only commits go to the cloud. Uncommitted changes and your environment
   variables do not.
+- Files you attach to a message do go to the cloud. Kanna pushes them to a
+  branch of their own on GitHub, named `kanna/cloud-files-…`, and the session
+  fetches them from there. Everyone who can read the repository can read that
+  branch, so do not attach private files to a cloud run in a public repository.
+  Kanna says so in the chat and deletes the branch when the run ends. GitHub can
+  keep a deleted commit reachable by its id for some time.
 - **Stop** asks the session to stop; no documented command ends it at once, so
   it can still finish the step it is on.
 - Cloud runs use the quota of the account signed in to the CLI, not the OAuth
   token pool.
+- To read the session's messages and permission prompts, and to answer a
+  prompt, Kanna uses the sign-in the Claude Code CLI stores on this machine and
+  sends it only to `api.anthropic.com`. Claude does not document this way of
+  reading a session, so an update of Claude can stop it. When it stops, or
+  Claude refuses this machine, the chat says why once, and the run still ends
+  with its answer, commits and changes. A prompt Kanna can no longer read or
+  answer waits in Claude, as before. Text arrives one whole
+  message at a time, not letter by letter.

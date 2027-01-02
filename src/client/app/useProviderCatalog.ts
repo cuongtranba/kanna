@@ -29,6 +29,10 @@ export function useLiveProviderCatalog(providers: ProviderCatalogEntry[]): Provi
   )
 }
 
+function retirementHint(expiresOn: string): string {
+  return `Retires ${expiresOn}`
+}
+
 export function withOpenRouterModels(
   providers: ProviderCatalogEntry[],
   models: OpenRouterModel[],
@@ -41,6 +45,7 @@ export function withOpenRouterModels(
       models: models.map((m) => ({
         id: m.id,
         label: m.label,
+        ...(m.expiresOn ? { requirementHint: retirementHint(m.expiresOn) } : {}),
       })),
     }
   })

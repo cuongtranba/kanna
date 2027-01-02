@@ -69,6 +69,7 @@ function makeStorage(initial: Record<string, string> = {}): StorageBackend & {
       list.push(content)
       appended.set(p, list)
     },
+    copy: async () => {},
     rename: async (from, to) => {
       const content = files.get(from)
       if (content !== undefined) {

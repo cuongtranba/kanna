@@ -23,4 +23,5 @@ export interface PushPort {
   getUserAgent(): string
   registerServiceWorker(url: string): Promise<ServiceWorkerRegistrationLike>
   getReadyServiceWorkerRegistration(): Promise<ServiceWorkerRegistrationLike>
+  closeNotifications(path: string): Promise<void>
 }

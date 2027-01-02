@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import { branchLabel, type BranchLabelInput } from "#client/lib/branchLabel.ts"
+import { branchLabel, checkoutLabel, type BranchLabelInput } from "#client/lib/branchLabel.ts"
 
 type LabelCase = [title: string, expectation: { input: BranchLabelInput; label: string }]
 
 const withoutHomeDir: LabelCase[] = [
-  ["returns 'Setup Git' when hasGitRepo is false", { input: { hasGitRepo: false, localPath: "/foo/bar", branchName: "main" }, label: "Setup Git" }],
+  ["returns 'Set up Git' when hasGitRepo is false", { input: { hasGitRepo: false, localPath: "/foo/bar", branchName: "main" }, label: "Set up Git" }],
   ["returns '<dir> · <branch>' when localPath and branchName supplied", { input: { gitStatus: "ready", localPath: "/Users/x/repo/kanna-feature", branchName: "feat/x" }, label: "kanna-feature · feat/x" }],
   ["uses 'Detached HEAD' when branchName is missing", { input: { gitStatus: "ready", localPath: "/a/b/wt" }, label: "wt · Detached HEAD" }],
   ["returns branch only when localPath is missing", { input: { gitStatus: "ready", branchName: "main" }, label: "main" }],
@@ -36,5 +36,23 @@ describe("branchLabel", () => {
     test.each(withHomeDir)("%s", (_title, { input, label }) => {
       expect(branchLabel(input)).toBe(label)
     })
+  })
+})
+
+describe("checkoutLabel", () => {
+  test("names the branch alone, without the checkout path", () => {
+    expect(checkoutLabel({ gitStatus: "ready", branchName: "feat/x" })).toBe("feat/x")
+  })
+
+  test("names a detached checkout", () => {
+    expect(checkoutLabel({ gitStatus: "ready" })).toBe("Detached HEAD")
+  })
+
+  test("offers the Git setup when there is no repository", () => {
+    expect(checkoutLabel({ hasGitRepo: false, branchName: "main" })).toBe("Set up Git")
+  })
+
+  test("is null until the Git status is known", () => {
+    expect(checkoutLabel({ branchName: "main" })).toBeNull()
   })
 })

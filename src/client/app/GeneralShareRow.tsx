@@ -34,7 +34,7 @@ export function GeneralShareRow({ state }: { state: Pick<KannaState, "handleWrit
     <div className="border-b border-border">
       <SettingsNumberRow
         title="Public share links"
-        description="Default expiry for read-only chat share links. Owners can revoke any link manually at any time."
+        description="Default expiry for read-only session share links. Owners can revoke any link manually at any time."
         min={SHARE_DEFAULT_TTL_HOURS_BOUND.min}
         step={1}
         value={draft}

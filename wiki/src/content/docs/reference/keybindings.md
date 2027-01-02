@@ -31,8 +31,8 @@ Each Settings section (**Open Settings: Models**, **Open Settings: Keybindings**
 | Open in editor | `Cmd+Shift+O` | `Ctrl+Shift+O` |
 | Add split terminal | `Cmd+/` | `Ctrl+/` |
 | Open project switcher (Search) | `Cmd+K` | `Ctrl+K` |
-| Jump to sidebar chat | `Cmd+Alt` | `Cmd+Alt` |
-| New chat in current project | `Cmd+Alt+N` | `Cmd+Alt+N` |
+| Jump to sidebar session | `Cmd+Alt` | `Cmd+Alt` |
+| New session in current project | `Cmd+Alt+N` | `Cmd+Alt+N` |
 | Open add project | `Cmd+Alt+O` | `Cmd+Alt+O` |
 
 ### Panes and tabs
@@ -56,7 +56,7 @@ Each Settings section (**Open Settings: Models**, **Open Settings: Keybindings**
 | Resize pane down | `Cmd+Ctrl+Shift+↓` | `Ctrl+Alt+Shift+↓` |
 
 These act on the **focused pane** — the one you last clicked into. Pane focus is
-shown by the accent bar above that pane's active tab.
+shown by the coloured bar under that pane's active tab.
 
 **Switch to recent tab** works like `Cmd+Tab` for tabs. Hold `Alt`, tap `` ` ``
 to step back through the tabs you used most recently (add `Shift` to step
@@ -80,7 +80,7 @@ the split, whichever is larger. The divider travels the same way whichever of th
 panes beside it holds focus — so with focus on a right-hand pane, `→` slides the
 divider right and narrows that pane. The same dividers drag by pointer or touch.
 
-They deliberately avoid `Cmd+Alt`, which is the **Jump to sidebar chat** modifier and
+They deliberately avoid `Cmd+Alt`, which is the **Jump to sidebar session** modifier and
 reveals the number-jump hints whenever it is held, and the `Ctrl+Shift` and
 `Cmd+W` families, which browsers reserve and a page cannot intercept.
 
@@ -102,7 +102,7 @@ suppressed while you are typing so it cannot swallow your keystrokes.
 | Inbox: Send agent proposal | `A` |
 | Inbox: Close thread | `Esc` (clears the selection first) |
 | Inbox: Search | `/` |
-| Inbox: Show shortcuts | `?` |
+| Inbox: Show shortcuts | `Shift+?` |
 
 These are bare keys, so they work only on the Inbox page and are suppressed while
 you type in the reply box or any other input. See

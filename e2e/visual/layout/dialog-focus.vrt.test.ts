@@ -220,7 +220,7 @@ test("a caller's close callback still runs when the dialog returns focus to its 
 })
 
 test("a caller that prevents the close focus keeps control, so the dialog does not move focus afterwards", async () => {
-  const page = (open: boolean) => [owned("session-1"), owned("caller"), h(Dialog, { key: "d", open }, h(DialogContent, { "aria-describedby": undefined, onCloseAutoFocus: (event: Event) => { event.preventDefault(); document.querySelector<HTMLButtonElement>("[data-owner='caller']")?.focus() } }, h(DialogTitle, null, "Chat settings")))]
+  const page = (open: boolean) => [owned("session-1"), owned("caller"), h(Dialog, { key: "d", open }, h(DialogContent, { "aria-describedby": undefined, onCloseAutoFocus: (event: Event) => { event.preventDefault(); document.querySelector<HTMLButtonElement>("[data-owner='caller']")?.focus() } }, h(DialogTitle, null, "Session settings")))]
   render(page(false))
   document.querySelector<HTMLButtonElement>("[data-owner='session-1']")?.focus()
   render(page(true))

@@ -78,7 +78,7 @@ function ApproveToolButton({ server, tool }: { server: string; tool: string }) {
   }
   return (
     <Button size="sm" variant="outline" pending={pending} onClick={handleApprove}>
-      Allow for this chat
+      Allow for this session
     </Button>
   )
 }

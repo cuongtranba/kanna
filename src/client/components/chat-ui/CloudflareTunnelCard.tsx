@@ -146,7 +146,7 @@ export function CloudflareTunnelCard({
             href={url}
             target="_blank"
             rel="noreferrer"
-            className="font-mono break-all underline-offset-4 hover:underline"
+            className="font-mono wrap-anywhere underline-offset-4 hover:underline"
           >
             {url}
           </a>

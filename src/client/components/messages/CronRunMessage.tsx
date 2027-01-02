@@ -37,7 +37,7 @@ export function CronRunMessage({ message, cronJobs }: Props) {
           className="mt-2 inline-flex items-center gap-1.5 text-13 text-footer-text underline-offset-2 hover:text-foreground hover:underline"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          Open run chat
+          Open this run's session
         </Link>
       ) : null}
     </div>

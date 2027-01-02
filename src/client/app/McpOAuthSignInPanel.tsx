@@ -98,12 +98,12 @@ export function McpOAuthSignInPanel(props: McpOAuthSignInPanelProps) {
             <Spinner className="mt-0.5 size-3 shrink-0" />
             <span className="min-w-0 break-words">
               Waiting for the provider to send you back. Kanna listens on{" "}
-              <span className="font-mono break-all">{props.redirectUri}</span> and fills in the redirect URL for you.
+              <span className="font-mono wrap-anywhere">{props.redirectUri}</span> and fills in the redirect URL for you.
             </span>
           </div>
         ) : (
           <p className="text-xs text-muted-foreground break-words">
-            Kanna could not listen on <span className="font-mono break-all">{props.redirectUri}</span>: the port is
+            Kanna could not listen on <span className="font-mono wrap-anywhere">{props.redirectUri}</span>: the port is
             in use, or this Kanna server runs on another machine. After you sign in, copy the URL from the
             browser&apos;s address bar and paste it here.
           </p>

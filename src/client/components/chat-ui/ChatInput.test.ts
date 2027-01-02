@@ -40,7 +40,7 @@ describe("ChatInput", () => {
   test("renders the Lexical contenteditable editor (not a textarea)", () => {
     const html = renderInput(false)
     expect(html).toContain("contentEditable")
-    expect(html).toContain('aria-label="Chat input"')
+    expect(html).toContain('aria-label="Session input"')
     expect(html).toContain('role="textbox"')
   })
 

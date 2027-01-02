@@ -24,6 +24,8 @@ export const QUEUED_MESSAGE_RECOVERED = "kanna.queued_message.recovered"
 
 export const LOOP_WAKE_RECOVERED = "kanna.loop.wake.recovered"
 
+export const TURN_RESUMED_AFTER_RESTART = "kanna.turn.resumed_after_restart"
+
 export const MCP_SOURCE_ITEMS = "kanna.mcp_source.items"
 
 export const MCP_SOURCE_ERRORS = "kanna.mcp_source.errors"

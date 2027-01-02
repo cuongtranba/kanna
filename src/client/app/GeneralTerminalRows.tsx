@@ -172,7 +172,7 @@ function UploadMaxFileSizeRow({ state }: { state: Pick<KannaState, "handleWriteA
   return (
     <SettingsNumberRow
       title="Max upload file size"
-      description="Largest single file the chat upload endpoint accepts."
+      description="Largest single file the upload endpoint accepts."
       min={UPLOAD_MAX_FILE_SIZE_MB_BOUND.min}
       max={UPLOAD_MAX_FILE_SIZE_MB_BOUND.max}
       step={1}
@@ -197,7 +197,7 @@ export function GeneralTerminalRows({ state }: { state: Pick<KannaState, "handle
       <UploadMaxFileSizeRow state={state} />
       <SettingsRow
         title="Auto-resume on rate limit"
-        description={'When you hit a rate limit, automatically schedule "continue" at the reset time instead of asking. You can still cancel each one from the chat.'}
+        description={'When you hit a rate limit, automatically schedule "continue" at the reset time instead of asking. You can still cancel each one from the session.'}
       >
         <AutoResumeToggleSection
           checked={autoResumeOnRateLimit}

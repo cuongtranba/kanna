@@ -56,7 +56,7 @@ test("real 200% browser zoom halves the CSS viewport and doubles the pixel ratio
   const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: sessions.map((session) => session.id) }))
   const chatId = imported.result?.results?.[0]?.chatId
   await page.goto(`${boot.baseUrl}/chat/${chatId}`)
-  await expect(page.getByRole("textbox", { name: "Chat input" })).toBeVisible()
+  await expect(page.getByRole("textbox", { name: "Session input" })).toBeVisible()
   expect(await viewport(page)).toEqual({ width: 1440, devicePixelRatio: 1, pinchScale: 1, windowWidth: 1440 })
 
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker")
@@ -76,12 +76,12 @@ test("real 200% browser zoom halves the CSS viewport and doubles the pixel ratio
   expect(await contentPastRightEdge(page)).toEqual([])
   await page.getByRole("button", { name: "Close sidebar" }).click()
 
-  await page.getByRole("textbox", { name: "Chat input" }).click()
+  await page.getByRole("textbox", { name: "Session input" }).click()
   await page.keyboard.press("ControlOrMeta+b")
   await page.getByRole("button", { name: /^Switch tab/ }).click()
   await page.getByRole("navigation", { name: "Open tabs" }).getByRole("button", { name: "Inspector", exact: true }).click()
   const inspector = page.getByRole("region", { name: "Inspector" })
-  for (const name of ["Changes", "Terminal", "Activity", "Artifacts", "Context"]) await expect(inspector.getByRole("tab", { name })).toBeInViewport({ ratio: 1 })
+  for (const name of ["Overview", "Changes", "Terminal", "Activity", "Artifacts"]) await expect(inspector.getByRole("tab", { name })).toBeInViewport({ ratio: 1 })
   expect(await contentPastRightEdge(page)).toEqual([])
 })
 
@@ -94,7 +94,7 @@ test("the Inspector toggle is named and says whether the Inspector is shown, and
   const imported = JSON.parse(await wsCommand(page, "import", { type: "sessions.importClaudeSession", sessionIds: sessions.map((session) => session.id) }))
   const betaIndex = sessions.findIndex((session) => session.title === "Review sidebar spacing on mobile")
   await page.goto(`${boot.baseUrl}/chat/${imported.result?.results?.[betaIndex]?.chatId}`)
-  const composer = page.getByRole("textbox", { name: "Chat input" }).filter({ visible: true })
+  const composer = page.getByRole("textbox", { name: "Session input" }).filter({ visible: true })
   await expect(composer).toBeVisible()
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker")
   expect(await worker.evaluate(`${SET_ACTIVE_TAB_ZOOM}(1)`)).toBe(1)
@@ -120,7 +120,7 @@ test("the Inspector toggle is named and says whether the Inspector is shown, and
   await page.keyboard.press("Enter")
   await expect(selectedSection).toBeFocused()
   await expect(selectedSection).toBeInViewport()
-  for (const name of ["Changes", "Terminal", "Activity", "Artifacts", "Context"]) await expect(inspector.getByRole("tab", { name })).toBeInViewport()
+  for (const name of ["Overview", "Changes", "Terminal", "Activity", "Artifacts"]) await expect(inspector.getByRole("tab", { name })).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(720)
   expect(await contentPastRightEdge(page)).toEqual([])
 

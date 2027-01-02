@@ -5,3 +5,4 @@ code:
   - src/server/ws-router-push.ts
   - src/shared/vapid-subject.ts
   - src/shared/settings/push.ts
+  - src/shared/notifications.ts

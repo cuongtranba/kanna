@@ -33,7 +33,7 @@ function ChangesBody({ snapshot, projectId, chatId }: { readonly snapshot: ChatD
           return (
             <li key={key} data-session-file-change={file.path} className={cn(CARD_BOX, "[overflow-wrap:anywhere]")}>
               <div className="mb-[14px] flex min-w-0 items-center gap-[9px]">
-                <strong className="min-w-0 break-all text-sm leading-[1.45] font-semibold text-foreground">{file.path}</strong>
+                <strong className="min-w-0 wrap-anywhere text-sm leading-[1.45] font-semibold text-foreground">{file.path}</strong>
                 <span className="ml-auto shrink-0 font-mono text-13 tabular-nums">
                   <span className="text-diff-add">+{file.additions}</span> <span className="text-diff-del">−{file.deletions}</span>
                 </span>

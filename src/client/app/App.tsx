@@ -8,18 +8,21 @@ import { ChatPolicyDialog } from "#client/components/chat-ui/ChatPolicyDialog.ts
 import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import { withCommandFeedback } from "#client/lib/commandFeedback.ts"
 import { POLICY_DEFAULT, type ChatPermissionPolicyOverride } from "#shared/permission-policy.ts"
-import { AppDialogProvider, useAppDialog } from "#client/components/ui/app-dialog.tsx"
+import { AppDialogProvider } from "#client/components/ui/app-dialog.tsx"
 import { Button } from "#client/components/ui/button.tsx"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#client/components/ui/card.tsx"
 import { Input } from "#client/components/ui/input.tsx"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
 import { Toaster } from "#client/components/ui/toaster.tsx"
+import { errorMessage } from "#shared/errors.ts"
 import { APP_NAME, APP_VERSION } from "#shared/branding.ts"
 import type { ChatSoundPreference } from "#client/stores/chatSoundPreferencesStore.ts"
 import { selectChatSoundId, selectChatSoundPreference, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { usePluginContributions } from "#client/plugins/usePluginContributions.ts"
 import { playChatNotificationSound, shouldPlayChatSound } from "#client/lib/chatSounds.ts"
-import { useInboxToasts } from "#client/app/useInboxToasts.ts"
+import { useAppNotices } from "#client/app/useAppNotices.ts"
+import { useNoticeToasts } from "#client/app/useNoticeToasts.ts"
+import { usePushPresence } from "#client/app/usePushPresence.ts"
 import { useWaitingChatTabs } from "#client/app/useWaitingChatTabs.ts"
 import { getChatSoundBurstCount, getNotificationTitle } from "#client/app/chatNotifications.ts"
 import { cn } from "#client/lib/utils.ts"
@@ -29,7 +32,6 @@ import { followChatInputStorage } from "#client/stores/chatInputStore.ts"
 import { KannaSidebar } from "#client/app/KannaSidebar.tsx"
 import { useSidebarActions } from "#client/app/useSidebarActions.ts"
 import { QuickSwitcher } from "#client/components/quick-switcher/QuickSwitcher.tsx"
-import { AutomationsDialog } from "#client/app/rail/RailAutomationsDialog.tsx"
 import { displayedProject, navigationKeyCommands, workspaceCommands } from "#client/app/workspaceCommands.ts"
 import { useWorkspacePages } from "#client/app/useWorkspacePages.ts"
 import { useKeyCommands } from "#client/hooks/useKeyCommands.ts"
@@ -41,7 +43,8 @@ import { KannaSocketProvider } from "#client/app/KannaSocketProvider.tsx"
 import { AppGlobalProvider } from "#client/app/AppGlobalProvider.tsx"
 import { useSidebarSwipeGesture } from "#client/app/sidebarSwipeGesture.ts"
 import { createDrawerVisual, usePresentDrawerOnToggle } from "#client/app/drawerVisual.ts"
-import { selectInboxUnreadCount, useInboxStore } from "#client/stores/inboxStore.ts"
+import { selectInboxUnreadCount, selectSnapshotAt, useInboxStore } from "#client/stores/inboxStore.ts"
+import { noticeToasts, toastFailure } from "#client/stores/noticeToastStore.ts"
 import { useViewportStore, useViewportSubscription } from "#client/stores/viewportStore.ts"
 import { isDrawerViewport } from "#client/lib/viewport.ts"
 import type { AppSettingsSnapshot, LocalProjectSummary } from "#shared/types.ts"
@@ -259,7 +262,7 @@ function useAppAuthState(ports: AppPorts = {}) {
 }
 
 export function shouldRedirectToChangelog(pathname: string, currentVersion: string, seenVersion: string | null) {
-  return pathname === "/" && Boolean(currentVersion) && seenVersion !== currentVersion
+  return pathname === "/" && Boolean(currentVersion) && seenVersion !== null && seenVersion !== currentVersion
 }
 
 export function shouldPlayChatNotificationSound(
@@ -277,7 +280,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   const navigate = useNavigate()
   const params = useParams()
   const state = useKannaState(params.chatId ?? null)
-  const dialog = useAppDialog()
   usePluginContributions()
   const chatSoundPreference = useAppSettingsStore(selectChatSoundPreference)
   const chatSoundId = useAppSettingsStore(selectChatSoundId)
@@ -309,18 +311,12 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
         `failed ${result.failed}`,
       ]
       const suffix = result.newProjects > 0 ? ` (${result.newProjects} new projects)` : ""
-      await dialog.alert({
-        title: "Import complete",
-        description: `${parts.join(", ")}.${suffix}`,
-      })
+      noticeToasts.show({ tone: "muted", title: "Import complete", description: `${parts.join(", ")}.${suffix}` })
     } catch (error) {
       log.error("[kanna/import] failed", String(error))
-      await dialog.alert({
-        title: "Import failed",
-        description: "See console for details.",
-      })
+      toastFailure("Import failed", errorMessage(error))
     }
-  }, [dialog, socket])
+  }, [socket])
 
   const handleImportClaudeSessionIds = useCallback(async (sessionIds: string[]) => {
     try {
@@ -328,17 +324,14 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
       const firstChat = result.results.find((r) => r.chatId)
       const failures = result.results.filter((r) => r.status === "failed")
       if (failures.length > 0) {
-        await dialog.alert({
-          title: firstChat ? "Imported with errors" : "Import failed",
-          description: failures.map((f) => `${f.sessionId}: ${f.error}`).join("\n"),
-        })
+        toastFailure(firstChat ? "Imported with errors" : "Import failed", failures.map((f) => `${f.sessionId}: ${f.error}`).join("\n"))
       }
       if (firstChat?.chatId) navigate(chatPath(firstChat.chatId))
     } catch (error) {
       log.error("[kanna/import] failed", String(error))
-      await dialog.alert({ title: "Import failed", description: "See console for details." })
+      toastFailure("Import failed", errorMessage(error))
     }
-  }, [dialog, navigate, socket])
+  }, [navigate, socket])
 
   const permissionsChatId = useAppShellStore((s) => s.permissionsChatId)
   const setPermissionsChatId = useAppShellStore((s) => s.setPermissionsChatId)
@@ -358,7 +351,7 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
     })
   }, [permissionsChatId, policyApplyKey, setPermissionsChatId, socket])
 
-  const permissionsChatTitle = state.chatSnapshot?.runtime.title ?? "Chat"
+  const permissionsChatTitle = state.chatSnapshot?.runtime.title ?? "Session"
   const permissionsCurrentOverride = state.chatSnapshot?.runtime.policyOverride ?? null
 
   useQuickSwitcherHotkey(state.keybindings, dom)
@@ -466,17 +459,21 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
   useEffect(() => followChatInputStorage(dom), [dom])
 
   useWaitingChatTabs(state.sidebarData, state.sidebarReady)
-  useInboxToasts()
+  const notices = useAppNotices()
+  const inboxReady = useInboxStore(selectSnapshotAt) !== 0
+  const pushPreferences = state.pushConfig?.preferences ?? null
+  usePushPresence(state.socket, location.pathname)
+  useNoticeToasts(notices, state.sidebarReady && inboxReady, pushPreferences)
 
   useEffect(() => {
-    const burstCount = getChatSoundBurstCount(previousSidebarDataRef.current, state.sidebarData)
+    const burstCount = getChatSoundBurstCount(previousSidebarDataRef.current, state.sidebarData, pushPreferences)
     previousSidebarDataRef.current = state.sidebarData
 
     if (burstCount <= 0) return
     if (!shouldPlayChatNotificationSound(appSettings, chatSoundPreference)) return
 
     runDetached("chat notification sound", playChatNotificationSound(chatSoundId, burstCount))
-  }, [appSettings, chatSoundId, chatSoundPreference, state.sidebarData])
+  }, [appSettings, chatSoundId, chatSoundPreference, pushPreferences, state.sidebarData])
 
   if (state.uiRestartActive) {
     return <AppBootstrap label={state.uiRestartLabel} />
@@ -518,7 +515,6 @@ function KannaLayoutInner({ ports = {} }: { ports?: AppPorts } = {}) {
         onOpenProjectPath={handleQuickSwitcherOpenProjectPath}
         ports={ports}
       />
-      <AutomationsDialog dom={dom} />
       <ChatPolicyDialog
         open={permissionsChatId != null && permissionsChatId === state.activeChatId}
         chatTitle={permissionsChatTitle}

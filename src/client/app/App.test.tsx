@@ -19,8 +19,11 @@ function createProjectGroup(chats: SidebarChatRow[]) {
 }
 
 describe("shouldRedirectToChangelog", () => {
-  test("redirects only from the root route when the version is unseen", () => {
-    expect(shouldRedirectToChangelog("/", "0.12.0", null)).toBe(true)
+  test("a browser that has never opened Kanna lands on Home, not on the changelog", () => {
+    expect(shouldRedirectToChangelog("/", "0.12.0", null)).toBe(false)
+  })
+
+  test("redirects only from the root route when the version changed since the last visit", () => {
     expect(shouldRedirectToChangelog("/", "0.12.0", "0.11.0")).toBe(true)
     expect(shouldRedirectToChangelog("/settings/general", "0.12.0", "0.11.0")).toBe(false)
     expect(shouldRedirectToChangelog("/chat/1", "0.12.0", "0.11.0")).toBe(false)
@@ -70,7 +73,7 @@ function createSidebarData(chats: SidebarChatRow[]): SidebarData {
 describe("getNotificationTitle", () => {
   test("names the chat that is waiting for the user", () => {
     const data = createSidebarData([createChatRow("a", { title: "Ship the release", status: "waiting_for_user" })])
-    expect(getNotificationTitle(data)).toBe("[1] Needs input: Ship the release · Kanna")
+    expect(getNotificationTitle(data)).toBe("[1] Needs you: Ship the release · Kanna")
   })
 
   test("names a waiting chat in a starred project", () => {
@@ -78,12 +81,12 @@ describe("getNotificationTitle", () => {
       starredProjectGroups: [createProjectGroup([createChatRow("a", { title: "Starred work", status: "waiting_for_user" })])],
       projectGroups: [],
     }
-    expect(getNotificationTitle(data)).toBe("[1] Needs input: Starred work · Kanna")
+    expect(getNotificationTitle(data)).toBe("[1] Needs you: Starred work · Kanna")
   })
 
   test("truncates a long waiting chat title", () => {
     const data = createSidebarData([createChatRow("a", { title: "x".repeat(60), status: "waiting_for_user" })])
-    expect(getNotificationTitle(data)).toBe(`[1] Needs input: ${"x".repeat(40)}… · Kanna`)
+    expect(getNotificationTitle(data)).toBe(`[1] Needs you: ${"x".repeat(40)}… · Kanna`)
   })
 
   test("summarises several waiting chats", () => {
@@ -91,7 +94,7 @@ describe("getNotificationTitle", () => {
       createChatRow("a", { status: "waiting_for_user" }),
       createChatRow("b", { status: "waiting_for_user", unread: true }),
     ])
-    expect(getNotificationTitle(data)).toBe("[3] 2 chats need input · Kanna")
+    expect(getNotificationTitle(data)).toBe("[3] 2 sessions need you · Kanna")
   })
 
   test("keeps the unread count when nothing is waiting", () => {
@@ -120,6 +123,12 @@ describe("getChatsNewlyWaiting", () => {
       createChatRow("b", { status: "waiting_for_user" }),
     ])
     expect(getChatsNewlyWaiting(previous, next)).toEqual(["b"])
+  })
+
+  test("leaves out a session the user silenced", () => {
+    const previous = createSidebarData([createChatRow("a")])
+    const next = createSidebarData([createChatRow("a", { status: "waiting_for_user" }), createChatRow("b", { status: "waiting_for_user" })])
+    expect(getChatsNewlyWaiting(previous, next, { globalEnabled: true, mutedChatIds: ["a"], mutedProjectPaths: [] })).toEqual(["b"])
   })
 })
 

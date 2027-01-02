@@ -47,7 +47,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   test(`regression: at ${viewport.width} x ${viewport.height} scrolling on past the latest message does not push the top menu out of the pane or move the composer`, async ({ page }) => {
     await openLongChat(page, viewport)
     const navbar = page.locator("[data-chat-navbar]").filter({ visible: true })
-    const composer = page.getByRole("textbox", { name: "Chat input" })
+    const composer = page.getByRole("textbox", { name: "Session input" })
     const scroller = page.locator(SCROLLER)
     await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight })
     await expect.poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1)
@@ -85,6 +85,22 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(page.getByRole("region", { name: "Session activity" })).toBeVisible()
     expect(await topOf(header)).toBe(pinnedAt)
   })
+
+  test(`at ${viewport.width} x ${viewport.height} the pinned header and the idle composer leave the transcript more than half of the pane: the title sits beside the project badge on at most two lines and the composer sits near the bottom edge`, async ({ page }) => {
+    await openLongChat(page, viewport)
+    const header = sessionHeader(page)
+    const headerBox = await header.boundingBox()
+    const titleBox = await header.getByRole("heading", { level: 2 }).boundingBox()
+    const composerBox = await page.locator("[class*='@container/composer']").boundingBox()
+    const scrollerBox = await page.locator(SCROLLER).boundingBox()
+    if (!headerBox || !titleBox || !composerBox || !scrollerBox) throw new Error("not laid out")
+
+    expect(headerBox.height).toBeLessThanOrEqual(110)
+    expect(titleBox.height).toBeLessThanOrEqual(44)
+    expect(composerBox.height).toBeLessThanOrEqual(110)
+    expect(viewport.height - (composerBox.y + composerBox.height)).toBeLessThanOrEqual(28)
+    expect(scrollerBox.height).toBeGreaterThan(viewport.height / 2)
+  })
 }
 
 test("in a pane too short to hold both, the session header scrolls away with the transcript, and shrinking to that size keeps focus in the composer", async ({ page }) => {
@@ -92,7 +108,7 @@ test("in a pane too short to hold both, the session header scrolls away with the
   const header = sessionHeader(page)
   await header.getByRole("button", { name: "Activity" }).click()
   await header.getByRole("button", { name: "Conversation" }).click()
-  const composer = page.getByRole("textbox", { name: "Chat input" })
+  const composer = page.getByRole("textbox", { name: "Session input" })
   await composer.click()
 
   await page.setViewportSize({ width: 640, height: 400 })

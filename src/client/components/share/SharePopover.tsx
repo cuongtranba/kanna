@@ -76,7 +76,7 @@ function SharePopoverBodyInner(props: SharePopoverBodyProps) {
       {error ? <p role="alert" className="text-xs text-destructive-text">{error}</p> : null}
       {activeShares.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          {props.shares ? "No active share links for this chat." : "This chat's share links have not loaded yet."}
+          {props.shares ? "No active share links for this session." : "This session's share links have not loaded yet."}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -139,7 +139,7 @@ function ShareRow({
 
   return (
     <li className="flex flex-col gap-1 rounded border border-border/40 p-2 text-xs">
-      <code className="break-all">{url}</code>
+      <code className="wrap-anywhere">{url}</code>
       <div className="flex items-center gap-2">
         <Button size="sm" variant="ghost" pending={copying} onClick={handleCopy}>
           {copying ? null : <Copy className="h-3.5 w-3.5 mr-1" />}

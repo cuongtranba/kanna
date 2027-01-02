@@ -14,7 +14,7 @@ const FLAGS: { flag: keyof RenderingSettings; title: string; description: string
   {
     flag: "holdHiddenLiveText",
     title: "Pause live text in hidden tabs",
-    description: "Experimental. A chat tab you are not looking at stops drawing its reply and catches up when you open it, so several chats can stream with less processor time.",
+    description: "Experimental. A session tab you are not looking at stops drawing its reply and catches up when you open it, so several sessions can stream with less processor time.",
   },
   {
     flag: "highlightInWorker",

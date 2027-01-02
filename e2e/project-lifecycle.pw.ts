@@ -110,7 +110,6 @@ async function createdChatCount(home: string): Promise<number> {
 }
 
 test("on Home, a chosen project whose folder is replaced by a file keeps the draft and the target through star, hide and reopen, shows one recovery notice, creates and sends nothing anywhere, and starts there once the folder is back", async ({ page }) => {
-  test.fail(true, "known bug: the project stays marked (folder missing) after its folder is back")
   let { boot } = await bootImported("fixture")
   try {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -219,7 +218,7 @@ test("importing a live Claude session again keeps it followed, and a session tak
 
     await page.goto(`${boot.baseUrl}/chat/${chatIds[1]}`)
     await expect(following).toHaveCount(1)
-    await page.getByRole("textbox", { name: "Chat input" }).click()
+    await page.getByRole("textbox", { name: "Session input" }).click()
     await page.keyboard.type("Take over this session")
     await page.keyboard.press("Enter")
     await expect(page.getByText("Fixture agent reply: Take over this session")).toBeVisible()
@@ -245,10 +244,10 @@ test("importing the same Claude sessions again, all at once or by id, adds no se
     const importAll = async () => {
       await page.getByRole("button", { name: "Import Claude sessions" }).first().click()
       await page.getByRole("dialog").getByRole("button", { name: "Import all" }).click()
-      const done = page.getByRole("alertdialog").or(page.getByRole("dialog").filter({ hasText: "Import complete" }))
+      const done = page.getByRole("status").filter({ hasText: "Import complete" })
       await expect(done).toContainText("Import complete")
       const text = (await done.textContent()) ?? ""
-      await done.getByRole("button").first().click()
+      await done.getByRole("button", { name: "Dismiss" }).click()
       await expect(done).toHaveCount(0)
       return text
     }

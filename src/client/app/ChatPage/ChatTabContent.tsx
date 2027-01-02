@@ -12,7 +12,6 @@ import { getResolvedKeybindings } from "#client/lib/keybindings.ts"
 import { useProjectPanelVisibility } from "#client/stores/projectPanelVisibility.ts"
 import { selectEditorCommandTemplate, selectEditorPreset, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useStickyChatFocus } from "#client/app/useStickyChatFocus.ts"
-import { usePushFocus } from "#client/app/usePushFocus.ts"
 import { useComposerFocusRequest } from "#client/app/ChatPage/useComposerFocusRequest.ts"
 import { useChatTabPaneId, useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
 import { pendingDecisionMessageId } from "#client/app/derived.ts"
@@ -23,6 +22,8 @@ import { useChatShares } from "#client/components/share/useChatShares.ts"
 import { COMPOSE_CHAT_KEY } from "#client/app/useAppGlobalState.ts"
 import { ChatRunNotice } from "#client/app/ChatPage/ChatRunNotice.tsx"
 import { ChatTranscriptViewport } from "#client/app/ChatPage/ChatTranscriptViewport.tsx"
+import { InspectorReviewProvider } from "#client/components/inspector/reviewTarget.tsx"
+import { useOpenInspectorReview } from "#client/app/ChatPage/detail/useOpenInspectorSection.ts"
 import { SessionDetailHeader } from "#client/app/ChatPage/detail/SessionDetailHeader.tsx"
 import { SessionActivity } from "#client/app/ChatPage/detail/SessionActivity.tsx"
 import { SessionChanges } from "#client/app/ChatPage/detail/SessionChanges.tsx"
@@ -365,6 +366,7 @@ export function ChatTabContent({
 
   const handleGetSubagentRunEntries = useMemo(() => subagentRunEntriesLoader(socket), [socket])
 
+  const openInspectorReview = useOpenInspectorReview()
   const transcriptActionsValue = useMemo<TranscriptActionsContextValue>(() => ({
     onAskUserQuestionSubmit: state.handleAskUserQuestion,
     onExitPlanModeConfirm: state.handleExitPlanMode,
@@ -506,7 +508,6 @@ export function ChatTabContent({
     canCancel: state.canCancel,
   })
 
-  usePushFocus({ socket: state.socket, activeChatId: state.activeChatId })
   useComposerFocusRequest({ chatId: state.activeChatId, isFocused, chatInputRef, timer })
 
   const enqueueDroppedFiles = useCallback((files: File[]) => {
@@ -608,6 +609,7 @@ export function ChatTabContent({
         <TranscriptActionsProvider value={transcriptActionsValue}>
           <div className={cn("flex min-h-0 flex-col", showEmptyState || isPageFileDragActive ? "flex-1" : "flex-initial", showingDetail && "relative")}>
           <div className={showingDetail ? "invisible absolute inset-0 flex flex-col" : "contents"} inert={showingDetail} aria-hidden={showingDetail || undefined}>
+          <InspectorReviewProvider onReview={openInspectorReview}>
           <ChatTranscriptViewport
             activeChatId={state.activeChatId}
             isShown={isShown}
@@ -626,6 +628,7 @@ export function ChatTabContent({
             detailHeader={headerPinned ? null : detailHeader}
             assistant={assistant}
           />
+          </InspectorReviewProvider>
           </div>
           {showingDetail ? (
             <div className={`min-h-0 flex-initial overflow-y-auto ${TRANSCRIPT_SCROLLER_GUTTER_CLASS}`}>

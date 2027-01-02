@@ -4,7 +4,7 @@ import type { FrozenDataset } from "#shared/session-share/types.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
 import { READONLY_GENUI_HOST, type GenUIHost } from "#client/components/genui/host.tsx"
 
-const NOT_CAPTURED = "This data was not captured when the chat was shared. Share the chat again to include it."
+const NOT_CAPTURED = "This data was not captured when the session was shared. Share the session again to include it."
 
 function answerFromFrozen(frozen: FrozenDataset | undefined, decl: DatasetDecl, query: DatasetQuery): DatasetQueryOutcome {
   if (!frozen) return { status: "error", code: "source_unavailable", message: NOT_CAPTURED }

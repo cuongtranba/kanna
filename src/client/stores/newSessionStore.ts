@@ -1,13 +1,12 @@
 import { create } from "zustand"
-import { LOCAL_ENVIRONMENT_ID } from "#shared/run-environments/settings.ts"
 import { timerAdapter } from "#client/adapters/timer.adapter.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { MOTION_DURATION } from "#client/lib/motion/index.ts"
 
 interface NewSessionState {
   spawnedChatId: string | null
-  environmentByOwner: Readonly<Record<string, string>>
-  chooseEnvironment(owner: string, environmentId: string): void
+  environmentByOwner: Readonly<Record<string, string | null>>
+  chooseEnvironment(owner: string, environmentId: string | null): void
   markSpawned(chatId: string, timer?: TimerPort): void
   clearSpawned(chatId: string): void
 }
@@ -40,7 +39,7 @@ export const useNewSessionStore = create<NewSessionState>((set, get) => {
 })
 
 export function selectNewSessionEnvironment(owner: string) {
-  return (state: NewSessionState): string => state.environmentByOwner[owner] ?? LOCAL_ENVIRONMENT_ID
+  return (state: NewSessionState): string | null => state.environmentByOwner[owner] ?? null
 }
 
 export function selectIsSpawning(chatId: string | null) {

@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { Monitor, Moon, Sun } from "lucide-react"
 import { APP_VERSION } from "#shared/branding.ts"
-import { isChatSoundId, isChatSoundPreference, isEditorPreset, type UpdateSnapshot } from "#shared/types.ts"
+import { isEditorPreset, type UpdateSnapshot } from "#shared/types.ts"
 import { isFontScaleStep, resolveEffectiveScaleStep, type FontScaleStep } from "#shared/design/typography.ts"
 import type { EditorPreset } from "#shared/protocol.ts"
 import { EDITOR_OPTIONS, EditorIcon } from "#client/components/editor-icons.tsx"
@@ -11,24 +11,13 @@ import { Input } from "#client/components/ui/input.tsx"
 import { SegmentedControl } from "#client/components/ui/segmented-control.tsx"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "#client/components/ui/select.tsx"
 import { useTheme, type ThemePreference } from "#client/hooks/useTheme.tsx"
-import { playChatNotificationSound } from "#client/lib/chatSounds.ts"
-import { runDetached } from "#client/lib/runDetached.ts"
 import { handleTextInputKeyDown } from "#client/lib/settings-input.ts"
 import {
-  selectChatSoundId,
-  selectChatSoundPreference,
   selectEditorCommandTemplate,
   selectEditorPreset,
   useAppSettingsStore,
 } from "#client/stores/appSettingsStore.ts"
-import {
-  CHAT_SOUND_OPTIONS,
-  useChatSoundPreferencesStore,
-  type ChatSoundId,
-  type ChatSoundPreference,
-} from "#client/stores/chatSoundPreferencesStore.ts"
 import { useGeneralSettingsStore } from "#client/stores/generalSettingsStore.ts"
-import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { usePreferencesStore } from "#client/stores/preferences.ts"
 import { getDefaultEditorCommandTemplate, useTerminalPreferencesStore } from "#client/stores/terminalPreferencesStore.ts"
 import type { KannaState } from "#client/app/useKannaState.ts"
@@ -47,22 +36,6 @@ const typographyScaleOptions: { value: FontScaleStep; label: string }[] = [
   { value: "xl", label: "Extra large" },
   { value: "xxl", label: "XX-large" },
 ]
-
-const chatSoundPreferenceOptions: { value: ChatSoundPreference; label: string }[] = [
-  { value: "never", label: "Never" },
-  { value: "unfocused", label: "When unfocused" },
-  { value: "always", label: "Always" },
-]
-
-const CHAT_SOUND_PREFERENCE_KEY = "settings.chatSoundPreference"
-const CHAT_SOUND_ID_KEY = "settings.chatSoundId"
-
-export function shouldPreviewChatSoundChange(
-  previousValue: string,
-  nextValue: string
-) {
-  return previousValue !== nextValue
-}
 
 function updateStatusLabel(snapshot: UpdateSnapshot | null): string {
   if (snapshot?.status === "checking") return "Checking for updates…"
@@ -105,88 +78,6 @@ function ApplicationUpdateRow({ updateSnapshot }: { updateSnapshot: UpdateSnapsh
         </div>
       </div>
     </SettingsRow>
-  )
-}
-
-function ChatSoundRows({ state }: { state: Pick<KannaState, "handleWriteAppSettings"> }) {
-  const { writeAsync } = useAppSettingsWriter(state)
-  const chatSoundPreference = useAppSettingsStore(selectChatSoundPreference)
-  const chatSoundId = useAppSettingsStore(selectChatSoundId)
-  const setChatSoundPreference = useChatSoundPreferencesStore((store) => store.setChatSoundPreference)
-  const setChatSoundId = useChatSoundPreferencesStore((store) => store.setChatSoundId)
-  const chatSoundPreferenceSaving = usePendingAction(CHAT_SOUND_PREFERENCE_KEY)
-  const chatSoundIdSaving = usePendingAction(CHAT_SOUND_ID_KEY)
-
-  function handleChatSoundPreferenceChange(nextValue: ChatSoundPreference) {
-    if (!shouldPreviewChatSoundChange(chatSoundPreference, nextValue)) {
-      return
-    }
-
-    setChatSoundPreference(nextValue)
-    runPendingAction(CHAT_SOUND_PREFERENCE_KEY, () => writeAsync({ chatSoundPreference: nextValue }))
-    runDetached("chat sound preview", playChatNotificationSound(chatSoundId, 1))
-  }
-
-  function handleChatSoundIdChange(nextValue: ChatSoundId) {
-    if (!shouldPreviewChatSoundChange(chatSoundId, nextValue)) {
-      return
-    }
-
-    setChatSoundId(nextValue)
-    runPendingAction(CHAT_SOUND_ID_KEY, () => writeAsync({ chatSoundId: nextValue }))
-    runDetached("chat sound preview", playChatNotificationSound(nextValue, 1))
-  }
-
-  return (
-    <>
-      <SettingsRow
-        title="Chat sounds"
-        description="Play a pop when a chat starts waiting on you or the unread chat count increases"
-      >
-        <Select
-          disabled={chatSoundPreferenceSaving}
-          value={chatSoundPreference}
-          onValueChange={(value) => { if (isChatSoundPreference(value)) handleChatSoundPreferenceChange(value) }}
-        >
-          <SelectTrigger className="min-w-[180px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {chatSoundPreferenceOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </SettingsRow>
-
-      <SettingsRow
-        title="Chat sound"
-        description="The bundled sound used for chat notification playback and previews"
-      >
-        <Select
-          disabled={chatSoundIdSaving}
-          value={chatSoundId}
-          onValueChange={(value) => { if (isChatSoundId(value)) handleChatSoundIdChange(value) }}
-        >
-          <SelectTrigger className="min-w-[180px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {CHAT_SOUND_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </SettingsRow>
-    </>
   )
 }
 
@@ -345,7 +236,6 @@ export function GeneralAppearanceRows({ state }: { state: Pick<KannaState, "hand
         </div>
       </SettingsRow>
 
-      <ChatSoundRows state={state} />
       <DefaultEditorRows state={state} />
     </>
   )

@@ -244,8 +244,8 @@ describe("ChatRow", () => {
       />
     )
 
-    expect(html).toContain("Fork chat")
-    expect(html).toContain("Archive chat")
+    expect(html).toContain("Fork session")
+    expect(html).toContain("Archive session")
   })
 
   test("renders BellOff aria-label when silent is true", () => {

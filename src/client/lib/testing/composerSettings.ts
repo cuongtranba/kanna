@@ -1,7 +1,7 @@
 import { buttonNamed, clickOn } from "#client/lib/testing/mountView.tsx"
 
 function settingButtons(container: HTMLElement): HTMLButtonElement[] {
-  return [...container.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="dialog"]')].filter((button) => !button.textContent?.includes("chat settings"))
+  return [...container.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="dialog"]')].filter((button) => !button.textContent?.includes("session settings"))
 }
 
 function shownLabel(button: HTMLButtonElement): string {
