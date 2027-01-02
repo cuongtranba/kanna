@@ -8,6 +8,14 @@
 > need to bring a piece of them back. If you had v0.106–v0.108 installed,
 > updating now will take you *down* to v0.105.0, which is expected.
 
+## [1.164.0](https://github.com/cuongtranba/kanna/compare/v1.163.3...v1.164.0) (2027-01-02)
+
+
+### Features
+
+* **chat:** animate the icons that show work or need the user ([#2001](https://github.com/cuongtranba/kanna/issues/2001)) ([d08b7cd](https://github.com/cuongtranba/kanna/commit/d08b7cd0df6a20e32f0b349b86f8d32f0b3a996a))
+* **chat:** read chat tab state by selector and gate renders ([#2004](https://github.com/cuongtranba/kanna/issues/2004)) ([88e1f80](https://github.com/cuongtranba/kanna/commit/88e1f8092db6782b62a7c23fe0898c2d682ac3b3))
+
 ## [1.163.3](https://github.com/cuongtranba/kanna/compare/v1.163.2...v1.163.3) (2027-01-01)
 
 
