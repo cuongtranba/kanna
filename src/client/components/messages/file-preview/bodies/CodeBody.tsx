@@ -11,7 +11,7 @@ function CodeBodyInner({ source }: { source: PreviewSource }) {
   const highlighted = useShikiHtml(ready ? state.content : "", ready ? shikiLangOfFileName(source.fileName) : null)
 
   if (ready && highlighted?.plainTail === "") {
-    return <div className="overflow-x-auto p-3 text-xs" dangerouslySetInnerHTML={{ __html: highlighted.html }} />
+    return <div className="p-3 text-xs [&_pre]:whitespace-pre-wrap [&_pre]:wrap-anywhere" dangerouslySetInnerHTML={{ __html: highlighted.html }} />
   }
   return (
     <TextBodyFrame state={state} shell={<pre className="sr-only" />}>

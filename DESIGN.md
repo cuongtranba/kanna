@@ -393,7 +393,7 @@ A second surface in the same world: one 460×700 window and a tray icon, built f
 - **Phone layout (580px and narrower):** six rules, pinned at 360px by `e2e/phone-layout.pw.ts`.
   1. *Name the place once, in full.* The header shows the active destination whole on one line; parent crumbs fold to their icon or drop out first, and the session status folds to its state mark.
   2. *Stack, don't squeeze.* A title wraps to two lines before it truncates. Status, badges and row actions move to a second line or the row's far edge instead of narrowing the title.
-  3. *Break at words, scroll what cannot break.* An identifier moves whole to the next line (`wrap-anywhere` or `break-words`, never `break-all`). A table keeps columns at least 160px wide and scrolls sideways; a code block scrolls and reserves room for its copy button.
+  3. *Break at words, scroll what cannot break.* An identifier moves whole to the next line (`wrap-anywhere` or `break-words`, never `break-all`). A table keeps columns at least 160px wide and scrolls sideways; a code block in a message scrolls and reserves room for its copy button. A file opened for review or preview wraps its lines at every width, and a line number stays beside the first row of its line.
   4. *The screen is the page.* Nothing is pinned to the viewport except navigation and the composer; the settings machine footer scrolls with the content.
   5. *Floors.* Text is at least 12px, inputs 16px, touch targets 44px.
   6. *Nothing ends silently.* Cut text carries an ellipsis and the full value is one tap away; a label inside a control never wraps.
