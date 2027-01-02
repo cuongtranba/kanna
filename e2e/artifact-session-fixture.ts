@@ -93,3 +93,39 @@ export async function seedEditSession(home: string) {
   ]
   await writeFile(join(dir, `${EDIT_SESSION}.jsonl`), records.map((record) => JSON.stringify(record)).join("\n") + "\n")
 }
+
+export const WIDE_SESSION = "5e5510aa-0000-4000-8000-00000000a004"
+const WIDE_TOKEN = "/Users/fixture/work/alpha/".repeat(12)
+const WIDE_EDIT_OLD = `  return open("${WIDE_TOKEN}", { retries: 1 })`
+const WIDE_EDIT_NEW = `  return open("${WIDE_TOKEN}", { retries: 2, reason: "the first attempt can race the watcher that creates this folder" })`
+const WIDE_FILES: Readonly<Record<string, string>> = {
+  "wide.ts": `import { defineConfig } from "@playwright/test"\nexport default defineConfig({ testDir: "${WIDE_TOKEN}", use: { browserName: "webkit", viewport: { width: 2560, height: 1440 } } })\n`,
+  "wide.json": JSON.stringify({ path: WIDE_TOKEN, nested: { note: "a long sentence that has to wrap inside the preview instead of running past its edge" } }),
+  "wide.txt": `${WIDE_TOKEN}\n`,
+  "wide.md": `# Wide notes\n\nSee \`${WIDE_TOKEN}\` and ${WIDE_TOKEN}\n`,
+}
+
+export async function seedWideSession(home: string) {
+  const cwd = join(home, "work/alpha/kanna-app")
+  const dir = join(home, ".claude", "projects", cwd.replace(/[^a-zA-Z0-9]/g, "-"))
+  await mkdir(dir, { recursive: true })
+  await mkdir(join(cwd, "wide"), { recursive: true })
+  const start = Date.now() - 10 * 60_000
+  const at = (offset: number) => new Date(start + offset * 1_000).toISOString()
+  const base = { sessionId: WIDE_SESSION, cwd, version: "2.1.0" }
+  const records: object[] = [{ ...base, type: "user", uuid: "wide-u0", timestamp: at(0), message: { role: "user", content: "Write the wide files" } }]
+  const call = (id: string, name: string, input: object) => {
+    const offset = records.length
+    records.push({ ...base, type: "assistant", uuid: `wide-t${offset}`, timestamp: at(offset), message: { id: `wide-m${offset}`, role: "assistant", model: "claude-opus-5-5", content: [{ type: "tool_use", id, name, input }] } })
+    records.push({ ...base, type: "user", uuid: `wide-r${offset}`, timestamp: at(offset + 1), message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: "Done" }] } })
+  }
+  for (const [name, content] of Object.entries(WIDE_FILES)) {
+    await writeFile(join(cwd, "wide", name), content)
+    call(`toolu_wide_${name.replace(".", "_")}`, "Write", { file_path: join(cwd, "wide", name), content })
+  }
+  const edited = join(cwd, "wide/edited.ts")
+  await writeFile(edited, `export const ROOT = "${WIDE_TOKEN}"\n\nexport function start() {\n${WIDE_EDIT_NEW}\n}\n`)
+  call("toolu_wide_edit", "Edit", { file_path: edited, old_string: WIDE_EDIT_OLD, new_string: WIDE_EDIT_NEW })
+  records.push({ ...base, type: "assistant", uuid: "wide-a0", timestamp: at(records.length), message: { id: "wide-m-last", role: "assistant", model: "claude-opus-5-5", content: [{ type: "text", text: "The wide files are ready." }] } })
+  await writeFile(join(dir, `${WIDE_SESSION}.jsonl`), records.map((record) => JSON.stringify(record)).join("\n") + "\n")
+}

@@ -13,19 +13,14 @@ const LINE_LOOK: Record<DiffLineType, { row: string; text: string; mark: string 
   context: { row: "", text: "text-foreground", mark: "" },
 }
 
-const CODE_SCROLL_CLASS = "overflow-x-auto py-2"
-const CODE_CLASS = "min-w-max font-mono text-xs leading-[1.6]"
+const CODE_CLASS = "py-2 font-mono text-xs leading-[1.6]"
+const CODE_TEXT_CLASS = "min-w-0 whitespace-pre-wrap wrap-anywhere pr-3"
+const LINE_NUMBER_CLASS = "before:select-none before:text-right before:tabular-nums before:text-muted-foreground before:content-[attr(data-line-number)]"
 
 function UnchangedLines({ lines, firstNumber }: { lines: readonly string[]; firstNumber: number }) {
-  const numbers = useMemo(() => lines.map((_, index) => firstNumber + index).join("\n"), [firstNumber, lines])
-  const text = useMemo(() => lines.join("\n"), [lines])
-  if (lines.length === 0) return null
-  return (
-    <div className="grid grid-cols-[6ch_max-content]">
-      <pre aria-hidden className="select-none text-right tabular-nums text-muted-foreground">{numbers}</pre>
-      <pre className="whitespace-pre pl-[3ch] pr-3 text-foreground">{text}</pre>
-    </div>
-  )
+  return lines.map((line, index) => (
+    <div key={index} data-line-number={firstNumber + index} className={cn("grid grid-cols-[6ch_minmax(0,1fr)] gap-x-[3ch] text-foreground", CODE_TEXT_CLASS, LINE_NUMBER_CLASS)}>{line}</div>
+  ))
 }
 
 function ChangedLines({ lines, firstNumber }: { lines: readonly DiffLine[]; firstNumber: number | null }) {
@@ -46,10 +41,10 @@ function ChangedLines({ lines, firstNumber }: { lines: readonly DiffLine[]; firs
       {lines.map((line, index) => {
         const look = LINE_LOOK[line.type]
         return (
-          <div key={index} ref={index === anchorIndex ? anchor : undefined} data-edit-line={line.type} className={cn("grid", firstNumber === null ? "grid-cols-[3ch_max-content]" : "grid-cols-[6ch_3ch_max-content]", look.row)}>
+          <div key={index} ref={index === anchorIndex ? anchor : undefined} data-edit-line={line.type} className={cn("grid", firstNumber === null ? "grid-cols-[3ch_minmax(0,1fr)]" : "grid-cols-[6ch_3ch_minmax(0,1fr)]", look.row)}>
             {firstNumber === null ? null : <span className="select-none text-right tabular-nums text-muted-foreground">{numbers[index]}</span>}
             <span aria-hidden className={cn("select-none text-center", look.text)}>{look.mark}</span>
-            <span className={cn("whitespace-pre pr-3", look.text)}>{line.text}</span>
+            <span className={cn(CODE_TEXT_CLASS, look.text)}>{line.text}</span>
           </div>
         )
       })}
@@ -60,10 +55,8 @@ function ChangedLines({ lines, firstNumber }: { lines: readonly DiffLine[]; firs
 export function EditAlone({ edit }: { edit: FileEdit }) {
   const lines = useMemo(() => diffLines(edit.oldString, edit.newString), [edit])
   return (
-    <div className={CODE_SCROLL_CLASS}>
-      <div className={CODE_CLASS}>
-        <ChangedLines lines={lines} firstNumber={null} />
-      </div>
+    <div className={CODE_CLASS}>
+      <ChangedLines lines={lines} firstNumber={null} />
     </div>
   )
 }
@@ -85,12 +78,10 @@ export function EditInFile({ source, edit }: { source: PreviewSource; edit: File
     )
   }
   return (
-    <div className={CODE_SCROLL_CLASS}>
-      <div className={CODE_CLASS}>
-        <UnchangedLines lines={located.before} firstNumber={1} />
-        <ChangedLines lines={located.changed} firstNumber={located.before.length + 1} />
-        <UnchangedLines lines={located.after} firstNumber={located.before.length + 1 + located.changed.filter((line) => line.type !== "removed").length} />
-      </div>
+    <div className={CODE_CLASS}>
+      <UnchangedLines lines={located.before} firstNumber={1} />
+      <ChangedLines lines={located.changed} firstNumber={located.before.length + 1} />
+      <UnchangedLines lines={located.after} firstNumber={located.before.length + 1 + located.changed.filter((line) => line.type !== "removed").length} />
     </div>
   )
 }

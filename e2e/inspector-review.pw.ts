@@ -1,15 +1,16 @@
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { test, expect, type Page } from "@playwright/test"
+import { test, expect, type Locator, type Page } from "@playwright/test"
 import { bootKanna, type KannaBoot } from "#e2e/boot.ts"
 import { seedWorkspace } from "#e2e/workspace-fixture.ts"
 import { wsCommand } from "#e2e/ws-command.ts"
-import { ARTIFACT_SESSION, EDIT_SESSION, MOCKUP_SESSION, seedArtifactSession, seedEditSession, seedMockupSession } from "#e2e/artifact-session-fixture.ts"
+import { ARTIFACT_SESSION, EDIT_SESSION, MOCKUP_SESSION, WIDE_SESSION, seedArtifactSession, seedEditSession, seedMockupSession, seedWideSession } from "#e2e/artifact-session-fixture.ts"
 
 let boot: KannaBoot | undefined
 let chatId = ""
 let mockupChatId = ""
 let editChatId = ""
+let wideChatId = ""
 
 test.beforeAll(async ({ browser }) => {
   boot = await bootKanna({ seed: async (home) => {
@@ -17,6 +18,7 @@ test.beforeAll(async ({ browser }) => {
     await seedArtifactSession(home)
     await seedMockupSession(home)
     await seedEditSession(home)
+    await seedWideSession(home)
     const source = join(home, "work/alpha/kanna-app/src")
     await mkdir(source, { recursive: true })
     await writeFile(join(source, "rail.ts"), "export const RAIL = []\n")
@@ -31,7 +33,10 @@ test.beforeAll(async ({ browser }) => {
   mockupChatId = mockup.result?.results?.[0]?.chatId ?? ""
   const edited = JSON.parse(await wsCommand(page, "import-edit", { type: "sessions.importClaudeSession", sessionIds: [EDIT_SESSION] }))
   editChatId = edited.result?.results?.[0]?.chatId ?? ""
+  const wide = JSON.parse(await wsCommand(page, "import-wide", { type: "sessions.importClaudeSession", sessionIds: [WIDE_SESSION] }))
+  wideChatId = wide.result?.results?.[0]?.chatId ?? ""
   await page.close()
+  if (wideChatId === "") throw new Error(`wide import failed: ${JSON.stringify(wide)}`)
   if (editChatId === "") throw new Error(`edit import failed: ${JSON.stringify(edited)}`)
   if (mockupChatId === "") throw new Error(`mockup import failed: ${JSON.stringify(mockup)}`)
 })
@@ -134,3 +139,34 @@ test("an edited file opens whole with the edit marked and in view, steps between
   await expect(preview.locator('[data-edit-line="removed"]')).toHaveCount(3)
   await expect(preview).not.toContainText("STEP_1")
 })
+
+async function widestOverflow(region: Locator): Promise<number> {
+  return await region.evaluate((root) => Math.max(...[root, ...root.querySelectorAll("*")].map((element) => getComputedStyle(element).display === "inline" ? 0 : element.scrollWidth - element.clientWidth)))
+}
+
+for (const viewport of [{ width: 1100, height: 800 }, { width: 390, height: 844 }]) {
+  test(`at ${viewport.width}px a reviewed file with lines longer than the Inspector wraps them, so nothing is cut off or scrolls sideways`, async ({ page }) => {
+    await openSession(page, wideChatId)
+    await page.setViewportSize(viewport)
+    await page.locator("[contenteditable='true']").first().click()
+    await page.keyboard.press("ControlOrMeta+b")
+    const inspector = page.getByRole("region", { name: "Inspector" })
+    const preview = inspector.getByRole("region", { name: "File preview" })
+    await inspector.getByRole("tab", { name: "Artifacts" }).click()
+    for (const name of ["wide.ts", "wide.json", "wide.txt", "wide.md"]) {
+      await inspector.getByRole("button", { name: `Review wide/${name}`, exact: true }).click()
+      await expect(preview).toContainText("/Users/fixture/work/alpha/")
+      if (name === "wide.ts") await expect(preview.locator(".shiki")).toBeVisible()
+      await expect.poll(() => widestOverflow(preview), { message: `${name} overflows` }).toBeLessThanOrEqual(1)
+      await inspector.getByRole("button", { name: "Back to Artifacts" }).click()
+    }
+    await inspector.getByRole("button", { name: "Close inspector" }).click()
+    await page.getByRole("button", { name: /^Wrote 4 files|^Edited 1 file/ }).click()
+    await page.getByRole("button", { name: "Review edited.ts", exact: true }).click()
+    await expect(preview.locator('[data-edit-line="added"]')).toBeVisible()
+    await expect.poll(() => widestOverflow(preview)).toBeLessThanOrEqual(1)
+    await inspector.getByRole("button", { name: "This edit" }).click()
+    await expect(preview.locator('[data-edit-line="removed"]')).toBeVisible()
+    await expect.poll(() => widestOverflow(preview)).toBeLessThanOrEqual(1)
+  })
+}
