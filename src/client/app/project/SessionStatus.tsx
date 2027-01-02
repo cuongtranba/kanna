@@ -2,6 +2,7 @@ import type { KannaStatus } from "#shared/types.ts"
 import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
 import { IN_LINE_LABEL, statusLabel, statusMotionClass } from "#client/lib/statusLabel.ts"
 import { useIsInLine } from "#client/stores/runsStore.ts"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
 import { cn } from "#client/lib/utils.ts"
 
 interface StatusLook {
@@ -18,7 +19,7 @@ const STATUS_LOOKS: Readonly<Record<KannaStatus, StatusLook>> = {
   idle: { icon: "done", text: "text-status-text", iconTone: "text-status-done" },
 }
 
-const IN_LINE_LOOK: StatusLook = { icon: "wait", text: "text-status-text", iconTone: "" }
+const IN_LINE_LOOK: StatusLook = { icon: "clock", text: "text-status-text", iconTone: "" }
 
 export interface SessionStatusProps {
   readonly status: KannaStatus
@@ -31,6 +32,19 @@ export interface SessionStatusProps {
 export function ChatSessionStatus({ chatId, status }: { readonly chatId: string; readonly status: KannaStatus }) {
   const inLine = useIsInLine(chatId, status)
   return <SessionStatus status={status} inLine={inLine} label={inLine ? IN_LINE_LABEL : undefined} />
+}
+
+export function ChatSessionStatusIcon({ chatId, status }: { readonly chatId: string; readonly status: KannaStatus }) {
+  const inLine = useIsInLine(chatId, status)
+  const look = inLine ? IN_LINE_LOOK : STATUS_LOOKS[status]
+  const label = inLine ? IN_LINE_LABEL : statusLabel(status)
+  return (
+    <HoverHint label={label}>
+      <span role="img" aria-label={label} className={cn("flex size-8 shrink-0 items-center justify-center", look.text)}>
+        <WorkspaceIcon name={look.icon} className={cn(look.iconTone, !inLine && statusMotionClass(status))} />
+      </span>
+    </HoverHint>
+  )
 }
 
 export function SessionStatus({ status, label = statusLabel(status), iconClassName, live = true, inLine = false }: SessionStatusProps) {

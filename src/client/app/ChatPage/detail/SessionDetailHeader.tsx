@@ -14,9 +14,10 @@ import { useOpenInspectorSection } from "#client/app/ChatPage/detail/useOpenInsp
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
 import { useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
 import { WrongProjectButton } from "#client/app/ChatPage/detail/WrongProjectButton.tsx"
+import { HoverHint } from "#client/components/ui/truncated-text.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { CARD_GHOST_ACTION, TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
-import { ChatSessionStatus } from "#client/app/project/SessionStatus.tsx"
+import { ChatSessionStatusIcon } from "#client/app/project/SessionStatus.tsx"
 import { ChatTabScopedStore, type SessionDetailView } from "#client/stores/chatTabScopedStore.ts"
 
 const TAB_CLASS = cn("flex shrink-0 items-center gap-[7px] rounded-[8px] max-roomy:whitespace-nowrap px-3 py-1.5 text-sm leading-[1.45] max-roomy:p-1.5 max-roomy:text-13", TOUCH_HIT_AREA)
@@ -54,6 +55,7 @@ export function SessionDetailHeader() {
   const pinKey = chatRowActionKey("chat.setPin", chatId ?? "")
   const pinPending = usePendingAction(pinKey)
   const pinned = row?.pinnedAt !== undefined
+  const pinLabel = pinned ? "Unpin" : "Pin"
   const { socket } = state
   const titleId = useId()
   const ownerId = useId()
@@ -112,17 +114,19 @@ export function SessionDetailHeader() {
           </Button>
         ) : null}
         <span aria-hidden className="ml-auto" />
-        <ChatSessionStatus chatId={chatId} status={status} />
-        <Button
-          variant="none"
-          size="none"
-          pending={pinPending}
-          onClick={handleTogglePin}
-          className={cn("shrink-0", CARD_GHOST_ACTION, TOUCH_HIT_AREA, "max-md:min-h-0")}
-        >
-          {pinPending ? null : <WorkspaceIcon name="pin" />}
-          {pinned ? "Unpin" : "Pin"}
-        </Button>
+        <ChatSessionStatusIcon chatId={chatId} status={status} />
+        <HoverHint label={pinLabel}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            pending={pinPending}
+            aria-label={pinLabel}
+            onClick={handleTogglePin}
+            className={cn("shrink-0 text-foreground", TOUCH_HIT_AREA, "max-md:min-h-0 max-md:min-w-0")}
+          >
+            <WorkspaceIcon name="pin" className={cn(pinned && "fill-current")} />
+          </Button>
+        </HoverHint>
       </div>
       <h2 id={titleId} className="my-[17px] text-27 font-semibold leading-[1.45] tracking-[-0.65px] text-foreground [overflow-wrap:anywhere] max-roomy:text-22">
         {title}

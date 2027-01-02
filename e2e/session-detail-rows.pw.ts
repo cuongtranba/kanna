@@ -151,7 +151,7 @@ for (const width of [390, 1440] as const) {
     for (const view of ["Changes", "Activity"] as const) {
       const page = await openAt(browser, width)
       const header = page.getByRole("banner", { name: TITLE }).filter({ visible: true })
-      const status = header.getByText("Needs you", { exact: true })
+      const status = header.getByRole("img", { name: "Needs you", exact: true })
       const pin = header.getByRole("button", { name: /^(Pin|Unpin)$/ })
       const before = await Promise.all([status.boundingBox(), pin.boundingBox()])
       await views(page).getByRole("button", { name: view }).click()

@@ -169,8 +169,8 @@ function ChatRowImpl({
           aria-label={chat.pinnedAt !== undefined ? "Pinned" : undefined}
         >
           {chat.pinnedAt !== undefined
-            ? <WorkspaceIcon name="pin" className="size-4" />
-            : <WorkspaceIcon name={inLine ? "wait" : RAIL_STATE_ICONS[shownStatus]} className={cn("size-4", !inLine && statusMotionClass(shownStatus))} />}
+            ? <WorkspaceIcon name="pin" className="size-4 fill-current" />
+            : <WorkspaceIcon name={inLine ? "clock" : RAIL_STATE_ICONS[shownStatus]} className={cn("size-4", !inLine && statusMotionClass(shownStatus))} />}
         </span>
       </HoverHint>
     )
