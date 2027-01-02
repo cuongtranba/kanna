@@ -1,0 +1,47 @@
+id: no-fresh-selector-result
+language: tsx
+severity: error
+message: Store selector builds a new array or object on every call — the component re-renders forever (React error #185).
+note: |
+  Zustand compares a selector's result by reference. A selector that ends in
+  .filter()/.map()/.slice()/Object.values()/Array.from(), or that returns an
+  array or object literal, returns a fresh reference on every store read, so
+  the subscribing component never settles.
+  Fix: select the stored value and derive with useMemo, or wrap the selector
+  in useShallow:
+    useStore(useShallow((s) => s.list.filter(isOpen)))
+  A selector hoisted to module scope is not visible to this rule; the render
+  contract spec (e2e/render-contracts.pw.ts) and any test that mounts the
+  component catch that one, because zustand fails on first render.
+files:
+  - src/client/**
+ignores:
+  - src/client/**/*.test.ts
+  - src/client/**/*.test.tsx
+rule:
+  all:
+    - any:
+        - kind: arrow_function
+        - kind: function_expression
+    - any:
+        - has:
+            field: body
+            kind: parenthesized_expression
+            has:
+              kind: object
+        - has:
+            field: body
+            kind: array
+        - has:
+            field: body
+            kind: call_expression
+            has:
+              field: function
+              regex: '(\.(filter|map|slice|sort|toSorted|concat|flatMap|flat|reverse|toReversed)|^Object\.(values|keys|entries|fromEntries)|^Array\.from)$'
+    - inside:
+        kind: arguments
+        inside:
+          kind: call_expression
+          has:
+            field: function
+            regex: '^use[A-Za-z0-9_]*Store$'

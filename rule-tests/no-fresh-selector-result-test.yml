@@ -1,0 +1,15 @@
+id: no-fresh-selector-result
+valid:
+  - 'const list = useChatStore((s) => s.list)'
+  - 'const count = useChatStore((s) => s.list.length)'
+  - 'const open = useChatStore(useShallow((s) => s.list.filter(isOpen)))'
+  - 'const pair = useChatStore(useShallow((s) => ({ a: s.a, b: s.b })))'
+  - 'const found = useChatStore((s) => s.list.find(isOpen))'
+  - 'const rows = useMemo(() => list.filter(isOpen), [list])'
+invalid:
+  - 'const open = useChatStore((s) => s.list.filter(isOpen))'
+  - 'const ids = useChatStore((s) => s.list.map((item) => item.id))'
+  - 'const all = useChatStore((s) => Object.values(s.byId))'
+  - 'const pair = useChatStore((s) => ({ a: s.a, b: s.b }))'
+  - 'const pair = useChatStore((s) => [s.a, s.b])'
+  - 'const keys = useChatTabStateStore((s) => Object.keys(s.byId))'

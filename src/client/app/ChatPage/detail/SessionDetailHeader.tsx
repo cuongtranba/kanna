@@ -1,3 +1,5 @@
+import { useShallow } from "zustand/react/shallow"
+import type { KannaState } from "#client/app/useKannaState.ts"
 import { toggleChatPin } from "#client/app/useSidebarActions.ts"
 import { useCallback, useEffect, useId, useMemo, useRef } from "react"
 import type { KannaStatus, SidebarChatRow, SidebarProjectGroup } from "#shared/types.ts"
@@ -13,7 +15,7 @@ import { projectOwnerLabels } from "#client/lib/sessionIndex.ts"
 import { shortenHomePath } from "#client/lib/pathUtils.ts"
 import { useOpenInspectorSection } from "#client/app/ChatPage/detail/useOpenInspectorSection.ts"
 import { runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
-import { useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
+import { useChatTabStateStore } from "#client/app/ChatPage/ChatTabRoot.tsx"
 import { WrongProjectButton } from "#client/app/ChatPage/detail/WrongProjectButton.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { CARD_GHOST_ACTION, TOUCH_HIT_AREA } from "#client/app/ChatPage/detail/cardActions.ts"
@@ -40,8 +42,20 @@ function findChatRow(groups: readonly SidebarProjectGroup[], chatId: string | nu
   return null
 }
 
+const selectHeaderState = (state: KannaState) => ({
+  activeChatId: state.activeChatId,
+  activeProjectId: state.activeProjectId,
+  sidebarData: state.sidebarData,
+  socket: state.socket,
+  title: state.runtime?.title,
+  status: state.runtime?.status,
+  checkoutPath: state.runtime?.localPath ?? null,
+  homeDir: state.localProjects?.machine.homeDir,
+  chatDiffSnapshot: state.chatDiffSnapshot,
+})
+
 export function SessionDetailHeader() {
-  const state = useChatTabState()
+  const state = useChatTabStateStore(useShallow(selectHeaderState))
   const chatId = state.activeChatId
   const projectId = state.activeProjectId
   const groups = useMemo(() => allProjectGroups(state.sidebarData), [state.sidebarData])
@@ -76,10 +90,9 @@ export function SessionDetailHeader() {
 
   if (!chatId || !projectId) return null
 
-  const title = state.runtime?.title ?? row?.title ?? ""
-  const status: KannaStatus = state.runtime?.status ?? row?.status ?? "idle"
-  const checkoutPath = state.runtime?.localPath ?? null
-  const homeDir = state.localProjects?.machine.homeDir
+  const title = state.title ?? row?.title ?? ""
+  const status: KannaStatus = state.status ?? row?.status ?? "idle"
+  const { checkoutPath, homeDir } = state
   const place = checkoutPath && homeDir ? shortenHomePath(checkoutPath, homeDir) : checkoutPath
   const snapshot = state.chatDiffSnapshot
   const branch = snapshot?.status === "ready" ? snapshot.branchName ?? null : null

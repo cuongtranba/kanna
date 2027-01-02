@@ -3,6 +3,7 @@ import { join } from "node:path"
 
 export const HOLD_MARK = "[hold]"
 export const STREAM_MARK = "[stream]"
+export const LIVE_MARK = "[live]"
 export const ASK_MARK = "[ask]"
 export const PLAN_MARK = "[plan]"
 export const LAYOUT_PLAN_MARK = "[layout-plan]"
@@ -54,4 +55,8 @@ export async function fixtureAgentToolDecisions(kannaHome: string, tool: string)
 
 export async function fixtureAgentProgressTicks(kannaHome: string): Promise<number> {
   return (await fixtureAgentLog(kannaHome)).filter((entry) => entry.kind === "progress").length
+}
+
+export async function fixtureAgentLiveTicks(kannaHome: string): Promise<number> {
+  return (await fixtureAgentLog(kannaHome)).filter((entry) => entry.kind === "live").length
 }

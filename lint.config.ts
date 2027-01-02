@@ -296,6 +296,10 @@ rules: {
       "react-hooks/immutability": stylistic,
       "react-hooks/preserve-manual-memoization": stylistic,
       "react-hooks/static-components": stylistic,
+      "react-hooks/set-state-in-render": strict,
+      "react/no-deriving-state-in-effects": strict,
+      "react/jsx-no-constructed-context-values": strict,
+      "react/no-unstable-nested-components": strict,
 
       "for-direction": strict,
       "no-async-promise-executor": strict,

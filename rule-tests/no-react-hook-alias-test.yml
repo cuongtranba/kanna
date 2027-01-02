@@ -1,0 +1,14 @@
+id: no-react-hook-alias
+valid:
+  - import { useEffect, useMemo } from "react"
+  - import * as React from "react"
+  - import { type ReactNode as Node } from "react"
+  - import { useStore as useZustand } from "zustand"
+  - export { useTheme } from "#client/hooks/useTheme.tsx"
+invalid:
+  - import { useEffect as run } from "react"
+  - import { useMemo, useLayoutEffect as layout } from "react"
+  - import * as R from "react"
+  - export { useEffect } from "react"
+  - export { useEffect as useFx, useState as useSt } from "react"
+  - export * from "react"

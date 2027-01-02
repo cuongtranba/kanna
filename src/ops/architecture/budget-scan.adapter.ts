@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process"
 import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import {
@@ -10,6 +11,7 @@ import {
   type PatternMeasurement,
 } from "#ops/architecture/budget.ts"
 import { countCloneBlocks, findLeakedLiterals, type SourceText } from "#ops/architecture/duplication.ts"
+import { isJsonArray, isJsonObject, safeJsonParse, type JsonValue } from "#shared/json.ts"
 
 const SOURCE_EXTENSIONS = [".ts", ".tsx"]
 
@@ -95,4 +97,29 @@ export function measureDuplication(root: string, sources: readonly ModuleMeasure
     { id: "leaked-protocol-literals", count: leaked.count, sites: leaked.sites, filesScanned: texts.length },
     { id: "code-clones", count: clones.count, sites: clones.sites, filesScanned: texts.length },
   ]
+}
+
+const STORE_WRITING_EFFECT_RULE = "src/ops/architecture/store-writing-effects.yml"
+
+function matchSite(match: JsonValue): string | null {
+  if (!isJsonObject(match) || typeof match.file !== "string" || !isProductionSource(match.file)) return null
+  const start = isJsonObject(match.range) && isJsonObject(match.range.start) ? match.range.start.line : 0
+  return `${match.file}:${typeof start === "number" ? start + 1 : 0}`
+}
+
+export function measureStoreWritingEffects(root: string, directory = "src/client"): PatternMeasurement[] {
+  const scan = spawnSync(
+    path.join(root, "node_modules/.bin/ast-grep"),
+    ["scan", "--rule", STORE_WRITING_EFFECT_RULE, "--json=compact", directory],
+    { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 },
+  )
+  const parsed = scan.status === 0 ? safeJsonParse(scan.stdout) : null
+  const matches = parsed && isJsonArray(parsed) ? parsed : null
+  const sites = (matches ?? []).flatMap((match) => matchSite(match) ?? [])
+  return [{
+    id: "store-writing-effects",
+    count: sites.length,
+    sites: sites.slice(0, 5),
+    filesScanned: matches === null ? 0 : listProductionSources(root, directory).length,
+  }]
 }

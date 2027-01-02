@@ -39,7 +39,7 @@ import type { CronJobSnapshot } from "#shared/cron/types.ts"
 import { sameFields } from "#shared/equality.ts"
 import { DELEGATE_SUBAGENT_TOOL_NAME } from "#client/app/subagent-run-placement.ts"
 import { PREVIEW_FILE_TOOL_NAME } from "#shared/tools.ts"
-import { useTranscriptActions, type TranscriptActionsContextValue } from "#client/app/transcriptActionsContext.tsx"
+import { useTranscriptRowActions, type TranscriptRowActions } from "#client/app/transcriptActionsContext.tsx"
 import { SPECIAL_TRANSCRIPT_TOOL_NAMES, type CompletedTurn, type LatestToolIds } from "#client/app/derived.ts"
 
 const RESULT_VISIBLE_AFTER_MS = 60_000
@@ -248,38 +248,7 @@ export function useStableResolvedRows(rows: ResolvedTranscriptRow[]) {
   return result.result
 }
 
-function pickSingleRowActions(actions: TranscriptActionsContextValue) {
-  const {
-    onAskUserQuestionSubmit,
-    onExitPlanModeConfirm,
-    onToolRequestAnswer,
-    schedules,
-    cronJobs,
-    onAutoContinueAccept,
-    onAutoContinueReschedule,
-    onAutoContinueCancel,
-    onRetryFailedTurn,
-    onViewChanges,
-    onCronRemove,
-    chatId,
-  } = actions
-  return {
-    onAskUserQuestionSubmit,
-    onExitPlanModeConfirm,
-    onToolRequestAnswer,
-    schedules,
-    cronJobs,
-    onAutoContinueAccept,
-    onAutoContinueReschedule,
-    onAutoContinueCancel,
-    onRetryFailedTurn,
-    onViewChanges,
-    onCronRemove,
-    chatId,
-  }
-}
-
-type SingleRowActions = ReturnType<typeof pickSingleRowActions>
+type SingleRowActions = TranscriptRowActions
 
 interface TranscriptSingleRowProps {
   row: ResolvedSingleTranscriptRow
@@ -549,7 +518,7 @@ export const KannaTranscriptRow = memo(({
   row,
   toolGroupExpanded,
 }: KannaTranscriptRowProps) => {
-  const actions = useTranscriptActions()
+  const actions = useTranscriptRowActions()
 
   if (row.kind === "tool-group") {
     return (
@@ -562,7 +531,7 @@ export const KannaTranscriptRow = memo(({
     )
   }
 
-  return <TranscriptSingleRow row={row} actions={pickSingleRowActions(actions)} />
+  return <TranscriptSingleRow row={row} actions={actions} />
 }, (prev, next) => prev.row === next.row && prev.toolGroupExpanded === next.toolGroupExpanded)
 
 export const EMPTY_SCHEDULES: Record<string, AutoContinueSchedule> = {}

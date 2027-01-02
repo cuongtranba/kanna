@@ -1,0 +1,41 @@
+id: no-react-hook-alias
+language: tsx
+severity: error
+message: React hooks are imported from "react" under their own names — an alias, another namespace name or a re-export hides the call from every hook gate.
+note: |
+  The lint rules and the ast-grep gates recognise useState, useEffect and the
+  rest by name. `import { useEffect as run }`, `import * as R from "react"`
+  and `export { useEffect } from "react"` all make the same call invisible
+  to them. Import the hook by its own name, or use the `React` namespace.
+files:
+  - src/client/**
+ignores:
+  - src/client/**/*.test.ts
+  - src/client/**/*.test.tsx
+  - src/client/plugins/hostModuleRegistry.ts
+rule:
+  any:
+    - all:
+        - kind: import_specifier
+        - regex: '^use[A-Z][A-Za-z]* as '
+        - inside:
+            stopBy: end
+            kind: import_statement
+            has:
+              field: source
+              regex: ^['"]react['"]$
+    - all:
+        - kind: namespace_import
+        - not:
+            regex: '^\* as React$'
+        - inside:
+            stopBy: end
+            kind: import_statement
+            has:
+              field: source
+              regex: ^['"]react['"]$
+    - all:
+        - kind: export_statement
+        - has:
+            field: source
+            regex: ^['"]react['"]$

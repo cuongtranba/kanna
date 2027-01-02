@@ -296,6 +296,16 @@ on `.catch(() => {})` / `() => undefined` / `() => null`. Never silence them wit
 `eslint-disable` or `oxlint-disable`. Whether the flag is actually rendered is on you
 (`adr-20260925-client-pending-action-state`).
 
+## Chat tab state: select a slice
+
+A component inside a chat tab reads `useChatTabStateStore(selector)` from
+`src/client/app/ChatPage/ChatTabRoot.tsx` and renders only when the selected value changes.
+Select the narrowest value; wrap a selector that returns an object or array in `useShallow`
+with a module-level pick function (`no-fresh-selector-result` rejects the rest). Selecting
+`messages` outside the transcript makes the component render on every streamed entry, and
+`e2e/render-contracts.pw.ts` fails the pull request. The gates are listed in the wiki under
+"React render gates" (`guides/contributing/lint-and-tests`).
+
 ## Server boundary contract
 
 Anything that crosses the WS boundary lives in `src/shared/`: `types.ts`, or the domain's own file there. `ChatRuntime`, `SidebarChatRow`, `ChatStateTimings` are defined once and imported on both sides. Never duplicate a shape on the client. Never let a server-only type leak into the client (server types live in `src/server/events.ts` etc.).

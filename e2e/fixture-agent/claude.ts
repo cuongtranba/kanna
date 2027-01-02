@@ -5,6 +5,8 @@ import { dirname, join } from "node:path"
 
 const HOLD_MARK = "[hold]"
 const STREAM_MARK = "[stream]"
+const LIVE_MARK = "[live]"
+const LIVE_INTERVAL_MS = 100
 const ASK_MARK = "[ask]"
 const PLAN_MARK = "[plan]"
 const PLAN_INPUT = { plan: "1. Narrow the session rail to 240 px\n2. Re-run the layout checks" }
@@ -99,6 +101,18 @@ function onUser(message: { message?: { content?: unknown }; uuid?: string }) {
       record({ kind: "progress", tick })
       emit({ type: "assistant", message: { id: `fixture-progress-${tick}`, type: "message", role: "assistant", model, content: [{ type: "text", text: `Fixture progress ${tick}` }], stop_reason: null, stop_sequence: null, usage }, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
     }, STREAM_INTERVAL_MS)
+    held = { prompt, ticker }
+    return
+  }
+  if (prompt.includes(LIVE_MARK)) {
+    let tick = 0
+    const streamEvent = (event: object) => emit({ type: "stream_event", event, parent_tool_use_id: null, uuid: randomUUID(), session_id: sessionId })
+    streamEvent({ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } })
+    const ticker = setInterval(() => {
+      tick += 1
+      record({ kind: "live", tick })
+      streamEvent({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: `live word ${tick} ` } })
+    }, LIVE_INTERVAL_MS)
     held = { prompt, ticker }
     return
   }

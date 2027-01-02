@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import path from "node:path"
-import { measureDuplication, measureModules, measurePatterns, measureTestSources } from "#ops/architecture/budget-scan.adapter.ts"
+import { measureDuplication, measureModules, measurePatterns, measureStoreWritingEffects, measureTestSources } from "#ops/architecture/budget-scan.adapter.ts"
 import {
   checkModuleBudget,
   coveredBy,
@@ -145,8 +145,8 @@ describe("the repository satisfies its architecture budget", () => {
     expect(breaches.map(formatBreach).join("\n\n")).toBe("")
   })
 
-  test("no protocol literal leaked into a second module and no copied block appeared, and neither population shrank unpinned", () => {
-    const breaches = checkPatternBudget(measureDuplication(root, modules), COUNT_BUDGETS)
+  test("no protocol literal leaked into a second module, no copied block appeared and no effect started writing a store, and none of those populations shrank unpinned", () => {
+    const breaches = checkPatternBudget([...measureDuplication(root, modules), ...measureStoreWritingEffects(root)], COUNT_BUDGETS)
     expect(breaches.map(formatBreach).join("\n\n")).toBe("")
   })
 

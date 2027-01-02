@@ -4,7 +4,7 @@ import { cn } from "#client/lib/utils.ts"
 import { DiffExcerptLines } from "#client/app/project/ProjectChanges.tsx"
 import { EXCERPT_LOADING, FILE_CARDS_PER_SESSION, fileChangeKey } from "#client/app/project/projectFileChanges.ts"
 import { useDiffExcerptReads, useDiffExcerptStore } from "#client/app/project/useProjectFileChanges.ts"
-import { useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
+import { useChatTabStateStore } from "#client/app/ChatPage/ChatTabRoot.tsx"
 import { CARD_BOX } from "#client/app/ChatPage/detail/cardActions.ts"
 import { WaitingForDecision } from "#client/app/ChatPage/detail/WaitingForDecision.tsx"
 
@@ -49,19 +49,19 @@ function ChangesBody({ snapshot, projectId, chatId }: { readonly snapshot: ChatD
 }
 
 export function SessionChanges({ onOpenRequest }: { readonly onOpenRequest: () => void }) {
-  const state = useChatTabState()
-  const projectId = state.activeProjectId
-  const chatId = state.activeChatId
-  const snapshot = state.chatDiffSnapshot
+  const projectId = useChatTabStateStore((state) => state.activeProjectId)
+  const chatId = useChatTabStateStore((state) => state.activeChatId)
+  const snapshot = useChatTabStateStore((state) => state.chatDiffSnapshot)
+  const socket = useChatTabStateStore((state) => state.socket)
+  const waiting = useChatTabStateStore((state) => state.runtime?.status === "waiting_for_user")
   const files = filesOf(snapshot)
   const targets = useMemo(
     () => (projectId && chatId ? files.slice(0, FILE_CARDS_PER_SESSION).map((file) => ({ key: fileChangeKey(projectId, chatId, file), chatId, path: file.path })) : []),
     [chatId, files, projectId],
   )
-  useDiffExcerptReads(state.socket, projectId ?? "", targets, projectId !== null && chatId !== null)
+  useDiffExcerptReads(socket, projectId ?? "", targets, projectId !== null && chatId !== null)
   if (!projectId || !chatId) return null
 
-  const waiting = state.runtime?.status === "waiting_for_user"
 
   return (
     <section aria-label="Session changes" className="pb-[14px]">

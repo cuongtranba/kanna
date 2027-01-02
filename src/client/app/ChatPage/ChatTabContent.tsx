@@ -1,25 +1,21 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type DragEvent, type RefObject } from "react"
-import { turnDurationsFromMessages } from "#client/lib/reduction.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { type LegendListRef } from "@legendapp/list/react"
 import { ChatInput, type ChatInputHandle } from "#client/components/chat-ui/ChatInput.tsx"
 import { useHeldSendReconciliation } from "#client/components/chat-ui/useHeldSendReconciliation.ts"
-import { ChatNavbar } from "#client/components/chat-ui/ChatNavbar.tsx"
+import { ChatTabNavbar } from "#client/app/ChatPage/ChatTabNavbar.tsx"
 import { Card, CardContent } from "#client/components/ui/card.tsx"
 import { computeSessionTotals, deriveLatestContextWindowSnapshot } from "#client/lib/contextWindow.ts"
-import { getResolvedKeybindings } from "#client/lib/keybindings.ts"
 import { useProjectPanelVisibility } from "#client/stores/projectPanelVisibility.ts"
 import { selectEditorCommandTemplate, selectEditorPreset, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useStickyChatFocus } from "#client/app/useStickyChatFocus.ts"
 import { useComposerFocusRequest } from "#client/app/ChatPage/useComposerFocusRequest.ts"
-import { useChatTabPaneId, useChatTabState } from "#client/app/ChatPage/ChatTabRoot.tsx"
+import { useChatTabPaneId, useChatTabStateStore } from "#client/app/ChatPage/ChatTabRoot.tsx"
 import { pendingDecisionMessageId } from "#client/app/derived.ts"
 import { useTranscriptJumpStore } from "#client/stores/transcriptJumpStore.ts"
 import { EMPTY_CRON_JOBS, EMPTY_SCHEDULES } from "#client/app/KannaTranscript.tsx"
 import { findRetryPromptForResult } from "#client/lib/retryPrompt.ts"
-import { useChatShares } from "#client/components/share/useChatShares.ts"
-import { COMPOSE_CHAT_KEY } from "#client/app/useAppGlobalState.ts"
 import { ChatRunNotice } from "#client/app/ChatPage/ChatRunNotice.tsx"
 import { ChatTranscriptViewport } from "#client/app/ChatPage/ChatTranscriptViewport.tsx"
 import { InspectorReviewProvider } from "#client/components/inspector/reviewTarget.tsx"
@@ -40,7 +36,6 @@ import {
   TRANSCRIPT_SCROLLER_GUTTER_CLASS,
   isTranscriptPinnedToEnd,
 } from "#client/app/ChatPage/transcriptViewport.ts"
-import { gitInitializeKey, projectOpenExternalKey } from "#client/app/ChatPage/projectActionKeys.ts"
 import { useWorkflowsStore, selectRuns } from "#client/stores/workflowsStore.ts"
 import { useShallow } from "zustand/react/shallow"
 import type { WorkflowRun } from "#shared/workflow-types.ts"
@@ -48,17 +43,50 @@ import type { SubagentRunSummary, TranscriptEntry } from "#shared/types.ts"
 import { subagentRunEntriesLoader } from "#client/components/messages/subagent-run-entries-context.tsx"
 import { useChatPageStore } from "#client/stores/chatPageStore.ts"
 import { ChatTabScopedStore } from "#client/stores/chatTabScopedStore.ts"
-import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
-import { pendingActionKey, runPendingAction, usePendingAction } from "#client/stores/pendingActionsStore.ts"
+import { pendingActionKey, runPendingAction } from "#client/stores/pendingActionsStore.ts"
 import { runDetached } from "#client/lib/runDetached.ts"
 import { cn } from "#client/lib/utils.ts"
 import { surfaceCommandError, withCommandFeedback } from "#client/lib/commandFeedback.ts"
-import type { ClientCommand, EditorOpenSettings, OpenExternalAction } from "#shared/protocol.ts"
+import type { KannaState } from "#client/app/useKannaState.ts"
+import type { ClientCommand } from "#shared/protocol.ts"
 import { isUntitledChat } from "#shared/core-types.ts"
 import { harnessOf } from "#shared/harness-profile.ts"
 import { allProjectGroups } from "#shared/sidebar-data.ts"
 
-const EMPTY_MUTED_CHAT_IDS: string[] = []
+const selectContentState = (state: KannaState) => ({
+  activeChatId: state.activeChatId,
+  activeProjectId: state.activeProjectId,
+  sidebarData: state.sidebarData,
+  chatSnapshot: state.chatSnapshot,
+  messages: state.messages,
+  queuedMessages: state.queuedMessages,
+  previousPrompt: state.previousPrompt,
+  latestToolIds: state.latestToolIds,
+  runtime: state.runtime,
+  runtimeStatus: state.runtimeStatus,
+  isHistoryLoading: state.isHistoryLoading,
+  hasOlderHistory: state.hasOlderHistory,
+  availableProviders: state.availableProviders,
+  isProcessing: state.isProcessing,
+  canCancel: state.canCancel,
+  isDraining: state.isDraining,
+  hasSelectedProject: state.hasSelectedProject,
+  commandError: state.commandError,
+  platform: state.localProjects?.machine.platform,
+  socket: state.socket,
+  loadOlderHistory: state.loadOlderHistory,
+  handleSend: state.handleSend,
+  handleSteerQueuedMessage: state.handleSteerQueuedMessage,
+  handleRemoveQueuedMessage: state.handleRemoveQueuedMessage,
+  handleCancel: state.handleCancel,
+  handleStopDraining: state.handleStopDraining,
+  handleAskUserQuestion: state.handleAskUserQuestion,
+  handleExitPlanMode: state.handleExitPlanMode,
+  handleSubagentAskUserQuestion: state.handleSubagentAskUserQuestion,
+  handleSubagentExitPlanMode: state.handleSubagentExitPlanMode,
+  handleToolRequestAnswer: state.handleToolRequestAnswer,
+  handleOpenLocalLink: state.handleOpenLocalLink,
+})
 const EMPTY_SUBAGENT_RUNS: Record<string, SubagentRunSummary> = {}
 
 
@@ -184,7 +212,7 @@ export function ChatTabContent({
   isFocused,
   isShown,
 }: ChatTabContentProps) {
-  const state = useChatTabState()
+  const state = useChatTabStateStore(useShallow(selectContentState))
 
   const transcriptListRef = useRef<LegendListRef | null>(null)
   const isAtEndRef = useRef(true)
@@ -216,12 +244,11 @@ export function ChatTabContent({
     () => harnessOf(allProjectGroups(state.sidebarData).find((group) => group.groupKey === projectId)),
     [projectId, state.sidebarData],
   )
-  const { showTerminalPane, showRightSidebar } = useProjectPanelVisibility(projectId)
+  const { showTerminalPane } = useProjectPanelVisibility(projectId)
   const editorPreset = useAppSettingsStore(selectEditorPreset)
   const editorCommandTemplate = useAppSettingsStore(selectEditorCommandTemplate)
 
 
-  const resolvedKeybindings = useMemo(() => getResolvedKeybindings(state.keybindings), [state.keybindings])
   const contextWindowSnapshot = useMemo(
     () => deriveLatestContextWindowSnapshot(state.chatSnapshot?.messages ?? []),
     [state.chatSnapshot?.messages],
@@ -234,10 +261,6 @@ export function ChatTabContent({
     [state.chatSnapshot?.messages, state.chatSnapshot?.subagentRuns],
   )
 
-  const turnDurationsMs = useMemo(
-    () => turnDurationsFromMessages(state.messages),
-    [state.messages],
-  )
 
   const detailHeader = useMemo(() => <SessionDetailHeader />, [])
   const handleViewChanges = useCallback(() => showDetailView("changes"), [showDetailView])
@@ -284,14 +307,15 @@ export function ChatTabContent({
     await transcriptListRef.current?.scrollToEnd?.({ animated })
   }, [clearShowScrollTimeout, setShowScrollToBottom])
 
+  const handleSend = state.handleSend
   const handleChatSubmit = useCallback(async (
     content: string,
-    options?: Parameters<typeof state.handleSend>[1],
+    options?: Parameters<typeof handleSend>[1],
   ) => {
     setDetailView("conversation")
     await scrollToTranscriptEnd(false)
-    await state.handleSend(content, options)
-  }, [scrollToTranscriptEnd, setDetailView, state])
+    await handleSend(content, options)
+  }, [handleSend, scrollToTranscriptEnd, setDetailView])
 
   const retryContextRef = useRef({ messages: state.messages, submit: handleChatSubmit })
   useEffect(() => {
@@ -390,7 +414,7 @@ export function ChatTabContent({
     onCancelSubagentRun: handleCancelSubagentRun,
     getSubagentTranscript: handleGetSubagentTranscript,
     getSubagentRunEntries: handleGetSubagentRunEntries,
-    platform: state.localProjects?.machine.platform ?? "darwin",
+    platform: state.platform ?? "darwin",
     tunnels: state.chatSnapshot?.tunnels,
     liveTunnelId: state.chatSnapshot?.liveTunnelId,
     onTunnelAccept: sendTunnelAccept,
@@ -433,7 +457,7 @@ export function ChatTabContent({
     handleCancelSubagentRun,
     handleGetSubagentTranscript,
     handleGetSubagentRunEntries,
-    state.localProjects?.machine.platform,
+    state.platform,
     state.chatSnapshot?.tunnels,
     state.chatSnapshot?.liveTunnelId,
     sendTunnelAccept,
@@ -456,24 +480,6 @@ export function ChatTabContent({
   ])
 
 
-  const mutedChatIds = useKannaStateStore((s) => s.pushConfig?.preferences.mutedChatIds ?? EMPTY_MUTED_CHAT_IDS)
-  const isSilent = state.activeChatId != null && mutedChatIds.includes(state.activeChatId)
-  const composePending = usePendingAction(COMPOSE_CHAT_KEY)
-  const silentPending = usePendingAction(pendingActionKey("push.setChatMute", state.activeChatId ?? ""))
-  const handleToggleSilent = useCallback(() => {
-    if (!activeChatId) return
-    runPendingAction(
-      pendingActionKey("push.setChatMute", activeChatId),
-      () => surfaceCommandError(() => socket.command({ type: "push.setChatMute", chatId: activeChatId, muted: !isSilent })),
-    )
-  }, [activeChatId, socket, isSilent])
-
-  const openExternalPending = usePendingAction(projectOpenExternalKey(projectId))
-  const rightSidebarPending = usePendingAction(gitInitializeKey(projectId))
-  const stateHandleOpenExternal = state.handleOpenExternal
-  const handleOpenExternal = useCallback((action: OpenExternalAction, editor?: EditorOpenSettings) => {
-    runPendingAction(projectOpenExternalKey(projectId), () => stateHandleOpenExternal(action, editor))
-  }, [projectId, stateHandleOpenExternal])
 
   const stateHandleCancel = state.handleCancel
   const handleCancel = useCallback(() => {
@@ -499,7 +505,6 @@ export function ChatTabContent({
   }, [paneId, requestJump, scrollToTranscriptEnd, setDetailView, showDetailView, state.activeChatId, state.latestToolIds, state.messages])
 
 
-  const { shares, mintShare, revokeShare } = useChatShares(socket, activeChatId)
 
   useStickyChatFocus({
     rootRef: chatCardRef,
@@ -573,34 +578,7 @@ export function ChatTabContent({
     >
       <div className={`${TRANSCRIPT_COLUMN_CONTAINER_CLASS} flex max-h-full min-h-0 shrink-0 flex-col ${showEmptyState || isPageFileDragActive ? "flex-1" : ""}`}>
       <CardContent className={`flex min-h-0 flex-col overflow-hidden p-0 relative ${showEmptyState || isPageFileDragActive ? "flex-1" : "flex-initial"}`}>
-        <ChatNavbar
-          turnDurationsMs={turnDurationsMs}
-          onNewChat={state.handleCompose}
-          localPath={state.navbarLocalPath}
-          embeddedTerminalVisible={showTerminalPane}
-          onToggleEmbeddedTerminal={projectId ? onToggleEmbeddedTerminal : undefined}
-          rightSidebarVisible={showRightSidebar}
-          onToggleRightSidebar={projectId ? onToggleRightSidebar : undefined}
-          rightSidebarPending={rightSidebarPending}
-          onOpenExternal={handleOpenExternal}
-          openExternalPending={openExternalPending}
-          terminalShortcut={resolvedKeybindings.bindings.toggleEmbeddedTerminal}
-          rightSidebarShortcut={resolvedKeybindings.bindings.toggleRightSidebar}
-          branchName={state.chatDiffSnapshot?.branchName}
-          homeDir={state.localProjects?.machine.homeDir}
-          hasGitRepo={state.chatDiffSnapshot?.status !== "no_repo"}
-          gitStatus={state.chatDiffSnapshot?.status}
-          timings={state.runtime?.timings}
-          status={state.runtime?.status}
-          currentChatId={state.activeChatId ?? undefined}
-          shareShares={shares}
-          onShareMint={mintShare}
-          onShareRevoke={revokeShare}
-          newChatPending={composePending}
-          silent={isSilent}
-          silentPending={silentPending}
-          onToggleSilent={handleToggleSilent}
-        />
+        <ChatTabNavbar onToggleEmbeddedTerminal={onToggleEmbeddedTerminal} onToggleRightSidebar={onToggleRightSidebar} />
         {headerPinned ? (
           <div className={cn("shrink-0", TRANSCRIPT_COLUMN_CLASS)} style={{ paddingTop: `${CHAT_NAVBAR_OFFSET_PX}px` }}>
             {detailHeader}
