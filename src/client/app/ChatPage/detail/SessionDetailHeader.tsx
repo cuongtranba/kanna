@@ -88,7 +88,7 @@ export function SessionDetailHeader() {
 
   return (
     <header aria-labelledby={titleId} className="@container pt-2 max-md:pt-1">
-      <div className="mb-2 grid grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-center gap-x-[9px] max-md:mb-3 max-roomy:mb-1.5">
+      <div className="mb-2 grid grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-center gap-x-[9px] max-md:mb-3 max-roomy:mb-2.5">
         <ProjectBadge projectId={projectId} className="max-roomy:size-[31px] @max-lg:self-start" />
         <div className="flex min-w-0 flex-col">
           <HoverHint label={title}>
@@ -113,13 +113,13 @@ export function SessionDetailHeader() {
             size="none"
             aria-describedby={showsOwner ? ownerId : undefined}
             onClick={() => openInspectorSection(inspectorSection)}
-            className={cn(CARD_GHOST_ACTION, "col-start-3 row-start-1 shrink-0")}
+            className={cn(CARD_GHOST_ACTION, "col-start-3 row-start-1 shrink-0 @max-md:px-1.5")}
           >
             <WorkspaceIcon name="code" />
             <span className="@max-md:sr-only">Open in Inspector</span>
           </Button>
         ) : null}
-        <span data-session-state className="col-start-4 row-start-1">
+        <span data-session-state className="col-start-4 row-start-1 w-8 @max-lg:w-[18px]">
           <ChatSessionStatusIcon chatId={chatId} status={status} />
         </span>
         <HoverHint label={pinLabel}>
@@ -129,7 +129,7 @@ export function SessionDetailHeader() {
             pending={pinPending}
             aria-label={pinLabel}
             onClick={handleTogglePin}
-            className={cn("col-start-5 row-start-1 shrink-0 text-foreground", TOUCH_HIT_AREA, "max-md:min-h-0 max-md:min-w-0")}
+            className={cn("col-start-5 row-start-1 shrink-0 text-foreground @max-lg:w-7", TOUCH_HIT_AREA, "max-md:min-h-0 max-md:min-w-0")}
           >
             <WorkspaceIcon name="pin" className={cn(pinned && "fill-current")} />
           </Button>

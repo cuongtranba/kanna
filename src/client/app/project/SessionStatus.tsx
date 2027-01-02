@@ -36,7 +36,7 @@ export function ChatSessionStatus({ chatId, status }: { readonly chatId: string;
 
 export function SessionStatusGlyph({ status, inLine = false, live = true, className }: { readonly status: KannaStatus; readonly inLine?: boolean; readonly live?: boolean; readonly className?: string }) {
   const look = inLine ? IN_LINE_LOOK : STATUS_LOOKS[status]
-  return <WorkspaceIcon name={look.icon} className={cn("size-4", look.text, look.iconTone, live && !inLine && statusMotionClass(status), className)} />
+  return <WorkspaceIcon name={look.icon} className={cn("pointer-events-none size-4", look.text, look.iconTone, live && !inLine && statusMotionClass(status), className)} />
 }
 
 export function ChatSessionStatusIcon({ chatId, status }: { readonly chatId: string; readonly status: KannaStatus }) {
@@ -44,7 +44,7 @@ export function ChatSessionStatusIcon({ chatId, status }: { readonly chatId: str
   const label = inLine ? IN_LINE_LABEL : statusLabel(status)
   return (
     <HoverHint label={label}>
-      <span role="img" aria-label={label} className="flex size-8 shrink-0 items-center justify-center">
+      <span role="img" aria-label={label} className="flex h-8 w-full items-center justify-center">
         <SessionStatusGlyph status={status} inLine={inLine} className="size-[18px]" />
       </span>
     </HoverHint>
