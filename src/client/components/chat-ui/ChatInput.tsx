@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   type KeyboardEvent,
+  type ReactNode,
 } from "react"
 import type { SerializedEditorState } from "lexical"
 import { ArrowDown } from "lucide-react"
@@ -17,7 +18,6 @@ import {
   type ChatAttachment,
   type ModelOptions,
   type ProviderCatalogEntry,
-  resolveClaudeContextWindowTokens,
 } from "#shared/types.ts"
 import { Button } from "#client/components/ui/button.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
@@ -41,13 +41,6 @@ import type { HarnessProfile } from "#shared/harness-profile.ts"
 import type { ChatModelSelection } from "#shared/provider-model-types.ts"
 import { useComposerState } from "#client/components/chat-ui/useComposerState.ts"
 import type { ModelLock } from "#client/components/chat-ui/ChatPreferenceControls.tsx"
-import { ContextWindowMeter } from "#client/components/chat-ui/ContextWindowMeter.tsx"
-import { SessionTokenPill } from "#client/components/chat-ui/SessionTokenPill.tsx"
-import {
-  overrideContextWindowMaxTokens,
-  type ContextWindowSnapshot,
-  type SessionTotals,
-} from "#client/lib/contextWindow.ts"
 import { useAppSettingsStore, selectCustomModels } from "#client/stores/appSettingsStore.ts"
 import { selectLiveModels, useLiveModelsStore } from "#client/stores/liveModelsStore.ts"
 import type { SubmitPayload } from "#client/components/lexical/plugins/index.ts"
@@ -98,9 +91,8 @@ interface Props {
   chatModel?: ChatModelSelection | null
   environmentId?: string | null
   availableProviders: ProviderCatalogEntry[]
-  contextWindowSnapshot?: ContextWindowSnapshot | null
-  sessionTotals?: SessionTotals | null
   previousPrompt?: string | null
+  usage?: ReactNode
   ports?: ChatInputPorts
   hasUnpausedCronJob?: boolean
   onScrollToLatest?: (() => void) | null
@@ -127,9 +119,8 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
     chatModel = null,
     environmentId = null,
     availableProviders,
-    contextWindowSnapshot = null,
-    sessionTotals = null,
     previousPrompt = null,
+    usage = null,
     ports,
     hasUnpausedCronJob = false,
     onScrollToLatest = null,
@@ -179,19 +170,6 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
   )
   const showPlanMode = composerProvider(preferences)?.supportsPlanMode ?? false
 
-  const activeContextWindow = useMemo(() => {
-    if (providerPrefs.provider !== "claude") {
-      return contextWindowSnapshot
-    }
-    return overrideContextWindowMaxTokens(
-      contextWindowSnapshot,
-      resolveClaudeContextWindowTokens(providerPrefs.model, providerPrefs.modelOptions.contextWindow, customModels),
-    )
-  }, [
-    contextWindowSnapshot,
-    customModels,
-    providerPrefs,
-  ])
 
   const inlineUploadsPending = useInlineUploadsPending(composerChatId)
   const hasPendingUploads = inlineUploadsPending || uploads.isUploading
@@ -382,12 +360,7 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>((
           onSubmit={handlePluginSubmit}
           onDraftChange={handleDraftChange}
           onKeyDown={handleKeyDown}
-          footerStart={(sessionTotals ?? activeContextWindow) ? (
-            <div className="flex shrink-0 items-center gap-2 max-md:contents">
-              {sessionTotals ? <SessionTokenPill totals={sessionTotals} /> : null}
-              {activeContextWindow ? <ContextWindowMeter usage={activeContextWindow} /> : null}
-            </div>
-          ) : null}
+          footerStart={usage}
           submitButton={
             <Button
               type="button"

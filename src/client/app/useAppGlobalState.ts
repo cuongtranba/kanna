@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import { type ChatNavigatorPort } from "#client/app/chatNavigator.ts"
 import {
   type AppSettingsPatch,
@@ -353,6 +353,10 @@ export function useAppGlobalState(
   )
 
   const sidebarProjectGroups = useMemo(() => allProjectGroups(resolvedSidebarData), [resolvedSidebarData])
+  const sidebarProjectGroupsRef = useRef(sidebarProjectGroups)
+  useLayoutEffect(() => {
+    sidebarProjectGroupsRef.current = sidebarProjectGroups
+  }, [sidebarProjectGroups])
 
   const fallbackLocalProjectPath = localProjects?.projects[0]?.localPath ?? null
 
@@ -472,14 +476,14 @@ export function useAppGlobalState(
 
     const providerHint =
       chatPreferences.defaultProvider === "last_used"
-        ? getMostRecentProjectProvider(sidebarProjectGroups, projectId)
+        ? getMostRecentProjectProvider(sidebarProjectGroupsRef.current, projectId)
         : null
 
     const result = await socket.command({ type: "chat.create", projectId })
     useNewSessionStore.getState().markSpawned(result.chatId)
     runDetached("fly chat title to tab", flyChatTitleToTab(result.chatId))
-    adoptNewChat(chatNavigator, { chatId: result.chatId, projectId, sourceState: sourceComposerState, providerHint, project: sidebarProjectGroups.find((group) => group.groupKey === projectId) })
-  }, [activeChatId, chatNavigator, sidebarProjectGroups, socket])
+    adoptNewChat(chatNavigator, { chatId: result.chatId, projectId, sourceState: sourceComposerState, providerHint, project: sidebarProjectGroupsRef.current.find((group) => group.groupKey === projectId) })
+  }, [activeChatId, chatNavigator, socket])
 
   const startChatFromIntent = useCallback(async (intent: StartChatIntent) => {
     let localPath: string | null
@@ -512,10 +516,10 @@ export function useAppGlobalState(
   }, [startChatFromIntent])
 
   const handleOpenExternal = useCallback(async (action: OpenExternalAction, editor?: EditorOpenSettings) => {
-    const localPath = runtime?.localPath ?? localProjects?.projects[0]?.localPath ?? sidebarProjectGroups[0]?.localPath
+    const localPath = runtime?.localPath ?? localProjects?.projects[0]?.localPath ?? sidebarProjectGroupsRef.current[0]?.localPath
     if (!localPath) return
     await surfaceCommandError(() => openExternal(socket, { action, localPath, editor }))
-  }, [localProjects, runtime?.localPath, sidebarProjectGroups, socket])
+  }, [localProjects, runtime?.localPath, socket])
 
   const handleCopyPath = useCallback(async (localPath: string) => {
     await surfaceCommandError(() => clipboard.writeText(localPath))
@@ -537,7 +541,7 @@ export function useAppGlobalState(
   const handleCompose = useCallback(() => {
     const intent = resolveComposeIntent({
       selectedProjectId,
-      sidebarProjectId: sidebarProjectGroups[0]?.groupKey,
+      sidebarProjectId: sidebarProjectGroupsRef.current[0]?.groupKey,
       fallbackLocalProjectPath,
     })
     if (intent) {
@@ -546,7 +550,7 @@ export function useAppGlobalState(
     }
 
     chatNavigator.goHome()
-  }, [chatNavigator, fallbackLocalProjectPath, selectedProjectId, sidebarProjectGroups, startChatFromIntent])
+  }, [chatNavigator, fallbackLocalProjectPath, selectedProjectId, startChatFromIntent])
 
 
   const uiRestart = deriveUpdateRestartActivity(uiRestartPhase, updateSnapshot?.status)

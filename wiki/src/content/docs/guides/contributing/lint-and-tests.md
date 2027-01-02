@@ -173,13 +173,17 @@ renders React committed and the DOM writes a `MutationObserver` saw
 - Typing in the composer, a streamed entry, a reply typing out live and scrolling
   leave the sidebar, the chat header and earlier messages at 0 renders and 0 DOM
   writes.
+- A streamed entry writes no DOM in the composer, and a reply typing out live does not
+  render it at all.
 - Another session's stream renders nothing in the open session.
 - An idle session and a click that does nothing write no DOM.
 - The composer per 20 keystrokes and a switch between two sessions stay at or
   under a pinned render count. Lower the pin when a change reduces it.
 
-Each sidebar assertion takes the quieter of two consecutive windows, because the
-sidebar's 30-second clock can land in one of them. Run it before pushing a change
+Each sidebar and header assertion takes the quieter of two consecutive windows, because
+the sidebar's 30-second clock or a session status update from the server can land in one
+of them. CI runs the spec in Chrome; it also
+passes in WebKit. Run it before pushing a change
 to `src/client`:
 
 ```bash

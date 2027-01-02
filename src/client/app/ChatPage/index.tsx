@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react"
+import { useKannaStateStore } from "#client/stores/kannaStateStore.ts"
 import type { DomPort } from "#client/ports/domPort.ts"
 import type { TimerPort } from "#client/ports/timerPort.ts"
 import { domAdapter } from "#client/adapters/dom.adapter.ts"
@@ -269,8 +270,8 @@ export function WorkspacePage({ ports = {} }: { ports?: ChatPagePorts } = {}) {
   const focusedPanelOwner = useCallback(() => {
     const chatId = focusedChatId(getPaneLayout())
     if (!chatId || chatId === activeChatId) return { projectId, chatId: activeChatId }
-    return { projectId: projectIdOfChat(chatId, sidebarData), chatId }
-  }, [activeChatId, getPaneLayout, projectId, sidebarData])
+    return { projectId: projectIdOfChat(chatId, useKannaStateStore.getState().sidebarData), chatId }
+  }, [activeChatId, getPaneLayout, projectId])
 
   const handleToggleEmbeddedTerminal = useCallback(() => {
     const owner = focusedPanelOwner().projectId

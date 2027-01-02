@@ -1,5 +1,5 @@
 # C3 Structural Index
-<!-- hash: sha256:2332132bea3cb8a8477892989520977e0469b02fc989cc92a8e2e4f3e1299ba7 -->
+<!-- hash: sha256:4abcfb2f0c1a8e5fe3e6578572aa2edae48ad40977d7ed7a76f60a9a91e0226a -->
 
 ## c3-0 — Kanna (system)
 
@@ -14,7 +14,7 @@ files: src/client/api/**/*.ts, src/client/app/KannaSocketProvider.tsx, src/clien
 ## c3-102 — state-stores (component)
 container: c3-1 | context: c3-0
 refs: ref-colocated-bun-test, ref-strong-typing, ref-zustand-store, rule-colocated-bun-test, rule-strong-typing, rule-zustand-store
-files: src/client/lib/createScopedStore.tsx, src/client/stores/**/*.ts
+files: src/client/lib/createScopedStore.tsx, src/client/lib/createSelectableValue.tsx, src/client/stores/**/*.ts
 
 ## c3-103 — ui-primitives (component)
 container: c3-1 | context: c3-0
@@ -494,6 +494,7 @@ src/client/app/socket.test.ts → c3-101
 src/client/app/socket.ts → c3-101
 src/client/query/**/*.ts → c3-101
 src/client/lib/createScopedStore.tsx → c3-102
+src/client/lib/createSelectableValue.tsx → c3-102
 src/client/stores/**/*.ts → c3-102
 src/client/components/OpenExternalSelect.store.ts → c3-103
 src/client/components/editor-icons.tsx → c3-103

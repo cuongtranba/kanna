@@ -9,6 +9,7 @@ c3-101:
 c3-102:
   - src/client/stores/**/*.ts
   - src/client/lib/createScopedStore.tsx
+  - src/client/lib/createSelectableValue.tsx
 c3-103:
   - _exclude:src/client/lib/testing/**
   - src/client/components/editor-icons.tsx
