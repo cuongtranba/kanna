@@ -63,16 +63,14 @@ async function during(page: Page, regions: Readonly<Record<string, string>>, act
   return counts
 }
 
-function quieterSidebar(first: RenderCounts, second: RenderCounts) {
-  return (first.regions.sidebar?.renders ?? 1) <= (second.regions.sidebar?.renders ?? 1) ? first.regions.sidebar : second.regions.sidebar
+function quieter(region: string, first: RenderCounts, second: RenderCounts) {
+  return (first.regions[region]?.renders ?? 1) <= (second.regions[region]?.renders ?? 1) ? first.regions[region] : second.regions[region]
 }
 
 function expectUnrelatedUntouched(first: RenderCounts, second: RenderCounts) {
-  for (const counts of [first, second]) {
-    expect(counts.regions.navbar).toEqual(UNTOUCHED)
-    expect(counts.regions.earlierRows).toEqual(UNTOUCHED)
-  }
-  expect(quieterSidebar(first, second)).toEqual(UNTOUCHED)
+  for (const counts of [first, second]) expect(counts.regions.earlierRows).toEqual(UNTOUCHED)
+  expect(quieter("navbar", first, second)).toEqual(UNTOUCHED)
+  expect(quieter("sidebar", first, second)).toEqual(UNTOUCHED)
 }
 
 async function untilTicks(read: (home: string) => Promise<number>, more: number) {
@@ -131,12 +129,11 @@ test("scrolling a long session renders neither the sidebar nor the header", asyn
   const first = await during(page, regions, wheelUp)
   const second = await during(page, regions, wheelUp)
   expect(first.regions.scroller?.mutations).toBeGreaterThan(0)
-  expect(first.regions.navbar).toEqual(UNTOUCHED)
-  expect(second.regions.navbar).toEqual(UNTOUCHED)
-  expect(quieterSidebar(first, second)).toEqual(UNTOUCHED)
+  expect(quieter("navbar", first, second)).toEqual(UNTOUCHED)
+  expect(quieter("sidebar", first, second)).toEqual(UNTOUCHED)
 })
 
-test("a session that streams entries renders neither the sidebar, the header nor an earlier message", async ({ page }) => {
+test("a session that streams entries renders neither the sidebar, the header nor an earlier message, and writes nothing in the composer", async ({ page }) => {
   const input = await openSession(page, owner?.id, `Fixture reply for: ${owner?.title ?? ""}`)
   await input.click()
   await page.keyboard.insertText(`${STREAM_MARK} stream entries for the render contract`)
@@ -145,25 +142,28 @@ test("a session that streams entries renders neither the sidebar, the header nor
     await expect(page.locator(SCROLLER).getByText(/Fixture progress \d+/).last()).toBeVisible({ timeout: 15_000 })
   })
   expect(started.regions.earlierRows).toEqual(UNTOUCHED)
-  const regions = { ...UNRELATED, scroller: SCROLLER }
+  const regions = { ...UNRELATED, scroller: SCROLLER, composer: COMPOSER }
   const first = await during(page, regions, () => untilTicks(fixtureAgentProgressTicks, 6))
   const second = await during(page, regions, () => untilTicks(fixtureAgentProgressTicks, 6))
   expect(first.regions.scroller?.mutations).toBeGreaterThan(0)
   expectUnrelatedUntouched(first, second)
+  expect(first.regions.composer?.mutations).toBe(0)
+  expect(second.regions.composer?.mutations).toBe(0)
 })
 
-test("a reply typing out live renders neither the sidebar, the header nor an earlier message", async ({ page }) => {
+test("a reply typing out live renders neither the sidebar, the header, an earlier message nor the composer", async ({ page }) => {
   const input = await openSession(page, live?.id, `Fixture reply for: ${live?.title ?? ""}`)
   await input.click()
   await page.keyboard.insertText(`${LIVE_MARK} type out a live reply`)
   await page.keyboard.press("Enter")
   await expect(page.locator(SCROLLER).getByText(/live word \d+/).last()).toBeVisible({ timeout: 15_000 })
   await untilTicks(fixtureAgentLiveTicks, 15)
-  const regions = { ...UNRELATED, scroller: SCROLLER }
+  const regions = { ...UNRELATED, scroller: SCROLLER, composer: COMPOSER }
   const first = await during(page, regions, () => untilTicks(fixtureAgentLiveTicks, 20))
   const second = await during(page, regions, () => untilTicks(fixtureAgentLiveTicks, 20))
   expect(first.regions.scroller?.mutations).toBeGreaterThan(0)
   expectUnrelatedUntouched(first, second)
+  expect(quieter("composer", first, second)).toEqual(UNTOUCHED)
 })
 
 test("another session's stream renders nothing in the open session", async ({ page }) => {

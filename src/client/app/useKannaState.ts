@@ -423,6 +423,10 @@ export function useKannaState(activeChatId: string | null, options: KannaStateOp
     () => mergeTranscriptEntries(olderHistoryEntries, activeChatSnapshot?.messages ?? []),
     [activeChatSnapshot?.messages, olderHistoryEntries]
   )
+  const serverTranscriptEntriesRef = useRef(serverTranscriptEntries)
+  useLayoutEffect(() => {
+    serverTranscriptEntriesRef.current = serverTranscriptEntries
+  }, [serverTranscriptEntries])
   const optimisticTranscriptEntries = useMemo(
     () => optimisticUserPrompts
       .filter((prompt) => prompt.scopeId === optimisticScopeId)
@@ -528,8 +532,8 @@ export function useKannaState(activeChatId: string | null, options: KannaStateOp
         contentPreview: content.slice(0, 80),
       },
     })
-    const requiredMatchCount = countMatchingUserPrompts(serverTranscriptEntries, signature)
-      + optimisticUserPrompts.filter((prompt) => prompt.scopeId === optimisticScopeId && prompt.signature === signature).length
+    const requiredMatchCount = countMatchingUserPrompts(serverTranscriptEntriesRef.current, signature)
+      + useKannaStateStore.getState().optimisticUserPrompts.filter((prompt) => prompt.scopeId === optimisticScopeId && prompt.signature === signature).length
       + 1
 
     useKannaStateStore.getState().setOptimisticUserPrompts((current) => [...current, {
@@ -612,7 +616,7 @@ export function useKannaState(activeChatId: string | null, options: KannaStateOp
       reportCommandFailure(failure)
       throw error
     }
-  }, [activeChatId, appGlobal.chatNavigator, fallbackLocalProjectPath, optimisticScopeId, optimisticUserPrompts, selectedProjectId, serverTranscriptEntries, sidebarProjectGroups, socket])
+  }, [activeChatId, appGlobal.chatNavigator, fallbackLocalProjectPath, optimisticScopeId, selectedProjectId, sidebarProjectGroups, socket])
 
   const handleSteerQueuedMessage = useCallback(async (queuedMessageId: string) => {
     if (!activeChatId) return

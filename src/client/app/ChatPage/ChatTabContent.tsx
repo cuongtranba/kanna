@@ -6,12 +6,12 @@ import { ChatInput, type ChatInputHandle } from "#client/components/chat-ui/Chat
 import { useHeldSendReconciliation } from "#client/components/chat-ui/useHeldSendReconciliation.ts"
 import { ChatTabNavbar } from "#client/app/ChatPage/ChatTabNavbar.tsx"
 import { Card, CardContent } from "#client/components/ui/card.tsx"
-import { computeSessionTotals, deriveLatestContextWindowSnapshot } from "#client/lib/contextWindow.ts"
 import { useProjectPanelVisibility } from "#client/stores/projectPanelVisibility.ts"
 import { selectEditorCommandTemplate, selectEditorPreset, useAppSettingsStore } from "#client/stores/appSettingsStore.ts"
 import { useStickyChatFocus } from "#client/app/useStickyChatFocus.ts"
 import { useComposerFocusRequest } from "#client/app/ChatPage/useComposerFocusRequest.ts"
 import { useChatTabPaneId, useChatTabStateStore } from "#client/app/ChatPage/ChatTabRoot.tsx"
+import { ComposerUsage } from "#client/app/ChatPage/ComposerUsage.tsx"
 import { pendingDecisionMessageId } from "#client/app/derived.ts"
 import { useTranscriptJumpStore } from "#client/stores/transcriptJumpStore.ts"
 import { EMPTY_CRON_JOBS, EMPTY_SCHEDULES } from "#client/app/KannaTranscript.tsx"
@@ -249,20 +249,10 @@ export function ChatTabContent({
   const editorCommandTemplate = useAppSettingsStore(selectEditorCommandTemplate)
 
 
-  const contextWindowSnapshot = useMemo(
-    () => deriveLatestContextWindowSnapshot(state.chatSnapshot?.messages ?? []),
-    [state.chatSnapshot?.messages],
-  )
-  const sessionTotals = useMemo(
-    () => computeSessionTotals(
-      state.chatSnapshot?.messages ?? [],
-      Object.values(state.chatSnapshot?.subagentRuns ?? {}),
-    ),
-    [state.chatSnapshot?.messages, state.chatSnapshot?.subagentRuns],
-  )
 
 
   const detailHeader = useMemo(() => <SessionDetailHeader />, [])
+  const composerUsage = useMemo(() => <ComposerUsage chatId={state.activeChatId} harness={projectHarness} />, [projectHarness, state.activeChatId])
   const handleViewChanges = useCallback(() => showDetailView("changes"), [showDetailView])
   const assistant = state.availableProviders.find((provider) => provider.id === state.runtime?.provider) ?? null
 
@@ -638,9 +628,8 @@ export function ChatTabContent({
             chatModel={state.runtime?.modelSelection ?? null}
             environmentId={state.runtime?.environmentId ?? null}
             availableProviders={state.availableProviders}
-            contextWindowSnapshot={contextWindowSnapshot}
-            sessionTotals={sessionTotals}
             previousPrompt={state.previousPrompt}
+            usage={composerUsage}
             hasUnpausedCronJob={(state.chatSnapshot?.cronJobs ?? EMPTY_CRON_JOBS).some((j) => !j.paused)}
             onScrollToLatest={showScrollToBottom && !showingDetail && state.messages.length > 0 ? handleScrollToBottom : null}
           />
