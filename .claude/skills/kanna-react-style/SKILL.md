@@ -44,7 +44,7 @@ Format, label, and tone logic belongs in `src/client/lib/*.ts`, not inline in co
 
 Examples from this codebase:
 - `formatDuration.ts` — `formatCompactDuration(ms)`, `formatLiveDuration(ms)`, `formatCountdown(ms)`
-- `statusLabel.ts` — `statusLabel(status)`, `statusTone(status)`, `statusToneClass(tone)`
+- `statusLabel.ts` — `statusLabel(status)`, `statusMotionClass(status)`, `statusToneClass(tone)`
 
 Why pure: helpers are deterministic given args, so tests are trivial and rerenders are stable.
 
@@ -76,12 +76,12 @@ When a single enum drives both human-readable text and visual tone, write three 
 
 ```ts
 // statusLabel.ts
-export function statusLabel(status: KannaStatus): string { /* enum -> "Idle"/"Running" */ }
-export function statusTone(status: KannaStatus): StatusTone { /* enum -> tone enum */ }
+export function workflowStatusLabel(status: WorkflowStatus): string { /* enum -> "Running"/"Completed" */ }
+export function workflowStatusTone(status: WorkflowStatus): StatusTone { /* enum -> tone enum */ }
 export function statusToneClass(tone: StatusTone): string { /* tone -> Tailwind class */ }
 ```
 
-Components compose: `<StateMarkLabel tone={statusTone(status)}>` (`components/ui/state-mark.tsx`) draws the mark beside the word, and `statusToneClass(tone)` gives the ink where there is no mark. Adding a new status touches one file. Never ship raw enum identifiers to UI (`waiting_for_user` should never render as text).
+Components compose: `<StateMarkLabel tone={workflowStatusTone(status)}>` (`components/ui/state-mark.tsx`) draws the mark beside the word, and `statusToneClass(tone)` gives the ink where there is no mark. Adding a new status touches one file. Never ship raw enum identifiers to UI (`waiting_for_user` should never render as text).
 
 ## Centralize repeated markup
 

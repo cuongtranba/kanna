@@ -6,7 +6,7 @@ import { useAppNotices } from "#client/app/useAppNotices.ts"
 import { formatAgoLabel } from "#client/lib/formatters.ts"
 import { formatUnreadBadge } from "#client/lib/inboxPresentation.ts"
 import { sessionFilterLabel } from "#client/lib/sessionIndex.ts"
-import { statusToneClass } from "#client/lib/statusLabel.ts"
+import { statusMotionClass, statusToneClass } from "#client/lib/statusLabel.ts"
 import { cn } from "#client/lib/utils.ts"
 import { useNow } from "#client/hooks/useNow.ts"
 import { useNotificationCenterStore, type NoticeFilter } from "#client/stores/notificationCenterStore.ts"
@@ -125,7 +125,7 @@ export function NotificationBell({ className, onOpen }: NotificationBellProps) {
     <Popover modal>
       <PopoverTrigger asChild>
         <button type="button" aria-label={NOTIFICATIONS_LABEL} aria-describedby={waitingCount > 0 ? countId : undefined} className={cn(className, "data-[state=open]:bg-selected")}>
-          <WorkspaceIcon name="bell" />
+          <WorkspaceIcon name="bell" className={waitingCount > 0 ? cn("origin-top fill-current text-status-waiting", statusMotionClass("waiting_for_user")) : undefined} />
           {waitingCount > 0 ? (
             <>
               <span className="whitespace-nowrap text-13 font-[550] max-rail:hidden @max-5xl:hidden">{NEEDS_YOU_LABEL}</span>

@@ -202,7 +202,7 @@ function WorkflowAgentRow({
       data-testid={`workflow-agent:${agent.agentId ?? agent.index}`}
       className="group flex items-start gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-muted/50"
     >
-      <StateMark tone={stateTone} className={cn("mt-0.5", statusToneClass(stateTone))} />
+      <StateMark tone={stateTone} working={live} className={cn("mt-0.5", statusToneClass(stateTone))} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-center gap-2">
           <span className={cn("truncate text-sm text-foreground", live && "font-medium")}>{agent.label}</span>

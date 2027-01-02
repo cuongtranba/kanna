@@ -36,6 +36,9 @@ test("a session's status icon moves while it runs or needs you, rests when it is
   await expect(count("running")).toHaveText("Running0")
   await expectMotion(count("running"), false, "Running count at zero")
 
+  await wsCommand(page, "pin", { type: "chat.setPin", chatId: running, pinned: true })
+  await expectMotion(page.getByRole("button", { name: "Notifications", exact: true }).filter({ visible: true }), false, "bell with nothing waiting")
+
   await wsCommand(page, "wait", { type: "chat.send", chatId: waiting, content: `${PLAN_MARK} wait for me`, provider: "claude" })
   await wsCommand(page, "run", { type: "chat.send", chatId: running, content: `${HOLD_MARK} keep running`, provider: "claude" })
   await expect(count("running")).toHaveText("Running1")
@@ -46,11 +49,21 @@ test("a session's status icon moves while it runs or needs you, rests when it is
     [page.locator(`[data-session-row="${running}"]`), true, "running row"],
     [page.locator(`[data-session-row="${waiting}"]`), true, "waiting row"],
     [page.locator(`[data-session-row="${idle}"]`), false, "idle row"],
-    [page.locator(`[data-sidebar] [data-chat-id="${running}"]`), true, "running sidebar row"],
+    [page.locator(`[data-sidebar] [data-chat-id="${running}"]`), true, "pinned running sidebar row"],
     [page.locator(`[data-sidebar] [data-chat-id="${idle}"]`), false, "idle sidebar row"],
+    [page.getByRole("button", { name: "Notifications", exact: true }).filter({ visible: true }), true, "bell with a session waiting"],
   ] as const
   for (const [scope, moving, place] of places) await expectMotion(scope, moving, place)
 
   await page.emulateMedia({ reducedMotion: "reduce" })
   for (const [scope, , place] of places) await expectMotion(scope, false, `${place} under reduced motion`)
+
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  for (const [chatId, name] of [[running, "Running"], [waiting, "Needs you"]] as const) {
+    await page.goto(`${boot.baseUrl}/chat/${chatId}`)
+    const sessionHeader = page.locator("header").filter({ has: page.getByRole("navigation", { name: "Session views" }) }).filter({ visible: true })
+    await expectMotion(sessionHeader.getByRole("img", { name, exact: true }), true, `${name} session header`)
+    await expectMotion(page.locator("[data-session-status]").filter({ visible: true }), true, `${name} top bar`)
+    await expectMotion(page.locator('[role="tab"][aria-selected="true"]').locator("[data-tab-status]"), true, `${name} tab`)
+  }
 })

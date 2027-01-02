@@ -9,6 +9,7 @@ import {
   type ChatStatusIndicator,
   type SessionStateBadge,
 } from "#client/lib/chatStatusIndicator.ts"
+import { SessionStatusGlyph } from "#client/app/project/SessionStatus.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { isDrawerViewport } from "#client/lib/viewport.ts"
 import { DEFAULT_TAB_MIN_WIDTH } from "#shared/pane-tab-width.ts"
@@ -538,7 +539,9 @@ function TabGlyph({ jumpHint, indicator, Icon }: {
         data-tab-status={indicator.tone}
         className="flex size-3.5 shrink-0 items-center justify-center"
       >
-        <span className={cn("h-2 w-2 rounded-full", chatDotBgClass(indicator.tone))} />
+        {indicator.liveStatus
+          ? <SessionStatusGlyph status={indicator.liveStatus} className="size-3.5" />
+          : <span className={cn("h-2 w-2 rounded-full", chatDotBgClass(indicator.tone))} />}
       </span>
     )
   }

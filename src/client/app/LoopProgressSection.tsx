@@ -63,7 +63,7 @@ export function LoopProgressSection({ loopProgress, chatWorking, onResume }: Pro
       emptyLabel={armed ? "Waiting for the first chunk…" : undefined}
       activity={armed ? (
         <span className="inline-flex items-center gap-1.5">
-          <StateMark tone="active" className="text-foreground" />
+          <StateMark tone="active" working={chatWorking} className="text-foreground" />
           {liveWorkerLabel(rows)}
         </span>
       ) : null}

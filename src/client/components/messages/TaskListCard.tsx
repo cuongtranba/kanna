@@ -3,6 +3,7 @@ import { ChevronRight, Circle, CircleHelp, ListChecks, Lock, TriangleAlert, type
 import type { LoopRowStatus } from "#shared/types.ts"
 import { useTaskListCardStore } from "#client/components/messages/TaskListCard.store.ts"
 import { WorkspaceIcon, type WorkspaceIconName } from "#client/components/workspace/WorkspaceIcon.tsx"
+import { statusMotionClass } from "#client/lib/statusLabel.ts"
 import { cn } from "#client/lib/utils.ts"
 
 export interface TaskListRow {
@@ -19,7 +20,7 @@ const STATUS_CONFIG: Record<LoopRowStatus, {
   readonly liveMotionClass: string
 }> = {
   done: { icon: "done", word: "Done", iconClass: "text-status-done", textClass: "text-muted-foreground", liveMotionClass: "" },
-  running: { icon: "run", word: "In progress", iconClass: "text-status-running", textClass: "font-[550] text-foreground", liveMotionClass: "motion-safe:animate-kanna-working" },
+  running: { icon: "run", word: "In progress", iconClass: "text-status-running", textClass: "font-[550] text-foreground", liveMotionClass: statusMotionClass("running") },
   pending: { icon: Circle, word: "Pending", iconClass: "text-muted-foreground", textClass: "text-foreground", liveMotionClass: "" },
   blocked: { icon: Lock, word: "Blocked", iconClass: "text-muted-foreground", textClass: "text-muted-foreground", liveMotionClass: "" },
   failed: { icon: TriangleAlert, word: "Failed", iconClass: "text-destructive-text", textClass: "text-muted-foreground line-through", liveMotionClass: "" },
