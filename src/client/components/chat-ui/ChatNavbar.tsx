@@ -10,8 +10,8 @@ import { Button } from "#client/components/ui/button.tsx"
 import { HotkeyTooltip, HotkeyTooltipContent, HotkeyTooltipTrigger, Tooltip, TooltipContent, TooltipTrigger } from "#client/components/ui/tooltip.tsx"
 import { cn } from "#client/lib/utils.ts"
 import { formatCompactDuration, formatLiveDuration } from "#client/lib/formatDuration.ts"
-import { statusLabel, statusTone, statusToneClass } from "#client/lib/statusLabel.ts"
-import { StateMark } from "#client/components/ui/state-mark.tsx"
+import { statusLabel } from "#client/lib/statusLabel.ts"
+import { SessionStatusGlyph } from "#client/app/project/SessionStatus.tsx"
 import { Reduction } from "#client/components/ui/reduction.tsx"
 import { Spinner } from "#client/components/ui/spinner.tsx"
 import { HOME_PATH, projectPath } from "#client/lib/paneTree/index.ts"
@@ -212,7 +212,7 @@ function SessionStatus({ timings, status, turnDurationsMs }: {
         <TooltipTrigger asChild>
           <div className="flex min-w-0 cursor-default items-center gap-2">
             <span className="flex shrink-0 items-center gap-1.5">
-              <StateMark tone={statusTone(status)} className={cn(statusToneClass(statusTone(status)), "@max-xl:hidden")} />
+              <SessionStatusGlyph status={status} className="@max-xl:hidden" />
               <span className="shrink-0 whitespace-nowrap text-13 text-status-text @max-xl:text-xs">{statusLabel(status)}</span>
             </span>
             <span className="hidden h-5 min-w-0 flex-wrap items-center gap-x-2 overflow-hidden @md:flex">

@@ -150,6 +150,10 @@ function ChatRowImpl({
   const highlighted = isSelecting ? isSelected : isActive
   const rowBgClass = highlighted ? "bg-selected" : "hover:bg-hover focus-within:bg-hover"
 
+  const pinned = chat.pinnedAt !== undefined
+  const showsPin = pinned && !inLine && shownStatus === "idle"
+  const pinnedLabel = showsPin ? "Pinned" : `Pinned, ${inLine ? IN_LINE_LABEL : statusLabel(shownStatus)}`
+
   let leadingIndicator: ReactNode
   if (isSelecting) {
     leadingIndicator = (
@@ -164,11 +168,11 @@ function ChatRowImpl({
     leadingIndicator = (
       <HoverHint label={hint}>
         <span
-          className={cn("flex shrink-0 items-center", chat.status === "failed" && "text-destructive-text")}
-          role={chat.pinnedAt !== undefined ? "img" : undefined}
-          aria-label={chat.pinnedAt !== undefined ? "Pinned" : undefined}
+          className={cn("flex shrink-0 items-center", chat.status === "failed" && "text-destructive-text", shownStatus === "waiting_for_user" && "text-status-waiting")}
+          role={pinned ? "img" : undefined}
+          aria-label={pinned ? pinnedLabel : undefined}
         >
-          {chat.pinnedAt !== undefined
+          {showsPin
             ? <WorkspaceIcon name="pin" className="size-4 fill-current" />
             : <WorkspaceIcon name={inLine ? "clock" : RAIL_STATE_ICONS[shownStatus]} className={cn("size-4", !inLine && statusMotionClass(shownStatus))} />}
         </span>

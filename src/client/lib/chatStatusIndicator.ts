@@ -12,25 +12,28 @@ export interface ChatIndicatorInput {
   activity?: Pick<ChatActivity, "agents" | "backgroundTasks" | "workflow">
 }
 
+export type LiveStatus = Extract<KannaStatus, "starting" | "running" | "waiting_for_user">
+
 export interface ChatStatusIndicator {
   tone: ChatDotTone
   label: string
+  liveStatus: LiveStatus | null
 }
 
 export function chatStatusIndicator(input: ChatIndicatorInput): ChatStatusIndicator | null {
   if (input.status === "running" || input.status === "starting") {
-    return { tone: "warning", label: statusLabel(input.status) }
+    return { tone: "warning", label: statusLabel(input.status), liveStatus: input.status }
   }
   if (input.status === "waiting_for_user") {
-    return { tone: "info", label: statusLabel(input.status) }
+    return { tone: "info", label: statusLabel(input.status), liveStatus: input.status }
   }
   if (input.status === "failed") {
-    return { tone: "destructive", label: statusLabel(input.status) }
+    return { tone: "destructive", label: statusLabel(input.status), liveStatus: null }
   }
-  if (input.hasProblem) return { tone: "warning", label: "Needs you" }
+  if (input.hasProblem) return { tone: "warning", label: "Needs you", liveStatus: "waiting_for_user" }
   const backgroundWork = input.activity ? formatBackgroundWork(input.activity) : null
-  if (backgroundWork) return { tone: "warning", label: backgroundWork }
-  if (input.unread) return { tone: "success", label: "Unread" }
+  if (backgroundWork) return { tone: "warning", label: backgroundWork, liveStatus: "running" }
+  if (input.unread) return { tone: "success", label: "Unread", liveStatus: null }
   return null
 }
 

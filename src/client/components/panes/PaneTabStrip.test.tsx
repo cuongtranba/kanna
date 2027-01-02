@@ -1,3 +1,4 @@
+import { statusMotionClass } from "#client/lib/statusLabel.ts"
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { TooltipProvider } from "#client/components/ui/tooltip.tsx"
@@ -109,10 +110,11 @@ describe("PaneTabStrip chat status", () => {
     chatStatuses: { c1: { status: "running", unread: false, sessionState: "active" } },
   }
 
-  test("a running chat tab carries the sidebar's amber dot", () => {
+  test("a running chat tab carries the turning ring, not a still dot", () => {
     const html = render(createPane("p", [chat]), true, 800, running)
     expect(html).toContain('data-tab-status="warning"')
-    expect(html).toContain("bg-warning")
+    expect(html).toContain(statusMotionClass("running"))
+    expect(html).not.toContain("bg-warning")
   })
 
   test("the dot is a theme token, never a literal colour", () => {

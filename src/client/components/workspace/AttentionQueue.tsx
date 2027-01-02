@@ -36,9 +36,13 @@ function AttentionRow({ entry, onOpenChat }: { entry: SessionEntry; onOpenChat: 
   )
 }
 
-function AttentionList({ onOpenChat }: { onOpenChat: (chatId: string) => void }) {
+function useWaitingSessions(): SessionEntry[] {
   const sessions = useKannaStateStore((state) => sessionIndexOf(state.sidebarData).sessions)
-  const waiting = useMemo(() => sessionsInFilter(sessions, "needs_you"), [sessions])
+  return useMemo(() => sessionsInFilter(sessions, "needs_you"), [sessions])
+}
+
+function AttentionList({ onOpenChat }: { onOpenChat: (chatId: string) => void }) {
+  const waiting = useWaitingSessions()
   if (waiting.length === 0) return <p className="my-4 text-16 leading-[1.65]">You’re all caught up.</p>
   return (
     <ul aria-label="Sessions that need you" className="min-h-0 overflow-y-auto">
@@ -52,11 +56,13 @@ function AttentionList({ onOpenChat }: { onOpenChat: (chatId: string) => void })
 }
 
 export function AttentionBell({ className, onOpenChat }: AttentionBellProps) {
+  const waitingCount = useWaitingSessions().length
+  const ringing = waitingCount > 0
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <button type="button" aria-label="Attention queue" className={className}>
-          <WorkspaceIcon name="bell" />
+        <button type="button" aria-label="Attention queue" aria-description={ringing ? `${String(waitingCount)} waiting for you` : undefined} className={cn(className, ringing && "text-status-waiting hover:text-status-waiting")}>
+          <WorkspaceIcon name="bell" className={cn("origin-top", ringing && cn("fill-current", statusMotionClass("waiting_for_user")))} />
         </button>
       </DialogTrigger>
       <DialogContent backdropBlur="dim-layer" aria-describedby={undefined} focusCloseOnOpen className={QUEUE_DIALOG_CLASS}>

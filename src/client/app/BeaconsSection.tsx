@@ -279,7 +279,7 @@ function BeaconUpdateControls({
 
   return (
     <>
-      {row.update !== null && <StateMarkLabel tone={beaconUpdateTone(row.update)} label={beaconUpdateLabel(row.update)} />}
+      {row.update !== null && <StateMarkLabel tone={beaconUpdateTone(row.update)} label={beaconUpdateLabel(row.update)} working={isBeaconUpdateInFlight(row.update)} />}
       {canUpdateNow && (
         <Button variant="secondary" size="sm" onClick={onUpdate} pending={updatePending} aria-label={`Update ${beaconDisplayName(row)} now`}>
           <ArrowUpCircle className="mr-1 h-4 w-4" />

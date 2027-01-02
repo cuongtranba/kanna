@@ -1298,7 +1298,8 @@
   --animate-shiny-pulse: shiny-pulse 1.6s ease-in-out infinite;
   --animate-kanna-bootstrap-sweep: kanna-bootstrap-sweep 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   --animate-kanna-heartbeat: kanna-heartbeat 1.6s var(--motion-ease-arriving) infinite;
-  --animate-kanna-working: kanna-working 1.6s linear infinite;
+  --animate-kanna-working: kanna-working 1.2s linear infinite;
+  --animate-kanna-attention: kanna-attention 1.4s var(--motion-ease-arriving) infinite;
 
   @keyframes kanna-working {
     to {
@@ -1332,6 +1333,39 @@
     34%,
     100% {
       transform: scale(1);
+    }
+  }
+
+  /*
+    An alarm: the glyph swells and shakes for the first half of the cycle, then
+    rests so the next shake is noticed again. It asks the reader to act now, so
+    it belongs only to a session that waits for them. Transform only.
+  */
+  @keyframes kanna-attention {
+    0%,
+    56%,
+    100% {
+      transform: scale(1) rotate(0deg);
+    }
+
+    8% {
+      transform: scale(1.3) rotate(-18deg);
+    }
+
+    18% {
+      transform: scale(1.3) rotate(16deg);
+    }
+
+    28% {
+      transform: scale(1.25) rotate(-12deg);
+    }
+
+    38% {
+      transform: scale(1.2) rotate(8deg);
+    }
+
+    47% {
+      transform: scale(1.1) rotate(-4deg);
     }
   }
 
